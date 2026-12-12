@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="home" id="0">
+  <defaultcontrol always="true">200</defaultcontrol>
+  <controls>
+    <control type="image" id="1">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture>white.png</texture><colordiffuse>FF09090B</colordiffuse>
+    </control>
+    <control type="image" id="2">
+      <left>0</left><top>0</top><width>1920</width><height>8</height>
+      <texture>white.png</texture><colordiffuse>FFC7A96B</colordiffuse>
+    </control>
+    <control type="label" id="10">
+      <left>86</left><top>47</top><width>345</width><height>64</height>
+      <label>VSTREAM FLOW</label><font>font20_title</font><textcolor>FFD7BC83</textcolor>
+    </control>
+
+    <control type="button" id="100">
+      <left>460</left><top>47</top><width>180</width><height>62</height>
+      <label>Accueil</label><font>font13</font><textcolor>FFEEF0F3</textcolor>
+      <focusedcolor>FFFFFFFF</focusedcolor>
+      <texturenofocus colordiffuse="00000000">white.png</texturenofocus>
+      <texturefocus colordiffuse="FF303038">white.png</texturefocus>
+      <onclick>ActivateWindow(Home)</onclick><ondown>200</ondown>
+    </control>
+    <control type="button" id="101">
+      <left>640</left><top>47</top><width>180</width><height>62</height>
+      <label>Films</label><font>font13</font><textcolor>FFBFC3CC</textcolor>
+      <focusedcolor>FFFFFFFF</focusedcolor>
+      <texturenofocus colordiffuse="00000000">white.png</texturenofocus>
+      <texturefocus colordiffuse="FF303038">white.png</texturefocus>
+      <onclick>ActivateWindow(Videos,plugin://plugin.video.vstream/?site=cHome&amp;function=showMovies,return)</onclick><ondown>200</ondown>
+    </control>
+    <control type="button" id="102">
+      <left>820</left><top>47</top><width>180</width><height>62</height>
+      <label>Séries</label><font>font13</font><textcolor>FFBFC3CC</textcolor>
+      <focusedcolor>FFFFFFFF</focusedcolor>
+      <texturenofocus colordiffuse="00000000">white.png</texturenofocus>
+      <texturefocus colordiffuse="FF303038">white.png</texturefocus>
+      <onclick>ActivateWindow(Videos,plugin://plugin.video.vstream/?site=cHome&amp;function=showSeries,return)</onclick><ondown>200</ondown>
+    </control>
+    <control type="button" id="103">
+      <left>1000</left><top>47</top><width>205</width><height>62</height>
+      <label>Ma liste</label><font>font13</font><textcolor>FFBFC3CC</textcolor>
+      <focusedcolor>FFFFFFFF</focusedcolor>
+      <texturenofocus colordiffuse="00000000">white.png</texturenofocus>
+      <texturefocus colordiffuse="FF303038">white.png</texturefocus>
+      <onclick>ActivateWindow(Videos,plugin://plugin.video.vstream/?site=cHome&amp;function=showMyVideos,return)</onclick><ondown>200</ondown>
+    </control>
+    <control type="button" id="104">
+      <left>1205</left><top>47</top><width>250</width><height>62</height>
+      <label>TV en direct</label><font>font13</font><textcolor>FFBFC3CC</textcolor>
+      <focusedcolor>FFFFFFFF</focusedcolor>
+      <texturenofocus colordiffuse="00000000">white.png</texturenofocus>
+      <texturefocus colordiffuse="FF303038">white.png</texturefocus>
+      <onclick>ActivateWindow(TVChannels)</onclick><ondown>200</ondown>
+      <visible>PVR.HasTVChannels</visible>
+    </control>
+    <control type="button" id="105">
+      <left>1460</left><top>47</top><width>350</width><height>62</height>
+      <label>Configurer IPTV</label><font>font13</font><textcolor>FFD7BC83</textcolor>
+      <focusedcolor>FFFFFFFF</focusedcolor>
+      <texturenofocus colordiffuse="00000000">white.png</texturenofocus>
+      <texturefocus colordiffuse="FF303038">white.png</texturefocus>
+      <onclick condition="System.HasAddon(pvr.iptvsimple)">Addon.OpenSettings(pvr.iptvsimple)</onclick>
+      <onclick condition="!System.HasAddon(pvr.iptvsimple)">InstallAddon(pvr.iptvsimple)</onclick>
+      <ondown>200</ondown>
+    </control>
+    <control type="button" id="107">
+      <left>1205</left><top>112</top><width>250</width><height>48</height>
+      <label>Elementum</label><font>font13</font><textcolor>FFBFC3CC</textcolor>
+      <focusedcolor>FFFFFFFF</focusedcolor>
+      <texturenofocus colordiffuse="00000000">white.png</texturenofocus>
+      <texturefocus colordiffuse="FF303038">white.png</texturefocus>
+      <onclick condition="System.HasAddon(plugin.video.elementum)">ActivateWindow(Videos,plugin://plugin.video.elementum/,return)</onclick>
+      <onclick condition="!System.HasAddon(plugin.video.elementum)">InstallAddon(plugin.video.elementum)</onclick>
+      <ondown>200</ondown>
+    </control>
+    <control type="button" id="106">
+      <left>1460</left><top>112</top><width>350</width><height>48</height>
+      <label>Réglages faciles</label><font>font13</font><textcolor>FFD7BC83</textcolor>
+      <focusedcolor>FFFFFFFF</focusedcolor>
+      <texturenofocus colordiffuse="00000000">white.png</texturenofocus>
+      <texturefocus colordiffuse="FF303038">white.png</texturefocus>
+      <onclick>ActivateWindow(SkinSettings)</onclick><ondown>200</ondown>
+    </control>
+    <control type="label" id="11">
+      <right>100</right><top>118</top><width>360</width><height>38</height>
+      <label>$INFO[System.Time]</label><font>font13</font><align>right</align>
+      <textcolor>FF8B8D92</textcolor>
+    </control>
+
+    <control type="image" id="20">
+      <left>0</left><top>165</top><width>1920</width><height>540</height>
+      <texture>white.png</texture><colordiffuse>FF17171C</colordiffuse>
+    </control>
+    <control type="image" id="21">
+      <left>0</left><top>165</top><width>1030</width><height>540</height>
+      <texture>white.png</texture><colordiffuse>CC09090B</colordiffuse>
+    </control>
+    <control type="label" id="22">
+      <left>110</left><top>260</top><width>1050</width><height>45</height>
+      <label>À LA UNE</label><font>font13</font><textcolor>FFD7BC83</textcolor>
+    </control>
+    <control type="label" id="23">
+      <left>105</left><top>315</top><width>1120</width><height>100</height>
+      <label>VStream</label><font>font30_title</font><textcolor>FFFFFFFF</textcolor>
+    </control>
+    <control type="label" id="24">
+      <left>110</left><top>420</top><width>880</width><height>62</height>
+      <label>Films, séries, animes et replays, avec une navigation simple.</label>
+      <font>font13</font><textcolor>FFD0D1D5</textcolor>
+    </control>
+    <control type="button" id="200">
+      <left>110</left><top>515</top><width>330</width><height>74</height>
+      <label>Ouvrir VStream</label><font>font13</font><textcolor>FFFFFFFF</textcolor>
+      <focusedcolor>FFFFFFFF</focusedcolor>
+      <texturenofocus colordiffuse="FFB69A5D">white.png</texturenofocus>
+      <texturefocus colordiffuse="FFD7BC83">white.png</texturefocus>
+      <onclick>ActivateWindow(Videos,plugin://plugin.video.vstream/,return)</onclick>
+      <onup>100</onup><ondown>500</ondown>
+    </control>
+    <control type="button" id="201">
+      <left>470</left><top>515</top><width>300</width><height>74</height>
+      <label>Recherche</label><font>font13</font><textcolor>FFFFFFFF</textcolor>
+      <focusedcolor>FFFFFFFF</focusedcolor>
+      <texturenofocus colordiffuse="FF303038">white.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A4A53">white.png</texturefocus>
+      <onclick>ActivateWindow(Videos,plugin://plugin.video.vstream/?site=cHome&amp;function=showMenuSearch,return)</onclick>
+      <onup>100</onup><ondown>500</ondown>
+    </control>
+
+    <control type="label" id="30">
+      <left>88</left><top>748</top><width>1000</width><height>54</height>
+      <label>Explorer VStream</label><font>font20_title</font><textcolor>FFF1F0EA</textcolor>
+    </control>
+    <control type="panel" id="500">
+      <left>75</left><top>814</top><width>1770</width><height>220</height>
+      <orientation>horizontal</orientation><focusposition>0</focusposition>
+      <scrolltime>180</scrolltime><preloaditems>1</preloaditems>
+      <onup>200</onup><ondown>200</ondown>
+      <visible>!Skin.HasSetting(hide_vstream_row)</visible>
+      <itemlayout width="270" height="190">
+        <control type="image">
+          <left>8</left><top>8</top><width>254</width><height>174</height>
+          <texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+        </control>
+        <control type="label">
+          <left>10</left><top>150</top><width>250</width><height>34</height>
+          <label>$INFO[ListItem.Label]</label><font>font13</font><align>center</align>
+          <textcolor>FFFFFFFF</textcolor><shadowcolor>AA000000</shadowcolor>
+        </control>
+      </itemlayout>
+      <focusedlayout width="270" height="190">
+        <control type="image">
+          <left>4</left><top>4</top><width>262</width><height>182</height>
+          <texture>white.png</texture><colordiffuse>FFD7BC83</colordiffuse>
+        </control>
+        <control type="image">
+          <left>9</left><top>9</top><width>252</width><height>172</height>
+          <texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+        </control>
+        <control type="label">
+          <left>10</left><top>150</top><width>250</width><height>34</height>
+          <label>$INFO[ListItem.Label]</label><font>font13</font><align>center</align>
+          <textcolor>FFFFFFFF</textcolor><shadowcolor>AA000000</shadowcolor>
+        </control>
+      </focusedlayout>
+      <content>plugin://plugin.video.vstream/</content>
+    </control>
+  </controls>
+</window>
