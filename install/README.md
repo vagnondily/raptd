@@ -4,7 +4,7 @@
 
 1. Dans Kodi, ouvre **Paramètres → Gestionnaire de fichiers → Ajouter une source → Aucun**.
 2. Entre `https://vagnondily.github.io/raptd/` et donne-lui le nom **VStream Flow**.
-3. Va dans **Extensions → Installer depuis un fichier ZIP**, choisis la source **VStream Flow**, puis `repository.vstreamflow-1.0.0.zip`. Accepte l’activation des sources inconnues si Kodi le demande.
+3. Va dans **Extensions → Installer depuis un fichier ZIP**, choisis la source **VStream Flow**, puis `repository.vstreamflow-1.0.1.zip`. Accepte l’activation des sources inconnues si Kodi le demande.
 4. Ouvre **Installer depuis un dépôt → VStream Flow Repository → Extensions programmes → VStream Flow - Installation simple → Installer**.
 5. L’installateur installe le skin et ouvre les réglages d’interface pour activer VStream Flow.
 

@@ -41,6 +41,7 @@ New-AddonZip 'skin.vstreamflow' $skinVersion @('addon.xml', '1080i', 'media', 'r
 $repoManifest = [xml](Get-Content -LiteralPath (Join-Path $root 'repository.vstreamflow\addon.xml') -Raw)
 $repoVersion = $repoManifest.addon.version
 New-AddonZip 'repository.vstreamflow' $repoVersion @('repository.vstreamflow') | Out-Null
+Get-ChildItem -LiteralPath $root -Filter 'repository.vstreamflow-*.zip' -File | Remove-Item -Force
 Copy-Item -LiteralPath (Join-Path $packageRoot ("repository.vstreamflow\repository.vstreamflow-{0}.zip" -f $repoVersion)) -Destination (Join-Path $root ("repository.vstreamflow-{0}.zip" -f $repoVersion)) -Force
 
 $setupManifest = [xml](Get-Content -LiteralPath (Join-Path $root 'script.vstreamflow.setup\addon.xml') -Raw)
