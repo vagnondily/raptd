@@ -42,8 +42,13 @@ $repoManifest = [xml](Get-Content -LiteralPath (Join-Path $root 'repository.vstr
 $repoVersion = $repoManifest.addon.version
 New-AddonZip 'repository.vstreamflow' $repoVersion @('repository.vstreamflow') | Out-Null
 
+$setupManifest = [xml](Get-Content -LiteralPath (Join-Path $root 'script.vstreamflow.setup\addon.xml') -Raw)
+$setupVersion = $setupManifest.addon.version
+New-AddonZip 'script.vstreamflow.setup' $setupVersion @('script.vstreamflow.setup') | Out-Null
+
 $skinEntry = (Get-Content -LiteralPath (Join-Path $root 'addon.xml') -Raw).Trim() -replace '^<\?xml[^>]*\?>\s*', ''
-$addonsXml = "<?xml version=`"1.0`" encoding=`"UTF-8`"?>`n<addons>`n" + $skinEntry + "`n</addons>`n"
+$setupEntry = (Get-Content -LiteralPath (Join-Path $root 'script.vstreamflow.setup\addon.xml') -Raw).Trim() -replace '^<\?xml[^>]*\?>\s*', ''
+$addonsXml = "<?xml version=`"1.0`" encoding=`"UTF-8`"?>`n<addons>`n$skinEntry`n$setupEntry`n</addons>`n"
 $addonsPath = Join-Path $root 'addons.xml'
 Write-Utf8NoBom $addonsPath $addonsXml
 $md5Provider = [System.Security.Cryptography.MD5]::Create()

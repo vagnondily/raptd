@@ -4,3 +4,4 @@ Les archives sont construites à partir des sources de ce dépôt. Les fichiers 
 
 - `repository.vstreamflow/repository.vstreamflow-1.0.0.zip` : dépôt Kodi à installer en premier.
 - `skin.vstreamflow/skin.vstreamflow-0.2.0.zip` : skin installable directement.
+- `script.vstreamflow.setup/script.vstreamflow.setup-1.0.0.zip` : installateur des composants de base depuis le dépôt Kodi.
