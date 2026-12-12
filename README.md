@@ -4,23 +4,23 @@ Skin Kodi sombre et élégant, pensé pour une navigation simple à la télécom
 
 ## Ce que contient cette version
 
-- Accueil 1080p avec accès direct à VStream, ses films/séries, sa recherche, IPTV et Elementum s’il est installé.
+- Accueil 1080p qui expose les répertoires VStream (films, séries, animes, documentaires et replays), la navigation Trakt, la TV/IPTV et les réglages; interface volontairement plus légère que Titan Bingie.
 - Rangée VStream activable ou masquable dans **Réglages faciles**.
-- Écran de réglages en français avec raccourcis vers les paramètres de VStream, Elementum, Burst, Trakt, IPTV Simple et du lecteur Kodi.
+- Écran de réglages en français avec raccourcis vers VStream, DNSPython, Elementum/Burst, Trakt, IPTV Simple et le lecteur Kodi.
 - Listes vidéo en affiches, chargement limité à un élément en avance et absence de lecture automatique de bande-annonce.
 - OSD de lecture épuré avec pause/reprise, arrêt, navigation de lecture et bouton **Épisode suivant** quand Kodi a un élément suivant en file.
 - Dépôt Kodi et archives installables sous `packages/`.
-- Installateur unique **VStream Flow - Installation simple** : installe le skin et les dépendances de base IPTV Simple et Trakt.
+- Installateur **VStream Flow - Installation simple** : installe le skin seul. IPTV Simple, Trakt, VStream et DNSPython restent séparés pour qu’une dépendance externe ne bloque pas l’installation.
 
 ## Installation
 
-Les étapes sont dans [install/README.md](install/README.md). Sur Mi Box, ajoute la source `https://vagnondily.github.io/raptd/`, installe le ZIP du dépôt, puis lance **VStream Flow - Installation simple** depuis ce dépôt. L’installation configure les valeurs par défaut; comptes et URLs personnels restent à saisir dans Kodi.
+Les étapes sont dans [install/README.md](install/README.md). Sur Mi Box, ajoute la source `https://vagnondily.github.io/raptd/`, installe le ZIP du dépôt, puis lance **VStream Flow - Installation simple** depuis ce dépôt. VStream se configure ensuite depuis son propre dépôt; les comptes et URLs personnels restent à saisir dans Kodi.
 
 ## Extensions et sources
 
-VStream, Elementum/Burst, Trakt et PVR IPTV Simple sont des extensions séparées. L’installateur ajoute IPTV Simple et Trakt; VStream et Elementum/Burst restent facultatifs et se configurent depuis l’accueil quand installés. Aucun catalogue de fournisseurs ou lien de film n’est inclus. Pour la télévision, l’utilisateur fournit une playlist officielle, gratuite ou autorisée; le projet n’intègre ni identifiants ni abonnement IPTV.
+VStream, Elementum/Burst, Trakt, DNSPython et PVR IPTV Simple sont des extensions séparées. Elles se configurent depuis **Réglages faciles**. DNSPython est facultatif et s’installe depuis le dépôt VStream après son ajout; il ne bloque pas le skin. VStream expose ses catégories et Trakt dans l’accueil. L’extension Trakt officielle sert au suivi et à la synchronisation de la bibliothèque; Elementum/Burst reste un lecteur/catalogue optionnel. Le skin ne sélectionne pas automatiquement des sources tierces. Pour la télévision, l’utilisateur fournit une playlist officielle, gratuite ou autorisée; le projet n’intègre ni identifiants ni abonnement IPTV.
 
-La playlist publique Free-TV indiquée dans la discussion peut être ajoutée dans PVR IPTV Simple, mais sa disponibilité varie par chaîne et par pays; aucune chaîne de Madagascar n’est garantie. Les listes restent modifiables au fil du temps dans les réglages IPTV.
+Exemple de playlist publique indiquée dans la discussion : [Free-TV IPTV playlist](https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8). Sa disponibilité varie par chaîne et par pays; aucune chaîne de Madagascar n’est garantie. Les listes restent modifiables au fil du temps dans les réglages IPTV.
 
 ## Compatibilité et limites
 
@@ -34,4 +34,4 @@ La playlist publique Free-TV indiquée dans la discussion peut être ajoutée da
 
 `addon.xml` déclare le skin. `1080i/Home.xml`, `1080i/MyVideoNav.xml`, `1080i/SkinSettings.xml` et `1080i/VideoOSD.xml` contiennent les fenêtres principales. `repository.vstreamflow/addon.xml` déclare le dépôt Kodi. `script.vstreamflow.setup` installe le skin et ses dépendances de base. Les archives versionnées sont générées depuis ces sources et référencées dans `addons.xml`.
 
-Titan Bingie sert d’inspiration pour les rangées et raccourcis personnalisables. VStream Flow reste volontairement moins dépendant d’extensions auxiliaires afin de privilégier la simplicité et la fluidité sur Mi Box.
+VStream Flow garde peu de rangées et un préchargement limité pour privilégier la navigation et la fluidité sur Mi Box. Titan Bingie sert seulement d’inspiration pour les raccourcis configurables.

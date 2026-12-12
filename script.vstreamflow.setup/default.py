@@ -6,9 +6,9 @@ import xbmcgui
 def main():
     dialog = xbmcgui.Dialog()
     if dialog.yesno(
-        "VStream Flow est prêt",
-        "Le skin et les composants de base sont installés.\n\n"
-        "Ouvrir les réglages d’interface pour activer VStream Flow ?",
+        "VStream Flow est installé",
+        "Le skin est installé. VStream et IPTV se configurent séparément dans Réglages faciles.\n\n"
+        "Pour VStream, ajoute la source https://kodi-vstream.github.io/repo/ puis installe son dépôt Kodi. DNSPython est facultatif.",
         yeslabel="Ouvrir les réglages",
         nolabel="Plus tard",
     ):

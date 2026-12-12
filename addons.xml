@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <addons>
-<addon id="skin.vstreamflow" name="VStream Flow" version="0.2.0" provider-name="VStream Flow">
+<addon id="skin.vstreamflow" name="VStream Flow" version="0.3.0" provider-name="VStream Flow">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
   </requires>
@@ -9,7 +9,7 @@
   </extension>
   <extension point="xbmc.addon.metadata">
     <summary lang="fr_FR">Un habillage Kodi élégant et simple à la télécommande.</summary>
-    <description lang="fr_FR">Interface sombre 1080p conçue pour Mi Box. Accès rapide à VStream, Elementum, IPTV et aux réglages essentiels.</description>
+    <description lang="fr_FR">Interface 1080p légère inspirée d’Estuary, conçue pour Mi Box. Accès direct à VStream, à la télévision IPTV et aux réglages essentiels.</description>
     <platform>all</platform>
     <license>GPL-2.0-or-later</license>
     <assets><icon>resources/icon.png</icon></assets>
@@ -18,14 +18,12 @@
 <addon id="script.vstreamflow.setup" name="VStream Flow - Installation simple" version="1.0.0" provider-name="VStream Flow">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
-    <import addon="skin.vstreamflow" version="0.2.0" />
-    <import addon="pvr.iptvsimple" />
-    <import addon="script.trakt" />
+    <import addon="skin.vstreamflow" version="0.3.0" />
   </requires>
   <extension point="xbmc.python.script" library="default.py" />
   <extension point="xbmc.addon.metadata">
     <summary lang="fr_FR">Installe le skin et les composants de base VStream Flow.</summary>
-    <description lang="fr_FR">Installe VStream Flow, IPTV Simple et Trakt. Ouvre ensuite les réglages pour activer le skin. VStream et Elementum restent facultatifs.</description>
+    <description lang="fr_FR">Installe le skin VStream Flow. IPTV Simple, Trakt, VStream et DNSPython sont proposés séparément pour éviter qu’une extension optionnelle bloque l’installation.</description>
     <platform>all</platform>
     <license>GPL-2.0-or-later</license>
     <assets><icon>resources/icon.png</icon></assets>

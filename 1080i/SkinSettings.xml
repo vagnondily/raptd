@@ -16,7 +16,7 @@
       <font>font13</font><textcolor>FFD0D1D5</textcolor>
     </control>
     <control type="grouplist" id="100">
-      <left>100</left><top>220</top><width>1700</width><height>710</height>
+      <left>100</left><top>220</top><width>1700</width><height>760</height>
       <orientation>vertical</orientation><itemgap>10</itemgap>
       <onup>100</onup><ondown>100</ondown><onleft>100</onleft><onright>100</onright>
       <control type="radiobutton" id="101">
@@ -34,6 +34,14 @@
         <texturefocus colordiffuse="FF34343D">white.png</texturefocus>
         <onclick condition="System.HasAddon(plugin.video.vstream)">Addon.OpenSettings(plugin.video.vstream)</onclick>
         <onclick condition="!System.HasAddon(plugin.video.vstream)">InstallAddon(plugin.video.vstream)</onclick>
+      </control>
+      <control type="button" id="109">
+        <left>0</left><top>0</top><width>1580</width><height>72</height>
+        <label>Installer DNSPython (dépôt VStream requis)</label><font>font13</font><textcolor>FFFFFFFF</textcolor>
+        <texturenofocus colordiffuse="FF202027">white.png</texturenofocus>
+        <texturefocus colordiffuse="FF34343D">white.png</texturefocus>
+        <onclick condition="System.HasAddon(script.module.dnspython)">Notification(VStream Flow,DNSPython est déjà installé,3000)</onclick>
+        <onclick condition="!System.HasAddon(script.module.dnspython)">InstallAddon(script.module.dnspython)</onclick>
       </control>
       <control type="button" id="103">
         <left>0</left><top>0</top><width>1580</width><height>72</height>

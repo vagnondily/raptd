@@ -28,7 +28,7 @@ function New-AddonZip([string]$AddonId, [string]$Version, [string[]]$Files) {
     $targetDirectory = Join-Path $packageRoot $AddonId
     New-Item -ItemType Directory -Force -Path $targetDirectory | Out-Null
     $zipPath = Join-Path $targetDirectory ("{0}-{1}.zip" -f $AddonId, $Version)
-    if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
+    Get-ChildItem -LiteralPath $targetDirectory -Filter ("{0}-*.zip" -f $AddonId) -File | Remove-Item -Force
     Compress-Archive -Path $addonStage -DestinationPath $zipPath -CompressionLevel Optimal
     Remove-Item -LiteralPath $stage -Recurse -Force
     return $zipPath

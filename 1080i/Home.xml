@@ -41,11 +41,12 @@
     </control>
     <control type="button" id="103">
       <left>1000</left><top>47</top><width>205</width><height>62</height>
-      <label>Ma liste</label><font>font13</font><textcolor>FFBFC3CC</textcolor>
+      <label>Trakt</label><font>font13</font><textcolor>FFBFC3CC</textcolor>
       <focusedcolor>FFFFFFFF</focusedcolor>
       <texturenofocus colordiffuse="00000000">white.png</texturenofocus>
       <texturefocus colordiffuse="FF303038">white.png</texturefocus>
-      <onclick>ActivateWindow(Videos,plugin://plugin.video.vstream/?site=cHome&amp;function=showMyVideos,return)</onclick><ondown>200</ondown>
+      <onclick condition="System.HasAddon(plugin.video.vstream)">ActivateWindow(Videos,plugin://plugin.video.vstream/?site=cTrakt&amp;function=getLoad,return)</onclick>
+      <onclick condition="!System.HasAddon(plugin.video.vstream)">InstallAddon(plugin.video.vstream)</onclick><ondown>200</ondown>
     </control>
     <control type="button" id="104">
       <left>1205</left><top>47</top><width>250</width><height>62</height>
@@ -53,8 +54,10 @@
       <focusedcolor>FFFFFFFF</focusedcolor>
       <texturenofocus colordiffuse="00000000">white.png</texturenofocus>
       <texturefocus colordiffuse="FF303038">white.png</texturefocus>
-      <onclick>ActivateWindow(TVChannels)</onclick><ondown>200</ondown>
-      <visible>PVR.HasTVChannels</visible>
+      <onclick condition="PVR.HasTVChannels">ActivateWindow(TVChannels)</onclick>
+      <onclick condition="System.HasAddon(pvr.iptvsimple)">Addon.OpenSettings(pvr.iptvsimple)</onclick>
+      <onclick condition="!System.HasAddon(pvr.iptvsimple)">InstallAddon(pvr.iptvsimple)</onclick>
+      <ondown>200</ondown>
     </control>
     <control type="button" id="105">
       <left>1460</left><top>47</top><width>350</width><height>62</height>
@@ -68,7 +71,7 @@
     </control>
     <control type="button" id="107">
       <left>1205</left><top>112</top><width>250</width><height>48</height>
-      <label>Elementum</label><font>font13</font><textcolor>FFBFC3CC</textcolor>
+      <label>Elementum / Burst</label><font>font13</font><textcolor>FFBFC3CC</textcolor>
       <focusedcolor>FFFFFFFF</focusedcolor>
       <texturenofocus colordiffuse="00000000">white.png</texturenofocus>
       <texturefocus colordiffuse="FF303038">white.png</texturefocus>
@@ -117,7 +120,8 @@
       <focusedcolor>FFFFFFFF</focusedcolor>
       <texturenofocus colordiffuse="FFB69A5D">white.png</texturenofocus>
       <texturefocus colordiffuse="FFD7BC83">white.png</texturefocus>
-      <onclick>ActivateWindow(Videos,plugin://plugin.video.vstream/,return)</onclick>
+      <onclick condition="System.HasAddon(plugin.video.vstream)">ActivateWindow(Videos,plugin://plugin.video.vstream/,return)</onclick>
+      <onclick condition="!System.HasAddon(plugin.video.vstream)">InstallAddon(plugin.video.vstream)</onclick>
       <onup>100</onup><ondown>500</ondown>
     </control>
     <control type="button" id="201">
@@ -126,7 +130,8 @@
       <focusedcolor>FFFFFFFF</focusedcolor>
       <texturenofocus colordiffuse="FF303038">white.png</texturenofocus>
       <texturefocus colordiffuse="FF4A4A53">white.png</texturefocus>
-      <onclick>ActivateWindow(Videos,plugin://plugin.video.vstream/?site=cHome&amp;function=showMenuSearch,return)</onclick>
+      <onclick condition="System.HasAddon(plugin.video.vstream)">ActivateWindow(Videos,plugin://plugin.video.vstream/?site=cHome&amp;function=showMenuSearch,return)</onclick>
+      <onclick condition="!System.HasAddon(plugin.video.vstream)">InstallAddon(plugin.video.vstream)</onclick>
       <onup>100</onup><ondown>500</ondown>
     </control>
 
