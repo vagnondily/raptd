@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="script.vstreamflow.setup" name="VStream Flow - Installation simple" version="1.0.2" provider-name="VStream Flow">
+<addon id="script.vstreamflow.setup" name="VStream Flow - Installation simple" version="1.0.3" provider-name="VStream Flow">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
     <import addon="skin.vstreamflow" version="0.3.1" />
