@@ -24,4 +24,4 @@ L’extension Trakt de Kodi synchronise le suivi et la bibliothèque. Le bouton 
 
 ## Installation directe du skin
 
-Le ZIP du skin est disponible dans le dépôt sous `packages/skin.vstreamflow/skin.vstreamflow-0.3.0.zip`. Il peut être installé avec **Installer depuis un fichier ZIP**. L’installateur du dépôt n’impose aucune extension IPTV ou vidéo.
+Le ZIP du skin est disponible dans le dépôt sous `packages/skin.vstreamflow/skin.vstreamflow-0.3.1.zip`. Il peut être installé avec **Installer depuis un fichier ZIP**. L’installateur du dépôt n’impose aucune extension IPTV ou vidéo.

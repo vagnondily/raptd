@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="script.vstreamflow.setup" name="VStream Flow - Installation simple" version="1.0.0" provider-name="VStream Flow">
+<addon id="script.vstreamflow.setup" name="VStream Flow - Installation simple" version="1.0.2" provider-name="VStream Flow">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
-    <import addon="skin.vstreamflow" version="0.3.0" />
+    <import addon="skin.vstreamflow" version="0.3.1" />
   </requires>
   <extension point="xbmc.python.script" library="default.py" />
   <extension point="xbmc.addon.metadata">
-    <summary lang="fr_FR">Installe le skin et les composants de base VStream Flow.</summary>
+    <summary lang="fr_FR">Installe le skin VStream Flow.</summary>
     <description lang="fr_FR">Installe le skin VStream Flow. IPTV Simple, Trakt, VStream et DNSPython sont proposés séparément pour éviter qu’une extension optionnelle bloque l’installation.</description>
     <platform>all</platform>
     <license>GPL-2.0-or-later</license>
