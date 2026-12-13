@@ -999,3 +999,7 @@ msgstr "Séries comiques"
 msgctxt "#31263"
 msgid "Audio sync"
 msgstr "Synchro son"
+
+msgctxt "#31264"
+msgid "Back saves your changes. Cancel discards them."
+msgstr "Retour enregistre tes changements. Annuler les oublie."

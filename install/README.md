@@ -72,6 +72,7 @@ Utilise uniquement des listes que tu as le droit d’utiliser. Raketa Flow n’e
 
 ## En cas de problème
 
+- **Réglages qui ne restent pas** (jusqu’à la 2.4.0) : corrigé en 2.4.1. Retour enregistre maintenant les changements, comme OK ; seul Annuler les oublie.
 - **Écran noir après Retour** (vidéo ou chaîne, jusqu’à la 2.2.0) : corrigé en 2.3.0. Mets à jour, puis quitte et relance Kodi.
 - **« Ma liste » absente ou qui demande d’autoriser Trakt** : relier l’extension Trakt pendant l’installation sert à noter ce que tu regardes. « Ma liste » passe par Elementum : relie aussi Elementum à Trakt (**Réglages Raketa Flow → Torrents et Trakt → Connecter mon compte Trakt dans Elementum**), elle apparaît alors dans le menu. Les rangées Trakt des rubriques, elles, marchent sans compte.
 - **Alertes « The Movie Database — Aucun élément »** (jusqu’à la 2.3.0) : masquées en 2.4.0. Elles venaient de rangées chargées en fond.

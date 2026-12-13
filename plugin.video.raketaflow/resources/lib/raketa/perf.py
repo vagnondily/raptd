@@ -81,9 +81,9 @@ def apply_tv():
 def apply_box_profile(powerful):
     """Choix de l'assistant. Confort : images HD, Elementum toujours prêt, 4 rangées chargées
     en même temps. Économe : réglages automatiques selon la mémoire de la box."""
-    kodi.ADDON.setSetting('powerful_box', 'true' if powerful else 'false')
-    kodi.ADDON.setSetting('light_mode', '2' if powerful else '0')
-    kodi.ADDON.setSetting('elementum_mode', '2' if powerful else '0')
+    kodi.set_setting('powerful_box', 'true' if powerful else 'false')
+    kodi.set_setting('light_mode', '2' if powerful else '0')
+    kodi.set_setting('elementum_mode', '2' if powerful else '0')
     kodi.log('Profil de la box : %s (%d Mo)' % ('confort' if powerful else 'économe', ram_mb()))
     apply_images()
     apply_tv()
@@ -128,11 +128,11 @@ def check_vstream_update():
     known = kodi.setting('vstream_seen')
     if not version or version == known:
         return False
-    kodi.ADDON.setSetting('vstream_seen', version)
+    kodi.set_setting('vstream_seen', version)
     if known:
         # Les rangées gardées restent affichées, mais passent pour périmées : elles se rechargent
         # en fond avec la nouvelle version (nouveaux contenus, sites corrigés).
-        kodi.ADDON.setSetting('cache_epoch', str(int(time.time())))
+        kodi.set_setting('cache_epoch', str(int(time.time())))
         kodi.log('vStream %s -> %s : rangées rechargées en fond' % (known, version))
         apply_images()
     return True
@@ -331,7 +331,7 @@ def clean_storage():
     from . import listing
     freed += _remove_old_files(os.path.dirname(kodi.profile_path('cache', 'x')), listing.STALE_MAX,
                                ('.json',))
-    kodi.ADDON.setSetting('last_clean', str(int(time.time())))
+    kodi.set_setting('last_clean', str(int(time.time())))
     kodi.log('Nettoyage : %.1f Mo libérés' % (freed / 1048576.0))
     return freed / 1048576.0
 
@@ -379,7 +379,7 @@ def warm_catalog(should_stop=lambda: False, force=False, on_row=None):
             kodi.log('Préparation de %s : %s' % (row_id, error), xbmc.LOGWARNING)
     kodi.set_activity('')
     if completed and ready:
-        kodi.ADDON.setSetting('warm_done', 'true')
+        kodi.set_setting('warm_done', 'true')
     kodi.log('Catalogue préparé : %d/%d rangées' % (ready, len(rows)))
     return ready
 

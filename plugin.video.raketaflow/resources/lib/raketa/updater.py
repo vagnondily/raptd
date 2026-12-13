@@ -99,7 +99,7 @@ def check(tell=True):
     if main:
         kodi.log('Mise à jour disponible : %s' % ', '.join('%s %s -> %s' % (k, v[0], v[1]) for k, v in todo.items()))
         if tell and kodi.setting('update_told') != main[1]:
-            kodi.ADDON.setSetting('update_told', main[1])
+            kodi.set_setting('update_told', main[1])
             kodi.notify(T(32977) % main[1], ms=8000)
     return todo
 

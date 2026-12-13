@@ -43,7 +43,7 @@ def setup(first=False):
         start = dialog.yesno(T(32500), T(32501), nolabel=T(32314), yeslabel=T(32502))
     if not start:
         if first:
-            kodi.ADDON.setSetting('setup_done', 'true')     # on ne redemande pas à chaque démarrage
+            kodi.set_setting('setup_done', 'true')     # on ne redemande pas à chaque démarrage
         return
     language = dialog.select(T(32503), ['Français', 'English'])
     language = 'en' if language == 1 else 'fr'
@@ -58,9 +58,9 @@ def setup(first=False):
     box = dialog.select(T(32967), [T(32968), T(32969)], preselect=0 if perf.small_box() else 1)
     if box >= 0:
         perf.apply_box_profile(box == 1)
-    kodi.ADDON.setSetting('setup_done', 'true')
-    kodi.ADDON.setSetting('ui_language', language)
-    kodi.ADDON.setSetting('setup_groups', ','.join(groups))
+    kodi.set_setting('setup_done', 'true')
+    kodi.set_setting('ui_language', language)
+    kodi.set_setting('setup_groups', ','.join(groups))
     job = run_install(groups, language)
     if xbmc.getSkinDir() != 'skin.raketaflow' and kodi.has_addon('skin.raketaflow'):
         if dialog.yesno(kodi.NAME, T(32510)):
@@ -283,7 +283,7 @@ def configure(language):
     if kodi.has_addon(VSTREAM):
         vstream_views(quiet=True)
         perf.apply_images()                 # affiches à la taille de l'écran (moins de mémoire)
-        kodi.ADDON.setSetting('vstream_seen', perf.vstream_version())
+        kodi.set_setting('vstream_seen', perf.vstream_version())
         report.append(T(32518))
     perf.auto_updates()                     # vStream et les autres modules se mettent à jour seuls
     if kodi.has_addon(ELEMENTUM):
@@ -340,7 +340,7 @@ def apply_language(code):
     info = LANGUAGES.get(code, LANGUAGES['fr'])
     _set('locale.keyboardlayouts', info['keyboards'])
     _set('subtitles.languages', info['subtitles'])
-    kodi.ADDON.setSetting('ui_language', code)
+    kodi.set_setting('ui_language', code)
     if info['addon'] != 'resource.language.en_gb' and not partners.install_addon(info['addon'], timeout=180):
         kodi.notify(T(32525))
         return False

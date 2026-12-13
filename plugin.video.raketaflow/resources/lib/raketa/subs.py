@@ -158,7 +158,11 @@ def configure_a4k():
     except RuntimeError:                   # extension désactivée
         return False
     wanted = {'general.auto_search': 'false', 'general.auto_download': 'false'}
-    for name in A4K_PROVIDERS:
+    # Chaque fournisseur n'est allumé qu'une fois : si l'utilisateur en coupe un ensuite
+    # dans a4kSubtitles, on ne le rallume pas au démarrage suivant.
+    done = [name for name in kodi.setting('a4k_done', '').split(',') if name]
+    fresh = [name for name in A4K_PROVIDERS if name not in done]
+    for name in fresh:
         wanted['%s.enabled' % name] = 'true'
     for ours, theirs in A4K_ACCOUNTS:
         value = kodi.ADDON.getSetting(ours).strip()
@@ -172,6 +176,8 @@ def configure_a4k():
                 changed += 1
         except RuntimeError:
             pass
+    if fresh:
+        kodi.set_setting('a4k_done', ','.join(done + fresh))
     if changed:
         kodi.log('a4kSubtitles réglé (%d valeurs)' % changed)
     return True

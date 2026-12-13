@@ -16,6 +16,32 @@ HOME = xbmcgui.Window(10000)
 PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo('profile'))
 
 
+def set_setting(key, value):
+    """Écrit un réglage de Raketa Flow sans écraser ceux que l'utilisateur vient de changer.
+
+    Chaque objet Addon garde sa propre copie des réglages et l'écrit en entier : le service,
+    démarré avant un changement fait dans la fenêtre des réglages, remettrait les anciennes
+    valeurs. On repart donc d'une copie fraîche, relue sur le disque."""
+    global ADDON
+    fresh = xbmcaddon.Addon(ADDON_ID)
+    fresh.setSetting(key, value)
+    ADDON = fresh
+
+
+def reload_settings():
+    """Relit les réglages (le service tourne longtemps : sinon il garde les anciennes valeurs)."""
+    global ADDON
+    ADDON = xbmcaddon.Addon(ADDON_ID)
+
+
+def settings_monitor():
+    """Moniteur du service : relit les réglages dès que l'utilisateur les enregistre."""
+    class SettingsMonitor(xbmc.Monitor):
+        def onSettingsChanged(self):
+            reload_settings()
+    return SettingsMonitor()
+
+
 def log(message, level=xbmc.LOGINFO):
     xbmc.log('[%s] %s' % (ADDON_ID, message), level)
 

@@ -999,3 +999,7 @@ msgstr ""
 msgctxt "#31263"
 msgid "Audio sync"
 msgstr ""
+
+msgctxt "#31264"
+msgid "Back saves your changes. Cancel discards them."
+msgstr ""

@@ -117,3 +117,65 @@ def test_repaired_art_keeps_the_row_order(tmp_path):
     before = s.get('a')['updated']
     s.set_art('a', {'fanart': 'f'})
     assert s.get('a')['art'] == {'fanart': 'f'} and s.get('a')['updated'] == before
+
+
+def test_settings_are_written_from_a_fresh_copy():
+    # Un Addon() gardé en mémoire réécrit TOUT le fichier de réglages à chaque setSetting :
+    # le service effaçait ainsi les choix faits par l'utilisateur. Toute écriture passe donc
+    # par kodi.set_setting, qui relit les réglages juste avant.
+    import glob
+    import os
+    import re
+    here = os.path.join(os.path.dirname(__file__), '..', 'plugin.video.raketaflow', 'resources', 'lib', 'raketa')
+    offenders = []
+    for path in glob.glob(os.path.join(here, '*.py')):
+        text = open(path, encoding='utf-8').read()
+        if os.path.basename(path) == 'kodi.py':
+            text = text.replace('fresh.setSetting(', '')
+        if re.search(r'kodi\.ADDON\.setSetting\(|\bADDON\.setSetting\(', text):
+            offenders.append(os.path.basename(path))
+    assert offenders == []
+
+
+def test_back_saves_addon_settings():
+    import os
+    import xml.etree.ElementTree as ET
+    path = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i', 'DialogAddonSettings.xml')
+    root = ET.parse(path).getroot()
+    controls = {c.get('id'): c for c in root.iter('control') if c.get('id')}
+    for cid in ('10', '7', '8', '9', '12', '13', '15', '28', '30'):
+        assert controls[cid].findtext('onback') == 'SendClick(28)', cid
+    assert controls['29'].findtext('onback') is None if '29' in controls else True
+
+
+def test_subtitle_providers_are_turned_on_once_only(monkeypatch):
+    import sys
+    import types
+    ours = {}
+    theirs = {}
+
+    class FakeAddon(object):
+        def __init__(self, store):
+            self.store = store
+
+        def getSetting(self, key):
+            return self.store.get(key, '')
+
+        def setSetting(self, key, value):
+            self.store[key] = value
+
+    fake_kodi = types.SimpleNamespace(
+        has_addon=lambda addon_id: True,
+        setting=lambda key, default='': ours.get(key) or default,
+        set_setting=lambda key, value: ours.__setitem__(key, value),
+        ADDON=FakeAddon(ours), log=lambda *a: None)
+    monkeypatch.setattr(subs, '_kodi', lambda: (None, fake_kodi))
+    monkeypatch.setitem(sys.modules, 'xbmcaddon', types.SimpleNamespace(Addon=lambda addon_id: FakeAddon(theirs)))
+
+    subs.configure_a4k()
+    first = subs.A4K_PROVIDERS[0]
+    assert all(theirs['%s.enabled' % name] == 'true' for name in subs.A4K_PROVIDERS)
+    theirs['%s.enabled' % first] = 'false'          # l'utilisateur coupe un fournisseur
+    subs.configure_a4k()                             # démarrage suivant
+    assert theirs['%s.enabled' % first] == 'false'
+    assert theirs['general.auto_search'] == 'false'

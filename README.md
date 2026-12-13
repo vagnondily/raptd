@@ -193,9 +193,11 @@ L’interface existe en **français** et en **anglais**, au choix dans **Réglag
 - la langue, le clavier, les réglages de Kodi et **Revenir à l’apparence Estuary** ;
 - pour les développeurs : **Journal de Raketa Flow** (dans Box et performances) montre les dernières lignes utiles du journal de Kodi, dont chaque étape du démarrage avec son temps.
 
+Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changements, comme **OK**. Seul **Annuler** les oublie. C’est vrai aussi pour vStream, Elementum et les autres extensions.
+
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 86 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 89 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
@@ -204,7 +206,8 @@ L’interface existe en **français** et en **anglais**, au choix dans **Réglag
   - le temps limite de la recherche, la file d’attente des appels à vStream, la connexion Real-Debrid, la qualité adaptative et les suggestions de recherche ;
   - le guide allégé, la pause de l’analyse des chaînes, le repérage des nouveautés et l’installation d’une mise à jour ;
   - la recherche par catégories, les sagas, les listes de lecture, les rangées Trakt et l’ordre de test des grandes listes de chaînes ;
-  - les favoris TV (ajout, retrait, ordre, groupe dans la liste M3U).
+  - les favoris TV (ajout, retrait, ordre, groupe dans la liste M3U) ;
+  - les réglages : Retour enregistre, aucune écriture avec une copie périmée, un fournisseur de sous-titres coupé reste coupé.
 - **Kodi 21.2 (Omega)** sur PC, interface en français, avec un vStream simulé. Ont été vérifiés :
   - la navigation et le défilement continu ;
   - la lecture en un clic, avec passage au lien suivant ;
@@ -215,6 +218,7 @@ L’interface existe en **français** et en **anglais**, au choix dans **Réglag
   - en 2.2.0 : l’écran de chargement détaillé, la barre qu’on fait défiler, les commandes qui se cachent seules, les suggestions de l’historique, la pastille d’activité, la préparation du catalogue et l’écran d’ouverture ;
   - en 2.3.0 : Retour après une vidéo et après une chaîne (plus d’écran noir), l’analyse passée en arrière-plan, le guide allégé, les erreurs vStream masquées et la mise à jour de 2.1.0 vers 2.2.0 avec le bouton ;
   - en 2.4.0 : chaque rubrique, le menu avec Réglages et Quitter, les réglages de Kodi, la rubrique vStream et le clic sur Séries **avec le vrai vStream 4.3.3** (menus seulement : ses sites ne sont pas joignables depuis la machine de test), la recherche en arrière-plan avec « lire après », la synchro son, les favoris TV jusqu’au groupe ⭐ Favoris d’IPTV Simple, le menu contextuel centré, les alertes « Aucun élément » masquées et la fenêtre « Aucune source ».
+  - en 2.4.1 : un réglage changé puis Retour (depuis la liste ou depuis les onglets) est gardé après réouverture ; Annuler l’oublie.
 
 ## Limites connues
 

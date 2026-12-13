@@ -73,7 +73,7 @@ class _Settings(object):
 
     def put(self, key, value):
         from . import kodi
-        kodi.ADDON.setSetting(key, value or '')
+        kodi.set_setting(key, value or '')
 
 
 settings = _Settings()

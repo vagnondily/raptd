@@ -430,9 +430,9 @@ def iptv_pick():
             dialog.ok(kodi.NAME, T(32629))
             break
         slot = free.pop(0)
-        kodi.ADDON.setSetting('iptv_name%d' % slot, 'iptv-org · %s' % label)
-        kodi.ADDON.setSetting('iptv_url%d' % slot, address)
-        kodi.ADDON.setSetting('iptv_on%d' % slot, 'true')
+        kodi.set_setting('iptv_name%d' % slot, 'iptv-org · %s' % label)
+        kodi.set_setting('iptv_url%d' % slot, address)
+        kodi.set_setting('iptv_on%d' % slot, 'true')
         added.append(label)
     if added and dialog.yesno(kodi.NAME, T(32630) % ', '.join(added)):
         iptv_scan()

@@ -75,7 +75,7 @@ class Tracker(xbmc.Player):
 class Service(object):
 
     def __init__(self):
-        self.monitor = xbmc.Monitor()
+        self.monitor = kodi.settings_monitor()
         self.player = Tracker(self)
         self.session = None
         self.lock = threading.Lock()

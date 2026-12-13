@@ -131,6 +131,7 @@
     <setting id="warm_done" type="bool" label="32950" default="false" visible="false" />
     <setting id="vstream_seen" type="text" label="32950" default="" visible="false" />
     <setting id="cache_epoch" type="text" label="32950" default="" visible="false" />
+    <setting id="a4k_done" type="text" label="32950" default="" visible="false" />
     <setting id="update_told" type="text" default="" visible="false" />
     <setting id="last_clean" type="text" label="32950" default="" visible="false" />
   </category>
