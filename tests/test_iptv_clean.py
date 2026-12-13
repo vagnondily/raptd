@@ -223,3 +223,13 @@ def test_web_page_about_m3u_falls_back_to_the_local_copy(tmp_path):
     source = {'name': 'Page', 'url': 'http://site.example/page', 'file': 'copie.m3u'}
     text, origin, error = iptv_clean.read_source(source, root=str(tmp_path), load=lambda url, timeout=30: page)
     assert origin == 'file' and 'France 24' in text and error
+
+
+def test_country_groups_use_full_country_names():
+    from raketa import iptvorg
+    chans = [{'name': 'Canal Argentino', 'url': 'http://example.com/a.m3u8',
+              'attrs': {'tvg-country': 'AR', 'group-title': ''}},
+             {'name': 'Kanal Kosova', 'url': 'http://example.com/k.m3u8',
+              'attrs': {'tvg-country': 'XK', 'group-title': ''}}]
+    groups = sorted(c['group'] for c in iptvorg.organize(chans))
+    assert groups == ['Autres · Argentine', 'Autres · Kosovo']
