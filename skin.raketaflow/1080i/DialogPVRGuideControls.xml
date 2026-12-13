@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DialogPVRGuideControls : fenêtre de Kodi peu utilisée dans Raketa Flow, présente pour que Kodi puisse toujours l'ouvrir.
+     Écrite par tools/gen_fallback_windows.py (numéros de contrôle de Kodi 21). -->
+<window>
+  <defaultcontrol always="true">600</defaultcontrol>
+  <depth>0.52</depth>
+  <controls>
+    <control type="group">
+      <left>460</left><top>70</top>
+      <include content="DialogFrame">
+        <param name="width" value="1000" />
+        <param name="height" value="940" />
+      </include>
+      <control type="label">
+        <left>44</left><top>26</top><width>912</width><height>60</height>
+        <font>font20_title</font><textcolor>text</textcolor><label>$LOCALIZE[19222]</label>
+      </control>
+      <control type="grouplist" id="9001">
+        <left>40</left><top>110</top><width>920</width><height>800</height>
+        <itemgap>10</itemgap><orientation>vertical</orientation>
+        <control type="radiobutton" id="600"><width>920</width><height>72</height><label></label></control>
+        <control type="radiobutton" id="601"><width>920</width><height>72</height><label></label></control>
+        <control type="radiobutton" id="602"><width>920</width><height>72</height><label></label></control>
+        <control type="radiobutton" id="603"><width>920</width><height>72</height><label></label></control>
+        <control type="radiobutton" id="604"><width>920</width><height>72</height><label></label></control>
+        <control type="radiobutton" id="605"><width>920</width><height>72</height><label></label></control>
+        <control type="radiobutton" id="70040"><width>920</width><height>72</height><label></label></control>
+        <control type="radiobutton" id="70041"><width>920</width><height>72</height><label></label></control>
+        <control type="radiobutton" id="70042"><width>920</width><height>72</height><label></label></control>
+        <control type="radiobutton" id="70043"><width>920</width><height>72</height><label></label></control>
+        <control type="radiobutton" id="70044"><width>920</width><height>72</height><label></label></control>
+        <control type="radiobutton" id="70045"><width>920</width><height>72</height><label></label></control>
+      </control>
+    </control>
+  </controls>
+</window>

@@ -1067,3 +1067,119 @@ msgstr "La vidéo repart toute seule au retour du réseau · Retour pour arrête
 msgctxt "#31290"
 msgid "The first channels appear here as soon as they are ready, without restarting Kodi. The scan carries on in the background: you can watch a film meanwhile."
 msgstr "Les premières chaînes apparaissent ici dès qu’elles sont prêtes, sans redémarrer Kodi. L’analyse continue en arrière-plan : tu peux regarder un film en attendant."
+
+msgctxt "#31300"
+msgid "Forecast"
+msgstr "Prévisions"
+
+msgctxt "#31301"
+msgid "Actions"
+msgstr "Actions"
+
+msgctxt "#31302"
+msgid "Show fanart"
+msgstr "Afficher le fanart"
+
+msgctxt "#31303"
+msgid "Last logged in"
+msgstr "Dernière connexion"
+
+msgctxt "#31304"
+msgid "Order"
+msgstr "Trier"
+
+msgctxt "#31305"
+msgid "Your rating"
+msgstr "Votre note"
+
+msgctxt "#31306"
+msgid "Camera manufacturer"
+msgstr "Fabricant de l’appareil"
+
+msgctxt "#31307"
+msgid "Playlist options"
+msgstr "Options de la liste de lecture"
+
+msgctxt "#31308"
+msgid "Set the type and add rules to create a smart playlist."
+msgstr "Choisis le type et ajoute des règles pour créer une liste de lecture intelligente."
+
+msgctxt "#31309"
+msgid "Go to playlist"
+msgstr "Aller à la liste de lecture"
+
+msgctxt "#31310"
+msgid "Show login screen on startup"
+msgstr "Afficher l’écran d’identification au démarrage"
+
+msgctxt "#31311"
+msgid "Automatic login on startup"
+msgstr "Identification automatique au démarrage"
+
+msgctxt "#31312"
+msgid "Video playlist"
+msgstr "Liste de lecture vidéo"
+
+msgctxt "#31313"
+msgid "Music playlist"
+msgstr "Liste de lecture musique"
+
+msgctxt "#31314"
+msgid "Power options"
+msgstr "Options d’alimentation"
+
+msgctxt "#31315"
+msgid "Total length"
+msgstr "Durée totale"
+
+msgctxt "#31316"
+msgid "Choose your Kodi profile to continue"
+msgstr "Choisis ton profil Kodi pour continuer"
+
+msgctxt "#31317"
+msgid "Enter text here…"
+msgstr "Saisis le texte ici…"
+
+msgctxt "#31318"
+msgid "Edit nodes"
+msgstr "Modifier les nœuds"
+
+msgctxt "#31319"
+msgid "Press OK to change location"
+msgstr "Appuie sur OK pour changer de lieu"
+
+msgctxt "#31320"
+msgid "No bookmarks yet."
+msgstr "Aucun signet pour l’instant."
+
+msgctxt "#31321"
+msgid "Previous"
+msgstr "Précédent"
+
+msgctxt "#31322"
+msgid "Play / Pause"
+msgstr "Lecture / Pause"
+
+msgctxt "#31323"
+msgid "Shuffle"
+msgstr "Aléatoire"
+
+msgctxt "#31324"
+msgid "Repeat"
+msgstr "Répéter"
+
+msgctxt "#31325"
+msgid "Available groups"
+msgstr "Groupes disponibles"
+
+msgctxt "#31326"
+msgid "Add group"
+msgstr "Ajouter un groupe"
+
+msgctxt "#31327"
+msgid "Rename group"
+msgstr "Renommer le groupe"
+
+msgctxt "#31328"
+msgid "Delete group"
+msgstr "Supprimer le groupe"

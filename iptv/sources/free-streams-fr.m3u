@@ -1,0 +1,80 @@
+#EXTM3U
+# Official free streams in French from m3uplayerpro.com/free-streams, last checked 2026-12-13
+#EXTINF:-1 m3upp-share="c8w" tvg-id="actv-belgium" tvg-name="ACTV (Antenne Centre)" tvg-language="French" tvg-country="BE" group-title="Public broadcaster",ACTV (Antenne Centre)
+https://dlgt0tdl2hpq3.cloudfront.net/rtbf/clr-rtbf/4db788c7/index.m3u8
+#EXTINF:-1 m3upp-share="c1v" tvg-id="africanews-francais" tvg-name="Africanews Francais" tvg-logo="https://m3uplayerpro.com/assets/logos/africanews-francais.webp" tvg-language="French" tvg-country="FR" group-title="News",Africanews Francais
+https://cdn-euronews.akamaized.net/live/eds/africanews-fr/25050/index.m3u8
+#EXTINF:-1 m3upp-share="c12u" tvg-id="iptv-ahlousunnahtv-sn" tvg-name="Ahlou Sunnah TV" tvg-language="French" tvg-country="SN" group-title="Other",Ahlou Sunnah TV
+https://tv.sunnahmediagroupe.com/index.m3u8
+#EXTINF:-1 m3upp-share="cz3" tvg-id="iptv-airconnecttv-fr" tvg-name="Air Connect TV" tvg-language="French" tvg-country="FR" group-title="Music",Air Connect TV
+https://tv.airconnectradio.com/live.m3u8
+#EXTINF:-1 m3upp-share="c13p" tvg-id="iptv-bamtv-be" tvg-name="BAM-TV" tvg-language="French" tvg-country="BE" group-title="Culture",BAM-TV
+https://bamlive.tv/hls/bamtv.m3u8
+#EXTINF:-1 m3upp-share="chp" tvg-id="bfmtv-fr" tvg-name="BFM TV" tvg-language="French" tvg-country="FR" group-title="News",BFM TV
+https://live-cdn-stream-euw1.bfmtv.bct.nextradiotv.com/master.m3u8
+#EXTINF:-1 m3upp-share="c8x" tvg-id="bx1" tvg-name="BX1" tvg-language="French" tvg-country="BE" group-title="Public broadcaster",BX1
+https://dlgt0tdl2hpq3.cloudfront.net/rtbf/clr-rtbf/7ec67c8d/index.m3u8
+#EXTINF:-1 m3upp-share="c110" tvg-id="iptv-cgtnfrench-cn" tvg-name="CGTN French" tvg-language="French" tvg-country="CN" group-title="News",CGTN French
+https://francais-liveali.cgtn.com/hls/LSvev95OuFZtKLc6CeKEFYXj220802LSTeV6PO0Ut9r71Uq3k5goCA220802cd/playlist.m3u8
+#EXTINF:-1 m3upp-share="c91" tvg-id="crtv-news" tvg-name="CRTV News" tvg-logo="https://m3uplayerpro.com/assets/logos/crtv-news.webp" tvg-language="French" tvg-country="CM" group-title="News",CRTV News
+https://live1.acangroup.org:1929/publiclive/crtv_news/playlist.m3u8
+#EXTINF:-1 m3upp-share="c8y" tvg-id="canal-alpha-jura" tvg-name="Canal Alpha Jura" tvg-logo="https://m3uplayerpro.com/assets/logos/canal-alpha-jura.webp" tvg-language="French" tvg-country="CH" group-title="Public broadcaster",Canal Alpha Jura
+https://canalalphaju.vedge.infomaniak.com/livecast/ik:canalalphaju/playlist.m3u8
+#EXTINF:-1 m3upp-share="c8z" tvg-id="canal-alpha-neuchatel" tvg-name="Canal Alpha Neuchatel" tvg-logo="https://m3uplayerpro.com/assets/logos/canal-alpha-neuchatel.webp" tvg-language="French" tvg-country="CH" group-title="Public broadcaster",Canal Alpha Neuchatel
+https://canalalpha.vedge.infomaniak.com/livecast/ik:canalalpha/playlist.m3u8
+#EXTINF:-1 m3upp-share="c11z" tvg-id="iptv-daabaarutv-bj" tvg-name="Daabaaru TV" tvg-language="French" tvg-country="BJ" group-title="General",Daabaaru TV
+https://tv.daabaaru.bj/hls/live.m3u8
+#EXTINF:-1 m3upp-share="czl" tvg-id="iptv-digitalchannel-bj" tvg-name="Digital Channel" tvg-language="French" tvg-country="BJ" group-title="General",Digital Channel
+https://stream.digitalchannel.bj/live/ds_64de185c18c9d786a760f01e0e592348.m3u8
+#EXTINF:-1 m3upp-share="c11d" tvg-id="iptv-dreamchannel-cm" tvg-name="Dream Channel" tvg-language="French" tvg-country="CM" group-title="Culture",Dream Channel
+https://webtv.dreamtv.cm/memfs/e4f1dd84-8a47-4164-add4-d024efd9a1fa.m3u8
+#EXTINF:-1 m3upp-share="c1w" tvg-id="euronews-francais" tvg-name="Euronews Francais" tvg-logo="https://m3uplayerpro.com/assets/logos/euronews-francais.webp" tvg-language="French" tvg-country="FR" group-title="News",Euronews Francais
+https://cdn-euronews.akamaized.net/live/eds/euronews-fr/25026/index.m3u8
+#EXTINF:-1 m3upp-share="cdm" tvg-id="france24-fr" tvg-name="France 24" tvg-logo="https://m3uplayerpro.com/assets/logos/france24-fr.webp" tvg-language="French" tvg-country="FR" group-title="News",France 24
+https://live.france24.com/hls/live/2037179-b/F24_FR_HI_HLS/master_5000.m3u8
+#EXTINF:-1 m3upp-share="c1x" tvg-id="france24-francais" tvg-name="France 24 Francais" tvg-language="French" tvg-country="FR" group-title="News",France 24 Francais
+https://live.france24.com/hls/live/2037179/F24_FR_HI_HLS/master_5000.m3u8
+#EXTINF:-1 m3upp-share="c92" tvg-id="ici-rdi" tvg-name="ICI RDI" tvg-language="French" tvg-country="CA" group-title="News",ICI RDI
+https://rcavlive.akamaized.net/hls/live/704025/xcanrdi/master.m3u8
+#EXTINF:-1 m3upp-share="c1z" tvg-id="ici-radio-canada-tele" tvg-name="ICI Radio-Canada Tele" tvg-language="French" tvg-country="CA" group-title="Public broadcaster",ICI Radio-Canada Tele
+https://amdici.akamaized.net/hls/live/873426/ICI-Live-Stream/master.m3u8
+#EXTINF:-1 m3upp-share="c11w" tvg-id="iptv-iconetv-bj" tvg-name="ICONE TV" tvg-language="French" tvg-country="BJ" group-title="News",ICONE TV
+https://lecteur.iconetv.bj/hls/live/streamafrika.m3u8
+#EXTINF:-1 m3upp-share="cqg" tvg-id="iptv-japanimtv-be" tvg-name="JapanimTV" tvg-language="French" tvg-country="BE" group-title="Kids",JapanimTV
+https://foxkidstv.be:3369/stream/play.m3u8
+#EXTINF:-1 m3upp-share="ce8" tvg-id="lauradavemediatv-cm" tvg-name="Laura Dave Media TV" tvg-logo="https://m3uplayerpro.com/assets/logos/lauradavemediatv-cm.webp" tvg-language="French" tvg-country="CM" group-title="Public broadcaster",Laura Dave Media TV
+https://streaming.lauradavemedia.com/ldm/index.m3u8
+#EXTINF:-1 m3upp-share="cn9" tvg-id="iptv-lefigarotviledefrance-fr" tvg-name="Le Figaro TV Ile-de-France" tvg-language="French" tvg-country="FR" group-title="General",Le Figaro TV Ile-de-France
+https://static.lefigaro.fr/secom/tnt.m3u8
+#EXTINF:-1 m3upp-share="c94" tvg-id="matele" tvg-name="Matele" tvg-language="French" tvg-country="BE" group-title="Public broadcaster",Matele
+https://live.matele.be/hls/live.m3u8
+#EXTINF:-1 m3upp-share="c20" tvg-id="medi1tv-afrique" tvg-name="Medi1TV Afrique" tvg-logo="https://m3uplayerpro.com/assets/logos/medi1tv-afrique.webp" tvg-language="French" tvg-country="MA" group-title="News",Medi1TV Afrique
+https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-afrique_tm7tu45/playlist_dvr.m3u8
+#EXTINF:-1 m3upp-share="c95" tvg-id="monaco-info" tvg-name="Monaco Info" tvg-logo="https://m3uplayerpro.com/assets/logos/monaco-info.webp" tvg-language="French" tvg-country="MC" group-title="News",Monaco Info
+https://webtv.monacoinfo.com/live/prod/index.m3u8
+#EXTINF:-1 m3upp-share="cfb" tvg-id="rtlzwee-lu" tvg-name="RTL Zwee" tvg-logo="https://m3uplayerpro.com/assets/logos/rtlzwee-lu.webp" tvg-language="French" tvg-country="LU" group-title="Public broadcaster",RTL Zwee
+https://live-edge.rtl.lu/channel2/smil:channel2/playlist.m3u8
+#EXTINF:-1 m3upp-share="c96" tvg-id="savoir-media" tvg-name="Savoir media" tvg-language="French" tvg-country="CA" group-title="Education",Savoir media
+https://hls.savoir.media/live/stream.m3u8
+#EXTINF:-1 m3upp-share="c140" tvg-id="iptv-tvalbayane-ci" tvg-name="TV Al Bayane" tvg-language="French" tvg-country="CI" group-title="Other",TV Al Bayane
+https://api.albayane.ci/streams/tv/playlist.m3u8
+#EXTINF:-1 m3upp-share="c99" tvg-id="tv-lux" tvg-name="TV Lux" tvg-language="French" tvg-country="BE" group-title="Public broadcaster",TV Lux
+https://dlgt0tdl2hpq3.cloudfront.net/rtbf/clr-rtbf/764748cd/index.m3u8
+#EXTINF:-1 m3upp-share="c9a" tvg-id="tv-monaco" tvg-name="TV Monaco" tvg-language="French" tvg-country="MC" group-title="Public broadcaster",TV Monaco
+https://production-fast-mcrtv.content.okast.tv/channels/2116dc08-1959-465d-857f-3619daefb66b/b702b2b9-aebd-436c-be69-2118f56f3d86/master.m3u8
+#EXTINF:-1 m3upp-share="c21" tvg-id="tv5monde-info" tvg-name="TV5MONDE info" tvg-logo="https://m3uplayerpro.com/assets/logos/tv5monde-info.webp" tvg-language="French" tvg-country="FR" group-title="News",TV5MONDE info
+https://tvf-tvfm.otteravision.com/tvf/tvfm/tvfm_720.m3u8
+#EXTINF:-1 m3upp-share="cfp" tvg-id="tvcbenin-bj" tvg-name="TVC Benin" tvg-logo="https://m3uplayerpro.com/assets/logos/tvcbenin-bj.webp" tvg-language="French" tvg-country="BJ" group-title="Public broadcaster",TVC Benin
+https://live.tvcbenin.com/direct/729c37a1d3319ee21991227b1f84c687.sdp/playlist.m3u8
+#EXTINF:-1 m3upp-share="c97" tvg-id="tele-mb" tvg-name="Tele MB" tvg-language="French" tvg-country="BE" group-title="Public broadcaster",Tele MB
+https://dlgt0tdl2hpq3.cloudfront.net/rtbf/clr-rtbf/d14f1e64/index.m3u8
+#EXTINF:-1 m3upp-share="ch0" tvg-id="teletchad-td" tvg-name="Tele Tchad" tvg-language="French" tvg-country="TD" group-title="Public broadcaster",Tele Tchad
+https://strhlslb01.streamakaci.tv/str_tchad_tchad/str_tchad_multi/playlist.m3u8
+#EXTINF:-1 m3upp-share="c98" tvg-id="telesambre" tvg-name="Telesambre" tvg-language="French" tvg-country="BE" group-title="Public broadcaster",Telesambre
+https://dlgt0tdl2hpq3.cloudfront.net/rtbf/clr-rtbf/2f00284b/index.m3u8
+#EXTINF:-1 m3upp-share="c1y" tvg-id="i24news-francais" tvg-name="i24NEWS Francais" tvg-language="French" tvg-country="IL" group-title="News",i24NEWS Francais
+https://i24newsfrench-cdn.encoders.immergo.tv/master.m3u8
+#EXTINF:-1 m3upp-share="cfa" tvg-id="rtnbtv-bi" tvg-name="RTNB TV" tvg-logo="https://m3uplayerpro.com/assets/logos/rtnbtv-bi.webp" tvg-language="French" tvg-country="BI" group-title="Public broadcaster",RTNB TV
+https://tv1-stream.rtnb.bi/hls/master.m3u8
+#EXTINF:-1 m3upp-share="ctd" tvg-id="iptv-tv5mondestyle-fr" tvg-name="TV5Monde Style" tvg-language="French" tvg-country="FR" group-title="Other",TV5Monde Style
+https://ott.tv5monde.com/Content/HLS/Live/channel(style1)/variant.m3u8

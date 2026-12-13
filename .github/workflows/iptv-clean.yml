@@ -1,0 +1,48 @@
+# Liste TV Raketa Flow : chaque jour, GitHub teste les chaînes des listes publiques
+# (iptv/sources.json), retire les chaînes payantes et celles qui ne marchent pas, et publie le
+# résultat sur la branche iptv-list (un seul commit, remplacé à chaque passage) :
+#   https://raw.githubusercontent.com/vagnondily/raptd/iptv-list/raketa-clean.m3u
+name: Liste TV Raketa Flow
+
+on:
+  schedule:
+    - cron: '17 2 * * *'        # chaque nuit, 05:17 à Madagascar
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'iptv/**'
+      - 'tools/iptv_clean.py'
+      - 'plugin.video.raketaflow/resources/lib/raketa/iptv.py'
+      - 'plugin.video.raketaflow/resources/lib/raketa/iptvorg.py'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: iptv-clean
+  cancel-in-progress: true
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tester les chaînes
+        run: python3 tools/iptv_clean.py --out out --workers 48 --timeout 10
+
+      - name: Publier sur la branche iptv-list
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd out
+          git init -q -b iptv-list
+          git config user.name 'raketa-flow-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -q -m "Liste TV vérifiée le $(date -u +%F)"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" iptv-list
+          echo "## Liste TV Raketa Flow" >> "$GITHUB_STEP_SUMMARY"
+          head -20 README.md >> "$GITHUB_STEP_SUMMARY"

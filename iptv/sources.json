@@ -1,0 +1,15 @@
+{
+  "comment": "Listes publiques lues chaque jour par tools/iptv_clean.py. « file » : copie locale utilisée si l'adresse ne donne pas une liste M3U. « country » : pays donné aux chaînes de la liste qui n'en ont pas.",
+  "favourite_countries": ["mg"],
+  "lang": "fr",
+  "max_test": 4000,
+  "sources": [
+    {"name": "iptv-org · Madagascar", "url": "https://iptv-org.github.io/iptv/countries/mg.m3u", "country": "mg"},
+    {"name": "iptv-org · France", "url": "https://iptv-org.github.io/iptv/countries/fr.m3u", "country": "fr"},
+    {"name": "iptv-org · Afrique", "url": "https://iptv-org.github.io/iptv/regions/afr.m3u"},
+    {"name": "Broadcast Atlas · officielles", "url": "https://broadcastatlas.com/official.m3u"},
+    {"name": "Nexonic · vérifiées", "url": "https://nexonic-technologies.github.io/nexonic-iptv/playlists/verified.m3u"},
+    {"name": "Nexonic", "url": "https://nexonic-technologies.github.io/nexonic-iptv/playlists/all.m3u"},
+    {"name": "M3U Player Pro · français", "url": "https://m3uplayerpro.com/free-streams/fr", "file": "iptv/sources/free-streams-fr.m3u"}
+  ]
+}

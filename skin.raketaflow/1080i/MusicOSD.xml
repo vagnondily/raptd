@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MusicOSD : commandes de lecture simples. Écrit par tools/gen_fallback_windows.py. -->
+<window>
+  <defaultcontrol always="true">9000</defaultcontrol>
+  <depth>0.52</depth>
+  <controls>
+    <control type="group">
+      <left>160</left><top>820</top>
+      <control type="image">
+        <left>0</left><top>0</top><width>1600</width><height>140</height>
+        <texture border="16">rounded.png</texture><colordiffuse>panel</colordiffuse>
+      </control>
+      <control type="grouplist" id="9000">
+        <left>30</left><top>34</top><width>1540</width><height>72</height>
+        <itemgap>16</itemgap><orientation>horizontal</orientation><align>center</align>
+        <control type="button"><width>240</width><height>72</height><label>$LOCALIZE[31321]</label><align>center</align><textoffsetx>0</textoffsetx><onclick>PlayerControl(Previous)</onclick></control>
+        <control type="button"><width>240</width><height>72</height><label>$LOCALIZE[31322]</label><align>center</align><textoffsetx>0</textoffsetx><onclick>PlayerControl(Play)</onclick></control>
+        <control type="button"><width>240</width><height>72</height><label>$LOCALIZE[31053]</label><align>center</align><textoffsetx>0</textoffsetx><onclick>PlayerControl(Stop)</onclick></control>
+        <control type="button"><width>240</width><height>72</height><label>$LOCALIZE[31087]</label><align>center</align><textoffsetx>0</textoffsetx><onclick>PlayerControl(Next)</onclick></control>
+        <control type="button"><width>240</width><height>72</height><label>$LOCALIZE[31323]</label><align>center</align><textoffsetx>0</textoffsetx><onclick>PlayerControl(Random)</onclick></control>
+        <control type="button"><width>240</width><height>72</height><label>$LOCALIZE[31324]</label><align>center</align><textoffsetx>0</textoffsetx><onclick>PlayerControl(Repeat)</onclick></control>
+      </control>
+    </control>
+  </controls>
+</window>

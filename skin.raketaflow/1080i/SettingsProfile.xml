@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SettingsProfile : fenêtre de Kodi peu utilisée dans Raketa Flow, présente pour que Kodi puisse toujours l'ouvrir.
+     Écrite par tools/gen_fallback_windows.py (numéros de contrôle de Kodi 21). -->
+<window>
+  <defaultcontrol always="true">2</defaultcontrol>
+  <depth>0.52</depth>
+  <controls>
+    <control type="group">
+      <left>210</left><top>70</top>
+      <include content="DialogFrame">
+        <param name="width" value="1500" />
+        <param name="height" value="940" />
+      </include>
+      <control type="label">
+        <left>44</left><top>26</top><width>1412</width><height>60</height>
+        <font>font20_title</font><textcolor>text</textcolor><label>$LOCALIZE[13200]</label>
+      </control>
+      <control type="panel" id="2">
+        <left>40</left><top>110</top><width>840</width><height>390</height><onright>9001</onright><orientation>vertical</orientation><scrolltime>150</scrolltime>
+        <itemlayout height="82" width="840">
+            <control type="image"><left>0</left><top>2</top><width>840</width><height>76</height>
+              <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse></control>
+            <control type="image"><left>12</left><top>10</top><width>60</width><height>60</height>
+              <aspectratio>keep</aspectratio><texture background="true">$INFO[ListItem.Icon]</texture></control>
+            <control type="label"><left>88</left><top>2</top><width>730</width><height>76</height><aligny>center</aligny>
+              <font>font13_semi</font><label>$INFO[ListItem.Label]</label><textcolor>text</textcolor></control>
+            <control type="label"><left>88</left><top>2</top><width>730</width><height>76</height><aligny>center</aligny>
+              <align>right</align><font>font12</font><label>$INFO[ListItem.Label2]</label><textcolor>dim</textcolor></control>
+        </itemlayout>
+        <focusedlayout height="82" width="840">
+            <control type="image"><left>0</left><top>2</top><width>840</width><height>76</height><texture border="16">rounded.png</texture><colordiffuse>line</colordiffuse><visible>!Control.HasFocus(2)</visible></control><control type="image"><left>0</left><top>2</top><width>840</width><height>76</height>
+              <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse><visible>Control.HasFocus(2)</visible></control>
+            <control type="image"><left>12</left><top>10</top><width>60</width><height>60</height>
+              <aspectratio>keep</aspectratio><texture background="true">$INFO[ListItem.Icon]</texture></control>
+            <control type="label"><left>88</left><top>2</top><width>730</width><height>76</height><aligny>center</aligny>
+              <font>font13_semi</font><label>$INFO[ListItem.Label]</label><textcolor>focustext</textcolor><scroll>true</scroll></control>
+            <control type="label"><left>88</left><top>2</top><width>730</width><height>76</height><aligny>center</aligny>
+              <align>right</align><font>font12</font><label>$INFO[ListItem.Label2]</label><textcolor>FF3A4152</textcolor></control>
+        </focusedlayout>
+      </control>
+      <control type="list" id="9000">
+        <left>40</left><top>510</top><width>840</width><height>390</height><onright>9001</onright><scrolltime>150</scrolltime>
+        <itemlayout height="82" width="840">
+            <control type="image"><left>0</left><top>2</top><width>840</width><height>76</height>
+              <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse></control>
+            <control type="image"><left>12</left><top>10</top><width>60</width><height>60</height>
+              <aspectratio>keep</aspectratio><texture background="true">$INFO[ListItem.Icon]</texture></control>
+            <control type="label"><left>88</left><top>2</top><width>730</width><height>76</height><aligny>center</aligny>
+              <font>font13_semi</font><label>$INFO[ListItem.Label]</label><textcolor>text</textcolor></control>
+            <control type="label"><left>88</left><top>2</top><width>730</width><height>76</height><aligny>center</aligny>
+              <align>right</align><font>font12</font><label>$INFO[ListItem.Label2]</label><textcolor>dim</textcolor></control>
+        </itemlayout>
+        <focusedlayout height="82" width="840">
+            <control type="image"><left>0</left><top>2</top><width>840</width><height>76</height><texture border="16">rounded.png</texture><colordiffuse>line</colordiffuse><visible>!Control.HasFocus(9000)</visible></control><control type="image"><left>0</left><top>2</top><width>840</width><height>76</height>
+              <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse><visible>Control.HasFocus(9000)</visible></control>
+            <control type="image"><left>12</left><top>10</top><width>60</width><height>60</height>
+              <aspectratio>keep</aspectratio><texture background="true">$INFO[ListItem.Icon]</texture></control>
+            <control type="label"><left>88</left><top>2</top><width>730</width><height>76</height><aligny>center</aligny>
+              <font>font13_semi</font><label>$INFO[ListItem.Label]</label><textcolor>focustext</textcolor><scroll>true</scroll></control>
+            <control type="label"><left>88</left><top>2</top><width>730</width><height>76</height><aligny>center</aligny>
+              <align>right</align><font>font12</font><label>$INFO[ListItem.Label2]</label><textcolor>FF3A4152</textcolor></control>
+        </focusedlayout>
+      </control>
+      <control type="grouplist" id="9001">
+        <left>910</left><top>110</top><width>550</width><height>800</height>
+        <itemgap>10</itemgap><orientation>vertical</orientation><onleft>2</onleft>
+        <control type="radiobutton" id="4"><width>550</width><height>72</height><label>$LOCALIZE[31310]</label></control>
+        <control type="button" id="5"><width>550</width><height>72</height><label>$LOCALIZE[31311]</label></control>
+      </control>
+    </control>
+  </controls>
+</window>

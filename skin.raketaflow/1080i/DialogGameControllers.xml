@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DialogGameControllers : fenêtre de Kodi peu utilisée dans Raketa Flow, présente pour que Kodi puisse toujours l'ouvrir.
+     Écrite par tools/gen_fallback_windows.py (numéros de contrôle de Kodi 21). -->
+<window>
+  <defaultcontrol always="true">9001</defaultcontrol>
+  <depth>0.52</depth>
+  <controls>
+    <control type="group">
+      <left>460</left><top>70</top>
+      <include content="DialogFrame">
+        <param name="width" value="1000" />
+        <param name="height" value="940" />
+      </include>
+      <control type="label">
+        <left>44</left><top>26</top><width>912</width><height>60</height>
+        <font>font20_title</font><textcolor>text</textcolor><label>$LOCALIZE[35000]</label>
+      </control>
+      <control type="grouplist" id="9001">
+        <left>40</left><top>110</top><width>920</width><height>800</height>
+        <itemgap>10</itemgap><orientation>vertical</orientation>
+      </control>
+    </control>
+  </controls>
+</window>

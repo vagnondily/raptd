@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Calibrage de l'écran (Réglages → Affichage). Kodi déplace lui-même les repères 8 9 10 11 12. -->
+<window>
+  <defaultcontrol>8</defaultcontrol>
+  <controls>
+    <control type="mover" id="8"><left>0</left><top>0</top><width>100</width><height>100</height>
+      <texturefocus colordiffuse="accent">pill.png</texturefocus><texturenofocus colordiffuse="dim">pill.png</texturenofocus></control>
+    <control type="mover" id="9"><left>1820</left><top>980</top><width>100</width><height>100</height>
+      <texturefocus colordiffuse="accent">pill.png</texturefocus><texturenofocus colordiffuse="dim">pill.png</texturenofocus></control>
+    <control type="resize" id="11"><left>910</left><top>490</top><width>100</width><height>100</height>
+      <texturefocus colordiffuse="accent">pill.png</texturefocus><texturenofocus colordiffuse="dim">pill.png</texturenofocus></control>
+    <control type="mover" id="10"><left>760</left><top>950</top><width>400</width><height>40</height>
+      <texturefocus colordiffuse="accent">white.png</texturefocus><texturenofocus colordiffuse="dim">white.png</texturenofocus></control>
+    <control type="mover" id="12"><left>910</left><top>330</top><width>100</width><height>40</height>
+      <texturefocus colordiffuse="accent">rounded.png</texturefocus><texturenofocus colordiffuse="line">rounded.png</texturenofocus></control>
+    <control type="label"><left>300</left><top>120</top><width>1320</width><height>50</height><align>center</align>
+      <font>font14_bold</font><textcolor>text</textcolor><label>$LOCALIZE[214]</label></control>
+    <control type="label" id="2"><left>300</left><top>180</top><width>1320</width><height>40</height><align>center</align>
+      <font>font13</font><textcolor>text</textcolor></control>
+    <control type="label" id="3"><left>300</left><top>220</top><width>1320</width><height>40</height><align>center</align>
+      <font>font12</font><textcolor>dim</textcolor></control>
+    <control type="label" id="4"><left>300</left><top>260</top><width>1320</width><height>40</height><align>center</align>
+      <font>font12</font><textcolor>dim</textcolor></control>
+  </controls>
+</window>

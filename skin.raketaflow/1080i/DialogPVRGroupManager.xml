@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gestionnaire de groupes de Kodi. Groupes 13, chaînes hors du groupe 11, dans le groupe 12, libellés 20 21 22, boutons 25 26 27 28 29 34 35. -->
+<window>
+  <defaultcontrol always="true">29</defaultcontrol>
+  <depth>0.52</depth>
+  <controls>
+    <control type="group">
+      <left>80</left><top>50</top>
+      <include content="DialogFrame">
+        <param name="width" value="1760" />
+        <param name="height" value="980" />
+      </include>
+      <control type="label">
+        <left>44</left><top>26</top><width>1672</width><height>60</height>
+        <font>font20_title</font><textcolor>text</textcolor><label>$LOCALIZE[19205]</label>
+      </control>
+      <control type="label">
+        <left>44</left><top>34</top><width>1672</width><height>50</height>
+        <font>font12</font><align>right</align><textcolor>dim</textcolor><label>$INFO[Container(13).NumItems,, $LOCALIZE[31325]]</label>
+      </control>
+      <control type="label">
+        <left>44</left><top>100</top><width>520</width><height>40</height>
+        <font>font12</font><textcolor>dim</textcolor><label>$LOCALIZE[31325]</label>
+      </control>
+      <control type="list" id="13">
+        <left>40</left><top>140</top><width>520</width><height>520</height>
+        <onright>11</onright><onup>13</onup><ondown>9000</ondown><scrolltime>150</scrolltime>
+        <itemlayout height="78" width="520">
+          <control type="image"><left>0</left><top>2</top><width>520</width><height>72</height>
+            <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse></control>
+          <control type="label"><left>28</left><top>4</top><width>468</width><height>38</height><aligny>center</aligny><font>font13_semi</font><label>$INFO[ListItem.Label]</label><textcolor>text</textcolor></control><control type="label"><left>28</left><top>38</top><width>468</width><height>30</height><font>font12</font><label>$INFO[ListItem.Property(ClientName)]</label><textcolor>dim</textcolor></control>
+        </itemlayout>
+        <focusedlayout height="78" width="520">
+          <control type="image"><left>0</left><top>2</top><width>520</width><height>72</height>
+            <texture border="16">rounded.png</texture><colordiffuse>line</colordiffuse>
+            <visible>!Control.HasFocus(13)</visible></control>
+          <control type="image"><left>0</left><top>2</top><width>520</width><height>72</height>
+            <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+            <visible>Control.HasFocus(13)</visible></control>
+          
+          <control type="group"><visible>!Control.HasFocus(13)</visible><control type="label"><left>28</left><top>4</top><width>468</width><height>38</height><aligny>center</aligny><font>font13_semi</font><label>$INFO[ListItem.Label]</label><textcolor>text</textcolor></control><control type="label"><left>28</left><top>38</top><width>468</width><height>30</height><font>font12</font><label>$INFO[ListItem.Property(ClientName)]</label><textcolor>dim</textcolor></control></control>
+          <control type="group"><visible>Control.HasFocus(13)</visible><control type="label"><left>28</left><top>4</top><width>468</width><height>38</height><aligny>center</aligny><font>font13_semi</font><label>$INFO[ListItem.Label]</label><textcolor>focustext</textcolor><scroll>true</scroll></control><control type="label"><left>28</left><top>38</top><width>468</width><height>30</height><font>font12</font><label>$INFO[ListItem.Property(ClientName)]</label><textcolor>FF3A4152</textcolor></control></control>
+        </focusedlayout>
+      </control>
+      <control type="label" id="21">
+        <left>604</left><top>100</top><width>540</width><height>40</height>
+        <font>font12</font><textcolor>dim</textcolor>
+      </control>
+      <control type="list" id="11">
+        <left>600</left><top>140</top><width>540</width><height>520</height>
+        <onleft>13</onleft><onright>12</onright><onup>11</onup><ondown>9000</ondown><scrolltime>150</scrolltime>
+        <itemlayout height="70" width="540">
+          <control type="image"><left>0</left><top>2</top><width>540</width><height>64</height>
+            <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse></control>
+          <control type="image"><left>14</left><top>8</top><width>72</width><height>48</height><aspectratio>keep</aspectratio><texture background="true">$INFO[ListItem.Icon]</texture></control><control type="label"><left>100</left><top>2</top><width>416</width><height>60</height><aligny>center</aligny><font>font13_semi</font><label>$INFO[ListItem.ChannelNumberLabel,,  ]$INFO[ListItem.Label]</label><textcolor>text</textcolor></control>
+        </itemlayout>
+        <focusedlayout height="70" width="540">
+          <control type="image"><left>0</left><top>2</top><width>540</width><height>64</height>
+            <texture border="16">rounded.png</texture><colordiffuse>line</colordiffuse>
+            <visible>!Control.HasFocus(11)</visible></control>
+          <control type="image"><left>0</left><top>2</top><width>540</width><height>64</height>
+            <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+            <visible>Control.HasFocus(11)</visible></control>
+          <control type="image"><left>14</left><top>8</top><width>72</width><height>48</height><aspectratio>keep</aspectratio><texture background="true">$INFO[ListItem.Icon]</texture></control>
+          <control type="group"><visible>!Control.HasFocus(11)</visible><control type="label"><left>100</left><top>2</top><width>416</width><height>60</height><aligny>center</aligny><font>font13_semi</font><label>$INFO[ListItem.ChannelNumberLabel,,  ]$INFO[ListItem.Label]</label><textcolor>text</textcolor></control></control>
+          <control type="group"><visible>Control.HasFocus(11)</visible><control type="label"><left>100</left><top>2</top><width>416</width><height>60</height><aligny>center</aligny><font>font13_semi</font><label>$INFO[ListItem.ChannelNumberLabel,,  ]$INFO[ListItem.Label]</label><textcolor>focustext</textcolor><scroll>true</scroll></control></control>
+        </focusedlayout>
+      </control>
+      <control type="label" id="22">
+        <left>1184</left><top>100</top><width>540</width><height>40</height>
+        <font>font12</font><textcolor>dim</textcolor>
+      </control>
+      <control type="list" id="12">
+        <left>1180</left><top>140</top><width>540</width><height>520</height>
+        <onleft>11</onleft><onup>12</onup><ondown>9000</ondown><scrolltime>150</scrolltime>
+        <itemlayout height="70" width="540">
+          <control type="image"><left>0</left><top>2</top><width>540</width><height>64</height>
+            <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse></control>
+          <control type="image"><left>14</left><top>8</top><width>72</width><height>48</height><aspectratio>keep</aspectratio><texture background="true">$INFO[ListItem.Icon]</texture></control><control type="label"><left>100</left><top>2</top><width>416</width><height>60</height><aligny>center</aligny><font>font13_semi</font><label>$INFO[ListItem.ChannelNumberLabel,,  ]$INFO[ListItem.Label]</label><textcolor>text</textcolor></control>
+        </itemlayout>
+        <focusedlayout height="70" width="540">
+          <control type="image"><left>0</left><top>2</top><width>540</width><height>64</height>
+            <texture border="16">rounded.png</texture><colordiffuse>line</colordiffuse>
+            <visible>!Control.HasFocus(12)</visible></control>
+          <control type="image"><left>0</left><top>2</top><width>540</width><height>64</height>
+            <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+            <visible>Control.HasFocus(12)</visible></control>
+          <control type="image"><left>14</left><top>8</top><width>72</width><height>48</height><aspectratio>keep</aspectratio><texture background="true">$INFO[ListItem.Icon]</texture></control>
+          <control type="group"><visible>!Control.HasFocus(12)</visible><control type="label"><left>100</left><top>2</top><width>416</width><height>60</height><aligny>center</aligny><font>font13_semi</font><label>$INFO[ListItem.ChannelNumberLabel,,  ]$INFO[ListItem.Label]</label><textcolor>text</textcolor></control></control>
+          <control type="group"><visible>Control.HasFocus(12)</visible><control type="label"><left>100</left><top>2</top><width>416</width><height>60</height><aligny>center</aligny><font>font13_semi</font><label>$INFO[ListItem.ChannelNumberLabel,,  ]$INFO[ListItem.Label]</label><textcolor>focustext</textcolor><scroll>true</scroll></control></control>
+        </focusedlayout>
+      </control>
+      <control type="label" id="20">
+        <left>44</left><top>676</top><width>1680</width><height>50</height>
+        <font>font13_semi</font><textcolor>accent</textcolor>
+      </control>
+      <control type="grouplist" id="9000">
+        <left>40</left><top>740</top><width>1680</width><height>80</height>
+        <itemgap>12</itemgap><orientation>horizontal</orientation>
+        <onup>13</onup><ondown>9001</ondown>
+        <control type="button" id="29"><width>220</width><height>72</height><font>font12</font><textoffsetx>22</textoffsetx><label>$LOCALIZE[186]</label></control>
+        <control type="button" id="26"><width>400</width><height>72</height><font>font12</font><textoffsetx>22</textoffsetx><label>$LOCALIZE[31326]</label></control>
+        <control type="button" id="27"><width>420</width><height>72</height><font>font12</font><textoffsetx>22</textoffsetx><label>$LOCALIZE[31327]</label></control>
+        <control type="radiobutton" id="25"><width>420</width><height>72</height><font>font12</font><textoffsetx>22</textoffsetx><label>$LOCALIZE[19289]</label></control>
+      </control>
+      <control type="grouplist" id="9001">
+        <left>40</left><top>826</top><width>1680</width><height>80</height>
+        <itemgap>12</itemgap><orientation>horizontal</orientation>
+        <onup>9000</onup><ondown>13</ondown>
+        <control type="button" id="28"><width>420</width><height>72</height><font>font12</font><textoffsetx>22</textoffsetx><label>$LOCALIZE[31328]</label></control>
+        <control type="button" id="35"><width>460</width><height>72</height><font>font12</font><textoffsetx>22</textoffsetx><label>$LOCALIZE[13315]</label></control>
+        <control type="togglebutton" id="34"><width>460</width><height>72</height><font>font12</font><textoffsetx>22</textoffsetx><label>$LOCALIZE[19174]</label><altlabel>$LOCALIZE[19173]</altlabel></control>
+      </control>
+    </control>
+  </controls>
+</window>

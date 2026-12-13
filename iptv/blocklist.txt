@@ -1,0 +1,26 @@
+# Chaînes payantes : jamais dans la liste Raketa Flow, même si une liste publique les contient.
+# Une ligne = une expression (regex Python) cherchée dans le nom de la chaîne, en minuscules et
+# sans accents. Les lignes vides et celles qui commencent par # sont ignorées.
+# Bouquet Canal+ (dont Canal+ Madagascar)
+canal\s*\+
+canal\s*plus
+canalplus
+\bnovelas?\s*tv\b
+\bnovegasy\b
+\bgstv\b
+^a\s*\+
+\bnollywood\s*tv\b
+teletoon\s*\+
+piwi\s*\+
+planete\s*\+
+infosport\s*\+
+golf\s*\+
+cine\s*\+
+\bocs\b
+# Sport payant
+\bbein\b
+\bdazn\b
+\brmc\s*sport
+\beurosport\b
+\bsky\s*(sport|sports|cinema|atlantic|max|showcase|one)\b
+\bsupersport\b

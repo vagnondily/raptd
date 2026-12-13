@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MusicVisualisation : écran de lecture audio / jeu, simple. Écrit par tools/gen_fallback_windows.py. -->
+<window>
+  <controls>
+    <control type="visualisation" id="2">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+    </control>
+    <control type="image">
+      <left>0</left><top>760</top><width>1920</width><height>320</height>
+      <texture>white.png</texture><colordiffuse>CC080B16</colordiffuse>
+    </control>
+    <control type="image">
+      <left>80</left><top>800</top><width>220</width><height>220</height>
+      <aspectratio>keep</aspectratio><texture background="true">$INFO[Player.Art(thumb)]</texture>
+    </control>
+    <control type="label">
+      <left>340</left><top>820</top><width>1500</width><height>60</height>
+      <font>font20_title</font><textcolor>text</textcolor><label>$INFO[Player.Title]</label>
+    </control>
+    <control type="label">
+      <left>340</left><top>880</top><width>1500</width><height>40</height>
+      <font>font13</font><textcolor>dim</textcolor><label>$INFO[MusicPlayer.Artist]$INFO[MusicPlayer.Album,  ·  ]</label>
+    </control>
+    <control type="progress">
+      <left>340</left><top>950</top><width>1300</width><height>10</height>
+      <info>Player.Progress</info>
+    </control>
+    <control type="label">
+      <left>1660</left><top>935</top><width>200</width><height>40</height><align>right</align>
+      <font>font12</font><textcolor>dim</textcolor><label>$INFO[Player.Time]$INFO[Player.Duration, / ]</label>
+    </control>
+  </controls>
+</window>

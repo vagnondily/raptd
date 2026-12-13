@@ -1067,3 +1067,119 @@ msgstr ""
 msgctxt "#31290"
 msgid "The first channels appear here as soon as they are ready, without restarting Kodi. The scan carries on in the background: you can watch a film meanwhile."
 msgstr ""
+
+msgctxt "#31300"
+msgid "Forecast"
+msgstr ""
+
+msgctxt "#31301"
+msgid "Actions"
+msgstr ""
+
+msgctxt "#31302"
+msgid "Show fanart"
+msgstr ""
+
+msgctxt "#31303"
+msgid "Last logged in"
+msgstr ""
+
+msgctxt "#31304"
+msgid "Order"
+msgstr ""
+
+msgctxt "#31305"
+msgid "Your rating"
+msgstr ""
+
+msgctxt "#31306"
+msgid "Camera manufacturer"
+msgstr ""
+
+msgctxt "#31307"
+msgid "Playlist options"
+msgstr ""
+
+msgctxt "#31308"
+msgid "Set the type and add rules to create a smart playlist."
+msgstr ""
+
+msgctxt "#31309"
+msgid "Go to playlist"
+msgstr ""
+
+msgctxt "#31310"
+msgid "Show login screen on startup"
+msgstr ""
+
+msgctxt "#31311"
+msgid "Automatic login on startup"
+msgstr ""
+
+msgctxt "#31312"
+msgid "Video playlist"
+msgstr ""
+
+msgctxt "#31313"
+msgid "Music playlist"
+msgstr ""
+
+msgctxt "#31314"
+msgid "Power options"
+msgstr ""
+
+msgctxt "#31315"
+msgid "Total length"
+msgstr ""
+
+msgctxt "#31316"
+msgid "Choose your Kodi profile to continue"
+msgstr ""
+
+msgctxt "#31317"
+msgid "Enter text here…"
+msgstr ""
+
+msgctxt "#31318"
+msgid "Edit nodes"
+msgstr ""
+
+msgctxt "#31319"
+msgid "Press OK to change location"
+msgstr ""
+
+msgctxt "#31320"
+msgid "No bookmarks yet."
+msgstr ""
+
+msgctxt "#31321"
+msgid "Previous"
+msgstr ""
+
+msgctxt "#31322"
+msgid "Play / Pause"
+msgstr ""
+
+msgctxt "#31323"
+msgid "Shuffle"
+msgstr ""
+
+msgctxt "#31324"
+msgid "Repeat"
+msgstr ""
+
+msgctxt "#31325"
+msgid "Available groups"
+msgstr ""
+
+msgctxt "#31326"
+msgid "Add group"
+msgstr ""
+
+msgctxt "#31327"
+msgid "Rename group"
+msgstr ""
+
+msgctxt "#31328"
+msgid "Delete group"
+msgstr ""

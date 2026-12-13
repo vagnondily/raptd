@@ -265,3 +265,32 @@
 31282	Connection lost	Connexion perdue
 31283	The video starts again by itself when the network is back · Back to stop	La vidéo repart toute seule au retour du réseau · Retour pour arrêter
 31290	The first channels appear here as soon as they are ready, without restarting Kodi. The scan carries on in the background: you can watch a film meanwhile.	Les premières chaînes apparaissent ici dès qu’elles sont prêtes, sans redémarrer Kodi. L’analyse continue en arrière-plan : tu peux regarder un film en attendant.
+31300	Forecast	Prévisions
+31301	Actions	Actions
+31302	Show fanart	Afficher le fanart
+31303	Last logged in	Dernière connexion
+31304	Order	Trier
+31305	Your rating	Votre note
+31306	Camera manufacturer	Fabricant de l’appareil
+31307	Playlist options	Options de la liste de lecture
+31308	Set the type and add rules to create a smart playlist.	Choisis le type et ajoute des règles pour créer une liste de lecture intelligente.
+31309	Go to playlist	Aller à la liste de lecture
+31310	Show login screen on startup	Afficher l’écran d’identification au démarrage
+31311	Automatic login on startup	Identification automatique au démarrage
+31312	Video playlist	Liste de lecture vidéo
+31313	Music playlist	Liste de lecture musique
+31314	Power options	Options d’alimentation
+31315	Total length	Durée totale
+31316	Choose your Kodi profile to continue	Choisis ton profil Kodi pour continuer
+31317	Enter text here…	Saisis le texte ici…
+31318	Edit nodes	Modifier les nœuds
+31319	Press OK to change location	Appuie sur OK pour changer de lieu
+31320	No bookmarks yet.	Aucun signet pour l’instant.
+31321	Previous	Précédent
+31322	Play / Pause	Lecture / Pause
+31323	Shuffle	Aléatoire
+31324	Repeat	Répéter
+31325	Available groups	Groupes disponibles
+31326	Add group	Ajouter un groupe
+31327	Rename group	Renommer le groupe
+31328	Delete group	Supprimer le groupe
