@@ -2043,3 +2043,135 @@ msgstr "Quitter Kodi"
 msgctxt "#32987"
 msgid "Check for an update of Raketa Flow"
 msgstr "Rechercher une mise à jour de Raketa Flow"
+
+msgctxt "#33000"
+msgid "Finding the best source…"
+msgstr "Recherche de la meilleure source…"
+
+msgctxt "#33002"
+msgid "Resume from 1:12:05"
+msgstr "Reprendre à 1:12:05"
+
+msgctxt "#33003"
+msgid "Start from the beginning"
+msgstr "Reprendre depuis le début"
+
+msgctxt "#33004"
+msgid "47 min left"
+msgstr "Encore 47 min"
+
+msgctxt "#33005"
+msgid "Next episode · S1 · E3"
+msgstr "Épisode suivant · S1 · É3"
+
+msgctxt "#33006"
+msgid "Play now"
+msgstr "Lire maintenant"
+
+msgctxt "#33007"
+msgid "Watch credits"
+msgstr "Voir le générique"
+
+msgctxt "#33008"
+msgid "Skip intro"
+msgstr "Passer l’intro"
+
+msgctxt "#33009"
+msgid "Episode 1"
+msgstr "Épisode 1"
+
+msgctxt "#33010"
+msgid "Audio"
+msgstr "Audio"
+
+msgctxt "#33011"
+msgid "French · 5.1"
+msgstr "Français · 5.1"
+
+msgctxt "#33012"
+msgid "English · 5.1"
+msgstr "Anglais · 5.1"
+
+msgctxt "#33013"
+msgid "Subtitles: French"
+msgstr "Sous-titres : français"
+
+msgctxt "#33014"
+msgid "Subtitle delay: 0.0 s"
+msgstr "Décalage : 0,0 s"
+
+msgctxt "#33015"
+msgid "Live TV"
+msgstr "TV en direct"
+
+msgctxt "#33016"
+msgid "LIVE"
+msgstr "EN DIRECT"
+
+msgctxt "#33017"
+msgid "All channels"
+msgstr "Toutes les chaînes"
+
+msgctxt "#33018"
+msgid "Madagascar"
+msgstr "Madagascar"
+
+msgctxt "#33019"
+msgid "News"
+msgstr "Info"
+
+msgctxt "#33020"
+msgid "General"
+msgstr "Généralistes"
+
+msgctxt "#33021"
+msgid "TV guide"
+msgstr "Guide des programmes"
+
+msgctxt "#33022"
+msgid "News"
+msgstr "Journal"
+
+msgctxt "#33023"
+msgid "Magazine"
+msgstr "Magazine"
+
+msgctxt "#33024"
+msgid "Series"
+msgstr "Série"
+
+msgctxt "#33025"
+msgid "Sport"
+msgstr "Sport"
+
+msgctxt "#33026"
+msgid "Movie"
+msgstr "Film"
+
+msgctxt "#33027"
+msgid "Music"
+msgstr "Musique"
+
+msgctxt "#33028"
+msgid "Documentary"
+msgstr "Documentaire"
+
+msgctxt "#33029"
+msgid "Kids"
+msgstr "Jeunesse"
+
+msgctxt "#33030"
+msgid "Trending this week"
+msgstr "Tendances de la semaine"
+
+msgctxt "#33031"
+msgid "Movie"
+msgstr "Film"
+
+msgctxt "#33033"
+msgid "Now"
+msgstr "Maintenant"
+
+msgctxt "#33034"
+msgid "7 s"
+msgstr "7 s"

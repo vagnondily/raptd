@@ -23,7 +23,7 @@ Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream 
 | ![Fin de film](docs/captures/10-fin-de-film.jpg) Suggestions en fin de film | ![TV en direct](docs/captures/11-tv-direct.jpg) TV en direct |
 | ![Guide TV](docs/captures/12-guide-tv.jpg) Guide des programmes | ![Extensions](docs/captures/13-extensions.jpg) Mes extensions |
 | ![Réglages](docs/captures/14-reglages.jpg) Réglages | ![Réglages du lecteur](docs/captures/15-reglages-lecteur.jpg) Réglages du lecteur |
-| ![Installation](docs/captures/16-installation.jpg) Écran d’installation (la télécommande reste active) | |
+| ![Installation](docs/captures/16-installation.jpg) Écran d’installation : chaque fonction montrée avec les vrais films et séries du moment (ici le film libre Big Buck Bunny, la machine de test n’ayant pas accès à TMDb) | |
 
 ## Ce que fait Raketa Flow
 
@@ -148,7 +148,7 @@ Raketa Flow ne fournit **aucune liste de chaînes privée** :
 
 L’assistant démarre seul la première fois. Tu le retrouves dans **Réglages → Assistant d’installation**, et **Réglages → Installer ou réparer les modules** installe ce qui manque sans reposer de questions.
 
-Pendant l’installation, un écran montre chaque module (en attente, en cours, prêt, indisponible) avec la progression, et présente les fonctions de Raketa Flow en images (**← →** pour les faire défiler). La télécommande reste active : **Retour** laisse l’installation finir en arrière-plan. Un module introuvable est signalé tout de suite au lieu de faire attendre.
+Pendant l’installation, un écran montre chaque module (en attente, en cours, prêt, indisponible) avec la progression, et présente les fonctions de Raketa Flow en 8 scènes (**← →** pour les faire défiler) : accueil, lecture en un clic, reprise, épisode suivant, passer l’intro, langues, TV et guide. Elles sont remplies avec les **vrais films, séries et animés du moment** (tendances de la semaine sur TMDb, dès que vStream est installé). Sans connexion, les cases restent vides : aucun contenu inventé. La télécommande reste active : **Retour** laisse l’installation finir en arrière-plan. Un module introuvable est signalé tout de suite au lieu de faire attendre.
 
 vStream, ses modules (`qrcode`, `requests`…), Trakt et `kodi-six` (demandé par Elementum ; `dnspython` est déjà inclus dans Burst) sont aussi publiés dans le dépôt Raketa Flow (dossier `mirror/`) : ils s’installent même quand le dépôt officiel de Kodi ne répond pas.
 

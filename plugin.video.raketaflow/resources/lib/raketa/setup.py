@@ -13,7 +13,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from . import kodi, partners
+from . import kodi, partners, showcase
 from .kodi import T
 
 VSTREAM = 'plugin.video.vstream'
@@ -86,7 +86,6 @@ def refresh_home(job):
         xbmc.executebuiltin('ReloadSkin()')
 
 
-SLIDES = [('slides/raketa_slide_%02d.jpg' % (i + 1), 32870 + 2 * i, 32871 + 2 * i) for i in range(8)]
 
 
 def run_install(groups, language):
@@ -98,7 +97,7 @@ def run_install(groups, language):
         worker = threading.Thread(target=job.run)
         worker.daemon = True
         worker.start()
-        screen = windows.InstallScreen.create(job=job, slides=SLIDES)
+        screen = windows.InstallScreen.create(job=job, slides=showcase.SLIDES)
         screen.doModal()
         choice = screen.result
         del screen

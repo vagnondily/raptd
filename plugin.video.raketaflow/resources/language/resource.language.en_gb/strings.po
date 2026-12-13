@@ -2043,3 +2043,135 @@ msgstr ""
 msgctxt "#32987"
 msgid "Check for an update of Raketa Flow"
 msgstr ""
+
+msgctxt "#33000"
+msgid "Finding the best source…"
+msgstr ""
+
+msgctxt "#33002"
+msgid "Resume from 1:12:05"
+msgstr ""
+
+msgctxt "#33003"
+msgid "Start from the beginning"
+msgstr ""
+
+msgctxt "#33004"
+msgid "47 min left"
+msgstr ""
+
+msgctxt "#33005"
+msgid "Next episode · S1 · E3"
+msgstr ""
+
+msgctxt "#33006"
+msgid "Play now"
+msgstr ""
+
+msgctxt "#33007"
+msgid "Watch credits"
+msgstr ""
+
+msgctxt "#33008"
+msgid "Skip intro"
+msgstr ""
+
+msgctxt "#33009"
+msgid "Episode 1"
+msgstr ""
+
+msgctxt "#33010"
+msgid "Audio"
+msgstr ""
+
+msgctxt "#33011"
+msgid "French · 5.1"
+msgstr ""
+
+msgctxt "#33012"
+msgid "English · 5.1"
+msgstr ""
+
+msgctxt "#33013"
+msgid "Subtitles: French"
+msgstr ""
+
+msgctxt "#33014"
+msgid "Subtitle delay: 0.0 s"
+msgstr ""
+
+msgctxt "#33015"
+msgid "Live TV"
+msgstr ""
+
+msgctxt "#33016"
+msgid "LIVE"
+msgstr ""
+
+msgctxt "#33017"
+msgid "All channels"
+msgstr ""
+
+msgctxt "#33018"
+msgid "Madagascar"
+msgstr ""
+
+msgctxt "#33019"
+msgid "News"
+msgstr ""
+
+msgctxt "#33020"
+msgid "General"
+msgstr ""
+
+msgctxt "#33021"
+msgid "TV guide"
+msgstr ""
+
+msgctxt "#33022"
+msgid "News"
+msgstr ""
+
+msgctxt "#33023"
+msgid "Magazine"
+msgstr ""
+
+msgctxt "#33024"
+msgid "Series"
+msgstr ""
+
+msgctxt "#33025"
+msgid "Sport"
+msgstr ""
+
+msgctxt "#33026"
+msgid "Movie"
+msgstr ""
+
+msgctxt "#33027"
+msgid "Music"
+msgstr ""
+
+msgctxt "#33028"
+msgid "Documentary"
+msgstr ""
+
+msgctxt "#33029"
+msgid "Kids"
+msgstr ""
+
+msgctxt "#33030"
+msgid "Trending this week"
+msgstr ""
+
+msgctxt "#33031"
+msgid "Movie"
+msgstr ""
+
+msgctxt "#33033"
+msgid "Now"
+msgstr ""
+
+msgctxt "#33034"
+msgid "7 s"
+msgstr ""

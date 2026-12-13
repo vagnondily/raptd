@@ -232,13 +232,32 @@ class InstallScreen(_Base):
         self.setProperty('title', T(32850))
         self.setProperty('hint', T(32851))
         self.items = self.getControl(5100)
+        self.picks, self.row = {}, []
+        from . import showcase
+        for index, name in enumerate(showcase.CHANNELS):
+            self.setProperty('ch.%d' % (index + 1), name)
         self._show_slide(0)
         self.render()
         self.setFocusId(5301)
         import threading
-        worker = threading.Thread(target=self._loop)
-        worker.daemon = True
-        worker.start()
+        for target in (self._loop, self._load_showcase):
+            worker = threading.Thread(target=target)
+            worker.daemon = True
+            worker.start()
+
+    def _load_showcase(self):
+        """Les vrais titres du moment, dès que vStream (qui porte la clé TMDb) est installé."""
+        from . import kodi, showcase
+        monitor = xbmc.Monitor()
+        lang = 'en' if kodi.setting('ui_language', 'fr') == 'en' else 'fr'
+        pools = showcase.load(lang, wait=lambda seconds: self.closed or monitor.waitForAbort(seconds))
+        if self.closed or not pools:
+            return
+        self.picks, self.row = showcase.assign(pools)
+        for index in range(showcase.ROW):
+            entry = self.row[index] if index < len(self.row) else {}
+            self.setProperty('row.%d.poster' % (index + 1), entry.get('poster', ''))
+        self._show_slide(self.slide, keep_timer=True)
 
     def _loop(self):
         monitor = xbmc.Monitor()
@@ -249,13 +268,21 @@ class InstallScreen(_Base):
                 self._show_slide(self.slide + 1)
             monitor.waitForAbort(0.5)
 
-    def _show_slide(self, index):
+    def _show_slide(self, index, keep_timer=False):
         if not self.slides:
             return
-        self.ticks = 0
+        from . import showcase
+        if not keep_timer:
+            self.ticks = 0
         self.slide = index % len(self.slides)
-        image, title, text = self.slides[self.slide]
-        self.setProperty('slide.image', image)
+        kind, title, text = self.slides[self.slide][:3]
+        entry = getattr(self, 'picks', {}).get(kind) or {}
+        self.setProperty('m.name', entry.get('name', ''))
+        self.setProperty('m.meta', showcase.meta_line(entry) if entry else '')
+        self.setProperty('m.overview', entry.get('overview', ''))
+        self.setProperty('m.poster', entry.get('poster', ''))
+        self.setProperty('m.fanart', entry.get('fanart', ''))
+        self.setProperty('slide.kind', kind)
         self.setProperty('slide.title', self.T(title))
         self.setProperty('slide.text', self.T(text))
         self.setProperty('slide.count', '%d / %d      ←  →' % (self.slide + 1, len(self.slides)))
