@@ -3,7 +3,7 @@
 <includes>
   <!-- Écran de chargement d'une vidéo : seulement sur la barre de progression de Raketa Flow,
        jamais sur une question Oui/Non ou un message OK (sinon on ne voit plus les boutons). -->
-  <expression name="RaketaLoadingScreen">!String.IsEmpty(Window(Home).Property(raketa.loading.title)) + Window.IsVisible(progressdialog) + !Window.IsVisible(yesnodialog) + !Window.IsVisible(okdialog)</expression>
+  <expression name="RaketaLoadingScreen">!String.IsEmpty(Window(Home).Property(raketa.loading.title)) + Window.IsVisible(progressdialog) + !Window.IsTopmost(yesnodialog) + !Window.IsVisible(okdialog)</expression>
   <include file="Includes_Sections.xml" />
 
   <!-- ===== Valeurs par défaut des contrôles ===== -->
@@ -226,6 +226,7 @@
     <value condition="Control.HasFocus(113)">$LOCALIZE[31065]</value>
     <value condition="Control.HasFocus(120)">$LOCALIZE[31089]</value>
     <value condition="Control.HasFocus(127)">$LOCALIZE[31203]</value>
+    <value condition="Control.HasFocus(128)">$LOCALIZE[31211]</value>
     <value condition="Control.HasFocus(121)">$LOCALIZE[31090]</value>
     <value condition="Control.HasFocus(122)">$LOCALIZE[31091]</value>
     <value condition="Control.HasFocus(123)">$LOCALIZE[31092]</value>
@@ -546,6 +547,51 @@
   </include>
 
   <!-- ===== Dialogues ===== -->
+  <!-- Pastille « ça travaille » : rien ne doit avoir l'air bloqué sur une petite box. -->
+  <variable name="RaketaBootStep">
+    <value condition="!String.IsEmpty(Window(Home).Property(raketa.boot.done))">$LOCALIZE[31221]</value>
+    <value condition="!String.IsEmpty(Window(Home).Property(raketa.boot))">$INFO[Window(Home).Property(raketa.boot)]</value>
+    <value>$LOCALIZE[31220]</value>
+  </variable>
+  <variable name="RaketaActivity">
+    <value condition="!String.IsEmpty(Window(Home).Property(raketa.activity))">$INFO[Window(Home).Property(raketa.activity)]</value>
+    <value condition="Window.IsActive(Home) + [Container(5011).IsUpdating | Container(5021).IsUpdating | Container(5031).IsUpdating | Container(5041).IsUpdating | Container(5051).IsUpdating | Container(5061).IsUpdating | Container(5071).IsUpdating | Container(5081).IsUpdating]">$LOCALIZE[31212]</value>
+    <value condition="Window.IsActive(Videos) + Container.IsUpdating">$LOCALIZE[31213]</value>
+  </variable>
+  <variable name="OSDSeekHint">
+    <value condition="Player.Seeking | Player.HasPerformedSeek(1)">$INFO[Player.SeekStepSize]$INFO[Player.SeekTime,  →  ]</value>
+    <value>$LOCALIZE[31214]</value>
+  </variable>
+  <variable name="SuggestPath">
+    <value condition="!String.IsEmpty(Window(Home).Property(raketa.search))">plugin://plugin.video.raketaflow/?a=suggest&amp;q=$INFO[Control.GetLabel(312).index(1)]</value>
+  </variable>
+  <variable name="SuggestTitle">
+    <value condition="Integer.IsGreater(String.Length(Control.GetLabel(312).index(1)),1)">$LOCALIZE[31216]</value>
+    <value>$LOCALIZE[31217]</value>
+  </variable>
+  <include name="ActivityPill">
+    <control type="group">
+      <right>40</right><bottom>40</bottom><width>560</width><height>56</height>
+      <visible>[!String.IsEmpty(Window(Home).Property(raketa.activity)) | [Window.IsActive(Home) + [Container(5011).IsUpdating | Container(5021).IsUpdating | Container(5031).IsUpdating | Container(5041).IsUpdating | Container(5051).IsUpdating | Container(5061).IsUpdating | Container(5071).IsUpdating | Container(5081).IsUpdating]] | [Window.IsActive(Videos) + Container.IsUpdating]] + !Player.HasVideo + !Window.IsVisible(progressdialog)</visible>
+      <animation effect="fade" start="0" end="100" time="250" delay="600">Visible</animation>
+      <animation effect="fade" start="100" end="0" time="200">Hidden</animation>
+      <control type="image">
+        <left>0</left><top>0</top><width>560</width><height>56</height>
+        <texture border="16">rounded.png</texture><colordiffuse>E6141821</colordiffuse>
+      </control>
+      <control type="image">
+        <left>26</left><top>21</top><width>14</width><height>14</height>
+        <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
+        <animation effect="fade" start="100" end="25" time="700" pulse="true" condition="true">Conditional</animation>
+      </control>
+      <control type="label">
+        <left>56</left><top>0</top><width>484</width><height>56</height>
+        <font>font12</font><textcolor>text</textcolor><aligny>center</aligny>
+        <scroll>true</scroll>
+        <label>$VAR[RaketaActivity]</label>
+      </control>
+    </control>
+  </include>
   <include name="DialogFrame">
     <param name="width" default="900" />
     <param name="height" default="420" />

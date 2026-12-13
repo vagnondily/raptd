@@ -1,0 +1,373 @@
+# -*- coding: utf-8 -*-
+"""Box et performances : garder une petite box (Mi Box, 1-2 Go) fluide.
+
+- catalogue préparé à l'avance (premier lancement) puis rafraîchi une rangée à la fois ;
+- images de vStream à la bonne taille pour l'écran (affiches w342 au lieu de w780) ;
+- Elementum démarré seulement quand il sert, endormi quand on ne s'en sert plus ;
+- TV en direct (IPTV Simple) éteinte tant qu'aucune chaîne n'est configurée ;
+- nettoyage du stockage (paquets d'add-ons déjà installés, vieux fichiers de cache) ;
+- cache des listes vidé quand vStream change de version (ses adresses peuvent changer).
+"""
+import os
+import time
+
+try:
+    from urllib.request import urlopen
+except ImportError:  # pragma: no cover
+    from urllib2 import urlopen
+
+import xbmc
+import xbmcaddon
+import xbmcvfs
+
+from . import kodi
+from .kodi import T
+
+VSTREAM = 'plugin.video.vstream'
+ELEMENTUM = 'plugin.video.elementum'
+PVR = 'pvr.iptvsimple'
+ELEMENTUM_PORT = 65220
+ELEMENTUM_IDLE = 20 * 60        # Elementum endormi après 20 min sans torrent
+SMALL_BOX_MB = 2600             # en dessous : réglages économes par défaut
+IMAGES = {True: ('w342', 'w780'), False: ('w500', 'w1280')}   # (affiches, fonds) allégés / normaux
+PACKAGE_AGE = 24 * 3600
+CLEAN_EVERY = 7 * 24 * 3600
+
+
+# --- La box ------------------------------------------------------------------------------------
+
+def ram_mb():
+    """Mémoire totale de la box en Mo (0 si Kodi ne la donne pas)."""
+    text = xbmc.getInfoLabel('System.Memory(total)') or ''
+    digits = ''.join(c for c in text if c.isdigit())
+    if not digits:
+        return 0
+    value = int(digits)
+    return value * 1024 if 'GB' in text.upper() else value
+
+
+def small_box():
+    if kodi.setting_bool('powerful_box', False):
+        return False
+    mb = ram_mb()
+    return mb == 0 or mb < SMALL_BOX_MB
+
+
+def apply_box_profile(powerful):
+    """Choix de l'assistant. Confort : images HD, Elementum toujours prêt, 4 rangées chargées
+    en même temps. Économe : réglages automatiques selon la mémoire de la box."""
+    kodi.ADDON.setSetting('powerful_box', 'true' if powerful else 'false')
+    kodi.ADDON.setSetting('light_mode', '2' if powerful else '0')
+    kodi.ADDON.setSetting('elementum_mode', '2' if powerful else '0')
+    kodi.log('Profil de la box : %s (%d Mo)' % ('confort' if powerful else 'économe', ram_mb()))
+    apply_images()
+
+
+def light_mode():
+    """Mode économe : 0 automatique (selon la mémoire), 1 toujours, 2 jamais."""
+    mode = kodi.setting_int('light_mode', 0)
+    return small_box() if mode == 0 else mode == 1
+
+
+# --- Images ------------------------------------------------------------------------------------
+
+def apply_images():
+    """Affiches et fonds de vStream à une taille adaptée : moins de mémoire et de téléchargement."""
+    if not kodi.has_addon(VSTREAM):
+        return False
+    poster, backdrop = IMAGES[light_mode()]
+    addon = xbmcaddon.Addon(VSTREAM)
+    changed = False
+    for key, value in (('poster_tmdb', poster), ('backdrop_tmdb', backdrop)):
+        if addon.getSetting(key) != value:
+            addon.setSetting(key, value)
+            changed = True
+    return changed
+
+
+# --- vStream mis à jour ------------------------------------------------------------------------
+
+def vstream_version():
+    if not kodi.has_addon(VSTREAM):
+        return ''
+    try:
+        return xbmcaddon.Addon(VSTREAM).getAddonInfo('version')
+    except RuntimeError:
+        return ''
+
+
+def check_vstream_update():
+    """Nouvelle version de vStream (mise à jour automatique de Kodi) : listes rechargées à neuf."""
+    version = vstream_version()
+    known = kodi.setting('vstream_seen')
+    if not version or version == known:
+        return False
+    kodi.ADDON.setSetting('vstream_seen', version)
+    if known:
+        # Les rangées gardées restent affichées, mais passent pour périmées : elles se rechargent
+        # en fond avec la nouvelle version (nouveaux contenus, sites corrigés).
+        kodi.ADDON.setSetting('cache_epoch', str(int(time.time())))
+        kodi.log('vStream %s -> %s : rangées rechargées en fond' % (known, version))
+        apply_images()
+    return True
+
+
+def auto_updates():
+    """Mises à jour automatiques des add-ons (vStream compris) : comme le veut Raketa Flow."""
+    value = kodi.jsonrpc('Settings.GetSettingValue', {'setting': 'general.addonupdates'})
+    if value and value.get('value') == 2:          # « Jamais » : on repasse en automatique
+        kodi.jsonrpc('Settings.SetSettingValue', {'setting': 'general.addonupdates', 'value': 0})
+        kodi.log('Mises à jour automatiques des add-ons réactivées')
+
+
+# --- TV en direct ------------------------------------------------------------------------------
+
+def pvr_gate():
+    """IPTV Simple n'a rien à faire sans chaînes : on l'éteint (il démarre la TV et sa base)."""
+    from . import iptvkodi
+    if iptvkodi.configured_sources() or xbmc.getCondVisibility('PVR.HasTVChannels'):
+        return False
+    if kodi.has_addon(PVR) and kodi.addon_enabled(PVR):
+        kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR, 'enabled': False})
+        kodi.log('IPTV Simple éteint : aucune chaîne configurée')
+        return True
+    return False
+
+
+# --- Elementum à la demande --------------------------------------------------------------------
+
+def elementum_on_demand():
+    mode = kodi.setting_int('elementum_mode', 0)     # 0 automatique, 1 à la demande, 2 toujours
+    return light_mode() if mode == 0 else mode == 1
+
+
+def _daemon_answers(timeout=2):
+    try:
+        urlopen('http://127.0.0.1:%d/' % ELEMENTUM_PORT, timeout=timeout).close()
+        return True
+    except Exception as error:     # une réponse HTTP d'erreur prouve aussi que le service tourne
+        return hasattr(error, 'code')
+
+
+def elementum_wake(wait=45, should_stop=lambda: False):
+    """Réveille Elementum s'il dort et attend qu'il réponde. True s'il est prêt."""
+    if not kodi.has_addon(ELEMENTUM):
+        return False
+    kodi.HOME.setProperty('raketa.elementum.used', str(int(time.time())))
+    if kodi.addon_enabled(ELEMENTUM) and _daemon_answers(1):
+        return True
+    kodi.set_activity(T(32940))
+    try:
+        kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': ELEMENTUM, 'enabled': True})
+        monitor = xbmc.Monitor()
+        end = time.time() + wait
+        while time.time() < end and not should_stop() and not monitor.abortRequested():
+            if _daemon_answers(1):
+                kodi.log('Elementum réveillé')
+                return True
+            monitor.waitForAbort(1)
+        kodi.log('Elementum ne répond pas après %d s' % wait, xbmc.LOGWARNING)
+        return False
+    finally:
+        kodi.set_activity('')
+
+
+def elementum_sleep_if_idle(force=False):
+    """Endort Elementum quand il ne sert pas (il garde sinon 50 à 150 Mo de mémoire)."""
+    if not elementum_on_demand() or not kodi.has_addon(ELEMENTUM) or xbmc.Player().isPlaying():
+        return False
+    try:
+        used = int(kodi.HOME.getProperty('raketa.elementum.used') or 0)
+    except ValueError:
+        used = 0
+    if not force and time.time() - used < ELEMENTUM_IDLE:
+        return False
+    if xbmc.getCondVisibility('String.StartsWith(Container.FolderPath,plugin://%s)' % ELEMENTUM):
+        return False
+    if not kodi.addon_enabled(ELEMENTUM):
+        return False
+    kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': ELEMENTUM, 'enabled': False})
+    kodi.log('Elementum endormi (inutilisé)')
+    return True
+
+
+def reload_elementum_rows():
+    """Rangées Trakt (servies par Elementum) rechargées une fois Elementum réveillé."""
+    stamp = str(int(time.time()))
+    for n in range(1, 9):
+        path = kodi.HOME.getProperty('raketa.r%d.path' % n)
+        if path.startswith('plugin://%s/' % ELEMENTUM):
+            base = path.split('raketa_wake=')[0].rstrip('?&')
+            kodi.HOME.setProperty('raketa.r%d.path' % n,
+                                  base + ('&' if '?' in base else '?') + 'raketa_wake=' + stamp)
+
+
+# --- Télécommande ------------------------------------------------------------------------------
+
+KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
+<!-- Raketa Flow : appui long sur Retour depuis l'accueil = menu Quitter / Redémarrer.
+     (Le bouton Home d'Android ne peut pas être intercepté par Kodi.) -->
+<keymap>
+  <home>
+    <keyboard>
+      <backspace mod="longpress">ActivateWindow(shutdownmenu)</backspace>
+      <browser_back mod="longpress">ActivateWindow(shutdownmenu)</browser_back>
+      <escape mod="longpress">ActivateWindow(shutdownmenu)</escape>
+    </keyboard>
+    <remote>
+      <back mod="longpress">ActivateWindow(shutdownmenu)</back>
+    </remote>
+  </home>
+</keymap>
+"""
+
+
+def ensure_keymap():
+    """Installe (ou met à jour) le raccourci « appui long sur Retour » de Raketa Flow."""
+    folder = xbmcvfs.translatePath('special://profile/keymaps/')
+    path = os.path.join(folder, 'raketaflow.xml')
+    try:
+        with open(path, encoding='utf-8') as handle:
+            if handle.read() == KEYMAP:
+                return False
+    except (IOError, OSError):
+        pass
+    if not os.path.isdir(folder):
+        os.makedirs(folder)
+    with open(path, 'w', encoding='utf-8') as handle:
+        handle.write(KEYMAP)
+    xbmc.executebuiltin('Action(reloadkeymaps)')
+    return True
+
+
+# --- Démarrage ----------------------------------------------------------------------------------
+
+def ensure_splash():
+    """Écran de démarrage de Kodi à jour (« powered by Kodi ») après une mise à jour de Raketa Flow."""
+    source = os.path.join(kodi.ADDON.getAddonInfo('path'), 'resources', 'media', 'splash.jpg')
+    target = xbmcvfs.translatePath('special://home/media/splash.jpg')
+    try:
+        if os.path.getsize(source) == os.path.getsize(target):
+            return False
+    except OSError:
+        if not os.path.isfile(source):
+            return False
+    from . import setup
+    return setup.splash()
+
+
+def show_log():
+    """Réglages > « Journal de Raketa Flow » : les lignes utiles du journal de Kodi, les plus récentes d'abord."""
+    import xbmcgui
+    path = xbmcvfs.translatePath('special://logpath/kodi.log')
+    lines = []
+    try:
+        with open(path, encoding='utf-8', errors='replace') as handle:
+            for line in handle:
+                if kodi.ADDON_ID in line or 'ERROR' in line or ' error <' in line:
+                    lines.append(line.rstrip())
+    except (IOError, OSError) as error:
+        lines = [str(error)]
+    text = '\n'.join(reversed(lines[-400:])) or '-'     # le plus récent en haut
+    xbmcgui.Dialog().textviewer(T(32965), '%s\n%s\n\n%s' % (path, kodi.ADDON.getAddonInfo('version'), text),
+                                usemono=True)
+
+
+# --- Stockage ----------------------------------------------------------------------------------
+
+def _remove_old_files(folder, max_age, suffixes=None):
+    freed = 0
+    now = time.time()
+    if not os.path.isdir(folder):
+        return 0
+    for name in os.listdir(folder):
+        path = os.path.join(folder, name)
+        try:
+            if not os.path.isfile(path):
+                continue
+            if suffixes and not name.lower().endswith(suffixes):
+                continue
+            if now - os.path.getmtime(path) < max_age:
+                continue
+            size = os.path.getsize(path)
+            os.remove(path)
+            freed += size
+        except OSError:
+            continue
+    return freed
+
+
+def clean_storage():
+    """Supprime les paquets d'add-ons déjà installés et les vieux fichiers temporaires. Renvoie les Mo."""
+    freed = _remove_old_files(xbmcvfs.translatePath('special://home/addons/packages/'), PACKAGE_AGE,
+                              ('.zip',))
+    freed += _remove_old_files(xbmcvfs.translatePath('special://temp/archive_cache/'), PACKAGE_AGE)
+    from . import listing
+    freed += _remove_old_files(os.path.dirname(kodi.profile_path('cache', 'x')), listing.STALE_MAX,
+                               ('.json',))
+    kodi.ADDON.setSetting('last_clean', str(int(time.time())))
+    kodi.log('Nettoyage : %.1f Mo libérés' % (freed / 1048576.0))
+    return freed / 1048576.0
+
+
+def clean_if_due():
+    try:
+        last = int(kodi.setting('last_clean') or 0)
+    except ValueError:
+        last = 0
+    if time.time() - last > CLEAN_EVERY:
+        return clean_storage()
+    return None
+
+
+def clean_now():
+    """Réglages > « Nettoyer la box »."""
+    import xbmcgui
+    megabytes = clean_storage()
+    xbmcgui.Dialog().ok(kodi.NAME, T(32947) % megabytes)
+
+
+# --- Catalogue préparé à l'avance --------------------------------------------------------------
+
+def warm_catalog(should_stop=lambda: False, force=False, on_row=None):
+    """Charge chaque rangée de l'accueil une fois, l'une après l'autre : l'accueil s'ouvre ensuite
+    tout de suite. Renvoie le nombre de rangées prêtes."""
+    from . import catalog, listing
+    from .router import ANIME_ROWS
+    if not kodi.has_addon(VSTREAM):
+        return 0
+    rows = sorted(catalog.ROWS.items())
+    ready = 0
+    completed = True
+    for number, (row_id, path) in enumerate(rows, 1):
+        if should_stop():
+            completed = False                # repris plus tard : les rangées prêtes restent en cache
+            break
+        kodi.set_activity(T(32941) % (number, len(rows)))
+        if on_row:
+            on_row(number, len(rows))
+        try:
+            entries, _, _ = listing.fetch(path, True, row_id in ANIME_ROWS, force=force)
+            ready += 1 if entries else 0
+        except Exception as error:     # un site en panne ne bloque pas les autres rangées
+            kodi.log('Préparation de %s : %s' % (row_id, error), xbmc.LOGWARNING)
+    kodi.set_activity('')
+    if completed and ready:
+        kodi.ADDON.setSetting('warm_done', 'true')
+    kodi.log('Catalogue préparé : %d/%d rangées' % (ready, len(rows)))
+    return ready
+
+
+def warm_now():
+    """Réglages > « Préparer le catalogue maintenant » (avec une barre de progression)."""
+    import xbmcgui
+    dialog = xbmcgui.DialogProgressBG()
+    dialog.create(kodi.NAME, T(32942))
+
+    def on_row(number, total):
+        dialog.update(int(100 * (number - 1) / max(1, total)), kodi.NAME, T(32941) % (number, total))
+    try:
+        ready = warm_catalog(xbmc.Monitor().abortRequested, force=True, on_row=on_row)
+    finally:
+        dialog.close()
+    kodi.notify(T(32943) % ready)

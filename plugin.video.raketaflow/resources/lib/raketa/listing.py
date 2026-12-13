@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Listes vStream converties pour Raketa Flow, avec cache disque et pages enchaînées."""
 import os
+import time
 
 from . import catalog, kodi, sources, store, vstream
 
@@ -15,17 +16,50 @@ def cache_seconds():
     return max(1, kodi.setting_int('cache_hours', 6)) * 3600
 
 
-def fetch(path, widget, anime=False):
-    """Une page vStream convertie. Renvoie (éléments Raketa, liens d'hébergeurs, page suivante)."""
+STALE_MAX = 7 * 24 * 3600   # une rangée périmée s'affiche quand même, puis se met à jour en fond
+
+
+def _unpack(cached):
+    if isinstance(cached, dict):
+        return cached.get('entries', []), [], cached.get('next')
+    return cached, [], None
+
+
+def _epoch():
+    try:
+        return float(kodi.setting('cache_epoch') or 0)
+    except ValueError:
+        return 0.0
+
+
+def refresh_queue():
+    return store.JsonDict(kodi.profile_path('cache', 'refresh_queue.json'))
+
+
+def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False):
+    """Une page vStream convertie. Renvoie (éléments Raketa, liens d'hébergeurs, page suivante).
+
+    Rangées (widget) : la version gardée s'affiche tout de suite, même périmée ; le service la
+    met à jour plus tard, une à la fois, quand la box ne fait rien."""
+    from . import gate
     store_ = cache()
     key = ('w:' if widget else 'b:') + ('an:' if anime else '') + path
-    cached = store_.get(key, cache_seconds())
-    if cached is not None:
-        if isinstance(cached, dict):
-            return cached.get('entries', []), [], cached.get('next')
-        return cached, [], None
+    cached, age = store_.get_with_age(key)
+    if cached is not None and age < 10 ** 9 and time.time() - age < _epoch():
+        age = max(age, cache_seconds() + 1)        # vStream mis à jour depuis : à recharger
+    if cached is not None and not force:
+        if age <= cache_seconds():
+            return _unpack(cached)
+        if widget and age <= STALE_MAX:
+            refresh_queue().set(key, {'path': path, 'anime': anime, 'time': int(age)})
+            return _unpack(cached)
     entries, hosters, next_page = [], [], None
-    for item in kodi.list_directory(path):
+    with gate.vstream_slot(still_wanted) as slot:
+        if not slot.acquired:
+            kodi.log('Liste abandonnée (plus affichée ou box occupée) : %s' % path)
+            return (_unpack(cached) if cached is not None else ([], [], None))
+        items = kodi.list_directory(path)
+    for item in items:
         item['params'] = vstream.params_of(item['path'])
         if vstream.is_hoster(item['params']):
             info = sources.analyse(item['label'], item['params'])
@@ -40,19 +74,41 @@ def fetch(path, widget, anime=False):
         entries.append(entry)
     if entries and not hosters:
         store_.put(key, {'entries': entries, 'next': next_page})
+        refresh_queue().pop(key)
+    elif cached is not None and not entries:
+        return _unpack(cached)                      # vStream n'a rien rendu : on garde l'ancienne liste
     return entries, hosters, next_page
 
 
-def fetch_pages(path, pages, widget=False, anime=False):
+def refresh_one():
+    """Service : met à jour la plus ancienne rangée périmée. True s'il en restait une."""
+    queue = refresh_queue()
+    pending = queue.all()
+    if not pending:
+        return False
+    key = max(pending, key=lambda k: pending[k].get('time', 0))
+    info = queue.pop(key) or {}
+    if info.get('path'):
+        kodi.set_activity(kodi.T(32939))
+        try:
+            fetch(info['path'], key.startswith('w:'), info.get('anime', False), force=True)
+        finally:
+            kodi.set_activity('')
+    return bool(queue.all())
+
+
+def fetch_pages(path, pages, widget=False, anime=False, still_wanted=lambda: True):
     """Pages 1 à `pages` d'une liste vStream mises bout à bout (défilement continu).
 
     Renvoie (éléments, liens d'hébergeurs de la 1re page, adresse de la page suivante)."""
-    entries, hosters, next_page = fetch(path, widget, anime)
+    entries, hosters, next_page = fetch(path, widget, anime, still_wanted=still_wanted)
     entries = list(entries)        # copie : ne pas modifier la liste mise en cache
     seen = set(e.get('path') for e in entries)
     count = 1
     while next_page and count < min(MAX_PAGES, max(1, pages)):
-        more, _, following = fetch(next_page, widget, anime)
+        if not still_wanted():
+            break
+        more, _, following = fetch(next_page, widget, anime, still_wanted=still_wanted)
         count += 1
         fresh = [e for e in more if e.get('path') not in seen]
         if not fresh:

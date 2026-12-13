@@ -250,7 +250,7 @@ def test_fetch_pages_merges_pages_without_duplicates(monkeypatch):
         'p2': ([{'path': 'b'}, {'path': 'c'}], [], 'p3'),
         'p3': ([{'path': 'd'}], [], None),
     }
-    monkeypatch.setattr(listing, 'fetch', lambda path, widget, anime=False: pages[path])
+    monkeypatch.setattr(listing, 'fetch', lambda path, widget, anime=False, **kw: pages[path])
     entries, _, following = listing.fetch_pages('p1', 2)
     assert [e['path'] for e in entries] == ['a', 'b', 'c'] and following == 'p3'
     entries, _, following = listing.fetch_pages('p1', 10)

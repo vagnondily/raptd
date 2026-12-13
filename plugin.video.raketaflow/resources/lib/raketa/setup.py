@@ -6,6 +6,7 @@ extras (YouTube, Catch-up TV & More, Trakt) et la partie torrent (Elementum + Bu
 TMDb Helper). Puis la langue, le clavier, la mémoire de lecture et l'écran de démarrage.
 """
 import os
+import time
 
 import xbmc
 import xbmcaddon
@@ -51,6 +52,12 @@ def setup(first=False):
     if picked is None:
         return
     groups = ['core'] + [('plus', 'torrent')[i] for i in picked]
+    # Profil de la box : économe sur une Mi Box (2 Go), confort sur une box plus rapide.
+    # Modifiable ensuite dans Réglages > Box et performances.
+    from . import perf
+    box = dialog.select(T(32967), [T(32968), T(32969)], preselect=0 if perf.small_box() else 1)
+    if box >= 0:
+        perf.apply_box_profile(box == 1)
     kodi.ADDON.setSetting('setup_done', 'true')
     kodi.ADDON.setSetting('ui_language', language)
     kodi.ADDON.setSetting('setup_groups', ','.join(groups))
@@ -179,6 +186,7 @@ class InstallJob(object):
         for addon in wanted:
             self._step(addon['id'], addon['name'])
         self._step('config', T(32862))
+        self._step('catalog', T(32944))
         monitor = xbmc.Monitor()
 
         self._progress(T(32866), 3)
@@ -241,9 +249,24 @@ class InstallJob(object):
                 self.report.append(T(32517) % name)
 
         self._set('config', 'run', '')
-        self._progress(T(32508), 92)
+        self._progress(T(32508), 90)
         self.report += configure(self.language)
         self._set('config', 'ok', T(32857))
+        self._warm_catalog(monitor)
+
+    def _warm_catalog(self, monitor):
+        """Dernière étape : chaque rangée de l'accueil chargée une fois, pour un accueil immédiat."""
+        from . import perf
+        if not kodi.has_addon(VSTREAM):
+            self._set('catalog', 'fail', T(32859))
+            return
+        self._set('catalog', 'run', '')
+
+        def on_row(number, total):
+            self._set('catalog', 'run', '%d/%d' % (number, total))
+            self._progress(T(32941) % (number, total), 93 + 6 * number / max(1, total))
+        ready = perf.warm_catalog(monitor.abortRequested, on_row=on_row)
+        self._set('catalog', 'ok' if ready else 'fail', T(32945) % ready if ready else T(32946))
 
 
 def install_all(groups, language, progress=None):
@@ -255,10 +278,14 @@ def install_all(groups, language, progress=None):
 
 def configure(language):
     """Réglages croisés : vues vStream, Elementum/Burst, TMDb Helper, sous-titres, cache, démarrage."""
+    from . import perf
     report = []
     if kodi.has_addon(VSTREAM):
         vstream_views(quiet=True)
+        perf.apply_images()                 # affiches à la taille de l'écran (moins de mémoire)
+        kodi.ADDON.setSetting('vstream_seen', perf.vstream_version())
         report.append(T(32518))
+    perf.auto_updates()                     # vStream et les autres modules se mettent à jour seuls
     if kodi.has_addon(ELEMENTUM):
         elementum_apply(quiet=True)
         report.append(T(32519) % partners.burst_enable_all(kodi.setting_int('burst_sources', 0)))
@@ -345,6 +372,9 @@ def elementum_apply(quiet=False):
         if not quiet:
             kodi.notify(T(32528))
         return
+    if not kodi.addon_enabled(ELEMENTUM):      # endormi (petite box) : réglages lisibles une fois réveillé
+        kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': ELEMENTUM, 'enabled': True})
+        kodi.HOME.setProperty('raketa.elementum.used', str(int(time.time())))
     auto = 'true' if kodi.setting_bool('autoplay', True) else 'false'
     elementum = xbmcaddon.Addon(ELEMENTUM)
     for key in ('choose_stream_auto_movie', 'choose_stream_auto_show', 'choose_stream_auto_search'):

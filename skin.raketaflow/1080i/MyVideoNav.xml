@@ -154,5 +154,6 @@
     </control>
 
     <include>SidebarVideos</include>
+    <include>ActivityPill</include>
   </controls>
 </window>

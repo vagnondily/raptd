@@ -318,12 +318,13 @@ def tmdbhelper_players():
     if not os.path.isdir(folder):
         os.makedirs(folder)
     players = {
+        # Passe par Raketa Flow : Elementum est réveillé s'il dort (petite box), puis lit le torrent.
         'raketa_elementum.json': {
-            'name': 'Elementum (Raketa)', 'plugin': 'plugin.video.elementum', 'priority': 50,
+            'name': 'Elementum (Raketa)', 'plugin': kodi.ADDON_ID, 'priority': 50,
             'is_resolvable': 'true',
-            'play_movie': 'plugin://plugin.video.elementum/library/movie/play/{tmdb}?doresume=true',
-            'play_episode': 'plugin://plugin.video.elementum/library/show/play/{tmdb}/{season}/{episode}'
-                            '?doresume=true',
+            'play_movie': 'plugin://%s/?a=torrent&k=movie&id={tmdb}' % kodi.ADDON_ID,
+            'play_episode': 'plugin://%s/?a=torrent&k=episode&id={tmdb}&s={season}&e={episode}'
+                            % kodi.ADDON_ID,
         },
         'raketa_vstream.json': {
             'name': 'Raketa Flow (vStream)', 'plugin': kodi.ADDON_ID, 'priority': 60, 'is_resolvable': 'true',

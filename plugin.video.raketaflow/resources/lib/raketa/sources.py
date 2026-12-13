@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Classement des sources : langue, qualité, hébergeur. Sans dépendance à Kodi."""
-from . import textmatch
+from . import debrid, textmatch
 
 # Ordres de langue proposés dans les réglages (même ordre que settings.xml).
 LANG_ORDERS = (
@@ -21,7 +21,8 @@ class Prefs(object):
     """Préférences de choix, lues depuis les réglages de l'add-on."""
 
     def __init__(self, lang_order=0, min_quality=2, max_quality=0, allow_lower=True, block_cam=True,
-                 quality_first=False, prefer_hosts='', avoid_hosts='', unknown_lang='vf'):
+                 quality_first=False, prefer_hosts='', avoid_hosts='', unknown_lang='vf', debrid_names=None,
+                 debrid_first=True):
         self.langs = LANG_ORDERS[lang_order] if 0 <= lang_order < len(LANG_ORDERS) else LANG_ORDERS[0]
         self.min_height = MIN_HEIGHTS[min_quality] if 0 <= min_quality < len(MIN_HEIGHTS) else 720
         self.max_height = MAX_HEIGHTS[max_quality] if 0 <= max_quality < len(MAX_HEIGHTS) else 0
@@ -31,6 +32,8 @@ class Prefs(object):
         self.prefer_hosts = _host_list(prefer_hosts)
         self.avoid_hosts = _host_list(avoid_hosts)
         self.unknown_lang = unknown_lang
+        self.debrid_names = debrid_names or {}     # hébergeurs débridés par un compte premium
+        self.debrid_first = debrid_first
 
 
 def _host_list(text):
@@ -44,6 +47,8 @@ def describe(candidate):
         parts.append('%dp' % candidate['height'])
     if candidate.get('lang'):
         parts.append(candidate['lang'].upper())
+    if candidate.get('debrid'):
+        parts.append('Premium')
     return ' · '.join(parts)
 
 
@@ -80,7 +85,8 @@ def rank(candidates, prefs):
         if prefs.block_cam and cand.get('cam'):
             dropped += 1
             continue
-        if _host_matches(cand.get('host', ''), prefs.avoid_hosts):
+        premium = bool(prefs.debrid_names) and debrid.host_name(cand) in prefs.debrid_names
+        if _host_matches(cand.get('host', ''), prefs.avoid_hosts) and not premium:
             dropped += 1
             continue
         height = cand.get('height') or UNKNOWN_HEIGHT
@@ -93,7 +99,10 @@ def rank(candidates, prefs):
             continue
         lang = cand.get('lang') or prefs.unknown_lang
         lang_rank = prefs.langs.index(lang) if lang in prefs.langs else len(prefs.langs)
-        host_rank = 0 if _host_matches(cand.get('host', ''), prefs.prefer_hosts) else 1
+        if premium and prefs.debrid_first:
+            host_rank = 0                        # compte premium : lien direct, rapide, sans pub
+        else:
+            host_rank = 1 if _host_matches(cand.get('host', ''), prefs.prefer_hosts) else 2
         # Toujours d'abord « respecte la qualité minimale », puis langue/qualité selon le réglage.
         if prefs.quality_first:
             key = (below, -height, lang_rank, host_rank, cand.get('order', 0))
@@ -102,6 +111,7 @@ def rank(candidates, prefs):
         cand = dict(cand)
         cand['score_key'] = key
         cand['below_min'] = below
+        cand['debrid'] = premium
         kept.append(cand)
     kept.sort(key=lambda c: c['score_key'])
     return kept, dropped

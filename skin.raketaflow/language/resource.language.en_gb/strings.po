@@ -783,3 +783,51 @@ msgstr ""
 msgctxt "#31209"
 msgid "On Android, reopen Kodi from the box home screen."
 msgstr ""
+
+msgctxt "#31210"
+msgid "Premium accounts"
+msgstr ""
+
+msgctxt "#31211"
+msgid "Real-Debrid, AllDebrid, Premiumize, TorBox, Debrid-Link: faster, ad-free links. Nothing changes without an account."
+msgstr ""
+
+msgctxt "#31212"
+msgid "Loading the catalogue…"
+msgstr ""
+
+msgctxt "#31213"
+msgid "Opening the folder…"
+msgstr ""
+
+msgctxt "#31214"
+msgid "← →  move forward or back   ·   ↓  controls"
+msgstr ""
+
+msgctxt "#31215"
+msgid "↑  move along the timeline"
+msgstr ""
+
+msgctxt "#31216"
+msgid "Suggestions"
+msgstr ""
+
+msgctxt "#31217"
+msgid "Recent searches"
+msgstr ""
+
+msgctxt "#31218"
+msgid "↑ to see the suggestions"
+msgstr ""
+
+msgctxt "#31219"
+msgid "Looking for suggestions…"
+msgstr ""
+
+msgctxt "#31220"
+msgid "Loading the interface…"
+msgstr ""
+
+msgctxt "#31221"
+msgid "Ready"
+msgstr ""

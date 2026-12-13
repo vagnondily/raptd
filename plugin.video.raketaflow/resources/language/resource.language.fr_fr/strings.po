@@ -1339,3 +1339,279 @@ msgstr "L’installation continue en arrière-plan."
 msgctxt "#32888"
 msgid "Everything that could be installed is in place. ← → to see the features again."
 msgstr "Tout ce qui pouvait être installé est en place. ← → pour revoir les fonctions."
+
+msgctxt "#32900"
+msgid "Premium accounts"
+msgstr "Comptes premium"
+
+msgctxt "#32901"
+msgid "connected"
+msgstr "connecté"
+
+msgctxt "#32902"
+msgid "not connected"
+msgstr "non connecté"
+
+msgctxt "#32903"
+msgid "Account details"
+msgstr "Voir le compte"
+
+msgctxt "#32904"
+msgid "Disconnect"
+msgstr "Déconnecter"
+
+msgctxt "#32905"
+msgid "Disconnect this account from Raketa Flow and vStream?"
+msgstr "Déconnecter ce compte de Raketa Flow et de vStream ?"
+
+msgctxt "#32906"
+msgid "%s disconnected"
+msgstr "%s déconnecté"
+
+msgctxt "#32907"
+msgid "The account did not answer or the key was refused. Check it and try again."
+msgstr "Le compte ne répond pas ou la clé est refusée. Vérifie-la puis réessaie."
+
+msgctxt "#32908"
+msgid "Connected, but this account is not premium: links will not be unlocked."
+msgstr "Connecté, mais ce compte n’est pas premium : les liens ne seront pas débridés."
+
+msgctxt "#32909"
+msgid "%s connected: premium links come first"
+msgstr "%s connecté : les liens premium passent en tête"
+
+msgctxt "#32910"
+msgid "The service did not answer. Try again in a moment."
+msgstr "Le service ne répond pas. Réessaie dans un instant."
+
+msgctxt "#32911"
+msgid "On your phone, open [B]%s[/B] and enter the code:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B]"
+msgstr "Sur ton téléphone, ouvre [B]%s[/B] et tape le code :[CR][B][COLOR FF35D0E0]%s[/COLOR][/B]"
+
+msgctxt "#32912"
+msgid "On your phone, open [B]%s[/B] and copy your API key, then type it on the next screen."
+msgstr "Sur ton téléphone, ouvre [B]%s[/B] et copie ta clé API, puis tape-la sur l’écran suivant."
+
+msgctxt "#32913"
+msgid "%s API key"
+msgstr "Clé API %s"
+
+msgctxt "#32914"
+msgid "Premium until %s"
+msgstr "Premium jusqu’au %s"
+
+msgctxt "#32915"
+msgid "Premium"
+msgstr "Premium"
+
+msgctxt "#32916"
+msgid "%d supported hosts"
+msgstr "%d hébergeurs pris en charge"
+
+msgctxt "#32917"
+msgid "Prefer premium links"
+msgstr "Préférer les liens premium"
+
+msgctxt "#32918"
+msgid "Share the accounts with vStream (Real-Debrid, AllDebrid, Debrid-Link)"
+msgstr "Transmettre les comptes à vStream (Real-Debrid, AllDebrid, Debrid-Link)"
+
+msgctxt "#32919"
+msgid "Connect or manage an account (Real-Debrid, AllDebrid, Premiumize, TorBox, Debrid-Link)"
+msgstr "Connecter ou gérer un compte (Real-Debrid, AllDebrid, Premiumize, TorBox, Debrid-Link)"
+
+msgctxt "#32920"
+msgid "vStream found no source for %s. Search torrents with Elementum?"
+msgstr "vStream n’a trouvé aucune source pour %s. Chercher en torrent avec Elementum ?"
+
+msgctxt "#32921"
+msgid "Searching torrents with Elementum…"
+msgstr "Recherche en torrent avec Elementum…"
+
+msgctxt "#32922"
+msgid "Premium link: %s"
+msgstr "Lien premium : %s"
+
+msgctxt "#32923"
+msgid "Search torrents (Elementum)"
+msgstr "Chercher en torrent (Elementum)"
+
+msgctxt "#32924"
+msgid "If vStream finds nothing"
+msgstr "Si vStream ne trouve rien"
+
+msgctxt "#32925"
+msgid "Search with Elementum automatically"
+msgstr "Chercher avec Elementum automatiquement"
+
+msgctxt "#32926"
+msgid "Ask first"
+msgstr "Demander d’abord"
+
+msgctxt "#32927"
+msgid "Never"
+msgstr "Jamais"
+
+msgctxt "#32928"
+msgid "Do you have a premium account (Real-Debrid, AllDebrid…)? Connect it now for faster links, or later in Settings."
+msgstr "As-tu un compte premium (Real-Debrid, AllDebrid…) ? Connecte-le maintenant pour des liens plus rapides, ou plus tard dans Réglages."
+
+msgctxt "#32929"
+msgid "Connect"
+msgstr "Connecter"
+
+msgctxt "#32930"
+msgid "Later"
+msgstr "Plus tard"
+
+msgctxt "#32931"
+msgid "No premium account"
+msgstr "Aucun compte premium"
+
+msgctxt "#32932"
+msgid "Your criteria: %s"
+msgstr "Vos critères : %s"
+
+msgctxt "#32933"
+msgid "%dp minimum"
+msgstr "%dp minimum"
+
+msgctxt "#32934"
+msgid "up to %dp"
+msgstr "jusqu'à %dp"
+
+msgctxt "#32935"
+msgid "%d sources ready"
+msgstr "%d sources prêtes"
+
+msgctxt "#32936"
+msgid "no CAM"
+msgstr "sans CAM"
+
+msgctxt "#32937"
+msgid "Premium: %s"
+msgstr "Premium : %s"
+
+msgctxt "#32938"
+msgid "Starting Raketa Flow…"
+msgstr "Démarrage de Raketa Flow…"
+
+msgctxt "#32939"
+msgid "Updating the catalogue…"
+msgstr "Mise à jour du catalogue…"
+
+msgctxt "#32940"
+msgid "Starting Elementum…"
+msgstr "Démarrage d'Elementum…"
+
+msgctxt "#32941"
+msgid "Preparing the catalogue %d/%d…"
+msgstr "Préparation du catalogue %d/%d…"
+
+msgctxt "#32942"
+msgid "Preparing the catalogue"
+msgstr "Préparation du catalogue"
+
+msgctxt "#32943"
+msgid "Catalogue ready: %d rows"
+msgstr "Catalogue prêt : %d rangées"
+
+msgctxt "#32944"
+msgid "Catalogue preparation"
+msgstr "Préparation du catalogue"
+
+msgctxt "#32945"
+msgid "%d rows ready"
+msgstr "%d rangées prêtes"
+
+msgctxt "#32946"
+msgid "vStream did not answer, rows will load later"
+msgstr "vStream n'a pas répondu, les rangées se chargeront plus tard"
+
+msgctxt "#32947"
+msgid "Done: %.0f MB freed."
+msgstr "Terminé : %.0f Mo libérés."
+
+msgctxt "#32948"
+msgid "Elementum is not available right now."
+msgstr "Elementum n'est pas disponible pour le moment."
+
+msgctxt "#32950"
+msgid "Box and performance"
+msgstr "Box et performances"
+
+msgctxt "#32951"
+msgid "Saving mode (images, Elementum)"
+msgstr "Mode économe (images, Elementum)"
+
+msgctxt "#32952"
+msgid "Automatic (based on the box memory)"
+msgstr "Automatique (selon la mémoire de la box)"
+
+msgctxt "#32953"
+msgid "Always (small box, Mi Box 2)"
+msgstr "Toujours (petite box, Mi Box 2)"
+
+msgctxt "#32954"
+msgid "Never (powerful box)"
+msgstr "Jamais (box puissante)"
+
+msgctxt "#32955"
+msgid "Powerful box (Mi Box S, Shield…): more rows loaded at once"
+msgstr "Box puissante (Mi Box S, Shield…) : plus de rangées chargées à la fois"
+
+msgctxt "#32956"
+msgid "Elementum (torrents)"
+msgstr "Elementum (torrents)"
+
+msgctxt "#32957"
+msgid "Start only when needed (saves memory)"
+msgstr "Démarrer seulement quand il sert (économise la mémoire)"
+
+msgctxt "#32958"
+msgid "Always running"
+msgstr "Toujours démarré"
+
+msgctxt "#32959"
+msgid "Prepare the catalogue now"
+msgstr "Préparer le catalogue maintenant"
+
+msgctxt "#32960"
+msgid "Clean the box (cache and leftover files)"
+msgstr "Nettoyer la box (cache et fichiers inutiles)"
+
+msgctxt "#32961"
+msgid "Slow connection: switching to %s"
+msgstr "Connexion lente : passage à %s"
+
+msgctxt "#32962"
+msgid "Your connection is fast again. Go back to %s?"
+msgstr "La connexion est redevenue rapide. Revenir à %s ?"
+
+msgctxt "#32963"
+msgid "Slow connection, and no lighter version of this video was found."
+msgstr "Connexion lente, et aucune version plus légère de cette vidéo n'a été trouvée."
+
+msgctxt "#32964"
+msgid "Adapt the quality to the connection (lower it if the video keeps loading)"
+msgstr "Adapter la qualité à la connexion (la baisser si la vidéo recharge souvent)"
+
+msgctxt "#32965"
+msgid "Raketa Flow log (for developers)"
+msgstr "Journal de Raketa Flow (pour les développeurs)"
+
+msgctxt "#32966"
+msgid "Preparing the home screen…"
+msgstr "Préparation de l'accueil…"
+
+msgctxt "#32967"
+msgid "Which box do you use? (can be changed in Settings › Box and performance)"
+msgstr "Quelle box utilises-tu ? (modifiable dans Réglages › Box et performances)"
+
+msgctxt "#32968"
+msgid "Small box (Mi Box, Fire TV Stick…): saving mode"
+msgstr "Petite box (Mi Box, Fire TV Stick…) : mode économe"
+
+msgctxt "#32969"
+msgid "Powerful box (Mi Box S, Shield, Fire TV 4K Max…): comfort mode, HD images, Elementum always ready"
+msgstr "Box puissante (Mi Box S, Shield, Fire TV 4K Max…) : mode confort, images HD, Elementum toujours prêt"

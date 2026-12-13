@@ -6,7 +6,9 @@
 - propose « Passer l'intro / le récap » (AniSkip pour les animes, sinon ce qui a été appris) ;
 - carte « Épisode suivant dans 10 s » au générique, et « Tu regardes toujours ? » ;
 - recommandations à la fin d'un film ;
-- rafraîchit la TV en arrière-plan.
+- rafraîchit la TV en arrière-plan ;
+- entretien d'une petite box (module perf) : catalogue préparé à l'avance puis rafraîchi quand la
+  box ne fait rien, Elementum endormi quand il ne sert pas, stockage nettoyé chaque semaine.
 """
 import json
 import threading
@@ -20,6 +22,8 @@ from .kodi import T
 SCAN_AGES = (0, 24 * 3600, 7 * 24 * 3600)   # jamais, chaque jour, chaque semaine
 PREPARE_AFTER = 45                          # secondes de lecture avant de préparer la suite
 STILL_IDLE = 90 * 60                        # 1 h 30 sans toucher la télécommande
+DEBRID_EVERY = 3 * 3600                     # entretien des comptes premium
+IDLE_FOR_WORK = 20                          # secondes sans toucher la télécommande avant un travail de fond
 
 
 class Session(object):
@@ -38,6 +42,10 @@ class Session(object):
         self.recos = None
         self.recos_started = False
         self.stop = threading.Event()
+        from .adaptive import StallWatch
+        self.watch = StallWatch(time.time())
+        self.switching = False         # changement de qualité en cours
+        self.declined_up = False       # « revenir en HD ? » refusé : on ne redemande pas
 
     @property
     def is_episode(self):
@@ -153,6 +161,29 @@ class Service(object):
             threading.Thread(target=self._load_recos, args=(session,)).start()
         self._skip(session)
         self._upnext(session)
+        self._adaptive(session)
+
+    def _adaptive(self, session):
+        """Connexion trop lente : même vidéo en qualité plus basse ; redevenue rapide : on propose
+        de revenir à la qualité d'origine."""
+        if session.switching or not kodi.setting_bool('adaptive_quality', True):
+            return
+        state = session.watch.update(xbmc.getCondVisibility('Player.Caching'), time.time(),
+                                     xbmc.getCondVisibility('Player.HasPerformedSeek(3)'))
+        if state == 'slow' or (state == 'fast' and session.info.get('downgraded_from')
+                               and not session.declined_up):
+            session.switching = True
+            threading.Thread(target=self._switch_quality, args=(session, state)).start()
+
+    def _switch_quality(self, session, state):
+        try:
+            done = player.switch_quality(session.info, 'down' if state == 'slow' else 'up')
+            if state == 'fast' and not done:
+                session.declined_up = True
+        except Exception as error:
+            kodi.log('Qualité adaptative : %s' % error, xbmc.LOGWARNING)
+        finally:
+            session.switching = False
 
     def _load_segments(self, session):
         """Intro apprise sur cette série, puis AniSkip pour les animes (en arrière-plan)."""
@@ -309,27 +340,79 @@ class Service(object):
 
     # --- Boucle principale -------------------------------------------------------------------
 
+    def _housekeeping(self):
+        """Fil de fond : ne travaille que si rien ne joue et que la télécommande est posée."""
+        from . import listing, perf
+        monitor = self.monitor
+
+        def busy():
+            return (monitor.abortRequested() or self.session is not None or xbmc.Player().isPlaying()
+                    or xbmc.getGlobalIdleTime() < IDLE_FOR_WORK)
+
+        for job in (perf.ensure_keymap, perf.ensure_splash, perf.auto_updates, perf.check_vstream_update, perf.apply_images,
+                    perf.pvr_gate, perf.clean_if_due):
+            if monitor.abortRequested():
+                return
+            try:
+                job()
+            except Exception as error:     # un entretien raté ne doit pas arrêter le service
+                kodi.log('Entretien %s : %s' % (job.__name__, error), xbmc.LOGWARNING)
+        if perf.elementum_on_demand():
+            kodi.HOME.setProperty('raketa.elementum.used', str(int(time.time()) - perf.ELEMENTUM_IDLE + 120))
+        while not monitor.waitForAbort(15):
+            if busy() or not kodi.setting_bool('setup_done', False):
+                continue
+            try:
+                if not kodi.setting_bool('warm_done', False):
+                    perf.warm_catalog(busy)          # premier lancement : tout l'accueil préparé
+                    continue
+                if listing.refresh_one():
+                    kodi.set_activity('')
+                perf.elementum_sleep_if_idle()
+            except Exception as error:
+                kodi.log('Travail de fond : %s' % error, xbmc.LOGWARNING)
+                kodi.set_activity('')
+
     def run(self):
+        started = time.time()
         kodi.log('Service démarré')
+        _boot(T(32938), started)
+        kodi.set_activity(T(32938))
         player.publish_continue_flag()
         player.clear_next()
         player.clear_loading()
+        _boot(T(32966), started)
         try:
             from . import extensions, recommend
             recommend.publish_because()
             extensions.publish_rows()
         except Exception as error:
             kodi.log('Rangées personnelles : %s' % error, xbmc.LOGWARNING)
+        kodi.HOME.setProperty('raketa.boot.done', '1')
+        kodi.log('Démarrage : prêt en %.1f s' % (time.time() - started))
         waited = 0.0
         scan_checked = False
+        next_debrid = 20.0
         while not self.monitor.abortRequested():
             self.tick()
+            if waited == 6.0:
+                kodi.set_activity('')
             if waited == 15.0:
                 from . import setup
                 setup.first_run_check()
+                worker = threading.Thread(target=self._housekeeping)
+                worker.daemon = True
+                worker.start()
             if not scan_checked and waited >= 90:
                 scan_checked = True
                 _maybe_scan_tv()
+            if waited >= next_debrid and not self.session:
+                next_debrid = waited + DEBRID_EVERY
+                try:
+                    from . import debrid
+                    debrid.maintain()      # jeton Real-Debrid, comptes transmis à vStream, hébergeurs
+                except Exception as error:
+                    kodi.log('Comptes premium : %s' % error, xbmc.LOGWARNING)
             step = 1.0 if self.session or waited < 15 else 5.0
             if self.monitor.waitForAbort(step):
                 break
@@ -341,6 +424,12 @@ class Service(object):
 
 def run():
     Service().run()
+
+
+def _boot(text, started):
+    """Étape affichée sous la barre de l'écran d'ouverture, et notée dans le journal."""
+    kodi.HOME.setProperty('raketa.boot', text)
+    kodi.log('Démarrage (%.1f s) : %s' % (time.time() - started, text))
 
 
 def _maybe_scan_tv():

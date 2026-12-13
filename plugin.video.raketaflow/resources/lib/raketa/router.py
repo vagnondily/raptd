@@ -77,7 +77,8 @@ def list_path(handle, path, widget, params=None):
     params = params or {}
     anime = params.get('an') == '1'
     pages = int(params.get('pages') or (1 if widget else FIRST_PAGES))
-    entries, hosters, next_page = listing.fetch_pages(path, pages, widget, anime)
+    still_wanted = params.get('_wanted') or (lambda: True)
+    entries, hosters, next_page = listing.fetch_pages(path, pages, widget, anime, still_wanted=still_wanted)
     if str(params.get('max') or '').isdigit():
         entries, next_page = entries[:int(params['max'])], ''        # Top 10
     if hosters and not widget and kodi.setting_bool('autoplay_folders', True):
@@ -103,12 +104,31 @@ def list_path(handle, path, widget, params=None):
     _end(handle, catalog.content_type(entries), widget)
 
 
+def row_still_wanted(row_id):
+    """Une rangée de l'accueil reste utile tant que la rubrique affichée la contient.
+
+    Sur une petite box, changer de rubrique pendant le chargement empilait les appels à vStream
+    (et la mémoire) : une rangée qui n'est plus à l'écran abandonne son tour d'attente.
+    """
+    mark = 'id=%s&' % row_id
+
+    def wanted():
+        paths = [kodi.HOME.getProperty('raketa.r%d.path' % n) for n in range(1, 9)]
+        if not any(paths):
+            return True                    # autre skin ou accueil pas encore prêt
+        return any(mark in (p + '&') for p in paths)
+    return wanted
+
+
 def list_row(handle, row_id, widget, limit=''):
     path = catalog.ROWS.get(row_id)
     if not path or not kodi.has_addon(vstream.ADDON_ID):
         _end(handle, 'videos', widget, succeeded=bool(path))
         return
-    list_path(handle, path, widget, {'an': '1' if row_id in ANIME_ROWS else '', 'max': limit})
+    params = {'an': '1' if row_id in ANIME_ROWS else '', 'max': limit}
+    if widget:
+        params['_wanted'] = row_still_wanted(row_id)
+    list_path(handle, path, widget, params)
 
 
 def list_continue(handle, widget):
@@ -136,15 +156,43 @@ def list_because(handle, params, widget):
 
 
 def search(handle, query):
+    from . import suggest
     if not query:
-        query = xbmcgui.Dialog().input(T(32345))
+        kodi.HOME.setProperty('raketa.search', '1')     # le clavier affiche les propositions
+        try:
+            query = xbmcgui.Dialog().input(T(32345))
+        finally:
+            kodi.HOME.clearProperty('raketa.search')
         if not query:
             _end(handle, 'videos', False, succeeded=False)
             return
+    suggest.save_search(query)
     movies, _, _ = listing.fetch(vstream.tmdb_url('showMovies', sSearch=query), True)
     shows, _, _ = listing.fetch(vstream.tmdb_url('showSeries', sSearch=query), True)
     _add(handle, [e for e in movies + shows if e.get('kind') in ('movie', 'show')])
     _end(handle, 'movies', False)
+
+
+def list_suggestions(handle, query):
+    """Rangée de propositions du clavier : affiches TMDb, ou dernières recherches."""
+    from . import suggest
+    for entry in suggest.items(query):
+        item = xbmcgui.ListItem(entry['title'], entry.get('year', ''))
+        if entry.get('history'):
+            item.setArt({'icon': 'special://skin/media/icons/search.png',
+                         'thumb': 'special://skin/media/icons/search.png'})
+            item.setProperty('history', 'true')
+        else:
+            item.setArt({'poster': entry.get('poster', ''), 'thumb': entry.get('poster', '')})
+        pick = plugin_url(a='suggest_pick', q=entry['title'])
+        item.setProperty('pick', pick)
+        xbmcplugin.addDirectoryItem(handle, pick, item, False)
+    xbmcplugin.endOfDirectory(handle, cacheToDisc=False)
+
+
+def pick_suggestion(text):
+    """Le titre choisi remplit le clavier et valide la recherche."""
+    kodi.jsonrpc('Input.SendText', {'text': text, 'done': True})
 
 
 def root(handle):
@@ -168,7 +216,24 @@ def root(handle):
     _end(handle, 'files', False)
 
 
+def play_torrent(handle, params):
+    """Lecteur « Elementum (Raketa) » de TMDb Helper : Elementum réveillé d'abord s'il dort."""
+    from . import perf
+    url = player.elementum_url({'kind': 'episode' if params.get('k') == 'episode' else 'movie',
+                                'tmdb': params.get('id'), 'season': params.get('s'),
+                                'episode': params.get('e')})
+    if url and perf.elementum_wake():
+        xbmcplugin.setResolvedUrl(handle, True, xbmcgui.ListItem(path=url.replace('doresume=false',
+                                                                                 'doresume=true')))
+        return
+    kodi.notify(T(32948), ms=5000)
+    if handle >= 0:
+        xbmcplugin.setResolvedUrl(handle, False, xbmcgui.ListItem())
+
+
 def trakt_menu(handle):
+    from . import perf
+    perf.elementum_wake()
     entries = [
         (T(32357), ELEMENTUM + 'shows/trakt/progress'),
         (T(32358), ELEMENTUM + 'movies/trakt/watchlist'),
@@ -234,6 +299,10 @@ def run(argv):
         list_continue(handle, widget)
     elif action == 'because':
         list_because(handle, params, widget)
+    elif action == 'suggest':
+        list_suggestions(handle, params.get('q', ''))
+    elif action == 'suggest_pick':
+        pick_suggestion(params.get('q', ''))
     elif action == 'search':
         search(handle, params.get('q', ''))
     elif action == 'trakt':
@@ -280,6 +349,29 @@ def run(argv):
     elif action == 'repair':
         from . import setup
         setup.repair()
+    elif action == 'debrid':
+        from . import debrid
+        debrid.manage()
+        debrid.publish_status()
+    elif action == 'elementum_wake':
+        from . import perf
+        if perf.elementum_wake():
+            perf.reload_elementum_rows()
+    elif action == 'trakt_auth':
+        from . import perf
+        if perf.elementum_wake():
+            xbmc.executebuiltin('RunPlugin(%strakt/authorize)' % ELEMENTUM)
+    elif action == 'torrent':
+        play_torrent(handle, params)
+    elif action == 'clean':
+        from . import perf
+        perf.clean_now()
+    elif action == 'devlog':
+        from . import perf
+        perf.show_log()
+    elif action == 'warm':
+        from . import perf
+        perf.warm_now()
     elif action in ('elementum_apply', 'vstream_views', 'language'):
         from . import setup
         getattr(setup, 'choose_language' if action == 'language' else action)()

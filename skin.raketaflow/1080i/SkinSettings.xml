@@ -83,6 +83,11 @@
         <label>$LOCALIZE[31201]</label><label2>$LOCALIZE[31202]</label2>
         <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=repair)</onclick>
       </control>
+      <control type="button" id="128">
+        <width>1000</width><height>84</height>
+        <label>$LOCALIZE[31210]</label><label2>$INFO[Window(Home).Property(raketa.debrid)]</label2>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=debrid)</onclick>
+      </control>
       <control type="button" id="121">
         <width>1000</width><height>84</height>
         <label>$LOCALIZE[31083]</label>

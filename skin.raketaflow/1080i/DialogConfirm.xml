@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Oui/Non, OK et barre de progression (Kodi utilise ce même fichier pour les trois).
      Pendant la recherche d'une source par Raketa Flow : écran de chargement façon Netflix
-     (image du titre en fond, affiche, titre, source essayée, barre fine).
+     (image du titre en fond, logo ou titre, année/genre/durée/note, résumé, critères de choix,
+     affiche, source essayée et barre fine).
      Seulement pour la barre de progression : une question Oui/Non ou un message OK
      garde toujours son aspect normal, pour qu'on voie les boutons. -->
 <window>
@@ -17,41 +18,76 @@
       <control type="image">
         <left>0</left><top>0</top><width>1920</width><height>1080</height>
         <aspectratio>scale</aspectratio><fadetime>400</fadetime>
-        <texture background="true" colordiffuse="66FFFFFF">$INFO[Window(Home).Property(raketa.loading.fanart)]</texture>
+        <texture background="true" colordiffuse="80FFFFFF">$INFO[Window(Home).Property(raketa.loading.fanart)]</texture>
         <animation effect="zoom" start="100" end="106" center="960,540" time="12000" tween="linear" condition="true">Conditional</animation>
       </control>
       <control type="image">
-        <left>0</left><top>0</top><width>1100</width><height>1080</height>
+        <left>0</left><top>0</top><width>1300</width><height>1080</height>
         <texture>fade_left.png</texture>
       </control>
       <control type="image">
         <left>0</left><top>580</top><width>1920</width><height>500</height>
         <texture>fade_bottom.png</texture>
       </control>
-      <control type="image">
-        <left>120</left><top>560</top><width>200</width><height>300</height>
-        <aspectratio>scale</aspectratio>
-        <texture background="true" diffuse="mask_poster.png">$INFO[Window(Home).Property(raketa.loading.poster)]</texture>
-      </control>
+
+      <!-- Fiche du titre : de quoi lire pendant que la meilleure source est cherchée -->
       <control type="group">
-        <left>360</left><top>640</top>
+        <left>120</left><top>200</top>
+        <animation effect="slide" start="-40,0" end="0,0" time="400" tween="cubic" easing="out">WindowOpen</animation>
         <control type="label">
-          <left>0</left><top>0</top><width>1400</width><height>40</height>
+          <left>0</left><top>0</top><width>1080</width><height>40</height>
           <font>font13_semi</font><textcolor>accent</textcolor>
           <label>$INFO[Window(Home).Property(raketa.loading.sub)]</label>
         </control>
-        <control type="label">
-          <left>0</left><top>40</top><width>1400</width><height>90</height>
-          <font>font30_title</font><textcolor>text</textcolor>
-          <label>$INFO[Window(Home).Property(raketa.loading.title)]</label>
+        <control type="image">
+          <left>0</left><top>50</top><width>640</width><height>200</height>
+          <aspectratio align="left" aligny="bottom">keep</aspectratio>
+          <texture background="true">$INFO[Window(Home).Property(raketa.loading.logo)]</texture>
+          <visible>!String.IsEmpty(Window(Home).Property(raketa.loading.logo))</visible>
         </control>
+        <control type="label">
+          <left>0</left><top>90</top><width>1080</width><height>160</height>
+          <font>font30_title</font><textcolor>text</textcolor><aligny>bottom</aligny>
+          <wrapmultiline>true</wrapmultiline>
+          <label>$INFO[Window(Home).Property(raketa.loading.title)]</label>
+          <visible>String.IsEmpty(Window(Home).Property(raketa.loading.logo))</visible>
+        </control>
+        <control type="label">
+          <left>0</left><top>270</top><width>1080</width><height>40</height>
+          <font>font13</font><textcolor>text</textcolor>
+          <label>$INFO[Window(Home).Property(raketa.loading.meta)]</label>
+        </control>
+        <control type="textbox">
+          <left>0</left><top>326</top><width>1000</width><height>238</height>
+          <font>font13</font><textcolor>dim</textcolor>
+          <autoscroll time="4000" delay="6000" repeat="6000">true</autoscroll>
+          <label>$INFO[Window(Home).Property(raketa.loading.plot)]</label>
+        </control>
+        <control type="label">
+          <left>0</left><top>590</top><width>1080</width><height>32</height>
+          <font>font10</font><textcolor>dim</textcolor>
+          <label>$INFO[Window(Home).Property(raketa.loading.criteria)]</label>
+        </control>
+      </control>
+
+      <control type="image">
+        <left>1460</left><top>200</top><width>340</width><height>510</height>
+        <aspectratio>scale</aspectratio><fadetime>300</fadetime>
+        <texture background="true" diffuse="mask_poster.png">$INFO[Window(Home).Property(raketa.loading.poster)]</texture>
+        <visible>!String.IsEmpty(Window(Home).Property(raketa.loading.poster))</visible>
+        <animation effect="fade" start="0" end="100" time="500" delay="150">WindowOpen</animation>
+      </control>
+
+      <!-- Progression de la recherche -->
+      <control type="group">
+        <left>120</left><top>890</top>
         <control type="progress">
-          <left>0</left><top>150</top><width>600</width><height>6</height>
+          <left>0</left><top>0</top><width>720</width><height>6</height>
           <info>System.Progressbar</info>
         </control>
         <control type="label">
-          <left>0</left><top>172</top><width>1400</width><height>40</height>
-          <font>font12</font><textcolor>dim</textcolor>
+          <left>0</left><top>22</top><width>1400</width><height>40</height>
+          <font>font12</font><textcolor>text</textcolor>
           <label>$INFO[Window(Home).Property(raketa.loading.status)]</label>
         </control>
       </control>

@@ -333,3 +333,72 @@
 32886	Install or repair the modules (vStream, Elementum, Trakt…)	Installer ou réparer les modules (vStream, Elementum, Trakt…)
 32887	The installation continues in the background.	L’installation continue en arrière-plan.
 32888	Everything that could be installed is in place. ← → to see the features again.	Tout ce qui pouvait être installé est en place. ← → pour revoir les fonctions.
+32900	Premium accounts	Comptes premium
+32901	connected	connecté
+32902	not connected	non connecté
+32903	Account details	Voir le compte
+32904	Disconnect	Déconnecter
+32905	Disconnect this account from Raketa Flow and vStream?	Déconnecter ce compte de Raketa Flow et de vStream ?
+32906	%s disconnected	%s déconnecté
+32907	The account did not answer or the key was refused. Check it and try again.	Le compte ne répond pas ou la clé est refusée. Vérifie-la puis réessaie.
+32908	Connected, but this account is not premium: links will not be unlocked.	Connecté, mais ce compte n’est pas premium : les liens ne seront pas débridés.
+32909	%s connected: premium links come first	%s connecté : les liens premium passent en tête
+32910	The service did not answer. Try again in a moment.	Le service ne répond pas. Réessaie dans un instant.
+32911	On your phone, open [B]%s[/B] and enter the code:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B]	Sur ton téléphone, ouvre [B]%s[/B] et tape le code :[CR][B][COLOR FF35D0E0]%s[/COLOR][/B]
+32912	On your phone, open [B]%s[/B] and copy your API key, then type it on the next screen.	Sur ton téléphone, ouvre [B]%s[/B] et copie ta clé API, puis tape-la sur l’écran suivant.
+32913	%s API key	Clé API %s
+32914	Premium until %s	Premium jusqu’au %s
+32915	Premium	Premium
+32916	%d supported hosts	%d hébergeurs pris en charge
+32917	Prefer premium links	Préférer les liens premium
+32918	Share the accounts with vStream (Real-Debrid, AllDebrid, Debrid-Link)	Transmettre les comptes à vStream (Real-Debrid, AllDebrid, Debrid-Link)
+32919	Connect or manage an account (Real-Debrid, AllDebrid, Premiumize, TorBox, Debrid-Link)	Connecter ou gérer un compte (Real-Debrid, AllDebrid, Premiumize, TorBox, Debrid-Link)
+32920	vStream found no source for %s. Search torrents with Elementum?	vStream n’a trouvé aucune source pour %s. Chercher en torrent avec Elementum ?
+32921	Searching torrents with Elementum…	Recherche en torrent avec Elementum…
+32922	Premium link: %s	Lien premium : %s
+32923	Search torrents (Elementum)	Chercher en torrent (Elementum)
+32924	If vStream finds nothing	Si vStream ne trouve rien
+32925	Search with Elementum automatically	Chercher avec Elementum automatiquement
+32926	Ask first	Demander d’abord
+32927	Never	Jamais
+32928	Do you have a premium account (Real-Debrid, AllDebrid…)? Connect it now for faster links, or later in Settings.	As-tu un compte premium (Real-Debrid, AllDebrid…) ? Connecte-le maintenant pour des liens plus rapides, ou plus tard dans Réglages.
+32929	Connect	Connecter
+32930	Later	Plus tard
+32931	No premium account	Aucun compte premium
+32932	Your criteria: %s	Vos critères : %s
+32933	%dp minimum	%dp minimum
+32934	up to %dp	jusqu'à %dp
+32935	%d sources ready	%d sources prêtes
+32936	no CAM	sans CAM
+32937	Premium: %s	Premium : %s
+32938	Starting Raketa Flow…	Démarrage de Raketa Flow…
+32939	Updating the catalogue…	Mise à jour du catalogue…
+32940	Starting Elementum…	Démarrage d'Elementum…
+32941	Preparing the catalogue %d/%d…	Préparation du catalogue %d/%d…
+32942	Preparing the catalogue	Préparation du catalogue
+32943	Catalogue ready: %d rows	Catalogue prêt : %d rangées
+32944	Catalogue preparation	Préparation du catalogue
+32945	%d rows ready	%d rangées prêtes
+32946	vStream did not answer, rows will load later	vStream n'a pas répondu, les rangées se chargeront plus tard
+32947	Done: %.0f MB freed.	Terminé : %.0f Mo libérés.
+32948	Elementum is not available right now.	Elementum n'est pas disponible pour le moment.
+32950	Box and performance	Box et performances
+32951	Saving mode (images, Elementum)	Mode économe (images, Elementum)
+32952	Automatic (based on the box memory)	Automatique (selon la mémoire de la box)
+32953	Always (small box, Mi Box 2)	Toujours (petite box, Mi Box 2)
+32954	Never (powerful box)	Jamais (box puissante)
+32955	Powerful box (Mi Box S, Shield…): more rows loaded at once	Box puissante (Mi Box S, Shield…) : plus de rangées chargées à la fois
+32956	Elementum (torrents)	Elementum (torrents)
+32957	Start only when needed (saves memory)	Démarrer seulement quand il sert (économise la mémoire)
+32958	Always running	Toujours démarré
+32959	Prepare the catalogue now	Préparer le catalogue maintenant
+32960	Clean the box (cache and leftover files)	Nettoyer la box (cache et fichiers inutiles)
+32961	Slow connection: switching to %s	Connexion lente : passage à %s
+32962	Your connection is fast again. Go back to %s?	La connexion est redevenue rapide. Revenir à %s ?
+32963	Slow connection, and no lighter version of this video was found.	Connexion lente, et aucune version plus légère de cette vidéo n'a été trouvée.
+32964	Adapt the quality to the connection (lower it if the video keeps loading)	Adapter la qualité à la connexion (la baisser si la vidéo recharge souvent)
+32965	Raketa Flow log (for developers)	Journal de Raketa Flow (pour les développeurs)
+32966	Preparing the home screen…	Préparation de l'accueil…
+32967	Which box do you use? (can be changed in Settings › Box and performance)	Quelle box utilises-tu ? (modifiable dans Réglages › Box et performances)
+32968	Small box (Mi Box, Fire TV Stick…): saving mode	Petite box (Mi Box, Fire TV Stick…) : mode économe
+32969	Powerful box (Mi Box S, Shield, Fire TV 4K Max…): comfort mode, HD images, Elementum always ready	Box puissante (Mi Box S, Shield, Fire TV 4K Max…) : mode confort, images HD, Elementum toujours prêt

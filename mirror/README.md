@@ -2,8 +2,8 @@
 
 ## Modules du dépôt officiel de Kodi
 
-vStream a besoin de `script.module.qrcode` et `script.module.requests`, et Trakt (`script.trakt`) de
-`script.module.dateutil` : ils viennent
+vStream a besoin de `script.module.qrcode` et `script.module.requests`, Trakt (`script.trakt`) de
+`script.module.dateutil`, et Elementum de `script.module.kodi-six` : ils viennent
 normalement du dépôt officiel de Kodi. Quand ce dépôt ne répond pas (box neuve, réseau lent,
 dépôt désactivé), Kodi refuse d'installer vStream : « la dépendance … n'a pas pu être satisfaite ».
 
@@ -12,7 +12,9 @@ de https://github.com/xbmc/repo-scripts (branche `matrix`, valable pour Kodi 19 
 dossier garde sa licence d'origine. Kodi prend toujours la version la plus récente, que ce soit
 celle du dépôt officiel ou celle-ci.
 
-`script.module.pil` n'est pas copié : il est livré avec Kodi.
+`script.module.pil` n'est pas copié : il est livré avec Kodi. `script.module.dnspython` non plus : Burst
+en contient déjà sa propre copie (`resources/site-packages/dns`), et aucune extension d'Elementum ne le
+demande ; le dépôt officiel de Kodi ne le publie d'ailleurs plus depuis Kodi 19.
 
 Mise à jour : recopier les dossiers depuis repo-scripts, puis `python3 tools/build_repo.py`.
 

@@ -119,4 +119,19 @@
     <onstart condition="Control.IsVisible(52)">SetFocus(52,$INFO[Window(Home).Property(raketa.scrollpos)],absolute)</onstart>
     <onstart>ClearProperty(raketa.scrollpos,home)</onstart>
   </timer>
+  <timer>
+    <name>raketa_osd_autoclose</name>
+    <description>Cache les commandes du lecteur sans toucher la télécommande</description>
+    <start>Window.IsActive(videoosd)</start>
+    <stop>!Window.IsActive(videoosd) | [System.IdleTime(5) + !Player.Paused] | System.IdleTime(15)</stop>
+    <onstop condition="Window.IsActive(videoosd) + !Window.IsVisible(DialogSelect.xml) + !Window.IsVisible(DialogSettings.xml) + !Window.IsVisible(DialogSubtitles.xml) + !Window.IsVisible(DialogPlayerProcessInfo.xml) + !Window.IsVisible(DialogPVRChannelsOSD.xml) + !Window.IsVisible(raketa-tracks.xml) + !Skin.HasSetting(raketa_osd_keep)">Dialog.Close(videoosd)</onstop>
+  </timer>
+  <timer>
+    <name>raketa_startup</name>
+    <description>Ouverture : accueil dès que Raketa Flow est prêt</description>
+    <start reset="true">Window.IsActive(startup)</start>
+    <stop>!Window.IsActive(startup) | [!String.IsEmpty(Window(Home).Property(raketa.boot.done)) + Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),0)] | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),4)</stop>
+    <onstop condition="Window.IsActive(startup)">CancelAlarm(raketa_startup,true)</onstop>
+    <onstop condition="Window.IsActive(startup)">ReplaceWindow($INFO[System.StartupWindow])</onstop>
+  </timer>
 </timers>

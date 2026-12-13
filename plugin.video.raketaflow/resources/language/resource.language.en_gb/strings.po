@@ -1339,3 +1339,279 @@ msgstr ""
 msgctxt "#32888"
 msgid "Everything that could be installed is in place. ← → to see the features again."
 msgstr ""
+
+msgctxt "#32900"
+msgid "Premium accounts"
+msgstr ""
+
+msgctxt "#32901"
+msgid "connected"
+msgstr ""
+
+msgctxt "#32902"
+msgid "not connected"
+msgstr ""
+
+msgctxt "#32903"
+msgid "Account details"
+msgstr ""
+
+msgctxt "#32904"
+msgid "Disconnect"
+msgstr ""
+
+msgctxt "#32905"
+msgid "Disconnect this account from Raketa Flow and vStream?"
+msgstr ""
+
+msgctxt "#32906"
+msgid "%s disconnected"
+msgstr ""
+
+msgctxt "#32907"
+msgid "The account did not answer or the key was refused. Check it and try again."
+msgstr ""
+
+msgctxt "#32908"
+msgid "Connected, but this account is not premium: links will not be unlocked."
+msgstr ""
+
+msgctxt "#32909"
+msgid "%s connected: premium links come first"
+msgstr ""
+
+msgctxt "#32910"
+msgid "The service did not answer. Try again in a moment."
+msgstr ""
+
+msgctxt "#32911"
+msgid "On your phone, open [B]%s[/B] and enter the code:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B]"
+msgstr ""
+
+msgctxt "#32912"
+msgid "On your phone, open [B]%s[/B] and copy your API key, then type it on the next screen."
+msgstr ""
+
+msgctxt "#32913"
+msgid "%s API key"
+msgstr ""
+
+msgctxt "#32914"
+msgid "Premium until %s"
+msgstr ""
+
+msgctxt "#32915"
+msgid "Premium"
+msgstr ""
+
+msgctxt "#32916"
+msgid "%d supported hosts"
+msgstr ""
+
+msgctxt "#32917"
+msgid "Prefer premium links"
+msgstr ""
+
+msgctxt "#32918"
+msgid "Share the accounts with vStream (Real-Debrid, AllDebrid, Debrid-Link)"
+msgstr ""
+
+msgctxt "#32919"
+msgid "Connect or manage an account (Real-Debrid, AllDebrid, Premiumize, TorBox, Debrid-Link)"
+msgstr ""
+
+msgctxt "#32920"
+msgid "vStream found no source for %s. Search torrents with Elementum?"
+msgstr ""
+
+msgctxt "#32921"
+msgid "Searching torrents with Elementum…"
+msgstr ""
+
+msgctxt "#32922"
+msgid "Premium link: %s"
+msgstr ""
+
+msgctxt "#32923"
+msgid "Search torrents (Elementum)"
+msgstr ""
+
+msgctxt "#32924"
+msgid "If vStream finds nothing"
+msgstr ""
+
+msgctxt "#32925"
+msgid "Search with Elementum automatically"
+msgstr ""
+
+msgctxt "#32926"
+msgid "Ask first"
+msgstr ""
+
+msgctxt "#32927"
+msgid "Never"
+msgstr ""
+
+msgctxt "#32928"
+msgid "Do you have a premium account (Real-Debrid, AllDebrid…)? Connect it now for faster links, or later in Settings."
+msgstr ""
+
+msgctxt "#32929"
+msgid "Connect"
+msgstr ""
+
+msgctxt "#32930"
+msgid "Later"
+msgstr ""
+
+msgctxt "#32931"
+msgid "No premium account"
+msgstr ""
+
+msgctxt "#32932"
+msgid "Your criteria: %s"
+msgstr ""
+
+msgctxt "#32933"
+msgid "%dp minimum"
+msgstr ""
+
+msgctxt "#32934"
+msgid "up to %dp"
+msgstr ""
+
+msgctxt "#32935"
+msgid "%d sources ready"
+msgstr ""
+
+msgctxt "#32936"
+msgid "no CAM"
+msgstr ""
+
+msgctxt "#32937"
+msgid "Premium: %s"
+msgstr ""
+
+msgctxt "#32938"
+msgid "Starting Raketa Flow…"
+msgstr ""
+
+msgctxt "#32939"
+msgid "Updating the catalogue…"
+msgstr ""
+
+msgctxt "#32940"
+msgid "Starting Elementum…"
+msgstr ""
+
+msgctxt "#32941"
+msgid "Preparing the catalogue %d/%d…"
+msgstr ""
+
+msgctxt "#32942"
+msgid "Preparing the catalogue"
+msgstr ""
+
+msgctxt "#32943"
+msgid "Catalogue ready: %d rows"
+msgstr ""
+
+msgctxt "#32944"
+msgid "Catalogue preparation"
+msgstr ""
+
+msgctxt "#32945"
+msgid "%d rows ready"
+msgstr ""
+
+msgctxt "#32946"
+msgid "vStream did not answer, rows will load later"
+msgstr ""
+
+msgctxt "#32947"
+msgid "Done: %.0f MB freed."
+msgstr ""
+
+msgctxt "#32948"
+msgid "Elementum is not available right now."
+msgstr ""
+
+msgctxt "#32950"
+msgid "Box and performance"
+msgstr ""
+
+msgctxt "#32951"
+msgid "Saving mode (images, Elementum)"
+msgstr ""
+
+msgctxt "#32952"
+msgid "Automatic (based on the box memory)"
+msgstr ""
+
+msgctxt "#32953"
+msgid "Always (small box, Mi Box 2)"
+msgstr ""
+
+msgctxt "#32954"
+msgid "Never (powerful box)"
+msgstr ""
+
+msgctxt "#32955"
+msgid "Powerful box (Mi Box S, Shield…): more rows loaded at once"
+msgstr ""
+
+msgctxt "#32956"
+msgid "Elementum (torrents)"
+msgstr ""
+
+msgctxt "#32957"
+msgid "Start only when needed (saves memory)"
+msgstr ""
+
+msgctxt "#32958"
+msgid "Always running"
+msgstr ""
+
+msgctxt "#32959"
+msgid "Prepare the catalogue now"
+msgstr ""
+
+msgctxt "#32960"
+msgid "Clean the box (cache and leftover files)"
+msgstr ""
+
+msgctxt "#32961"
+msgid "Slow connection: switching to %s"
+msgstr ""
+
+msgctxt "#32962"
+msgid "Your connection is fast again. Go back to %s?"
+msgstr ""
+
+msgctxt "#32963"
+msgid "Slow connection, and no lighter version of this video was found."
+msgstr ""
+
+msgctxt "#32964"
+msgid "Adapt the quality to the connection (lower it if the video keeps loading)"
+msgstr ""
+
+msgctxt "#32965"
+msgid "Raketa Flow log (for developers)"
+msgstr ""
+
+msgctxt "#32966"
+msgid "Preparing the home screen…"
+msgstr ""
+
+msgctxt "#32967"
+msgid "Which box do you use? (can be changed in Settings › Box and performance)"
+msgstr ""
+
+msgctxt "#32968"
+msgid "Small box (Mi Box, Fire TV Stick…): saving mode"
+msgstr ""
+
+msgctxt "#32969"
+msgid "Powerful box (Mi Box S, Shield, Fire TV 4K Max…): comfort mode, HD images, Elementum always ready"
+msgstr ""

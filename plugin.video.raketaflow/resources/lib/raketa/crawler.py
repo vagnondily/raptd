@@ -5,6 +5,7 @@ Le parcours ne dépend pas de Kodi : il reçoit une fonction `lister(adresse)` q
 les éléments d'un dossier sous forme de dicts {'label', 'path', 'folder'}.
 """
 import threading
+import time
 
 from . import sources, textmatch, vstream
 
@@ -13,6 +14,8 @@ MAX_RESULTS = 6          # résultats de recherche explorés
 MAX_DEPTH = 4            # dossiers imbriqués sous un résultat
 MAX_LISTINGS = 14        # dossiers ouverts par résultat
 ENOUGH_GOOD = 4          # on s'arrête quand on a assez de bonnes sources
+SOFT_BUDGET = 12         # s : passé ce délai, une bonne source suffit pour lancer la lecture
+HARD_BUDGET = 35         # s : passé ce délai, n'importe quelle source suffit
 
 
 class Work(object):
@@ -158,11 +161,12 @@ class Explorer(object):
                 self.found.append(info)
 
 
-TEXTS = ('Recherche de « %s »…', 'Analyse des sites : %d/%d')
+TEXTS = ('Recherche de « %s »…', 'Analyse des sites : %d/%d', '%d sources prêtes')
 
 
 def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda text, pct: None,
-                 parallel=3, texts=TEXTS):
+                 parallel=3, texts=TEXTS, soft_budget=SOFT_BUDGET, hard_budget=HARD_BUDGET,
+                 clock=time.time, sleep=time.sleep):
     """Cherche, explore et classe les sources. Renvoie (sources triées, résultats retenus, écartées)."""
     results = []
     for cat in work.search_cats():
@@ -197,8 +201,18 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
     queue = list(enumerate(results))
     threads = [threading.Thread(target=worker, args=(queue,)) for _ in range(max(1, parallel))]
     for thread in threads:
+        thread.daemon = True          # un site très lent ne retient pas la lecture
         thread.start()
-    for thread in threads:
-        thread.join()
-    ranked, dropped = sources.rank(explorer.found, prefs)
+    begin = clock()
+    while any(t.is_alive() for t in threads) and not should_stop():
+        ranked, _ = sources.rank(explorer.found, prefs)
+        good = sum(1 for c in ranked if not c['below_min'])
+        waited = clock() - begin
+        if (waited > soft_budget and good) or (waited > hard_budget and ranked):
+            break                     # assez attendu : on lance avec ce qu'on a
+        if len(texts) > 2 and ranked:
+            progress(texts[1] % (done[0], len(results)) + '  ·  ' + texts[2] % len(ranked),
+                     10 + int(80 * done[0] / max(1, len(results))))
+        sleep(0.5)
+    ranked, dropped = sources.rank(list(explorer.found), prefs)
     return ranked, results, dropped

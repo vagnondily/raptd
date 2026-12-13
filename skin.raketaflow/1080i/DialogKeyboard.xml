@@ -30,6 +30,98 @@
       <texturenofocus colordiffuse="bg">white.png</texturenofocus>
       <texturefocus colordiffuse="line">white.png</texturefocus>
       <ondown>100</ondown>
+      <onup>9200</onup>
+    </control>
+
+    <!-- Propositions pendant la saisie (recherche Raketa Flow seulement) : ↑ depuis la saisie. -->
+    <control type="group">
+      <visible>!String.IsEmpty(Window(Home).Property(raketa.search))</visible>
+      <control type="label">
+        <left>50</left><top>40</top><width>1200</width><height>44</height>
+        <font>font14_bold</font><textcolor>text</textcolor>
+        <label>$VAR[SuggestTitle]</label>
+      </control>
+      <control type="label">
+        <left>1270</left><top>40</top><width>600</width><height>44</height>
+        <font>font12</font><textcolor>dim</textcolor><align>right</align>
+        <label>$LOCALIZE[31218]</label>
+        <visible>Integer.IsGreater(Container(9200).NumItems,0) + !Control.HasFocus(9200)</visible>
+      </control>
+      <control type="label">
+        <left>50</left><top>200</top><width>1820</width><height>44</height>
+        <font>font12</font><textcolor>dim</textcolor>
+        <label>$LOCALIZE[31219]</label>
+        <visible>Container(9200).IsUpdating</visible>
+      </control>
+      <control type="list" id="9200">
+        <left>50</left><top>96</top><width>1820</width><height>400</height>
+        <orientation>horizontal</orientation><scrolltime>150</scrolltime>
+        <ondown>312</ondown><onup>noop</onup>
+        <onclick>RunPlugin($INFO[ListItem.Property(pick)])</onclick>
+        <itemlayout width="214" height="400">
+          <control type="image">
+            <left>0</left><top>0</top><width>196</width><height>294</height>
+            <aspectratio>scale</aspectratio>
+            <texture background="true" diffuse="mask_poster.png">$INFO[ListItem.Art(poster)]</texture>
+            <visible>!String.IsEqual(ListItem.Property(history),true)</visible>
+          </control>
+          <control type="image">
+            <left>0</left><top>0</top><width>196</width><height>294</height>
+            <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+            <visible>String.IsEqual(ListItem.Property(history),true)</visible>
+          </control>
+          <control type="image">
+            <left>66</left><top>110</top><width>64</width><height>64</height>
+            <texture colordiffuse="dim">icons/search.png</texture>
+            <visible>String.IsEqual(ListItem.Property(history),true)</visible>
+          </control>
+          <control type="label">
+            <left>0</left><top>304</top><width>196</width><height>36</height>
+            <font>font12</font><textcolor>dim</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <left>0</left><top>338</top><width>196</width><height>30</height>
+            <font>font10</font><textcolor>mute</textcolor>
+            <label>$INFO[ListItem.Label2]</label>
+          </control>
+        </itemlayout>
+        <focusedlayout width="214" height="400">
+          <control type="image">
+            <left>-6</left><top>-6</top><width>208</width><height>306</height>
+            <texture border="16" colordiffuse="focus">focus_ring.png</texture>
+            <visible>Control.HasFocus(9200)</visible>
+          </control>
+          <control type="image">
+            <left>0</left><top>0</top><width>196</width><height>294</height>
+            <aspectratio>scale</aspectratio>
+            <texture background="true" diffuse="mask_poster.png">$INFO[ListItem.Art(poster)]</texture>
+            <visible>!String.IsEqual(ListItem.Property(history),true)</visible>
+          </control>
+          <control type="image">
+            <left>0</left><top>0</top><width>196</width><height>294</height>
+            <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+            <visible>String.IsEqual(ListItem.Property(history),true)</visible>
+          </control>
+          <control type="image">
+            <left>66</left><top>110</top><width>64</width><height>64</height>
+            <texture colordiffuse="text">icons/search.png</texture>
+            <visible>String.IsEqual(ListItem.Property(history),true)</visible>
+          </control>
+          <control type="label">
+            <left>0</left><top>304</top><width>196</width><height>36</height>
+            <font>font12</font><textcolor>text</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+            <scroll>true</scroll>
+          </control>
+          <control type="label">
+            <left>0</left><top>338</top><width>196</width><height>30</height>
+            <font>font10</font><textcolor>dim</textcolor>
+            <label>$INFO[ListItem.Label2]</label>
+          </control>
+        </focusedlayout>
+        <content target="videos">$VAR[SuggestPath]</content>
+      </control>
     </control>
     <control type="grouplist" id="9100">
       <left>50</left><top>720</top><width>1430</width><height>80</height>

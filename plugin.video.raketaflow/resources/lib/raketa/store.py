@@ -110,6 +110,13 @@ class Cache(object):
             return None
         return entry.get('data')
 
+    def get_with_age(self, key):
+        """(données, âge en secondes) même périmées, ou (None, None)."""
+        entry = _read(self._path(key), None)
+        if not entry:
+            return None, None
+        return entry.get('data'), time.time() - entry.get('time', 0)
+
     def put(self, key, data):
         _write(self._path(key), {'time': int(time.time()), 'data': data})
 

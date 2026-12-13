@@ -48,6 +48,14 @@ def notify(message, heading=NAME, ms=3000, icon=None):
     xbmcgui.Dialog().notification(heading, message, icon or ICON, ms, False)
 
 
+def set_activity(text=''):
+    """Pastille « ça travaille » du skin (bas à droite) pendant un travail de fond."""
+    if text:
+        HOME.setProperty('raketa.activity', text)
+    else:
+        HOME.clearProperty('raketa.activity')
+
+
 def profile_path(*parts):
     path = os.path.join(PROFILE, *parts)
     folder = os.path.dirname(path)

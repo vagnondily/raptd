@@ -783,3 +783,51 @@ msgstr "Éteindre la box"
 msgctxt "#31209"
 msgid "On Android, reopen Kodi from the box home screen."
 msgstr "Sur Android, rouvre Kodi depuis l’écran d’accueil de la box."
+
+msgctxt "#31210"
+msgid "Premium accounts"
+msgstr "Comptes premium"
+
+msgctxt "#31211"
+msgid "Real-Debrid, AllDebrid, Premiumize, TorBox, Debrid-Link: faster, ad-free links. Nothing changes without an account."
+msgstr "Real-Debrid, AllDebrid, Premiumize, TorBox, Debrid-Link : des liens plus rapides et sans pub. Sans compte, rien ne change."
+
+msgctxt "#31212"
+msgid "Loading the catalogue…"
+msgstr "Chargement du catalogue…"
+
+msgctxt "#31213"
+msgid "Opening the folder…"
+msgstr "Ouverture du dossier…"
+
+msgctxt "#31214"
+msgid "← →  move forward or back   ·   ↓  controls"
+msgstr "← →  avancer ou reculer   ·   ↓  commandes"
+
+msgctxt "#31215"
+msgid "↑  move along the timeline"
+msgstr "↑  se déplacer dans la vidéo"
+
+msgctxt "#31216"
+msgid "Suggestions"
+msgstr "Suggestions"
+
+msgctxt "#31217"
+msgid "Recent searches"
+msgstr "Recherches récentes"
+
+msgctxt "#31218"
+msgid "↑ to see the suggestions"
+msgstr "↑ pour voir les suggestions"
+
+msgctxt "#31219"
+msgid "Looking for suggestions…"
+msgstr "Recherche de suggestions…"
+
+msgctxt "#31220"
+msgid "Loading the interface…"
+msgstr "Chargement de l'interface…"
+
+msgctxt "#31221"
+msgid "Ready"
+msgstr "Prêt"

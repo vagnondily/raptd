@@ -116,10 +116,17 @@ def main():
     splash = backdrop((1920, 1080))
     big = fit(logo, height=760)
     splash.alpha_composite(big, ((1920 - big.size[0]) // 2, (1080 - big.size[1]) // 2))
-    save(splash, SKIN_MEDIA, 'splash.jpg')
-    save(splash, ROOT, 'plugin.video.raketaflow', 'resources', 'media', 'splash.jpg')
     for target in ('skin.raketaflow', 'plugin.video.raketaflow'):
         save(splash.resize((1280, 720), Image.LANCZOS), ROOT, target, 'resources', 'fanart.jpg')
+    # « powered by Kodi » en bas : c'est Kodi qui démarre derrière Raketa Flow.
+    from PIL import ImageFont
+    font = ImageFont.truetype(os.path.join(ROOT, 'skin.raketaflow', 'fonts', 'Inter-Regular.ttf'), 30)
+    draw = ImageDraw.Draw(splash)
+    label = 'powered by Kodi'
+    width = draw.textlength(label, font=font)
+    draw.text(((1920 - width) / 2, 1080 - 78), label, font=font, fill=(163, 169, 188, 255))
+    save(splash, SKIN_MEDIA, 'splash.jpg')
+    save(splash, ROOT, 'plugin.video.raketaflow', 'resources', 'media', 'splash.jpg')
     save(backdrop((1280, 720), logo_glow=False), SKIN_MEDIA, 'background.jpg')
 
     # Dégradés pour lisibilité du texte posé sur les images (couleur du fond).

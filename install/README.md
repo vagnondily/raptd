@@ -2,6 +2,8 @@
 
 Il faut Kodi 21 (Omega). Sur la Mi Box, installe ou mets à jour Kodi depuis le Google Play Store.
 
+**Raketa Flow est déjà installé ?** Ne désinstalle rien : **Extensions → Mes extensions → Raketa Flow → Mettre à jour**, pour l’apparence et pour l’extension. Kodi le fait aussi tout seul en moins de 24 heures, et tes réglages, ta liste et tes reprises sont gardés.
+
 ## 1. Autoriser les sources inconnues
 
 **Paramètres → Système → Extensions → Sources inconnues** : active-le et confirme.
@@ -37,11 +39,15 @@ L’assistant :
 3. installe les extras choisis : YouTube, Catch-up TV & More, Trakt, Elementum + Burst, TMDb Helper ;
 4. règle vStream sur les vues Raketa Flow, ainsi qu’Elementum et Burst (mêmes règles que vStream, toutes les sources publiques) et TMDb Helper (Elementum en lecteur par défaut) ;
 5. règle les sous-titres automatiques, la mémoire de lecture (64 Mo conseillés sur Mi Box) et le clavier ;
-6. retire l’élément « .. » des dossiers et installe l’écran de démarrage Raketa Flow.
+6. retire l’élément « .. » des dossiers et installe l’écran de démarrage Raketa Flow ;
+7. demande quelle box tu utilises : **petite box** (Mi Box, Fire TV Stick : mode économe) ou **box puissante** (Mi Box S, Shield, Fire TV 4K Max : mode confort, images HD, Elementum toujours prêt). Tu peux changer d’avis dans **Réglages → Réglages Raketa Flow → Box et performances** ;
+8. prépare le catalogue de l’accueil (« Préparation du catalogue »), pour que les rangées s’affichent tout de suite ensuite.
 
 Si un dépôt ne répond pas, l’écran l’indique en rouge : relance plus tard **Réglages → Installer ou réparer les modules**, qui installe seulement ce qui manque, sans reposer les questions.
 
 Pour Trakt, connecte ensuite ton compte : **Réglages → Connecter mon compte Trakt**.
+
+Tu as un compte **Real-Debrid**, AllDebrid, Premiumize, TorBox ou Debrid-Link ? **Réglages → Comptes premium**. Real-Debrid et AllDebrid affichent un code à taper sur ton téléphone ; pour les autres, copie la clé API de ton compte. Sans compte, rien ne change.
 
 ## 5. Ajouter des chaînes TV (facultatif)
 
@@ -55,6 +61,8 @@ Utilise uniquement des listes que tu as le droit d’utiliser. Raketa Flow n’e
 
 - **Torrents** : branche une clé USB, choisis un dossier dessus dans **Réglages Raketa Flow → Torrents et Trakt → Dossier de cache des torrents**, puis appuie sur **Appliquer ces réglages à Elementum et Burst**.
 - **Rangée figée ou vide** : **Réglages → Vider le cache des listes**.
+- **Box qui manque de place ou de mémoire** : **Réglages → Réglages Raketa Flow → Box et performances → Libérer de la place**. Le mode économe est choisi tout seul sur une box à 2 Go.
+- **Quitter Kodi** : bouton **Quitter** dans le menu, ou **appui long sur Retour** depuis l’accueil. La touche Accueil de la télécommande renvoie à Android sans fermer Kodi ; c’est Android qui le décide.
 - **Changer la langue** : **Réglages → Langue de l’interface** (français ou anglais).
 - **Revenir à l’apparence d’origine** : **Réglages → Revenir à l’apparence Estuary**.
 
@@ -63,7 +71,8 @@ Utilise uniquement des listes que tu as le droit d’utiliser. Raketa Flow n’e
 - **La télécommande ne fait plus rien** (version 2.0) : mets à jour en 2.1 (**Extensions → Mes extensions → Raketa Flow → Mettre à jour**, ou attends la mise à jour automatique). L’installation ne bloque plus l’écran, et l’accueil se replace sur le menu de gauche quand le catalogue ne répond pas.
 - **« La dépendance … n’a pas pu être satisfaite »** à l’installation de vStream : vérifie que le dépôt Raketa Flow est bien installé (étape 2), puis **Réglages → Installer ou réparer les modules**.
 - **Elementum ou Burst « indisponible »** : le dépôt d’Elementum lit ses versions sur GitHub depuis la box ; il lui faut quelques secondes au premier démarrage. Relance **Réglages → Installer ou réparer les modules**. Pour l’installer à la main, sans navigateur : **Extensions → Installer depuis un dépôt → Raketa Flow → Dépôts d’extensions → ElementumOrg repository**.
-- **Journal pour le développeur** : chaque étape de l’installation est écrite dans le journal de Kodi (lignes `[plugin.video.raketaflow] Installation : …`).
+- **Journal pour le développeur** : **Réglages → Réglages Raketa Flow → Box et performances → Journal de Raketa Flow** affiche les dernières lignes utiles. Chaque étape de l’installation et du démarrage y est notée (lignes `[plugin.video.raketaflow] Installation : …` et `Démarrage (0.4 s) : …`).
+- **Une page web protégée par Cloudflare** (comme certains sites de chaînes) : Kodi ne sait pas passer la vérification « Je ne suis pas un robot ». Ouvre la page sur ton téléphone, copie l’adresse de la liste M3U, puis colle-la dans une des 6 listes de **TV en direct**.
 
 ## Installer sans le dépôt
 

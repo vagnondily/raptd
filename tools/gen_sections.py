@@ -106,6 +106,9 @@ def prop(name):
 def section_actions(key, title, rows, go_home=True):
     actions = ['SetProperty(raketa.title,"%s",home)' % title,
                'SetProperty(raketa.depth,1,home)']
+    if any(r[1].startswith(E) for r in rows):
+        # Elementum dort sur une petite box : on le réveille, ses rangées se rechargent ensuite.
+        actions.append('RunPlugin(%sa=elementum_wake)' % P)
     for n in range(1, ROWS + 1):
         label, path, style = rows[n - 1] if n <= len(rows) else ('', '', 'poster')
         actions.append('SetProperty(raketa.r%d.label,"%s",home)' % (n, label))
@@ -298,6 +301,31 @@ def timers():
         out.append('    <onstart condition="Control.IsVisible(%d)">SetFocus(%d,$INFO[%s],absolute)</onstart>'
                    % (view, view, prop('scrollpos')))
     out += ['    <onstart>ClearProperty(raketa.scrollpos,home)</onstart>',
+            '  </timer>']
+    # Commandes du lecteur : elles s'effacent seules, comme sur Netflix (5 s en lecture, 15 s en
+    # pause), sauf si un menu (audio, sous-titres, source…) est ouvert par-dessus.
+    out += ['  <timer>',
+            '    <name>raketa_osd_autoclose</name>',
+            '    <description>Cache les commandes du lecteur sans toucher la télécommande</description>',
+            '    <start>Window.IsActive(videoosd)</start>',
+            '    <stop>!Window.IsActive(videoosd) | [System.IdleTime(5) + !Player.Paused] | System.IdleTime(15)</stop>',
+            '    <onstop condition="Window.IsActive(videoosd) + !Window.IsVisible(DialogSelect.xml)'
+            ' + !Window.IsVisible(DialogSettings.xml) + !Window.IsVisible(DialogSubtitles.xml)'
+            ' + !Window.IsVisible(DialogPlayerProcessInfo.xml) + !Window.IsVisible(DialogPVRChannelsOSD.xml)'
+            ' + !Window.IsVisible(raketa-tracks.xml) + !Skin.HasSetting(raketa_osd_keep)">Dialog.Close(videoosd)</onstop>',
+            '  </timer>']
+    # Écran d'ouverture : on part vers l'accueil dès que le service a fini ses vérifications
+    # (au moins 1 s pour voir le logo, au plus 5 s : l'accueil montre ensuite sa propre pastille).
+    out += ['  <timer>',
+            '    <name>raketa_startup</name>',
+            '    <description>Ouverture : accueil dès que Raketa Flow est prêt</description>',
+            '    <start reset="true">Window.IsActive(startup)</start>',
+            '    <stop>!Window.IsActive(startup)'
+            ' | [!String.IsEmpty(Window(Home).Property(raketa.boot.done))'
+            ' + Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),0)]'
+            ' | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),4)</stop>',
+            '    <onstop condition="Window.IsActive(startup)">CancelAlarm(raketa_startup,true)</onstop>',
+            '    <onstop condition="Window.IsActive(startup)">ReplaceWindow($INFO[System.StartupWindow])</onstop>',
             '  </timer>']
     out.append('</timers>')
     return out

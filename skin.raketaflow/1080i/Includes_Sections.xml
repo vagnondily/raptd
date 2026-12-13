@@ -843,6 +843,7 @@
           <property name="section">mylist</property>
           <onclick>SetProperty(raketa.title,"$LOCALIZE[31106]",home)</onclick>
           <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=elementum_wake)</onclick>
           <onclick>SetProperty(raketa.r1.label,"$LOCALIZE[31139]",home)</onclick>
           <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.elementum/shows/trakt/progress",home)</onclick>
           <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
@@ -1162,6 +1163,7 @@
           <property name="section">mylist</property>
           <onclick>SetProperty(raketa.title,"$LOCALIZE[31106]",home)</onclick>
           <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=elementum_wake)</onclick>
           <onclick>SetProperty(raketa.r1.label,"$LOCALIZE[31139]",home)</onclick>
           <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.elementum/shows/trakt/progress",home)</onclick>
           <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
@@ -1479,6 +1481,7 @@
           <property name="section">mylist</property>
           <onclick>SetProperty(raketa.title,"$LOCALIZE[31106]",home)</onclick>
           <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=elementum_wake)</onclick>
           <onclick>SetProperty(raketa.r1.label,"$LOCALIZE[31139]",home)</onclick>
           <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.elementum/shows/trakt/progress",home)</onclick>
           <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
@@ -1796,6 +1799,7 @@
           <property name="section">mylist</property>
           <onclick>SetProperty(raketa.title,"$LOCALIZE[31106]",home)</onclick>
           <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=elementum_wake)</onclick>
           <onclick>SetProperty(raketa.r1.label,"$LOCALIZE[31139]",home)</onclick>
           <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.elementum/shows/trakt/progress",home)</onclick>
           <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
@@ -2113,6 +2117,7 @@
           <property name="section">mylist</property>
           <onclick>SetProperty(raketa.title,"$LOCALIZE[31106]",home)</onclick>
           <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=elementum_wake)</onclick>
           <onclick>SetProperty(raketa.r1.label,"$LOCALIZE[31139]",home)</onclick>
           <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.elementum/shows/trakt/progress",home)</onclick>
           <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>

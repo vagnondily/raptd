@@ -74,5 +74,6 @@
     </control>
 
     <include>SidebarHome</include>
+    <include>ActivityPill</include>
   </controls>
 </window>
