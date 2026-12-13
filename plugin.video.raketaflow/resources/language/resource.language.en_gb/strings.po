@@ -2751,3 +2751,35 @@ msgstr ""
 msgctxt "#33221"
 msgid "Raketa Flow is up to date: %s"
 msgstr ""
+
+msgctxt "#33222"
+msgid "Looking for a newer channel list…"
+msgstr ""
+
+msgctxt "#33223"
+msgid "No quick update is possible right now (no full scan yet, GitHub unreachable or list too old).[CR]Run a full channel scan?"
+msgstr ""
+
+msgctxt "#33224"
+msgid "Channels updated: Raketa Flow list of %s"
+msgstr ""
+
+msgctxt "#33225"
+msgid "Already up to date: Raketa Flow list of %s"
+msgstr ""
+
+msgctxt "#33226"
+msgid "Channels updated on %s at %s"
+msgstr ""
+
+msgctxt "#33227"
+msgid "%d channels"
+msgstr ""
+
+msgctxt "#33228"
+msgid "GitHub list of %s"
+msgstr ""
+
+msgctxt "#33229"
+msgid "Look for a newer channel list (no scan)"
+msgstr ""

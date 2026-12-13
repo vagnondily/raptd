@@ -266,3 +266,15 @@ def test_country_groups_use_full_country_names():
               'attrs': {'tvg-country': 'XK', 'group-title': ''}}]
     groups = sorted(c['group'] for c in iptvorg.organize(chans))
     assert groups == ['Autres · Argentine', 'Autres · Kosovo']
+
+
+def test_every_tested_channel_is_published_so_the_box_does_not_test_it_again(tmp_path):
+    report, out = _build(tmp_path)
+    tested = json.load(io.open(os.path.join(out, 'raketa-tested.json'), encoding='utf-8'))
+    assert tested['date'] == '2026-12-13'
+    assert tested['dead'] == [iptv.url_key('http://tv.example/dead.m3u8')]          # RTA : morte
+    kept = iptv.parse_m3u(io.open(os.path.join(out, 'raketa-clean.m3u'), encoding='utf-8').read())
+    assert all(iptv.url_key(c['url']) in tested['alive'] for c in kept)
+    # Doublon écarté de la liste (France 24 en 720p) : il marche, la box n'a pas à le retester.
+    assert tested['alive'][iptv.url_key('http://tv.example/f24-b.m3u8')] == 720
+    assert 'raketa-tested.json' in report['urls']['tested']

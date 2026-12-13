@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <addons>
-<addon id="skin.raketaflow" name="Raketa Flow" version="2.9.0" provider-name="Raketa Flow">
+<addon id="skin.raketaflow" name="Raketa Flow" version="2.10.0" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
-    <import addon="plugin.video.raketaflow" version="2.9.0" />
+    <import addon="plugin.video.raketaflow" version="2.10.0" />
   </requires>
   <extension point="xbmc.gui.skin" debugging="false">
     <res width="1920" height="1080" aspect="16:9" default="true" folder="1080i" />
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.9.0 : bande-annonce du titre à droite pendant la recherche des liens (avec ou sans le son, ou désactivée), arrêtée dès que la vidéo démarre ; après une mise à jour faite par Kodi, Raketa Flow le dit et propose Redémarrer, Plus tard ou Nouveautés, jamais pendant une vidéo ou une chaîne ; si Kodi met à jour en pleine vidéo, la vidéo continue et reste suivie (reprise, épisode suivant) ; liste des chaînes refaite après une mise à jour qui change les règles de l’analyse ; profils avec des accents lus correctement. 2.8.0 : liste de chaînes Raketa Flow vérifiée par GitHub intégrée d’office, hors des 6 listes (réglable : toutes, Madagascar ou désactivée) ; ses chaînes déjà vérifiées ne sont pas retestées sur la box et ne comptent plus dans la limite de chaînes testées ; Elementum et Burst suivent tes règles (langue, qualité minimale et maximale, pas de version filmée en salle, lancement sans question) et l’épisode suivant marche aussi avec Elementum ; changement de profil qui gardait les rangées de l’ancien profil corrigé ; « Annuler » sur un rappel de chaîne qui le faisait revenir sans fin corrigé.</news>
+    <news>2.10.0 : chaînes TV mises à jour sans tout retester : dès que GitHub publie une liste plus récente, la box la reprend en quelques secondes, quand rien ne joue (aussi : Réglages > TV en direct > « Chercher une liste de chaînes plus récente ») ; les chaînes mortes ne sont plus retestées à chaque analyse (mortes chez GitHub, ou sur ta box depuis moins de 3 jours ; Madagascar et tes chaînes ★ toujours testées) ; la TV relit sa liste et son guide seulement quand elle ne sert pas, et le guide refait chaque jour est enfin relu ; date de mise à jour affichée sur la page TV. 2.9.0 : bande-annonce du titre à droite pendant la recherche des liens (avec ou sans le son, ou désactivée), arrêtée dès que la vidéo démarre ; après une mise à jour faite par Kodi, Raketa Flow le dit et propose Redémarrer, Plus tard ou Nouveautés, jamais pendant une vidéo ou une chaîne ; si Kodi met à jour en pleine vidéo, la vidéo continue et reste suivie (reprise, épisode suivant) ; liste des chaînes refaite après une mise à jour qui change les règles de l’analyse ; profils avec des accents lus correctement.</news>
     <summary lang="fr_FR">Un skin léger et premium pour Mi Box.</summary>
     <summary lang="en_GB">A light, premium skin for low-end Android TV boxes.</summary>
     <description lang="fr_FR">Menu à gauche, accueil avec rangées d’affiches et Top 10, défilement continu, lecture en un clic de la meilleure source vStream, lecteur complet (passer l’intro, épisode suivant, vitesse, sous-titres), TV en direct rangée comme un bouquet avec guide des programmes, interface en français ou en anglais. Conçu pour les petites box Android TV.</description>
@@ -23,7 +23,7 @@
     </assets>
   </extension>
 </addon>
-<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.9.0" provider-name="Raketa Flow">
+<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.10.0" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
   </requires>
@@ -44,7 +44,7 @@
     </menu>
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.9.0 : bande-annonce du titre à droite pendant la recherche des liens (avec ou sans le son, ou désactivée), arrêtée dès que la vidéo démarre ; après une mise à jour faite par Kodi, Raketa Flow le dit et propose Redémarrer, Plus tard ou Nouveautés, jamais pendant une vidéo ou une chaîne ; si Kodi met à jour en pleine vidéo, la vidéo continue et reste suivie (reprise, épisode suivant) ; liste des chaînes refaite après une mise à jour qui change les règles de l’analyse ; profils avec des accents lus correctement. 2.8.0 : liste de chaînes Raketa Flow vérifiée par GitHub intégrée d’office, hors des 6 listes (réglable : toutes, Madagascar ou désactivée) ; ses chaînes déjà vérifiées ne sont pas retestées sur la box et ne comptent plus dans la limite de chaînes testées ; Elementum et Burst suivent tes règles (langue, qualité minimale et maximale, pas de version filmée en salle, lancement sans question) et l’épisode suivant marche aussi avec Elementum ; changement de profil qui gardait les rangées de l’ancien profil corrigé ; « Annuler » sur un rappel de chaîne qui le faisait revenir sans fin corrigé.</news>
+    <news>2.10.0 : chaînes TV mises à jour sans tout retester : dès que GitHub publie une liste plus récente, la box la reprend en quelques secondes, quand rien ne joue (aussi : Réglages > TV en direct > « Chercher une liste de chaînes plus récente ») ; les chaînes mortes ne sont plus retestées à chaque analyse (mortes chez GitHub, ou sur ta box depuis moins de 3 jours ; Madagascar et tes chaînes ★ toujours testées) ; la TV relit sa liste et son guide seulement quand elle ne sert pas, et le guide refait chaque jour est enfin relu ; date de mise à jour affichée sur la page TV. 2.9.0 : bande-annonce du titre à droite pendant la recherche des liens (avec ou sans le son, ou désactivée), arrêtée dès que la vidéo démarre ; après une mise à jour faite par Kodi, Raketa Flow le dit et propose Redémarrer, Plus tard ou Nouveautés, jamais pendant une vidéo ou une chaîne ; si Kodi met à jour en pleine vidéo, la vidéo continue et reste suivie (reprise, épisode suivant) ; liste des chaînes refaite après une mise à jour qui change les règles de l’analyse ; profils avec des accents lus correctement.</news>
     <summary lang="fr_FR">Lecture en un clic de la meilleure source, épisode suivant, passer l’intro, reprise au choix et TV rangée avec guide.</summary>
     <summary lang="en_GB">One-click playback of the best source, next episode, skip intro, resume or restart, and organised live TV with a guide.</summary>
     <description lang="fr_FR">Compagnon du skin Raketa Flow. Utilise le catalogue de vStream, choisit seul la meilleure source (multi-langue, HD, sans version filmée en salle), reprend là où tu t’étais arrêté et garde seulement les chaînes IPTV qui marchent bien (6 listes maximum).</description>

@@ -103,6 +103,7 @@
     <setting id="iptv_max_test" type="slider" option="int" range="200,100,5000" label="32458" default="1200" />
     <setting id="iptv_retest_ready" type="bool" label="33186" default="false" />
     <setting id="iptv_auto" type="enum" label="32064" lvalues="32065|32066|32067" default="1" />
+    <setting type="action" label="33229" action="RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_check)" />
     <setting type="action" label="32068" action="RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_scan)" />
     <setting type="action" label="32069" action="RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_report)" />
   </category>

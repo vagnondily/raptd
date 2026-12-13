@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: write
+  actions: write          # garder la tâche de la nuit active (voir la dernière étape)
 
 concurrency:
   group: iptv-clean
@@ -46,3 +47,11 @@ jobs:
           git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" iptv-list
           echo "## Liste TV Raketa Flow" >> "$GITHUB_STEP_SUMMARY"
           head -20 README.md >> "$GITHUB_STEP_SUMMARY"
+
+      # GitHub coupe les tâches planifiées d'un dépôt public après 60 jours sans activité : la liste
+      # ne serait plus refaite. Réactiver la tâche à chaque passage remet ce compteur à zéro.
+      - name: Garder la tâche de la nuit active
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/iptv-clean.yml/enable" || true

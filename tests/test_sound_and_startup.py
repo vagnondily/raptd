@@ -356,6 +356,7 @@ def test_opening_does_not_wait_forever_for_a_slow_site(monkeypatch):
     (ready, total), _ = _boot(monkeypatch, states, lambda path, anime, force: time.sleep(0.5),
                               budget=12, clock=lambda: next(clock))
     assert total == 5 and ready == 4                                    # ouvert sans attendre la rangée lente
+    time.sleep(0.6)       # la rangée lente finit en arrière-plan avant que les textes factices soient retirés
 
 
 def test_opening_has_nothing_to_do_when_rows_are_fresh(monkeypatch):

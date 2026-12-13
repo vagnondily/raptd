@@ -62,7 +62,7 @@ def sources_changed():
 # Version des règles d'analyse : augmentée quand une mise à jour de Raketa Flow change ce que la TV
 # reçoit (liste Raketa Flow intégrée, tri, chaînes écartées…). Une analyse plus ancienne est refaite
 # dès que la box est libre, sans attendre le lendemain.
-SCAN_FORMAT = 2
+SCAN_FORMAT = 3                       # 3 : chaînes de tes listes gardées à part (mise à jour rapide)
 
 
 def scan_outdated():
@@ -318,7 +318,8 @@ def _iptv_scan(background=False, interactive=False):
     screen = ScanScreen(background)
     channels, errors, guides, covered = [], [], [], []
     retest = kodi.setting_bool('iptv_retest_ready', False)
-    github = raketa_covered() if raketa_source() and not retest else set()
+    github_report = raketa_report() if raketa_source() else {}
+    github = covered_in(github_report) if not retest else set()
     for index, (name, url) in enumerate(sources):
         screen.set(int(5 * index / len(sources)), T(32604) % name)
         kodi.HOME.setProperty(SCAN_BEAT, str(time.time()))
@@ -348,16 +349,17 @@ def _iptv_scan(background=False, interactive=False):
             seen.add(channel['url'])
             unique.append(channel)
     # Liste mondiale (11 000 chaînes) : Madagascar et les pays voisins d'abord, et un plafond.
-    favourites = [c for c in (kodi.setting('iptv_favourite') or 'mg').replace(';', ',').split(',') if c.strip()]
-    lang = 'fr' if (xbmc.getLanguage(xbmc.ISO_639_1) or 'fr') == 'fr' else 'en'
+    favourites, lang, starred = _order_prefs()
+    dead = {} if retest else load_dead()
+    known_dead = 0
+    if not retest:
+        # Chaînes déjà jugées (mortes ici ou chez GitHub, ou qui marchent chez GitHub) : pas de
+        # nouveau test. Une chaîne morte coûte 8 s à chaque analyse.
+        tested = github_tested() if raketa_source() else {}
+        unique, known_dead = skip_known(unique, tested, dead, favourites, starred)
     limit = max(100, kodi.setting_int('iptv_max_test', 1200))
     if _light():
         limit = min(limit, 800)
-    try:
-        from . import tvfav
-        starred = tvfav.favourites().names()
-    except Exception:
-        starred = []
     # Les chaînes déjà testées par GitHub ne coûtent rien : le plafond de tests ne s'applique
     # qu'aux autres. Un second plafond, plus large, garde une TV légère sur une petite box.
     unique, skipped = plan_tests(unique, favourites, lang, limit, ready_cap(), starred)
@@ -479,8 +481,16 @@ def _iptv_scan(background=False, interactive=False):
     screen.close()
     stats = iptv.summary(unique, kept)
     stats['skipped'] = len(skipped)
+    stats['known_dead'] = known_dead
+    try:
+        save_dead(unique, dead)
+    except Exception as error:
+        kodi.log('Chaînes mortes : %s' % error, xbmc.LOGWARNING)
+    raketa = raketa_source()
+    save_own([c for c in kept if not raketa or c.get('source') != raketa[0]])
     report = {
         'time': int(time.time()), 'format': SCAN_FORMAT, 'stats': stats, 'errors': errors, 'epg': epg, 'guides': guides,
+        'raketa_version': list_version(github_report), 'raketa_date': github_report.get('date', ''),
         'guide_local': guide if guide != epg else '',
         'groups': _group_counts(kept),
         'sources': [{'name': n, 'url': u} for n, u in sources],
@@ -492,13 +502,18 @@ def _iptv_scan(background=False, interactive=False):
     _write(report_path, report)
     clear_checkpoint()            # tout est écrit : plus rien à reprendre (une coupure avant reprend ici)
     if _read_text(m3u_path) != before or not _pvr_uses(m3u_path, guide):
-        # La TV redémarre pour relire la liste : jamais au milieu d'une chaîne.
-        monitor = xbmc.Monitor()
-        while _tv_playing() and not monitor.abortRequested():
-            monitor.waitForAbort(5)
-        configure_pvr(m3u_path, guide)
+        if interactive or not background or not _pvr_uses(m3u_path):
+            # Demandée par l'utilisateur, ou TV pas encore réglée : relue tout de suite, mais
+            # jamais au milieu d'une chaîne.
+            monitor = xbmc.Monitor()
+            while _tv_playing() and not monitor.abortRequested():
+                monitor.waitForAbort(5)
+            configure_pvr(m3u_path, guide)
+        else:
+            request_tv_reload('analyse automatique')     # quand la TV ne sert pas
     else:
         kodi.log('Analyse TV : mêmes chaînes qu\'avant, la TV ne redémarre pas')
+    publish_status()
     quality = ', '.join('%d %s' % (n, q) for q, n in sorted(stats['by_quality'].items()))
     kodi.notify(T(32608) % (stats['kept'], stats['total'], quality), ms=6000)
     return True
@@ -606,7 +621,12 @@ def refresh_guide_if_due(max_age=20 * 3600, should_stop=None):
             return False
     except OSError:
         pass
-    return prepare_guide(report['epg'], _read_text(m3u_path), should_stop=should_stop) == _guide_path()
+    if prepare_guide(report['epg'], _read_text(m3u_path), should_stop=should_stop) != _guide_path():
+        return False
+    # IPTV Simple ne relit son guide qu'à son démarrage : sans cela, une box jamais éteinte
+    # finit avec un guide vide au bout de 3 jours.
+    request_tv_reload('guide du jour')
+    return True
 
 
 def iptv_report():
@@ -657,6 +677,210 @@ def arrange(channels):
     return iptvorg.organize(channels, mode, favourites, lang)
 
 
+# --- Mise à jour des chaînes sans tout retester ---------------------------------------------------
+# GitHub refait la liste Raketa Flow chaque nuit. Toutes les heures (box au repos), la box regarde si
+# une liste plus récente est publiée : si oui, elle la reprend telle quelle (GitHub a déjà testé ses
+# chaînes), avec les chaînes de tes listes testées lors de la dernière analyse. Rien n'est retesté :
+# quelques secondes au lieu d'une analyse complète. L'analyse complète garde son rythme (Réglages).
+
+OWN_FIELDS = ('name', 'url', 'attrs', 'extras', 'source', 'probe')
+TV_RELOAD = 'raketa.tv.reload'        # la TV doit relire sa liste et son guide (dès qu'elle ne sert pas)
+TV_STATUS = 'raketa.tv.updated'       # « Chaînes mises à jour le … » sur la page TV
+TV_IN_USE = ('TVChannels', 'TVGuide', 'TVSearch', 'TVTimers', 'TVTimerRules', 'TVRecordings')
+RELOAD_IDLE = 30                      # secondes sans toucher la télécommande avant de relire la TV
+
+
+def _order_prefs():
+    """(pays favoris, langue, chaînes principales ★) : l'ordre des chaînes à garder."""
+    favourites = [c for c in (kodi.setting('iptv_favourite') or 'mg').replace(';', ',').split(',') if c.strip()]
+    lang = 'fr' if (xbmc.getLanguage(xbmc.ISO_639_1) or 'fr') == 'fr' else 'en'
+    try:
+        from . import tvfav
+        starred = tvfav.favourites().names()
+    except Exception:
+        starred = []
+    return favourites, lang, starred
+
+
+def _read_report():
+    try:
+        with open(_paths()[1], encoding='utf-8') as handle:
+            report = json.load(handle)
+    except (IOError, OSError, ValueError):
+        return {}
+    return report if isinstance(report, dict) else {}
+
+
+def _own_path():
+    return kodi.profile_path('iptv', 'own.json')
+
+
+def save_own(channels):
+    """Chaînes de tes listes (hors liste Raketa Flow) qui marchaient à la dernière analyse."""
+    from .store import _write
+    _write(_own_path(), {'time': int(time.time()),
+                         'channels': [{k: c[k] for k in OWN_FIELDS if k in c} for c in channels]})
+
+
+def load_own():
+    """Ces chaînes, ou None si aucune analyse ne les a encore notées (analyse complète nécessaire)."""
+    try:
+        with open(_own_path(), encoding='utf-8') as handle:
+            data = json.load(handle)
+    except (IOError, OSError, ValueError):
+        return None
+    return [c for c in data.get('channels') or [] if c.get('url') and c.get('name') and c.get('probe')]
+
+
+def current_guide():
+    """Guide que la TV doit lire : le guide allégé de la box, sinon l'adresse d'origine."""
+    report = _read_report()
+    local = report.get('guide_local') or ''
+    if local and os.path.exists(local):
+        return local
+    return report.get('epg') or kodi.setting('iptv_epg').strip() or ''
+
+
+def quick_update(force=False, interactive=False):
+    """Reprend la dernière liste Raketa Flow de GitHub, sans rien retester.
+    True : chaînes mises à jour ; False : déjà à jour (ou mêmes chaînes) ; None : impossible
+    (pas encore d'analyse complète, GitHub injoignable, liste trop ancienne…)."""
+    raketa = raketa_source()
+    if not raketa or _scan_running() or kodi.setting_bool('iptv_retest_ready', False):
+        return None                   # « tout retester sur cette box » : seule l'analyse complète compte
+    report = _read_report()
+    own = load_own()
+    if not report or own is None:
+        return None
+    github = raketa_report()
+    version = list_version(github)
+    if not version:
+        return None
+    if version == report.get('raketa_version') and not force:
+        return False
+    try:
+        found = iptv.parse_m3u(iptv.load_playlist(raketa[1], timeout=25), raketa[0])
+    except Exception as error:
+        kodi.log('Liste Raketa Flow illisible : %s' % error, xbmc.LOGWARNING)
+        return None
+    ready = []
+    for channel in found:
+        checked = iptv.checked_probe(channel)
+        if checked:
+            channel['probe'] = checked
+            ready.append(channel)
+    if not ready:
+        kodi.log('Liste Raketa Flow : aucune chaîne vérifiée récemment, analyse complète nécessaire')
+        return None
+    favourites, lang, starred = _order_prefs()
+    ready, _ = iptvorg.test_order(ready, favourites, lang, ready_cap(), favourite_names=starred)
+    seen, combined = set(), []
+    for channel in ready + own:
+        if channel['url'] not in seen:
+            seen.add(channel['url'])
+            combined.append(channel)
+    kept = iptv.select(combined, min_height=MIN_HEIGHTS[min(3, max(0, kodi.setting_int('iptv_min_quality', 0)))],
+                       keep_unknown=kodi.setting_bool('iptv_keep_unknown', True),
+                       dedupe=kodi.setting_bool('iptv_dedupe', True))
+    if not kept:
+        return None
+    kept = arrange(kept)
+    m3u_path, report_path = _paths()
+    before = _read_text(m3u_path)
+    iptv.write_m3u(kept, tvtools.all_path(), report.get('epg', ''))
+    tvtools.publish()
+    changed = _read_text(m3u_path) != before
+    report.update({'raketa_version': version, 'raketa_date': github.get('date', ''),
+                   'quick_time': int(time.time()), 'groups': _group_counts(kept)})
+    report.setdefault('stats', {})['kept'] = len(kept)
+    from .store import _write
+    _write(report_path, report)
+    kodi.log('Chaînes mises à jour sans analyse : liste Raketa Flow du %s, %d chaînes (%s)'
+             % (github.get('date', '?'), len(kept), 'changées' if changed else 'les mêmes'))
+    if changed:
+        if interactive and not _tv_playing():
+            configure_pvr(m3u_path, current_guide())
+        else:
+            request_tv_reload('liste Raketa Flow du %s' % github.get('date', '?'))
+    publish_status()
+    return changed
+
+
+def check_now():
+    """Réglages TV : « Chercher une liste plus récente » (sans analyse)."""
+    kodi.notify(T(33222), ms=3000)
+    result = quick_update(interactive=True)
+    report = _read_report()
+    day = _day(report.get('raketa_date'))
+    if result is None:
+        if xbmcgui.Dialog().yesno(kodi.NAME, T(33223)):
+            iptv_scan(background=True, interactive=True)
+    elif result:
+        kodi.notify(T(33224) % day, ms=6000)
+    else:
+        kodi.notify(T(33225) % day, ms=6000)
+    return result
+
+
+def request_tv_reload(reason=''):
+    """La TV relira sa liste et son guide dès qu'elle ne sert pas (service)."""
+    kodi.HOME.setProperty(TV_RELOAD, reason or '1')
+    kodi.log('TV à relire dès qu\'elle ne sert pas (%s)' % (reason or 'liste changée'))
+
+
+def tv_in_use():
+    """Une vidéo ou une chaîne joue, ou une page TV est ouverte."""
+    if xbmc.getCondVisibility('Player.HasMedia'):
+        return True
+    return any(xbmc.getCondVisibility('Window.IsActive(%s)' % window) for window in TV_IN_USE)
+
+
+def reload_tv_if_due(idle=None):
+    """Service : relit la TV demandée par request_tv_reload, jamais pendant une lecture, ni sur une
+    page TV, ni pendant qu'on se sert de la télécommande (la box reste fluide)."""
+    reason = kodi.HOME.getProperty(TV_RELOAD)
+    if not reason or tv_in_use():
+        return False
+    if (xbmc.getGlobalIdleTime() if idle is None else idle) < RELOAD_IDLE:
+        return False
+    kodi.HOME.clearProperty(TV_RELOAD)
+    if not has_channels():
+        return False
+    configure_pvr(_paths()[0], current_guide())
+    kodi.log('TV : liste et guide relus (%s)' % reason)
+    return True
+
+
+def _day(value):
+    """'2026-12-13' -> '13/12'."""
+    try:
+        return time.strftime('%d/%m', time.strptime(value or '', '%Y-%m-%d'))
+    except ValueError:
+        return value or '?'
+
+
+def status_text(report=None):
+    """« Chaînes mises à jour le 13/12 à 06:10 · 412 chaînes · liste GitHub du 13/12 »."""
+    report = _read_report() if report is None else report
+    stamp = max(int(report.get('time') or 0), int(report.get('quick_time') or 0))
+    if not stamp:
+        return ''
+    text = T(33226) % (time.strftime('%d/%m', time.localtime(stamp)), time.strftime('%H:%M', time.localtime(stamp)))
+    count = (_read_text(_paths()[0]) or '').count('#EXTINF')
+    if count:
+        text += '  ·  ' + T(33227) % count
+    if report.get('raketa_date'):
+        text += '  ·  ' + T(33228) % _day(report['raketa_date'])
+    return text
+
+
+def publish_status():
+    try:
+        kodi.HOME.setProperty(TV_STATUS, status_text())
+    except Exception as error:
+        kodi.log('État de la TV : %s' % error, xbmc.LOGWARNING)
+
+
 def iptv_pick():
     """Ajoute des listes publiques iptv-org (pays, langue, catégorie, région) dans les cases libres."""
     kinds = [('raketa', T(33182)), ('countries', T(32623)), ('languages', T(32624)), ('categories', T(32625)),
@@ -701,6 +925,96 @@ RAKETA_REPORT = RAKETA_LIST_BASE + 'report.json'
 READY_CAP = (2000, 6000)              # chaînes déjà vérifiées gardées : petite box, box rapide
 
 
+RAKETA_TESTED = RAKETA_LIST_BASE + 'raketa-tested.json'
+DEAD_MAX_AGE = 3 * 86400              # chaîne morte sur cette box : retestée au bout de 3 jours
+
+
+def github_tested(timeout=20, now=None):
+    """Chaînes testées par GitHub la nuit : {'date', 'dead': {empreintes}, 'alive': {empreinte: hauteur}}.
+    {} si le fichier est illisible ou date de plus d'une semaine."""
+    try:
+        data = json.loads(iptv.load_playlist(RAKETA_TESTED, timeout=timeout))
+        day = data.get('date') or ''
+        stamp = time.mktime(time.strptime(day, '%Y-%m-%d'))
+    except Exception as error:
+        kodi.log('Chaînes testées par GitHub illisibles : %s' % error, xbmc.LOGWARNING)
+        return {}
+    if (now or time.time()) - stamp > iptv.CHECKED_MAX_AGE:
+        return {}
+    return {'date': day, 'dead': set(data.get('dead') or []), 'alive': dict(data.get('alive') or {})}
+
+
+def _dead_path():
+    return kodi.profile_path('iptv', 'dead.json')
+
+
+def load_dead(now=None):
+    """{empreinte: heure} des chaînes trouvées mortes sur cette box depuis moins de 3 jours."""
+    try:
+        with open(_dead_path(), encoding='utf-8') as handle:
+            data = json.load(handle)
+    except (IOError, OSError, ValueError):
+        return {}
+    now = now or time.time()
+    dead = {}
+    for key, stamp in (data.get('dead') or {}).items():
+        try:
+            if now - float(stamp) < DEAD_MAX_AGE:
+                dead[key] = float(stamp)
+        except (TypeError, ValueError):
+            continue
+    return dead
+
+
+def save_dead(channels, previous, now=None):
+    """Note les chaînes que cette box vient de trouver mortes (et oublie celles qui remarchent).
+    Seuls les vrais tests de la box comptent, pas les résultats repris de GitHub. Si presque tout a
+    échoué, la connexion était sans doute en cause : rien n'est noté. Renvoie le nombre de chaînes notées."""
+    now = now or time.time()
+    tested = [c for c in channels if c.get('probe') and not c['probe'].get('checked')]
+    failed = [c for c in tested if not c['probe'].get('ok')]
+    if len(tested) >= 20 and len(failed) > 0.9 * len(tested):
+        kodi.log('Analyse TV : presque tout a échoué, les chaînes mortes ne sont pas notées')
+        return len(previous)
+    dead = dict(previous)
+    for channel in tested:
+        key = iptv.url_key(channel['url'])
+        if channel['probe'].get('ok'):
+            dead.pop(key, None)
+        else:
+            dead[key] = now
+    from .store import _write
+    _write(_dead_path(), {'time': int(now), 'dead': dead})
+    return len(dead)
+
+
+def skip_known(channels, tested, dead, favourites=(), starred=()):
+    """(chaînes à tester ou déjà prêtes, nombre de chaînes mortes écartées sans test).
+    Mortes sur cette box il y a moins de 3 jours, ou mortes cette nuit chez GitHub : pas retestées.
+    Celles qui marchent chez GitHub reprennent son résultat. Les chaînes principales ★ sont toujours
+    testées, et celles des pays favoris (Madagascar) gardent leur test sur la box : une chaîne
+    réservée au pays peut être bloquée chez GitHub et marcher ici."""
+    def name_key(name):
+        return iptv.channel_key((name or '').lstrip(u'\u2605 ').strip())
+    starred_keys = set(name_key(name) for name in starred)
+    countries = set(c.strip().lower() for c in favourites if c and c.strip())
+
+    def mine(channel):
+        return bool(starred_keys) and name_key(channel.get('name')) in starred_keys
+
+    def local(channel):
+        return mine(channel) or iptvorg.country_of(channel) in countries
+    channels, own = iptv.known_results(channels, dead=dead, protect=mine)
+    github = 0
+    if tested:
+        channels, github = iptv.known_results(channels, tested.get('dead') or (), tested.get('alive'),
+                                              tested.get('date', ''), protect=local)
+    if own or github:
+        kodi.log('Analyse TV : %d chaînes mortes non retestées (%d sur cette box, %d chez GitHub)'
+                 % (own + github, own, github))
+    return channels, own + github
+
+
 def raketa_source():
     """(nom, adresse) de la liste Raketa Flow choisie dans Réglages > TV, None si désactivée."""
     choice = kodi.setting_int('iptv_raketa', 0)
@@ -710,15 +1024,30 @@ def raketa_source():
     return ('%s · %s' % (T(33185), T(label_id)), RAKETA_LIST_BASE + filename)
 
 
-def raketa_covered(timeout=15):
-    """Adresses des listes que GitHub a lues et testées cette nuit (rapport de la liste Raketa Flow)."""
+def raketa_report(timeout=15):
+    """Rapport de la liste Raketa Flow publiée par GitHub ({} s'il est illisible)."""
     try:
         report = json.loads(iptv.load_playlist(RAKETA_REPORT, timeout=timeout))
     except Exception as error:
         kodi.log('Rapport de la liste Raketa Flow illisible : %s' % error, xbmc.LOGWARNING)
-        return set()
+        return {}
+    return report if isinstance(report, dict) else {}
+
+
+def covered_in(report):
+    """Adresses des listes que GitHub a lues et testées (d'après son rapport)."""
     return set((s.get('url') or '').strip() for s in report.get('sources') or []
                if s.get('channels') and not s.get('error') and s.get('read_from') == 'url')
+
+
+def raketa_covered(timeout=15):
+    """Adresses des listes que GitHub a lues et testées cette nuit (rapport de la liste Raketa Flow)."""
+    return covered_in(raketa_report(timeout))
+
+
+def list_version(report):
+    """Version de la liste GitHub : l'heure de sa construction (ou, pour les plus anciennes, le jour)."""
+    return str(report.get('time') or report.get('date') or '')
 
 
 def plan_tests(channels, favourites, lang, limit, cap, starred=()):
@@ -791,13 +1120,8 @@ def tv_gate():
     if has_channels():
         m3u_path, report_path = _paths()
         if kodi.has_addon(PVR_ID) and not _pvr_uses(m3u_path) and not _tv_playing():
-            try:
-                with open(report_path, encoding='utf-8') as handle:
-                    report = json.load(handle)
-            except (IOError, OSError, ValueError):
-                report = {}
             kodi.log('IPTV Simple ne lisait pas la liste de Raketa Flow : TV réparée')
-            configure_pvr(m3u_path, report.get('guide_local') or report.get('epg') or '')
+            configure_pvr(m3u_path, current_guide())
         return False
     if pvr_has_own_list():
         return False

@@ -686,3 +686,11 @@
 33219	What's new	Nouveautés
 33220	Raketa Flow is restarting…	Raketa Flow redémarre…
 33221	Raketa Flow is up to date: %s	Raketa Flow est à jour : %s
+33222	Looking for a newer channel list…	Recherche d’une liste de chaînes plus récente…
+33223	No quick update is possible right now (no full scan yet, GitHub unreachable or list too old).[CR]Run a full channel scan?	Mise à jour rapide impossible pour l’instant (pas encore d’analyse complète, GitHub injoignable ou liste trop ancienne).[CR]Lancer une analyse complète des chaînes ?
+33224	Channels updated: Raketa Flow list of %s	Chaînes mises à jour : liste Raketa Flow du %s
+33225	Already up to date: Raketa Flow list of %s	Déjà à jour : liste Raketa Flow du %s
+33226	Channels updated on %s at %s	Chaînes mises à jour le %s à %s
+33227	%d channels	%d chaînes
+33228	GitHub list of %s	liste GitHub du %s
+33229	Look for a newer channel list (no scan)	Chercher une liste de chaînes plus récente (sans analyse)

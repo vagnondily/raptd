@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """TV en direct : lecture des listes M3U, test des chaînes, tri par qualité. Sans dépendance à Kodi."""
 import gzip
+import hashlib
 import io
 import re
 import threading
@@ -327,6 +328,49 @@ def checked_probe(channel, now=None):
         return None
     return {'ok': True, 'height': QUALITY_HEIGHTS.get(attrs.get('raketa-quality')), 'bandwidth': 0,
             'speed': None, 'latency': None, 'error': '', 'checked': day}
+
+
+def url_key(url):
+    """Empreinte courte d'une adresse de chaîne (liste des chaînes testées publiée par GitHub)."""
+    return hashlib.sha1((url or '').strip().encode('utf-8')).hexdigest()[:16]
+
+
+def tested_index(channels, day):
+    """Résultat de chaque chaîne testée : {'date', 'dead': [empreintes], 'alive': {empreinte: hauteur}}.
+    Publié par GitHub avec la liste propre : la box ne reteste ni les chaînes mortes ni celles qui
+    marchent mais ne sont pas dans la liste (doublons)."""
+    dead, alive = [], {}
+    for channel in channels:
+        result = channel.get('probe')
+        if not result:
+            continue
+        if result.get('ok'):
+            alive[url_key(channel['url'])] = result.get('height') or 0
+        else:
+            dead.append(url_key(channel['url']))
+    return {'date': day, 'dead': sorted(set(dead)), 'alive': alive}
+
+
+def known_results(channels, dead=(), alive=None, day='', protect=lambda channel: False):
+    """(chaînes à garder, nombre de chaînes mortes écartées sans test).
+    dead : empreintes des chaînes déjà trouvées mortes ; alive : {empreinte: hauteur} de celles qui
+    marchent (résultat repris tel quel). Les chaînes déjà testées et celles que protect garde
+    (chaînes principales ★, pays favoris) ne sont pas touchées."""
+    alive = alive or {}
+    kept, dropped = [], 0
+    for channel in channels:
+        if 'probe' in channel or protect(channel):
+            kept.append(channel)
+            continue
+        key = url_key(channel.get('url'))
+        if key in dead:
+            dropped += 1
+            continue
+        if key in alive:
+            channel['probe'] = {'ok': True, 'height': alive[key] or None, 'bandwidth': 0, 'speed': None,
+                                'latency': None, 'error': '', 'checked': day}
+        kept.append(channel)
+    return kept, dropped
 
 
 def _better(a, b):

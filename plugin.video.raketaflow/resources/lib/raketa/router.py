@@ -596,6 +596,9 @@ def run(argv):
     elif action == 'iptv_scan':
         from . import iptvkodi
         iptvkodi.iptv_scan(background=True, interactive=True)   # jamais d'écran bloquant : Kodi reste utilisable
+    elif action == 'iptv_check':
+        from . import iptvkodi
+        iptvkodi.check_now()                 # liste Raketa Flow plus récente, sans analyse
     elif action == 'tv_wait':
         from . import iptvkodi
         iptvkodi.tv_wait(params.get('window', 'TVChannels'))

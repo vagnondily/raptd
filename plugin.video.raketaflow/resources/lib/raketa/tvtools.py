@@ -229,6 +229,7 @@ def tools_menu():
          pick_hidden),
         ('%s  [COLOR mute]%s[/COLOR]' % (T(33196), countries), pick_countries),
         (T(32627), iptvkodi.iptv_pick),
+        (T(33229), iptvkodi.check_now),
         (T(32068), lambda: iptvkodi.iptv_scan(background=True, interactive=True)),
         (T(32069), iptvkodi.iptv_report),
     ]

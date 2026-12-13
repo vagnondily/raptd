@@ -164,9 +164,7 @@ def reload_if_due():
         return
     kodi.HOME.clearProperty(RELOAD_PROPERTY)
     m3u_path, _ = iptvkodi._paths()
-    epg = kodi.setting('iptv_epg').strip()
-    guide = iptvkodi._guide_path()
-    iptvkodi.configure_pvr(m3u_path, guide if os.path.exists(guide) else epg)
+    iptvkodi.configure_pvr(m3u_path, iptvkodi.current_guide())
     kodi.log('TV : liste relue (favoris, chaînes masquées ou pays affichés)')
 
 

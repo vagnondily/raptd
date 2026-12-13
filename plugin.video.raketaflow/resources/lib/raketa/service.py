@@ -778,6 +778,11 @@ class Service(object):
         next_trakt = 300.0
         next_debrid = 20.0
         next_beat = 60.0
+        try:
+            from . import iptvkodi
+            iptvkodi.publish_status()          # « Chaînes mises à jour le … » sur la page TV
+        except Exception as error:
+            kodi.log('État de la TV : %s' % error, xbmc.LOGWARNING)
         while not self.monitor.abortRequested():
             self._watch_freeze()
             self.tick()
@@ -813,6 +818,11 @@ class Service(object):
                     tvfav.reload_if_due()      # favoris TV ajoutés : la TV relit sa liste (pas pendant une chaîne)
                 except Exception as error:
                     kodi.log('Favoris TV : %s' % error, xbmc.LOGWARNING)
+                try:
+                    from . import iptvkodi
+                    iptvkodi.reload_tv_if_due()        # nouvelle liste ou guide du jour : TV relue au repos
+                except Exception as error:
+                    kodi.log('TV : %s' % error, xbmc.LOGWARNING)
             if waited >= next_beat:
                 next_beat = waited + 60
                 try:
@@ -956,3 +966,10 @@ def _maybe_scan_tv():
         except Exception as error:
             kodi.log('Analyse TV automatique : %s' % error, xbmc.LOGWARNING)
             kodi.set_activity('')
+        return
+    # Pas d'analyse à faire : la liste Raketa Flow de la nuit est reprise dès qu'elle est publiée,
+    # sans rien retester (quelques secondes).
+    try:
+        iptvkodi.quick_update()
+    except Exception as error:
+        kodi.log('Mise à jour rapide des chaînes : %s' % error, xbmc.LOGWARNING)

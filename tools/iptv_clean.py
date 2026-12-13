@@ -7,6 +7,8 @@ teste chaque chaîne avec le même code que la box (raketa.iptv), garde celles q
 doublon, rangées comme sur la box (Madagascar en tête), et écrit dans --out :
   raketa-clean.m3u   toutes les chaînes qui marchent
   raketa-mg.m3u      seulement Madagascar
+  raketa-tested.json chaque chaîne testée (empreinte de son adresse) : morte, ou qualité si elle
+                     marche. La box ne reteste pas ces chaînes quand elles sont dans ses listes.
   report.json        chiffres, sources, chaînes malgaches trouvées ou absentes
   README.md          la même chose, à lire sur GitHub
 
@@ -181,6 +183,10 @@ def readme(report):
         'marcher ici et pas chez vous, ou l\'inverse. Sur la box, le réglage « Retester la liste Raketa Flow »',
         'refait les tests depuis chez vous.',
         '',
+        '`raketa-tested.json` garde le résultat de chaque chaîne testée (empreinte de son adresse) : la box',
+        'ne reteste pas les chaînes mortes de ses propres listes, sauf celles de Madagascar et ses chaînes',
+        'principales ★.',
+        '',
         '## Madagascar',
         '',
         'Trouvées (%d) : %s' % (len(report['madagascar']['found']), ', '.join(report['madagascar']['found']) or '—'),
@@ -239,13 +245,17 @@ def build(config, patterns, reference, out, workers=48, timeout=10, limit=None, 
     iptv.write_m3u(kept, os.path.join(out, 'raketa-clean.m3u'), epg)
     mg = [c for c in kept if iptvorg.country_of(c) == 'mg']
     iptv.write_m3u(mg, os.path.join(out, 'raketa-mg.m3u'), epg)
+    tested = iptv.tested_index(ordered, today)
+    with io.open(os.path.join(out, 'raketa-tested.json'), 'w', encoding='utf-8') as handle:
+        json.dump(tested, handle, separators=(',', ':'))
     stats = iptv.summary(ordered, kept)
     stats['total_in_sources'] = len(channels)
     stats['not_tested'] = len(skipped)
-    report = {'date': today, 'stats': stats, 'sources': sources, 'epg': epg,
+    report = {'date': today, 'time': int(time.time()), 'stats': stats, 'sources': sources, 'epg': epg,
               'pay_removed': removed, 'groups': group_counts(kept),
               'madagascar': madagascar_status(kept, reference, patterns),
-              'urls': {'all': RAW + 'raketa-clean.m3u', 'mg': RAW + 'raketa-mg.m3u'}}
+              'urls': {'all': RAW + 'raketa-clean.m3u', 'mg': RAW + 'raketa-mg.m3u',
+                       'tested': RAW + 'raketa-tested.json'}}
     with io.open(os.path.join(out, 'report.json'), 'w', encoding='utf-8') as handle:
         json.dump(report, handle, ensure_ascii=False, indent=1)
     with io.open(os.path.join(out, 'README.md'), 'w', encoding='utf-8') as handle:
