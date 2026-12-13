@@ -80,6 +80,27 @@ def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False):
     return entries, hosters, next_page
 
 
+NEWS_MIN_AGE = 1800      # rangée relue il y a moins de 30 min : pas besoin de la relire au démarrage
+
+
+def entry_key(entry):
+    return str(entry.get('tmdb') or entry.get('path') or entry.get('label') or '')
+
+
+def check_row(path, anime=False, min_age=NEWS_MIN_AGE):
+    """Nouveautés d'une rangée : la relit chez vStream si sa copie a plus de min_age secondes.
+    Renvoie le nombre de titres qui n'y étaient pas encore (None si la copie était récente)."""
+    key = 'w:' + ('an:' if anime else '') + path
+    cached, age = cache().get_with_age(key)
+    if cached is not None and age is not None and age < min_age:
+        return None
+    before = set(entry_key(e) for e in (cached or {}).get('entries', []))
+    entries, _, _ = fetch(path, True, anime, force=True)
+    if cached is None:
+        return 0                     # rangée encore jamais vue : rien de « nouveau » à signaler
+    return sum(1 for e in entries if entry_key(e) not in before)
+
+
 def refresh_one():
     """Service : met à jour la plus ancienne rangée périmée. True s'il en restait une."""
     queue = refresh_queue()

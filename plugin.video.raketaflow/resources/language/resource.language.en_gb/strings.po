@@ -1615,3 +1615,75 @@ msgstr ""
 msgctxt "#32969"
 msgid "Powerful box (Mi Box S, Shield, Fire TV 4K Max…): comfort mode, HD images, Elementum always ready"
 msgstr ""
+
+msgctxt "#32970"
+msgid "Looking for new titles: row %d/%d"
+msgstr ""
+
+msgctxt "#32971"
+msgid "%d new titles added to the catalogue"
+msgstr ""
+
+msgctxt "#32972"
+msgid "The channel scan takes a few minutes. Continue it in the background? You can use Kodi in the meantime."
+msgstr ""
+
+msgctxt "#32973"
+msgid "Stop"
+msgstr ""
+
+msgctxt "#32974"
+msgid "In the background"
+msgstr ""
+
+msgctxt "#32975"
+msgid "Back: continue in the background"
+msgstr ""
+
+msgctxt "#32976"
+msgid "Preparing the TV guide…"
+msgstr ""
+
+msgctxt "#32977"
+msgid "Raketa Flow %s is available: Settings › Install the update"
+msgstr ""
+
+msgctxt "#32978"
+msgid "Looking for the update…"
+msgstr ""
+
+msgctxt "#32979"
+msgid "Kodi is installing the update…"
+msgstr ""
+
+msgctxt "#32980"
+msgid "Raketa Flow is up to date (%s)"
+msgstr ""
+
+msgctxt "#32981"
+msgid "Installing: %s %s…"
+msgstr ""
+
+msgctxt "#32982"
+msgid "The update could not be installed: %s[CR]Try again later."
+msgstr ""
+
+msgctxt "#32983"
+msgid "Raketa Flow look"
+msgstr ""
+
+msgctxt "#32984"
+msgid "Raketa Flow %s is installed.[CR]Quit and restart Kodi so that everything is taken into account."
+msgstr ""
+
+msgctxt "#32985"
+msgid "Later"
+msgstr ""
+
+msgctxt "#32986"
+msgid "Quit Kodi"
+msgstr ""
+
+msgctxt "#32987"
+msgid "Check for an update of Raketa Flow"
+msgstr ""

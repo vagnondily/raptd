@@ -73,7 +73,7 @@ Ensuite :
 
 ### Reprise et touche Retour
 
-- **Retour pendant une vidéo ou une chaîne : la lecture s’arrête net** au lieu de continuer en arrière-plan. Désactivable dans **Réglages**.
+- **Retour pendant une vidéo ou une chaîne : la lecture s’arrête net** au lieu de continuer en arrière-plan, et l’écran d’où tu venais réapparaît tout de suite (plus d’écran noir depuis la 2.3.0). Désactivable dans **Réglages**.
 - **Reprendre ou recommencer** : relancer un titre commencé ouvre une fenêtre avec l’image, la progression, **Reprendre à 1:13** et **Reprendre depuis le début**. Tu peux aussi choisir de toujours reprendre, ou de toujours repartir du début.
 - **Quitter Kodi proprement** : bouton **Quitter** dans le menu (fermer ou redémarrer Kodi, redémarrer ou éteindre la box), ou **appui long sur Retour** depuis l’accueil. Android ne laisse pas une application intercepter la touche Accueil de la télécommande.
 - **Continuer à regarder** montre ce qui est en cours. Un titre vu à plus de 92 % est considéré comme terminé, et une position n’est enregistrée qu’après 60 s de lecture.
@@ -95,6 +95,8 @@ Ensuite :
   - le résultat est branché sur IPTV Simple.
 
   Le **rapport** dit ce qui a été gardé et pourquoi le reste a été écarté. L’analyse peut se refaire seule chaque jour ou chaque semaine.
+- **Analyse en arrière-plan** : appuie sur Retour pendant l’analyse et choisis **En arrière-plan**. Une petite barre continue en bas de l’écran et tu peux naviguer. Elle se met en pause pendant une vidéo ou une chaîne, et IPTV Simple n’est relancé que si la liste a changé.
+- **Guide allégé** : Raketa Flow ne garde du fichier XMLTV que tes chaînes et les 3 prochains jours, et le rafraîchit une fois par jour. Sur une box à 2 Go, Kodi garde aussi moins de jours de guide et ne le met plus à jour pendant que tu regardes la TV.
 - **Organisation façon iptv-org** :
   - **Ajouter des listes iptv-org** : choisis par pays, langue, catégorie ou région (Madagascar, France, Info, Jeunesse, Afrique…). Les adresses officielles d’iptv-org remplissent les cases libres.
   - **Rangement** par catégorie (Généralistes, Info, Sport, Jeunesse…), par pays ou par liste, avec tes pays en premier (par défaut `mg` : Madagascar en tête) et des chaînes numérotées.
@@ -159,6 +161,9 @@ L’interface existe en **français** et en **anglais**, au choix dans **Réglag
 - **Cache des listes** de 6 h (réglable).
 - **Nettoyage chaque semaine** : vieux paquets d’installation et listes périmées. **Réglages → Box et performances → Libérer de la place** le fait tout de suite.
 - **Mises à jour automatiques** : Kodi installe seul les nouvelles versions de vStream et de Raketa Flow, sans désinstaller. Quand vStream change de version, les rangées se rechargent pour montrer les nouveautés.
+- **Bouton « Installer la mise à jour »** : Raketa Flow vérifie GitHub toutes les 12 h. Quand une version plus récente existe, un message le dit, un point rouge apparaît sur **Réglages** et le bouton s’affiche en haut. Il installe la nouvelle version sur place, sans désinstaller, même si le dépôt Raketa Flow n’était pas installé.
+- **Nouveautés à chaque démarrage** : les rangées gardées en mémoire depuis plus de 30 min sont revérifiées en arrière-plan. Celles qui ont de nouveaux titres se rechargent dès que tu quittes l’accueil.
+- **Messages d’erreur techniques de vStream masqués** (adresses, délais dépassés…). **Réglages → Afficher les erreurs techniques de vStream** les remet.
 - **Une seule liste par rangée**, sans bande-annonce ni vidéo d’arrière-plan.
 - **Polices allégées** : Inter, limitée aux alphabets latin, grec et cyrillique.
 
@@ -174,13 +179,14 @@ L’interface existe en **français** et en **anglais**, au choix dans **Réglag
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 45 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 56 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
   - la vérification des liens, l’épisode suivant et le saut d’intro ;
   - le rangement IPTV et les pages vStream mises bout à bout ;
-  - le temps limite de la recherche, la file d’attente des appels à vStream, la connexion Real-Debrid, la qualité adaptative et les suggestions de recherche.
+  - le temps limite de la recherche, la file d’attente des appels à vStream, la connexion Real-Debrid, la qualité adaptative et les suggestions de recherche ;
+  - le guide allégé, la pause de l’analyse des chaînes, le repérage des nouveautés et l’installation d’une mise à jour.
 - **Kodi 21.2 (Omega)** sur PC, interface en français, avec un vStream simulé. Ont été vérifiés :
   - la navigation et le défilement continu ;
   - la lecture en un clic, avec passage au lien suivant ;
@@ -188,7 +194,8 @@ L’interface existe en **français** et en **anglais**, au choix dans **Réglag
   - l’épisode suivant préparé puis lancé seul, et le saut d’intro appris ;
   - les suggestions de fin de film, la TV et le guide ;
   - les extensions, les réglages et l’écran de démarrage ;
-  - en 2.2.0 : l’écran de chargement détaillé, la barre qu’on fait défiler, les commandes qui se cachent seules, les suggestions de l’historique, la pastille d’activité, la préparation du catalogue et l’écran d’ouverture.
+  - en 2.2.0 : l’écran de chargement détaillé, la barre qu’on fait défiler, les commandes qui se cachent seules, les suggestions de l’historique, la pastille d’activité, la préparation du catalogue et l’écran d’ouverture ;
+  - en 2.3.0 : Retour après une vidéo et après une chaîne (plus d’écran noir), l’analyse passée en arrière-plan, le guide allégé, les erreurs vStream masquées et la mise à jour de 2.1.0 vers 2.2.0 avec le bouton.
 
 ## Limites connues
 

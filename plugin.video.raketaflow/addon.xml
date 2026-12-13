@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.2.0" provider-name="Raketa Flow">
+<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.3.0" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
   </requires>
@@ -16,7 +16,7 @@
     </menu>
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.2.0 : pendant la recherche de la source, l’écran montre le résumé, l’année, la note et tes critères ; barre de lecture qu’on fait avancer avec ← → ; commandes du lecteur centrées qui se cachent seules ; suggestions pendant la recherche ; comptes premium (Real-Debrid, AllDebrid, Premiumize, TorBox, Debrid-Link) ; Elementum cherche quand vStream ne trouve rien ; qualité plus basse quand la connexion ralentit ; mode économe pour les petites box et mode confort pour les box puissantes ; catalogue préparé à l’avance et pastille qui montre le travail en cours ; écran d’ouverture « powered by Kodi » avec progression ; appui long sur Retour à l’accueil pour quitter ; journal pour les développeurs. 2.1.1 : Elementum et Burst sans navigateur, bouton « Quitter ».</news>
+    <news>2.3.0 : Retour après une vidéo ou une chaîne ne laisse plus d’écran noir ; bouton « Installer la mise à jour » dans Réglages quand une nouvelle version existe ; nouveautés du catalogue cherchées à chaque démarrage ; analyse des chaînes qu’on peut laisser tourner en arrière-plan ; guide TV allégé et TV plus légère pour la Mi Box ; erreurs techniques de vStream masquées (réactivables). 2.2.0 : pendant la recherche de la source, l’écran montre le résumé, l’année, la note et tes critères ; barre de lecture qu’on fait avancer avec ← → ; commandes du lecteur centrées qui se cachent seules ; suggestions pendant la recherche ; comptes premium (Real-Debrid, AllDebrid, Premiumize, TorBox, Debrid-Link) ; Elementum cherche quand vStream ne trouve rien ; qualité plus basse quand la connexion ralentit ; mode économe pour les petites box et mode confort pour les box puissantes ; catalogue préparé à l’avance et pastille qui montre le travail en cours ; écran d’ouverture « powered by Kodi » avec progression ; appui long sur Retour à l’accueil pour quitter ; journal pour les développeurs. 2.1.1 : Elementum et Burst sans navigateur, bouton « Quitter ».</news>
     <summary lang="fr_FR">Lecture en un clic de la meilleure source, épisode suivant, passer l’intro, reprise au choix et TV rangée avec guide.</summary>
     <summary lang="en_GB">One-click playback of the best source, next episode, skip intro, resume or restart, and organised live TV with a guide.</summary>
     <description lang="fr_FR">Compagnon du skin Raketa Flow. Utilise le catalogue de vStream, choisit seul la meilleure source (multi-langue, HD, sans version filmée en salle), reprend là où tu t’étais arrêté et garde seulement les chaînes IPTV qui marchent bien (6 listes maximum).</description>

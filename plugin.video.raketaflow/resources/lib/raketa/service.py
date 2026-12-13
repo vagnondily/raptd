@@ -350,7 +350,7 @@ class Service(object):
                     or xbmc.getGlobalIdleTime() < IDLE_FOR_WORK)
 
         for job in (perf.ensure_keymap, perf.ensure_splash, perf.auto_updates, perf.check_vstream_update, perf.apply_images,
-                    perf.pvr_gate, perf.clean_if_due):
+                    perf.apply_tv, perf.pvr_gate, perf.clean_if_due):
             if monitor.abortRequested():
                 return
             try:
@@ -359,13 +359,32 @@ class Service(object):
                 kodi.log('Entretien %s : %s' % (job.__name__, error), xbmc.LOGWARNING)
         if perf.elementum_on_demand():
             kodi.HOME.setProperty('raketa.elementum.used', str(int(time.time()) - perf.ELEMENTUM_IDLE + 120))
+        news_done = guide_done = False
+        to_reload = set()
         while not monitor.waitForAbort(15):
+            if to_reload and not self.session:
+                to_reload = perf.reload_rows(to_reload)
             if busy() or not kodi.setting_bool('setup_done', False):
                 continue
             try:
+                from . import updater
+                updater.check_due()                  # « mise à jour disponible » (toutes les 12 h)
+            except Exception as error:
+                kodi.log('Mise à jour : %s' % error, xbmc.LOGWARNING)
+            try:
                 if not kodi.setting_bool('warm_done', False):
                     perf.warm_catalog(busy)          # premier lancement : tout l'accueil préparé
+                    news_done = True                 # (tout vient d'être lu)
                     continue
+                if not news_done:                    # chaque démarrage : les nouveautés de vStream
+                    news_done = perf.check_news(busy)
+                    if news_done:
+                        to_reload = perf.reload_rows(perf.news_rows())
+                    continue
+                if not guide_done:                   # guide TV allégé refait chaque jour
+                    guide_done = True
+                    from . import iptvkodi
+                    iptvkodi.refresh_guide_if_due()
                 if listing.refresh_one():
                     kodi.set_activity('')
                 perf.elementum_sleep_if_idle()
@@ -403,9 +422,12 @@ class Service(object):
                 worker = threading.Thread(target=self._housekeeping)
                 worker.daemon = True
                 worker.start()
-            if not scan_checked and waited >= 90:
-                scan_checked = True
-                _maybe_scan_tv()
+            if (not scan_checked and waited >= 90 and not self.session
+                    and not xbmc.Player().isPlaying() and xbmc.getGlobalIdleTime() >= 30):
+                scan_checked = True          # dans son propre fil : le service continue de suivre la lecture
+                scan = threading.Thread(target=_maybe_scan_tv)
+                scan.daemon = True
+                scan.start()
             if waited >= next_debrid and not self.session:
                 next_debrid = waited + DEBRID_EVERY
                 try:
@@ -433,7 +455,9 @@ def _boot(text, started):
 
 
 def _maybe_scan_tv():
-    """Analyse des chaînes au démarrage si la dernière date de plus d'un jour (ou d'une semaine)."""
+    """Analyse des chaînes au démarrage si la dernière date de plus d'un jour (ou d'une semaine).
+    En arrière-plan, avec moins de connexions, en pause pendant une vidéo, et la TV ne redémarre
+    que si la liste des chaînes a changé."""
     from . import iptvkodi
     max_age = SCAN_AGES[min(2, max(0, kodi.setting_int('iptv_auto', 1)))]
     if not max_age or not iptvkodi.configured_sources() or xbmc.Player().isPlaying():
@@ -441,4 +465,8 @@ def _maybe_scan_tv():
     age = iptvkodi.last_scan_age()
     if age is None or age > max_age:
         kodi.log('Analyse TV automatique')
-        iptvkodi.iptv_scan(background=True)
+        try:
+            iptvkodi.iptv_scan(background=True)
+        except Exception as error:
+            kodi.log('Analyse TV automatique : %s' % error, xbmc.LOGWARNING)
+            kodi.set_activity('')

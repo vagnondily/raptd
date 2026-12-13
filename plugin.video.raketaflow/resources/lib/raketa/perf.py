@@ -53,6 +53,31 @@ def small_box():
     return mb == 0 or mb < SMALL_BOX_MB
 
 
+# Guide TV de Kodi : valeurs d'origine -> valeurs allégées pour une petite box. On ne touche
+# qu'aux réglages restés à la valeur d'origine (un choix de l'utilisateur est respecté).
+TV_LIGHT = (('epg.pastdaystodisplay', 1, 0), ('epg.futuredaystodisplay', 3, 2), ('epg.epgupdate', 120, 720))
+
+
+def apply_tv():
+    """La TV démarre et vit plus légèrement : moins de jours de guide sur une petite box, et
+    jamais de mise à jour du guide pendant qu'on regarde une chaîne (sinon l'image saccade)."""
+    def get(key):
+        return (kodi.jsonrpc('Settings.GetSettingValue', {'setting': key}) or {}).get('value')
+
+    def put(key, value):
+        kodi.jsonrpc('Settings.SetSettingValue', {'setting': key, 'value': value})
+
+    if get('epg.preventupdateswhileplayingtv') is False:
+        put('epg.preventupdateswhileplayingtv', True)
+    light = light_mode()
+    for key, default, lighter in TV_LIGHT:
+        current = get(key)
+        if light and current == default:
+            put(key, lighter)
+        elif not light and current == lighter:
+            put(key, default)        # box passée en mode confort : on rend les valeurs d'origine
+
+
 def apply_box_profile(powerful):
     """Choix de l'assistant. Confort : images HD, Elementum toujours prêt, 4 rangées chargées
     en même temps. Économe : réglages automatiques selon la mémoire de la box."""
@@ -61,6 +86,7 @@ def apply_box_profile(powerful):
     kodi.ADDON.setSetting('elementum_mode', '2' if powerful else '0')
     kodi.log('Profil de la box : %s (%d Mo)' % ('confort' if powerful else 'économe', ram_mb()))
     apply_images()
+    apply_tv()
 
 
 def light_mode():
@@ -356,6 +382,60 @@ def warm_catalog(should_stop=lambda: False, force=False, on_row=None):
         kodi.ADDON.setSetting('warm_done', 'true')
     kodi.log('Catalogue préparé : %d/%d rangées' % (ready, len(rows)))
     return ready
+
+
+_NEWS = {'index': 0, 'found': 0, 'rows': set()}
+
+
+def check_news(should_stop=lambda: False):
+    """À chaque démarrage de Kodi : chaque rangée du catalogue est relue chez vStream, une à la
+    fois et seulement quand la box ne fait rien ; les titres qui n'y étaient pas encore y entrent.
+    Reprend où il s'était arrêté si la télécommande sert entre-temps. True une fois fini."""
+    from . import catalog, listing
+    from .router import ANIME_ROWS
+    if not kodi.has_addon(VSTREAM):
+        return True
+    rows = sorted(catalog.ROWS.items())
+    while _NEWS['index'] < len(rows):
+        if should_stop():
+            kodi.set_activity('')
+            return False
+        row_id, path = rows[_NEWS['index']]
+        kodi.set_activity(T(32970) % (_NEWS['index'] + 1, len(rows)))
+        try:
+            new = listing.check_row(path, row_id in ANIME_ROWS)
+            if new:
+                _NEWS['found'] += new
+                _NEWS['rows'].add(row_id)
+        except Exception as error:     # un site en panne ne bloque pas les autres rangées
+            kodi.log('Nouveautés de %s : %s' % (row_id, error), xbmc.LOGWARNING)
+        _NEWS['index'] += 1
+    kodi.set_activity('')
+    kodi.log('Nouveautés : %d titres ajoutés (%s)' % (_NEWS['found'], ', '.join(sorted(_NEWS['rows'])) or '-'))
+    if _NEWS['found']:
+        kodi.notify(T(32971) % _NEWS['found'], ms=5000)
+    return True
+
+
+def news_rows():
+    return set(_NEWS['rows'])
+
+
+def reload_rows(row_ids):
+    """Recharge les rangées affichées qui ont changé, sauf celle où se trouve la télécommande
+    (Kodi remettrait la sélection au début). Renvoie les rangées qui restent à recharger."""
+    if not row_ids:
+        return set()
+    if xbmc.getCondVisibility('Window.IsActive(Home) + !Control.HasFocus(9000) + !Control.HasFocus(7000)'):
+        return set(row_ids)            # la télécommande est dans une rangée : plus tard
+    stamp = str(int(time.time()))
+    for n in range(1, 9):
+        path = kodi.HOME.getProperty('raketa.r%d.path' % n)
+        if any('id=%s&' % row in path for row in row_ids):
+            base = path.split('raketa_new=')[0].rstrip('?&')
+            kodi.HOME.setProperty('raketa.r%d.path' % n,
+                                  base + ('&' if '?' in base else '?') + 'raketa_new=' + stamp)
+    return set()
 
 
 def warm_now():

@@ -2,7 +2,9 @@
 
 Il faut Kodi 21 (Omega). Sur la Mi Box, installe ou mets à jour Kodi depuis le Google Play Store.
 
-**Raketa Flow est déjà installé ?** Ne désinstalle rien : **Extensions → Mes extensions → Raketa Flow → Mettre à jour**, pour l’apparence et pour l’extension. Kodi le fait aussi tout seul en moins de 24 heures, et tes réglages, ta liste et tes reprises sont gardés.
+**Raketa Flow est déjà installé ?** Ne désinstalle rien. Depuis la 2.2.0, quand une nouvelle version existe, un point rouge apparaît sur **Réglages** : ouvre-les et choisis **Installer la mise à jour de Raketa Flow** (tout en haut). Sinon : **Extensions → Mes extensions → Raketa Flow → Mettre à jour**, pour l’apparence et pour l’extension. Kodi le fait aussi tout seul en moins de 24 heures, et tes réglages, ta liste et tes reprises sont gardés.
+
+Si Raketa Flow n’apparaît pas dans **Mes extensions**, c’est que les zips ont été installés sans le dépôt : le bouton ci-dessus installe le dépôt en même temps que la mise à jour.
 
 ## 1. Autoriser les sources inconnues
 
@@ -68,6 +70,7 @@ Utilise uniquement des listes que tu as le droit d’utiliser. Raketa Flow n’e
 
 ## En cas de problème
 
+- **Écran noir après Retour** (vidéo ou chaîne, jusqu’à la 2.2.0) : corrigé en 2.3.0. Mets à jour, puis quitte et relance Kodi.
 - **La télécommande ne fait plus rien** (version 2.0) : mets à jour en 2.1 (**Extensions → Mes extensions → Raketa Flow → Mettre à jour**, ou attends la mise à jour automatique). L’installation ne bloque plus l’écran, et l’accueil se replace sur le menu de gauche quand le catalogue ne répond pas.
 - **« La dépendance … n’a pas pu être satisfaite »** à l’installation de vStream : vérifie que le dépôt Raketa Flow est bien installé (étape 2), puis **Réglages → Installer ou réparer les modules**.
 - **Elementum ou Burst « indisponible »** : le dépôt d’Elementum lit ses versions sur GitHub depuis la box ; il lui faut quelques secondes au premier démarrage. Relance **Réglages → Installer ou réparer les modules**. Pour l’installer à la main, sans navigateur : **Extensions → Installer depuis un dépôt → Raketa Flow → Dépôts d’extensions → ElementumOrg repository**.

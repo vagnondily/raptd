@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Lecture plein écran. Retour = arrêt net (la position est gardée pour reprendre),
-     sauf si « Retour garde la lecture » est coché dans Réglages. -->
+     sauf si « Retour garde la lecture » est coché dans Réglages.
+     L'arrêt ne se fait pas ici : arrêter pendant que Kodi quitte cette fenêtre lui fait ouvrir
+     deux fois la fenêtre précédente, et l'écran reste noir. On note la demande ; le timer
+     raketa_back_stop (Timers.xml) arrête la lecture juste après, une fois l'écran changé. -->
 <window>
-  <onunload condition="!Skin.HasSetting(back_keeps_playing) + Player.HasVideo">PlayerControl(Stop)</onunload>
+  <onunload condition="!Skin.HasSetting(back_keeps_playing) + Player.HasVideo">SetProperty(raketa.backstop,1,home)</onunload>
   <controls>
     <!-- Mise en mémoire (début de lecture, débit faible). -->
     <control type="group">

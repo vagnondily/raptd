@@ -1,0 +1,120 @@
+# -*- coding: utf-8 -*-
+"""Guide TV allégé pour les petites box.
+
+Un guide XMLTV public couvre des centaines de chaînes sur une ou deux semaines (souvent des
+dizaines de Mo). IPTV Simple le relit en entier à chaque démarrage de la TV : sur une Mi Box, le
+gestionnaire PVR semble alors bloqué. On garde seulement les chaînes de la liste filtrée et les
+programmes des prochains jours, dans un petit fichier local.
+
+Lecture en flux (iterparse) : la mémoire reste faible même pour un très gros guide.
+"""
+import calendar
+import gzip
+import io
+import os
+import re
+import time
+import xml.etree.ElementTree as ET
+
+_TIME = re.compile(r'^\s*(\d{14})\s*([+-]\d{4})?')
+_SPACES = re.compile(r'[^a-z0-9]+')
+
+
+def norm_name(name):
+    """« TV5Monde Info HD » et « tv5monde info » désignent la même chaîne."""
+    name = (name or '').lower()
+    name = re.sub(r'\b(hd|fhd|uhd|sd|4k|\d{3,4}p)\b', ' ', name)
+    return _SPACES.sub('', name)
+
+
+def parse_time(text):
+    """« 20261213094500 +0100 » -> secondes UTC (None si illisible)."""
+    match = _TIME.match(text or '')
+    if not match:
+        return None
+    try:
+        stamp = calendar.timegm(time.strptime(match.group(1), '%Y%m%d%H%M%S'))
+    except ValueError:
+        return None
+    offset = match.group(2)
+    if offset:
+        sign = -1 if offset[0] == '-' else 1
+        stamp -= sign * (int(offset[1:3]) * 3600 + int(offset[3:5]) * 60)
+    return stamp
+
+
+def open_source(source, timeout=60, opener=None):
+    """Flux binaire du guide (adresse web ou fichier local), décompressé s'il est en .gz."""
+    if source.lower().startswith(('http://', 'https://')):
+        if opener is None:
+            from urllib.request import Request, urlopen
+            raw = urlopen(Request(source, headers={'User-Agent': 'Mozilla/5.0 Kodi'}), timeout=timeout)
+        else:
+            raw = opener(source)
+    else:
+        raw = open(source, 'rb')
+    stream = io.BufferedReader(raw) if not hasattr(raw, 'peek') else raw
+    if stream.peek(2)[:2] == b'\x1f\x8b':
+        return gzip.GzipFile(fileobj=stream)
+    return stream
+
+
+def slim(stream, channel_ids, channel_names, out_path, days=3, now=None):
+    """Écrit dans out_path les chaînes voulues (par tvg-id, sinon par nom) et leurs programmes
+    entre maintenant - 2 h et maintenant + days jours. Renvoie (chaînes, programmes) gardés."""
+    now = time.time() if now is None else now
+    first, last = now - 2 * 3600, now + days * 86400
+    wanted_ids = set(i for i in channel_ids if i)
+    wanted_names = set(n for n in (norm_name(x) for x in channel_names) if n)
+    kept = set()
+    channels = programmes = 0
+    temp = out_path + '.part'
+    with open(temp, 'wb') as out:
+        out.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<tv generator-info-name="Raketa Flow">\n')
+        root = None
+        for event, elem in ET.iterparse(stream, events=('start', 'end')):
+            if event == 'start':
+                if root is None:
+                    root = elem
+                continue
+            tag = elem.tag
+            if tag == 'channel':
+                cid = elem.get('id', '')
+                names = [norm_name(d.text) for d in elem.findall('display-name')]
+                if cid in wanted_ids or any(n in wanted_names for n in names):
+                    kept.add(cid)
+                    out.write(_dump(elem))
+                    channels += 1
+                root.clear()                 # rien ne s'accumule en mémoire
+            elif tag == 'programme':
+                if elem.get('channel', '') in kept:
+                    start, stop = parse_time(elem.get('start')), parse_time(elem.get('stop'))
+                    if start is not None and start <= last and (stop or start) >= first:
+                        out.write(_dump(elem))
+                        programmes += 1
+                root.clear()
+        out.write(b'</tv>\n')
+    os.replace(temp, out_path)
+    return channels, programmes
+
+
+def _dump(elem):
+    elem.tail = None
+    return ET.tostring(elem, encoding='unicode').encode('utf-8') + b'\n'
+
+
+def channel_keys(m3u_text):
+    """tvg-id et noms des chaînes d'une liste M3U (celle écrite après l'analyse)."""
+    ids, names = set(), set()
+    for line in (m3u_text or '').splitlines():
+        if not line.startswith('#EXTINF'):
+            continue
+        match = re.search(r'tvg-id="([^"]*)"', line)
+        if match and match.group(1):
+            ids.add(match.group(1))
+            ids.add(match.group(1).split('@')[0])          # iptv-org : « TVM.mg@SD » -> « TVM.mg »
+        match = re.search(r'tvg-name="([^"]*)"', line)
+        if match:
+            names.add(match.group(1))
+        names.add(line.rsplit(',', 1)[-1])
+    return ids, names

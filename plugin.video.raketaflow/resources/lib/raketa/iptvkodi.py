@@ -42,32 +42,85 @@ def last_scan_age():
         return None
 
 
+class ScanScreen(object):
+    """Barre de l'analyse des chaînes. Au premier plan, Retour propose de continuer en
+    arrière-plan (petite barre en bas à droite) au lieu d'attendre devant l'écran."""
+
+    def __init__(self, background):
+        self.monitor = xbmc.Monitor()
+        self.background = background
+        self.stop = False
+        self.pct, self.text = 0, T(32603)
+        if background:
+            self._open_background()
+        else:
+            self.dialog = xbmcgui.DialogProgress()
+            self.dialog.create(kodi.NAME, T(32603))
+
+    def _open_background(self):
+        self.dialog = xbmcgui.DialogProgressBG()
+        self.dialog.create(kodi.NAME, T(32602))
+        kodi.set_activity(T(32602))
+
+    def set(self, pct, text):            # depuis n'importe quel fil
+        self.pct, self.text = pct, text
+
+    def poll(self):
+        """Fil principal seulement : affiche l'avancement et traite Retour."""
+        if self.monitor.abortRequested():
+            self.stop = True
+        if self.stop:
+            return True
+        if not self.background and self.dialog.iscanceled():
+            self.dialog.close()
+            try:
+                go_on = xbmcgui.Dialog().yesno(kodi.NAME, T(32972), nolabel=T(32973), yeslabel=T(32974),
+                                               defaultbutton=xbmcgui.DLG_YESNO_YES_BTN)
+            except (TypeError, AttributeError):
+                go_on = xbmcgui.Dialog().yesno(kodi.NAME, T(32972), nolabel=T(32973), yeslabel=T(32974))
+            if not go_on:
+                self.stop = True
+                return True
+            self.background = True
+            self._open_background()
+            kodi.log('Analyse TV : continue en arrière-plan')
+        if self.background:
+            self.dialog.update(self.pct, kodi.NAME, self.text)
+            kodi.set_activity('%s  %d %%' % (T(32602), self.pct))
+        else:
+            self.dialog.update(self.pct, '%s[CR][COLOR FF6B7289]%s[/COLOR]' % (self.text, T(32975)))
+        return False
+
+    def wait(self, thread):
+        while thread.is_alive():
+            self.poll()
+            self.monitor.waitForAbort(0.3)
+
+    def close(self):
+        try:
+            self.dialog.close()
+        finally:
+            kodi.set_activity('')
+
+
+def _tv_playing():
+    return xbmc.getCondVisibility('Player.HasVideo + VideoPlayer.Content(livetv)')
+
+
 def iptv_scan(background=False):
+    import threading
     sources = configured_sources()
     if not sources:
         if not background and xbmcgui.Dialog().yesno(
                 kodi.NAME, T(32601)):
             iptv_pick()
         return False
-    monitor = xbmc.Monitor()
-    if background:
-        dialog = xbmcgui.DialogProgressBG()
-        dialog.create(kodi.NAME, T(32602))
-        cancelled = monitor.abortRequested
-    else:
-        dialog = xbmcgui.DialogProgress()
-        dialog.create(kodi.NAME, T(32603))
-        cancelled = lambda: dialog.iscanceled() or monitor.abortRequested()  # noqa: E731
-
-    def update(pct, text):
-        if background:
-            dialog.update(pct, kodi.NAME, text)
-        else:
-            dialog.update(pct, text)
-
+    screen = ScanScreen(background)
     channels, errors, guides = [], [], []
     for index, (name, url) in enumerate(sources):
-        update(int(5 * index / len(sources)), T(32604) % name)
+        screen.set(int(5 * index / len(sources)), T(32604) % name)
+        if screen.poll():
+            break
         try:
             text = iptv.load_playlist(url, timeout=25)
             guides += [g for g in iptvorg.header_epg(text) if g not in guides]
@@ -75,8 +128,6 @@ def iptv_scan(background=False):
             channels.extend(found)
         except Exception as error:
             errors.append('%s : %s' % (name, str(error)[:80]))
-        if cancelled():
-            break
     seen, unique = set(), []
     for channel in channels:
         if channel['url'] not in seen:
@@ -85,30 +136,51 @@ def iptv_scan(background=False):
     total = len(unique)
 
     def progress(done, count):
-        update(5 + int(90 * done / max(1, count)), T(32605) % (done, count))
+        screen.set(5 + int(90 * done / max(1, count)), T(32605) % (done, count))
 
-    iptv.probe_all(unique, timeout=max(3, kodi.setting_int('iptv_timeout', 8)),
-                   workers=max(1, kodi.setting_int('iptv_workers', 6)), progress=progress, should_stop=cancelled)
-    stopped = cancelled()
+    workers = max(1, kodi.setting_int('iptv_workers', 6))
+    if background or _light():
+        workers = min(workers, 3)        # en arrière-plan ou sur une petite box : la navigation d'abord
+    worker = threading.Thread(target=iptv.probe_all, args=(unique,), kwargs=dict(
+        timeout=max(3, kodi.setting_int('iptv_timeout', 8)), workers=workers, progress=progress,
+        should_stop=lambda: screen.stop,
+        # une vidéo démarre pendant l'analyse en arrière-plan : on lui laisse tout le débit
+        should_pause=lambda: screen.background and xbmc.Player().isPlaying()))
+    worker.daemon = True
+    if not screen.stop:
+        worker.start()
+        screen.wait(worker)
+    stopped = screen.stop
+    background = screen.background
     min_height = MIN_HEIGHTS[min(3, max(0, kodi.setting_int('iptv_min_quality', 0)))]
     kept = iptv.select([c for c in unique if 'probe' in c], min_height=min_height,
                        keep_unknown=kodi.setting_bool('iptv_keep_unknown', True),
                        dedupe=kodi.setting_bool('iptv_dedupe', True))
-    dialog.close()
     if stopped and not background:
+        screen.close()
         if not xbmcgui.Dialog().yesno(kodi.NAME, T(32606) % (sum(1 for c in unique if 'probe' in c), total)):
             return False
     if not kept:
-        xbmcgui.Dialog().ok(kodi.NAME, T(32607) % '[CR]'.join(errors[:5]))
+        screen.close()
+        if background:
+            kodi.notify(T(32607) % (errors[0] if errors else ''), ms=6000)
+        else:
+            xbmcgui.Dialog().ok(kodi.NAME, T(32607) % '[CR]'.join(errors[:5]))
         return False
 
     kept = arrange(kept)
     m3u_path, report_path = _paths()
     epg = kodi.setting('iptv_epg').strip() or (guides[0] if guides else '')
+    before = _read_text(m3u_path)
     iptv.write_m3u(kept, m3u_path, epg)
+    screen.set(97, T(32976))
+    screen.poll()
+    guide = prepare_guide(epg, _read_text(m3u_path))
+    screen.close()
     stats = iptv.summary(unique, kept)
     report = {
         'time': int(time.time()), 'stats': stats, 'errors': errors, 'epg': epg, 'guides': guides,
+        'guide_local': guide if guide != epg else '',
         'groups': _group_counts(kept),
         'sources': [{'name': n, 'url': u} for n, u in sources],
         'failed': [{'name': c['name'], 'source': c['source'], 'error': c['probe'].get('error', '')}
@@ -116,10 +188,96 @@ def iptv_scan(background=False):
     }
     with open(report_path, 'w', encoding='utf-8') as handle:
         json.dump(report, handle, ensure_ascii=False)
-    configure_pvr(m3u_path, epg)
+    if _read_text(m3u_path) != before or not _pvr_uses(m3u_path, guide):
+        # La TV redémarre pour relire la liste : jamais au milieu d'une chaîne.
+        monitor = xbmc.Monitor()
+        while _tv_playing() and not monitor.abortRequested():
+            monitor.waitForAbort(5)
+        configure_pvr(m3u_path, guide)
+    else:
+        kodi.log('Analyse TV : mêmes chaînes qu\'avant, la TV ne redémarre pas')
     quality = ', '.join('%d %s' % (n, q) for q, n in sorted(stats['by_quality'].items()))
     kodi.notify(T(32608) % (stats['kept'], stats['total'], quality), ms=6000)
     return True
+
+
+def _light():
+    try:
+        from . import perf
+        return perf.light_mode()
+    except Exception:
+        return False
+
+
+def _read_text(path):
+    try:
+        with open(path, encoding='utf-8', errors='replace') as handle:
+            return handle.read()
+    except (IOError, OSError):
+        return None
+
+
+def _pvr_uses(m3u_path, guide=''):
+    """IPTV Simple lit-il déjà cette liste et ce guide (instance « Raketa TV » active) ?"""
+    if not kodi.has_addon(PVR_ID) or not xbmc.getCondVisibility('System.AddonIsEnabled(%s)' % PVR_ID):
+        return False
+    folder = xbmcvfs.translatePath('special://profile/addon_data/%s/' % PVR_ID)
+    for path in _instance_files(folder).values():
+        text = _read_text(path) or ''
+        if '>%s<' % INSTANCE_NAME in text and m3u_path in text and (not guide or _escape(guide) in text):
+            return True
+    return False
+
+
+def _escape(value):
+    return (value or '').replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
+
+def _guide_path():
+    return kodi.profile_path('iptv', 'guide.xml')
+
+
+def prepare_guide(epg, m3u_text):
+    """Guide allégé (chaînes gardées, 3 jours) dans un petit fichier local : la TV démarre vite.
+    Renvoie son chemin, ou l'adresse d'origine si le guide est illisible."""
+    if not epg:
+        return ''
+    from . import epgslim
+    ids, names = epgslim.channel_keys(m3u_text)
+    kodi.set_activity(T(32976))
+    started = time.time()
+    try:
+        stream = epgslim.open_source(epg, timeout=60)
+        try:
+            count, programmes = epgslim.slim(stream, ids, names, _guide_path(), days=3)
+        finally:
+            stream.close()
+    except Exception as error:
+        kodi.log('Guide TV allégé impossible (%s) : %s' % (epg, error), xbmc.LOGWARNING)
+        return epg
+    finally:
+        kodi.set_activity('')
+    kodi.log('Guide TV allégé : %d chaînes, %d programmes en %.0f s' % (count, programmes, time.time() - started))
+    return _guide_path() if count else epg
+
+
+def refresh_guide_if_due(max_age=20 * 3600):
+    """Service, au démarrage : le guide allégé est refait chaque jour (sans retester les chaînes).
+    IPTV Simple le relit au démarrage suivant de la TV."""
+    m3u_path, report_path = _paths()
+    try:
+        with open(report_path, 'r', encoding='utf-8') as handle:
+            report = json.load(handle)
+    except (IOError, OSError, ValueError):
+        return False
+    if not report.get('guide_local') or not report.get('epg') or not os.path.exists(m3u_path):
+        return False
+    try:
+        if time.time() - os.path.getmtime(_guide_path()) < max_age:
+            return False
+    except OSError:
+        pass
+    return prepare_guide(report['epg'], _read_text(m3u_path)) == _guide_path()
 
 
 def iptv_report():
@@ -204,7 +362,8 @@ def iptv_pick():
 def iptv_apply():
     m3u_path, _ = _paths()
     if os.path.exists(m3u_path):
-        configure_pvr(m3u_path, kodi.setting('iptv_epg').strip())
+        epg = kodi.setting('iptv_epg').strip()
+        configure_pvr(m3u_path, prepare_guide(epg, _read_text(m3u_path)) if epg else '')
         kodi.notify(T(32631))
     else:
         iptv_scan()

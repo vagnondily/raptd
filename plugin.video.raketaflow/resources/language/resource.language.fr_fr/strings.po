@@ -1615,3 +1615,75 @@ msgstr "Petite box (Mi Box, Fire TV Stick…) : mode économe"
 msgctxt "#32969"
 msgid "Powerful box (Mi Box S, Shield, Fire TV 4K Max…): comfort mode, HD images, Elementum always ready"
 msgstr "Box puissante (Mi Box S, Shield, Fire TV 4K Max…) : mode confort, images HD, Elementum toujours prêt"
+
+msgctxt "#32970"
+msgid "Looking for new titles: row %d/%d"
+msgstr "Recherche des nouveautés : rangée %d/%d"
+
+msgctxt "#32971"
+msgid "%d new titles added to the catalogue"
+msgstr "%d nouveautés ajoutées au catalogue"
+
+msgctxt "#32972"
+msgid "The channel scan takes a few minutes. Continue it in the background? You can use Kodi in the meantime."
+msgstr "L’analyse des chaînes prend quelques minutes. La continuer en arrière-plan ? Tu peux utiliser Kodi en attendant."
+
+msgctxt "#32973"
+msgid "Stop"
+msgstr "Arrêter"
+
+msgctxt "#32974"
+msgid "In the background"
+msgstr "En arrière-plan"
+
+msgctxt "#32975"
+msgid "Back: continue in the background"
+msgstr "Retour : continuer en arrière-plan"
+
+msgctxt "#32976"
+msgid "Preparing the TV guide…"
+msgstr "Préparation du guide TV…"
+
+msgctxt "#32977"
+msgid "Raketa Flow %s is available: Settings › Install the update"
+msgstr "Raketa Flow %s est disponible : Réglages › Installer la mise à jour"
+
+msgctxt "#32978"
+msgid "Looking for the update…"
+msgstr "Recherche de la mise à jour…"
+
+msgctxt "#32979"
+msgid "Kodi is installing the update…"
+msgstr "Kodi installe la mise à jour…"
+
+msgctxt "#32980"
+msgid "Raketa Flow is up to date (%s)"
+msgstr "Raketa Flow est à jour (%s)"
+
+msgctxt "#32981"
+msgid "Installing: %s %s…"
+msgstr "Installation : %s %s…"
+
+msgctxt "#32982"
+msgid "The update could not be installed: %s[CR]Try again later."
+msgstr "La mise à jour n’a pas pu être installée : %s[CR]Réessaie plus tard."
+
+msgctxt "#32983"
+msgid "Raketa Flow look"
+msgstr "Apparence Raketa Flow"
+
+msgctxt "#32984"
+msgid "Raketa Flow %s is installed.[CR]Quit and restart Kodi so that everything is taken into account."
+msgstr "Raketa Flow %s est installé.[CR]Quitte puis relance Kodi pour que tout soit pris en compte."
+
+msgctxt "#32985"
+msgid "Later"
+msgstr "Plus tard"
+
+msgctxt "#32986"
+msgid "Quit Kodi"
+msgstr "Quitter Kodi"
+
+msgctxt "#32987"
+msgid "Check for an update of Raketa Flow"
+msgstr "Rechercher une mise à jour de Raketa Flow"

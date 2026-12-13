@@ -831,3 +831,11 @@ msgstr ""
 msgctxt "#31221"
 msgid "Ready"
 msgstr ""
+
+msgctxt "#31222"
+msgid "Show vStream technical errors"
+msgstr ""
+
+msgctxt "#31223"
+msgid "Install the Raketa Flow update"
+msgstr ""

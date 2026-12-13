@@ -402,3 +402,21 @@
 32967	Which box do you use? (can be changed in Settings › Box and performance)	Quelle box utilises-tu ? (modifiable dans Réglages › Box et performances)
 32968	Small box (Mi Box, Fire TV Stick…): saving mode	Petite box (Mi Box, Fire TV Stick…) : mode économe
 32969	Powerful box (Mi Box S, Shield, Fire TV 4K Max…): comfort mode, HD images, Elementum always ready	Box puissante (Mi Box S, Shield, Fire TV 4K Max…) : mode confort, images HD, Elementum toujours prêt
+32970	Looking for new titles: row %d/%d	Recherche des nouveautés : rangée %d/%d
+32971	%d new titles added to the catalogue	%d nouveautés ajoutées au catalogue
+32972	The channel scan takes a few minutes. Continue it in the background? You can use Kodi in the meantime.	L’analyse des chaînes prend quelques minutes. La continuer en arrière-plan ? Tu peux utiliser Kodi en attendant.
+32973	Stop	Arrêter
+32974	In the background	En arrière-plan
+32975	Back: continue in the background	Retour : continuer en arrière-plan
+32976	Preparing the TV guide…	Préparation du guide TV…
+32977	Raketa Flow %s is available: Settings › Install the update	Raketa Flow %s est disponible : Réglages › Installer la mise à jour
+32978	Looking for the update…	Recherche de la mise à jour…
+32979	Kodi is installing the update…	Kodi installe la mise à jour…
+32980	Raketa Flow is up to date (%s)	Raketa Flow est à jour (%s)
+32981	Installing: %s %s…	Installation : %s %s…
+32982	The update could not be installed: %s[CR]Try again later.	La mise à jour n’a pas pu être installée : %s[CR]Réessaie plus tard.
+32983	Raketa Flow look	Apparence Raketa Flow
+32984	Raketa Flow %s is installed.[CR]Quit and restart Kodi so that everything is taken into account.	Raketa Flow %s est installé.[CR]Quitte puis relance Kodi pour que tout soit pris en compte.
+32985	Later	Plus tard
+32986	Quit Kodi	Quitter Kodi
+32987	Check for an update of Raketa Flow	Rechercher une mise à jour de Raketa Flow

@@ -314,6 +314,16 @@ def timers():
             ' + !Window.IsVisible(DialogPlayerProcessInfo.xml) + !Window.IsVisible(DialogPVRChannelsOSD.xml)'
             ' + !Window.IsVisible(raketa-tracks.xml) + !Skin.HasSetting(raketa_osd_keep)">Dialog.Close(videoosd)</onstop>',
             '  </timer>']
+    # Retour pendant une vidéo : arrêt juste après la sortie du plein écran (voir VideoFullScreen.xml).
+    out += ['  <timer>',
+            '    <name>raketa_back_stop</name>',
+            '    <description>Retour = arrêt net, sans écran noir</description>',
+            '    <start reset="true">!String.IsEmpty(Window(Home).Property(raketa.backstop))'
+            ' + !Window.IsActive(fullscreenvideo) + !Window.IsActive(fullscreenlivetv)</start>',
+            '    <stop>String.IsEmpty(Window(Home).Property(raketa.backstop))</stop>',
+            '    <onstart>ClearProperty(raketa.backstop,home)</onstart>',
+            '    <onstart condition="Player.HasVideo">PlayerControl(Stop)</onstart>',
+            '  </timer>']
     # Écran d'ouverture : on part vers l'accueil dès que le service a fini ses vérifications
     # (au moins 1 s pour voir le logo, au plus 5 s : l'accueil montre ensuite sa propre pastille).
     out += ['  <timer>',

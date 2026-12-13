@@ -329,6 +329,11 @@
         <colordiffuse>accent</colordiffuse>
         <visible>$EXP[SidebarCurrent]</visible>
       </control>
+      <control type="image">
+        <left>80</left><top>13</top><width>16</width><height>16</height>
+        <texture>pill.png</texture><colordiffuse>FFE50914</colordiffuse>
+        <visible>String.IsEqual(ListItem.Property(section),settings) + !String.IsEmpty(Window(Home).Property(raketa.update))</visible>
+      </control>
       <control type="label">
         <left>116</left><top>0</top><width>330</width><height>78</height>
         <font>font_menu</font><textcolor>dim</textcolor><aligny>center</aligny>
@@ -359,6 +364,11 @@
         <texture>$INFO[ListItem.Icon]</texture>
         <colordiffuse>accent</colordiffuse>
         <visible>!Control.HasFocus(9000) + [$EXP[SidebarCurrent]]</visible>
+      </control>
+      <control type="image">
+        <left>80</left><top>13</top><width>16</width><height>16</height>
+        <texture>pill.png</texture><colordiffuse>FFE50914</colordiffuse>
+        <visible>String.IsEqual(ListItem.Property(section),settings) + !String.IsEmpty(Window(Home).Property(raketa.update))</visible>
       </control>
       <control type="label">
         <left>116</left><top>0</top><width>320</width><height>78</height>

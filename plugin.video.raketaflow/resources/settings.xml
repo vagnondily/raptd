@@ -120,10 +120,12 @@
     <setting id="warm_done" type="bool" label="32950" default="false" visible="false" />
     <setting id="vstream_seen" type="text" label="32950" default="" visible="false" />
     <setting id="cache_epoch" type="text" label="32950" default="" visible="false" />
+    <setting id="update_told" type="text" default="" visible="false" />
     <setting id="last_clean" type="text" label="32950" default="" visible="false" />
   </category>
   <category label="32100">
     <setting type="action" label="32101" action="RunPlugin(plugin://plugin.video.raketaflow/?a=setup)" />
+    <setting type="action" label="32987" action="RunPlugin(plugin://plugin.video.raketaflow/?a=update)" />
     <setting type="action" label="32886" action="RunPlugin(plugin://plugin.video.raketaflow/?a=repair)" />
     <setting type="action" label="32760" action="RunPlugin(plugin://plugin.video.raketaflow/?a=language)" />
     <setting type="action" label="32761" action="ActivateWindow(Videos,plugin://plugin.video.raketaflow/?a=addons,return)" />

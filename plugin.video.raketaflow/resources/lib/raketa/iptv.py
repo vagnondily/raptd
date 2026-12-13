@@ -304,14 +304,19 @@ def write_m3u(channels, path, epg_url=''):
         handle.write('\n'.join(lines) + '\n')
 
 
-def probe_all(channels, timeout=8, workers=6, progress=lambda done, total: None, should_stop=lambda: False):
-    """Teste toutes les chaînes en parallèle (nombre de connexions limité pour la box)."""
+def probe_all(channels, timeout=8, workers=6, progress=lambda done, total: None, should_stop=lambda: False,
+              should_pause=lambda: False, sleep=time.sleep):
+    """Teste toutes les chaînes en parallèle (nombre de connexions limité pour la box).
+    should_pause : les tests attendent (par exemple pendant une vidéo, pour ne pas lui voler le débit)."""
     queue = list(enumerate(channels))
     lock = threading.Lock()
     done = [0]
 
     def worker():
         while not should_stop():
+            if should_pause():
+                sleep(2)
+                continue
             with lock:
                 if not queue:
                     return

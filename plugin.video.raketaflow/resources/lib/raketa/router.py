@@ -366,6 +366,9 @@ def run(argv):
     elif action == 'clean':
         from . import perf
         perf.clean_now()
+    elif action == 'update':
+        from . import updater
+        updater.install()
     elif action == 'devlog':
         from . import perf
         perf.show_log()

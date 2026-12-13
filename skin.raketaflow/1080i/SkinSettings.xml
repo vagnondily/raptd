@@ -33,6 +33,13 @@
         <width>1000</width><height>50</height>
         <font>font13_semi</font><textcolor>accent</textcolor><label>$LOCALIZE[31029]</label>
       </control>
+      <control type="button" id="136">
+        <width>1000</width><height>84</height>
+        <label>[COLOR FFE50914]•[/COLOR]  $LOCALIZE[31223]</label>
+        <label2>$INFO[Window(Home).Property(raketa.update)]</label2>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=update)</onclick>
+        <visible>!String.IsEmpty(Window(Home).Property(raketa.update))</visible>
+      </control>
       <control type="button" id="101">
         <width>1000</width><height>84</height>
         <label>$LOCALIZE[31084]</label><label2>$LOCALIZE[31150]</label2>
@@ -43,6 +50,12 @@
         <label>$LOCALIZE[31033]</label>
         <selected>!Skin.HasSetting(back_keeps_playing)</selected>
         <onclick>Skin.ToggleSetting(back_keeps_playing)</onclick>
+      </control>
+      <control type="radiobutton" id="135">
+        <width>1000</width><height>84</height>
+        <label>$LOCALIZE[31222]</label>
+        <selected>Skin.HasSetting(raketa_show_errors)</selected>
+        <onclick>Skin.ToggleSetting(raketa_show_errors)</onclick>
       </control>
       <control type="label">
         <width>1000</width><height>60</height>

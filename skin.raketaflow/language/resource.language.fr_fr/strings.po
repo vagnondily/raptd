@@ -831,3 +831,11 @@ msgstr "Chargement de l'interface…"
 msgctxt "#31221"
 msgid "Ready"
 msgstr "Prêt"
+
+msgctxt "#31222"
+msgid "Show vStream technical errors"
+msgstr "Afficher les erreurs techniques de vStream"
+
+msgctxt "#31223"
+msgid "Install the Raketa Flow update"
+msgstr "Installer la mise à jour de Raketa Flow"
