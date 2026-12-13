@@ -1207,3 +1207,7 @@ msgstr ""
 msgctxt "#31334"
 msgid "Tap: open  ·  Long press: options  ·  Phone’s Back gesture: back"
 msgstr ""
+
+msgctxt "#31335"
+msgid "Press: gets ready while you watch"
+msgstr ""

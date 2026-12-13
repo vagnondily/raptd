@@ -88,5 +88,6 @@
         <autoscroll time="3000" delay="6000" repeat="6000">true</autoscroll>
       </control>
     </control>
+    <include>RaketaTrailerLayer</include>
   </controls>
 </window>

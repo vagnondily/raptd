@@ -83,5 +83,6 @@
     </control>
     <include>SidebarHome</include>
     <include>ActivityPill</include>
+    <include>RaketaTrailerLayer</include>
   </controls>
 </window>

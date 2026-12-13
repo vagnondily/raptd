@@ -41,6 +41,15 @@ def mode():
     return kodi.setting_int('trailer_search', SOUND)
 
 
+def box_allows():
+    """La bande-annonce est une option de box puissante : sur une petite box (mode économe), elle
+    ralentirait la recherche des liens. Elle n'y passe que si « Aussi sur une petite box » est coché."""
+    if kodi.setting_bool('trailer_small_box', False):
+        return True
+    from . import perf
+    return not perf.light_mode()
+
+
 def address(value, has_youtube=True):
     """Adresse lisible par Kodi : clé YouTube, adresse de l'extension YouTube ou lien direct.
 
@@ -183,6 +192,8 @@ class Trailer(object):
 
     def wanted(self):
         if mode() == OFF or not (self.work_info.get('trailer') or self.work_info.get('tmdb')):
+            return False
+        if not box_allows():
             return False
         try:
             return time.time() >= float(kodi.HOME.getProperty(OFF_UNTIL) or 0)

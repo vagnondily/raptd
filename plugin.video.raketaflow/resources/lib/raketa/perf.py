@@ -114,6 +114,20 @@ def apply_images():
     return changed
 
 
+def vstream_no_upnext():
+    """vStream a sa propre question « lire automatiquement l'épisode suivant ? » (extension UpNext),
+    posée en pleine vidéo, 3 minutes après le début. Raketa Flow s'occupe déjà de la suite (bouton
+    Suivant, carte « À suivre ») : la question de vStream est coupée."""
+    if not kodi.has_addon(VSTREAM):
+        return False
+    addon = xbmcaddon.Addon(VSTREAM)
+    if addon.getSetting('upnext') == 'false':
+        return False
+    addon.setSetting('upnext', 'false')
+    kodi.log('vStream : question « épisode suivant » coupée (Raketa Flow s\'en occupe)')
+    return True
+
+
 # --- vStream mis à jour ------------------------------------------------------------------------
 
 def vstream_version():

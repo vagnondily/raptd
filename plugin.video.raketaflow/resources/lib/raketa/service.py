@@ -21,7 +21,8 @@ from . import kodi, nextup, player, stall, trailer
 from .kodi import T
 
 SCAN_AGES = (0, 24 * 3600, 7 * 24 * 3600)   # jamais, chaque jour, chaque semaine
-PREPARE_AFTER = 45                          # secondes de lecture avant de préparer la suite
+PREPARE_AFTER = 45                          # secondes de lecture avant de chercher la suite (bouton)
+PREPARE_AT = 0.5                            # part de la vidéo vue avant de chercher les liens de la suite
 STILL_IDLE = 90 * 60                        # 1 h 30 sans toucher la télécommande
 DEBRID_EVERY = 3 * 3600                     # entretien des comptes premium
 CHECKPOINT_EVERY = 60                       # secondes entre deux positions notées pendant la lecture
@@ -235,6 +236,8 @@ class Service(object):
         if not finished:
             player.clear_next()
             return
+        if player.preparing_next():
+            return          # « Suivant » demandé : la suite se prépare (petite jauge) et se lancera seule
         if session.upcoming and (counting or not session.upnext_done) and kodi.setting_bool('autoplay_next', True):
             # Fin naturelle sans carte affichée (vidéo plus courte que prévu), ou pendant son compte à
             # rebours : on enchaîne (épisode suivant, ou titre suivant de la file « À suivre »).
@@ -500,6 +503,8 @@ class Service(object):
         upcoming = session.upcoming
         if session.upnext_done or not upcoming or not kodi.setting_bool('autoplay_next', True):
             return
+        if player.preparing_next():
+            return          # « Suivant » déjà demandé : pas de carte « À suivre » en plus de la jauge
         if session.position < self._credits_start(session):
             return
         session.upnext_done = True
@@ -558,9 +563,16 @@ class Service(object):
     # --- Préparations en arrière-plan ---------------------------------------------------------
 
     def _prepare_next(self, session):
-        upcoming = player.prepare_next(session.info, should_stop=session.stop.is_set)
+        # La suite tout de suite (bouton « Suivant » du lecteur), ses liens à la moitié de la vidéo :
+        # assez tôt pour être prêts à la fin, assez tard pour ne pas chercher si on abandonne.
+        upcoming = player.find_upcoming(session.info, should_stop=session.stop.is_set)
+        if not upcoming or session.stop.is_set():
+            return
+        session.upcoming = upcoming
+        while not session.stop.is_set() and not half_way(session):
+            session.stop.wait(2.0)
         if not session.stop.is_set():
-            session.upcoming = upcoming
+            player.prepare_sources(session.info, upcoming, should_stop=session.stop.is_set)
 
     def _load_recos(self, session):
         from . import discover, recommend
@@ -612,8 +624,9 @@ class Service(object):
             return (monitor.abortRequested() or self.session is not None or xbmc.Player().isPlaying()
                     or xbmc.getGlobalIdleTime() < IDLE_FOR_WORK)
 
-        for job in (perf.ensure_keymap, perf.ensure_splash, perf.auto_updates, perf.check_vstream_update, perf.apply_images,
-                    perf.apply_tv, perf.pvr_gate, perf.clean_if_due, subs.configure_a4k, audiosync.maintain):
+        for job in (perf.ensure_keymap, perf.ensure_splash, perf.auto_updates, perf.check_vstream_update,
+                    perf.apply_images, perf.vstream_no_upnext, perf.apply_tv, perf.pvr_gate, perf.clean_if_due,
+                    subs.configure_a4k, audiosync.maintain):
             if monitor.abortRequested():
                 return
             try:
@@ -897,6 +910,11 @@ def _elementum_trakt_in_file():
     except (IOError, OSError):
         return False
     return bool(found and found.group(1).strip())
+
+
+def half_way(session):
+    """La moitié de la vidéo est passée (moment de préparer les liens de la suite)."""
+    return bool(session.total) and session.position >= session.total * PREPARE_AT
 
 
 def _queue_waiting():

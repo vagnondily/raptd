@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- « Épisode suivant » pendant le générique : vignette, titre, compte à rebours, Lire / Voir le générique. -->
+<!-- « Épisode suivant » pendant le générique : vignette, titre, compte à rebours, Lire / Voir le générique.
+     Aussi « La suite est prête » après « Suivant » : sans compte à rebours, Lire / Continuer à regarder. -->
 <window>
   <defaultcontrol always="true">3001</defaultcontrol>
   <animation effect="fade" start="0" end="100" time="250">WindowOpen</animation>
@@ -55,7 +56,7 @@
         </control>
         <control type="button" id="3002">
           <width>368</width><height>68</height>
-          <label>$ADDON[plugin.video.raketaflow 32772]</label>
+          <label>$INFO[Window.Property(cancel)]</label>
           <font>font13</font><align>center</align><aligny>center</aligny>
           <textcolor>FFF5F7FA</textcolor><focusedcolor>FF080B16</focusedcolor>
           <texturenofocus border="16" colordiffuse="FF1A1F30">raketa_rounded.png</texturenofocus>

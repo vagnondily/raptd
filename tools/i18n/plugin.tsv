@@ -422,8 +422,8 @@
 32965	Raketa Flow log (for developers)	Journal de Raketa Flow (pour les développeurs)
 32966	Preparing the home screen…	Préparation de l'accueil…
 32967	Which box do you use? (can be changed in Settings › Box and performance)	Quelle box utilises-tu ? (modifiable dans Réglages › Box et performances)
-32968	Small box (Mi Box, Fire TV Stick…): saving mode	Petite box (Mi Box, Fire TV Stick…) : mode économe
-32969	Powerful box (Mi Box S, Shield, Fire TV 4K Max…): comfort mode, HD images, Elementum always ready	Box puissante (Mi Box S, Shield, Fire TV 4K Max…) : mode confort, images HD, Elementum toujours prêt
+32968	Small box (Mi Box, Fire TV Stick…): saving mode, no trailer during the search	Petite box (Mi Box, Fire TV Stick…) : mode économe, sans bande-annonce pendant la recherche
+32969	Powerful box (Mi Box S, Shield, Fire TV 4K Max…): comfort mode, HD images, trailer during the search, Elementum always ready	Box puissante (Mi Box S, Shield, Fire TV 4K Max…) : mode confort, images HD, bande-annonce pendant la recherche, Elementum toujours prêt
 32970	Looking for new titles: row %d/%d	Recherche des nouveautés : rangée %d/%d
 32971	%d new titles added to the catalogue	%d nouveautés ajoutées au catalogue
 32972	The channel scan takes a few minutes. Continue it in the background? You can use Kodi in the meantime.	L’analyse des chaînes prend quelques minutes. La continuer en arrière-plan ? Tu peux utiliser Kodi en attendant.
@@ -677,7 +677,7 @@
 33201	No channel found for “%s”.	Aucune chaîne trouvée pour « %s ».
 33212	Off	Désactivée
 33210	Touch mode on: tap to choose, swipe to scroll. You can change it in Settings.	Mode tactile activé : touche pour choisir, glisse pour faire défiler. Modifiable dans Réglages.
-33213	Trailer while the links are searched	Bande-annonce pendant la recherche des liens
+33213	Trailer while the links are searched (powerful box)	Bande-annonce pendant la recherche des liens (box puissante)
 33214	With sound	Avec le son
 33215	Muted	Sans le son
 33216	Raketa Flow has been updated: %s → %s.[CR]Restart it to apply everything (a few seconds, without leaving Kodi).	Raketa Flow a été mis à jour : %s → %s.[CR]Redémarre-le pour tout appliquer (quelques secondes, sans quitter Kodi).
@@ -694,3 +694,12 @@
 33227	%d channels	%d chaînes
 33228	GitHub list of %s	liste GitHub du %s
 33229	Look for a newer channel list (no scan)	Chercher une liste de chaînes plus récente (sans analyse)
+33230	While the links are searched	Pendant la recherche des liens
+33231	Trailer on a small box too (the search may be slower)	Bande-annonce aussi sur une petite box (recherche parfois plus lente)
+33232	Preparing the next episode	Préparation de l’épisode suivant
+33233	Preparing what's next	Préparation de la suite
+33234	The next episode is already being prepared (top right)	L’épisode suivant se prépare déjà (en haut à droite)
+33235	Video stopped: %s will not start	Vidéo arrêtée : %s ne se lancera pas
+33236	No link found for %s: the video goes on	Aucun lien trouvé pour %s : la vidéo continue
+33237	Up next is ready	La suite est prête
+33238	Keep watching	Continuer à regarder

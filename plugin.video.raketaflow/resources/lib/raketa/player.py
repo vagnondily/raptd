@@ -6,6 +6,7 @@ suivant par le service) : un clic sur « Épisode suivant » démarre presque to
 """
 import json
 import os
+import re
 import threading
 import time
 
@@ -24,6 +25,7 @@ from .kodi import T
 PLAYING_PROPERTY = 'raketa.playing'
 NEXT_PREFIX = 'raketa.next.'
 NEXT_KEYS = ('url', 'name', 'label', 'thumb', 'fanart', 'plot', 'state', 'queue', 'via')
+NEXT_PROGRESS = ('pct', 'step', 'beat')      # avancement de la préparation faite par le service
 LOADING_KEYS = ('title', 'sub', 'fanart', 'poster', 'logo', 'meta', 'plot', 'criteria', 'status', 'pct', 'step')
 SEARCH_SHARE = 75      # la recherche des sites remplit les 3/4 de la barre, les essais de liens le reste
 SOURCES_MAX_AGE = 3 * 3600
@@ -93,8 +95,15 @@ def set_next(next_info, state):
 
 
 def clear_next():
-    for key in NEXT_KEYS:
+    for key in NEXT_KEYS + NEXT_PROGRESS:
         kodi.HOME.clearProperty(NEXT_PREFIX + key)
+
+
+def _service_progress(text, pct):
+    """Avancement de la préparation de la suite par le service (repris par la petite jauge)."""
+    kodi.HOME.setProperty(NEXT_PREFIX + 'pct', str(max(0, min(100, int(pct)))))
+    kodi.HOME.setProperty(NEXT_PREFIX + 'step', text or '')
+    kodi.HOME.setProperty(NEXT_PREFIX + 'beat', str(time.time()))
 
 
 def set_loading(work_info, status=''):
@@ -821,19 +830,24 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
         offer_manual(work, ranked, work_info, resume_at)
         return
     if not play_candidates(handle, candidates, work_info, resume_at, stop_first=handle is None or handle < 0):
-        source_cache().put(key, {'ranked': []})       # sources usées : nouvelle recherche la prochaine fois
-        clear_loading()
-        if try_elementum(-1, work_info, resume_at):
-            return
-        torrent = elementum_url(work_info) and kodi.setting_int('elementum_fallback', 0) == 2
-        options = [T(32312), T(32313)] + ([T(32923)] if torrent else []) + [T(32314)]
-        choice = xbmcgui.Dialog().select(T(32311), options)
-        if choice == 0:
-            offer_manual(work, ranked, work_info, resume_at)
-        elif choice == 1:
-            _open_vstream_search(work)
-        elif torrent and choice == 2:
-            try_elementum(-1, work_info, resume_at, asked=True)
+        _all_failed(work, ranked, work_info, resume_at)
+
+
+def _all_failed(work, ranked, work_info, resume_at):
+    """Aucune source n'a démarré : Elementum (selon le réglage), sinon le choix à la main."""
+    source_cache().put(work_info['key'], {'ranked': []})   # sources usées : nouvelle recherche la prochaine fois
+    clear_loading()
+    if try_elementum(-1, work_info, resume_at):
+        return
+    torrent = elementum_url(work_info) and kodi.setting_int('elementum_fallback', 0) == 2
+    options = [T(32312), T(32313)] + ([T(32923)] if torrent else []) + [T(32314)]
+    choice = xbmcgui.Dialog().select(T(32311), options)
+    if choice == 0:
+        offer_manual(work, ranked, work_info, resume_at)
+    elif choice == 1:
+        _open_vstream_search(work)
+    elif torrent and choice == 2:
+        try_elementum(-1, work_info, resume_at, asked=True)
 
 
 # --- Elementum quand vStream ne trouve rien ----------------------------------------------------
@@ -971,11 +985,16 @@ def _wait_for_torrent(watcher, timeout=TORRENT_TIMEOUT):
     return False
 
 
-def play_url(url):
-    """Lance une adresse « a=play » depuis le lecteur (épisode suivant, liste des épisodes…)."""
+def play_url(url, behind=False, auto=False):
+    """Lance une adresse « a=play » depuis le lecteur (épisode suivant, liste des épisodes…).
+
+    behind : si une vidéo joue, elle continue pendant que la suite se prépare (petite jauge)."""
     params = dict(parse_qsl(urlsplit(url).query))
     if params.get('a') != 'play':
         xbmc.executebuiltin('PlayMedia(%s)' % url)
+        return
+    if behind and kodi.setting_bool('autoplay', True) and xbmc.Player().isPlayingVideo():
+        play_behind(params, auto)
         return
     play_work(-1, params)
 
@@ -1079,8 +1098,9 @@ def _queued_upcoming():
     return lists.as_upcoming(head, head['url'], {})
 
 
-def prepare_next(info, should_stop=lambda: False):
-    """Trouve la suite (file « À suivre », sinon épisode suivant) et ses sources pendant la lecture."""
+def find_upcoming(info, should_stop=lambda: False):
+    """Quelle est la suite (file « À suivre », sinon épisode suivant) : le bouton « Suivant » du
+    lecteur s'allume tout de suite ; ses liens seront cherchés plus tard (prepare_sources)."""
     from . import episodes
     upcoming = _queued_upcoming()
     try:
@@ -1094,24 +1114,64 @@ def prepare_next(info, should_stop=lambda: False):
     if not upcoming:
         clear_next()
         return None
-    set_next(upcoming, 'searching')
-    if should_stop():
-        return upcoming
+    set_next(upcoming, 'waiting')
+    return upcoming
+
+
+def prepare_sources(info, upcoming, should_stop=lambda: False, sleep=time.sleep):
+    """Liens de la suite, cherchés pendant la vidéo (à la moitié) : la jauge s'affiche quelques
+    secondes en haut à droite puis se replie en une fine barre, presque invisible."""
     params = dict(parse_qsl(urlsplit(upcoming['url']).query))
     work, next_info = work_from_params(params)
-    try:
-        ranked, _, _, _ = find_ranked(work, next_info['key'], should_stop=should_stop)
-    except Exception as error:
-        kodi.log('Préparation de l’épisode suivant : %s' % error, xbmc.LOGWARNING)
-        ranked = []
+    key = next_info['key']
+    if preparing_next(key):
+        return upcoming          # « Suivant » déjà pressé : cette préparation-là s'en charge
+    set_next(upcoming, 'searching')
+    _service_progress('', 0)
     if should_stop():
-        # Une autre vidéo a peut-être démarré : son bouton « Suivant » n'est pas celui-ci.
         return upcoming
-    upcoming['sources'] = len(ranked)
-    if not ranked and elementum_for_next(info, next_info):
-        upcoming['via'] = 'elementum'       # pas de lien vStream : Elementum lira la suite (mêmes règles)
-    set_next(upcoming, 'ready' if ranked or upcoming.get('via') else 'none')
-    kodi.log('Suite prête : %s (%d sources)' % (upcoming.get('label') or upcoming.get('name'), len(ranked)))
+    gauge = []
+    head = T(33232) if next_info.get('kind') == 'episode' else T(33233)
+    title = _prep_label(dict(next_info, name=upcoming.get('name', ''))) or upcoming.get('label') or work.title
+
+    def progress(text, pct):
+        _service_progress(text, pct)
+        if should_stop() or preparing_next():
+            return               # « Suivant » pressé entre-temps : sa jauge a pris la place
+        if not gauge:
+            # Jauge créée seulement pour une vraie recherche (liens déjà en cache : rien à montrer).
+            gauge.append(_Gauge('%s@auto%.3f' % (key, time.time()), head, title, mode='auto',
+                                should_stop=should_stop))
+        gauge[0].update(pct * 100 // (SEARCH_SHARE + 5), text)
+
+    try:
+        try:
+            ranked, _, _, _ = find_ranked(work, key, progress=progress, should_stop=should_stop)
+        except Exception as error:
+            kodi.log('Préparation de l’épisode suivant : %s' % error, xbmc.LOGWARNING)
+            ranked = []
+        if should_stop():
+            # Une autre vidéo a peut-être démarré : son bouton « Suivant » n'est pas celui-ci.
+            return upcoming
+        upcoming['sources'] = len(ranked)
+        if not ranked and elementum_for_next(info, next_info):
+            upcoming['via'] = 'elementum'       # pas de lien vStream : Elementum lira la suite (mêmes règles)
+        set_next(upcoming, 'ready' if ranked or upcoming.get('via') else 'none')
+        kodi.log('Suite prête : %s (%d sources)' % (upcoming.get('label') or upcoming.get('name'), len(ranked)))
+        if gauge and gauge[0].mine() and (ranked or upcoming.get('via')):
+            gauge[0].update(100, T(33237))      # la barre se remplit, puis s'efface
+            sleep(1.5)
+        return upcoming
+    finally:
+        if gauge:
+            gauge[0].close()
+
+
+def prepare_next(info, should_stop=lambda: False):
+    """Suite et ses liens d'un coup (sans attendre la moitié de la vidéo)."""
+    upcoming = find_upcoming(info, should_stop)
+    if upcoming and not should_stop():
+        prepare_sources(info, upcoming, should_stop)
     return upcoming
 
 
@@ -1119,6 +1179,13 @@ def play_next(auto=False):
     url = kodi.HOME.getProperty(NEXT_PREFIX + 'url')
     if not url:
         kodi.notify(T(32318))
+        return
+    _, wanted = work_from_params(dict(parse_qsl(urlsplit(url).query)))
+    if preparing_next(wanted.get('key')):
+        # Déjà en préparation (bouton pressé deux fois, ou fin de la vidéo pendant la recherche) :
+        # la petite jauge est à l'écran et la suite se lancera d'elle-même.
+        if not auto:
+            kodi.notify(T(33234), ms=3000)
         return
     if kodi.HOME.getProperty(NEXT_PREFIX + 'state') == 'none' and not auto:
         if not xbmcgui.Dialog().yesno(kodi.NAME, T(32319)):
@@ -1129,7 +1196,385 @@ def play_next(auto=False):
         _, next_info = work_from_params(dict(parse_qsl(urlsplit(url).query)))
         if try_elementum(-1, next_info, asked=True):
             return
-    play_url(url)
+    play_url(url, behind=True, auto=auto)
+
+
+# --- « Suivant » pendant une vidéo : la suite se prépare sans couper l'image ------------------
+# La vidéo continue ; une petite jauge ronde en haut à droite (skin : DialogExtendedProgressBar)
+# montre la recherche de la suite, qui remplace la vidéo dès qu'elle est prête.
+
+PREP = 'raketa.nextprep'                   # titre de la suite : la jauge est affichée
+PREP_HEAD = 'raketa.nextprep.head'         # « Préparation de l'épisode suivant »
+PREP_PCT = 'raketa.nextprep.pct'           # 0 à 100
+PREP_ARC = 'raketa.nextprep.arc'           # image de la jauge : gauge/arc_00.png à arc_20.png
+PREP_STEP = 'raketa.nextprep.step'         # ce qui se fait (petit texte)
+PREP_TOKEN = 'raketa.nextprep.token'       # « clé@heure » de la préparation affichée
+PREP_BEAT = 'raketa.nextprep.beat'
+PREP_MODE = 'raketa.nextprep.mode'         # 'play' : « Suivant » pressé ; 'auto' : préparée à la moitié
+PREP_MINI = 'raketa.nextprep.mini'         # '1' : jauge repliée en une fine barre en haut à droite
+PREP_BAR = 'raketa.nextprep.bar'           # image de la fine barre : gauge/bar_00.png à bar_20.png
+PREP_KEYS = (PREP, PREP_HEAD, PREP_PCT, PREP_ARC, PREP_STEP, PREP_TOKEN, PREP_BEAT, PREP_MODE, PREP_MINI,
+             PREP_BAR)
+PREP_ALIVE = 30         # secondes sans signe de vie : la préparation a disparu
+COLLAPSE_AFTER = 6      # secondes de jauge complète avant de la replier en fine barre
+ASK_AFTER = 4           # suite prête après plus de 4 s : on demande avant de couper l'épisode en cours
+ASK_FOR = 30            # secondes laissées pour répondre ; sans réponse, la vidéo continue
+SERVICE_ALIVE = 30      # idem pour la préparation faite par le service
+NEAR_END = 90           # vidéo arrêtée à moins de 90 s de la fin : elle s'est finie d'elle-même
+
+
+def _gauge_step(pct):
+    return max(0, min(20, int(round(max(0, min(100, pct)) / 5.0))))
+
+
+def gauge_arc(pct):
+    """Image de la jauge ronde pour un pourcentage (pas de 5 %)."""
+    return 'gauge/arc_%02d.png' % _gauge_step(pct)
+
+
+def gauge_bar(pct):
+    """Image de la fine barre (jauge repliée) pour un pourcentage."""
+    return 'gauge/bar_%02d.png' % _gauge_step(pct)
+
+
+def preparing_next(key=None):
+    """« Suivant » pressé : la suite se prépare pendant la vidéo (pour cette clé, si elle est donnée)
+    et se lancera d'elle-même. La préparation automatique (à la moitié) ne compte pas : elle
+    n'enchaîne rien, le bouton, la carte « À suivre » et la fin de la vidéo le font."""
+    try:
+        beat = float(kodi.HOME.getProperty(PREP_BEAT) or 0)
+    except ValueError:
+        beat = 0
+    if not kodi.HOME.getProperty(PREP) or time.time() - beat > PREP_ALIVE:
+        return False
+    if kodi.HOME.getProperty(PREP_MODE) == 'auto':
+        return False            # (« ask » compte : la carte « La suite est prête » est ouverte)
+    return key is None or kodi.HOME.getProperty(PREP_TOKEN).rsplit('@', 1)[0] == key
+
+
+class _Gauge(object):
+    """La petite jauge ronde : elle ne prend jamais la télécommande et ne recule jamais. Au bout de
+    quelques secondes elle se replie en une fine barre en haut à droite (elle revient en entier
+    quand les commandes du lecteur sont ouvertes)."""
+
+    HEARTBEAT = True        # petit fil qui replie la jauge à l'heure (même sans nouvelle étape)
+
+    def __init__(self, token, head, title, mode='play', collapse_after=COLLAPSE_AFTER, clock=time.time,
+                 should_stop=None):
+        self.token = token
+        self.should_stop = should_stop          # vidéo arrêtée : la jauge part tout de suite
+        self.lock = threading.Lock()
+        self.pct = 0
+        self.bar = None
+        self.clock = clock
+        self.started = clock()
+        self.collapse_after = collapse_after
+        self.done = threading.Event()
+        self.mode = mode
+        kodi.HOME.setProperty(PREP_TOKEN, token)
+        kodi.HOME.setProperty(PREP_MODE, mode)
+        kodi.HOME.setProperty(PREP_HEAD, head)
+        kodi.HOME.clearProperty(PREP_MINI)
+        self.update(0, '')
+        kodi.HOME.setProperty(PREP, title)       # en dernier : le skin affiche la jauge
+        self.bar = xbmcgui.DialogProgressBG()    # fenêtre de fond de Kodi : jamais de focus
+        self.bar.create(head, title)
+        if self.HEARTBEAT:
+            beat = threading.Thread(target=self._heartbeat)
+            beat.daemon = True
+            beat.start()
+
+    def mine(self):
+        return kodi.HOME.getProperty(PREP_TOKEN) == self.token
+
+    def _heartbeat(self):
+        while not self.done.wait(1.0) and self.beat():
+            pass
+
+    def beat(self):
+        """Chaque seconde. False : la jauge est partie (vidéo arrêtée, ou remplacée)."""
+        if self.should_stop is not None:
+            try:
+                stop = self.should_stop()
+            except Exception:
+                stop = False
+            if stop:
+                # vStream peut mettre une minute à répondre : la jauge n'attend pas sa réponse.
+                self.close()
+                return False
+        if self.mode == 'auto':
+            # Le service cherche toujours (vStream peut rester muet un moment) : « Suivant »,
+            # pressé entre-temps, continue de suivre cette recherche au lieu d'en lancer une autre.
+            kodi.HOME.setProperty(NEXT_PREFIX + 'beat', str(time.time()))
+        self.tick()
+        return self.mine()
+
+    def tick(self):
+        """Repliée à l'heure ; signe de vie même pendant une longue attente de vStream."""
+        if not self.mine():
+            return
+        if not kodi.HOME.getProperty(PREP_MINI) and self.clock() - self.started >= self.collapse_after:
+            kodi.HOME.setProperty(PREP_MINI, '1')
+        kodi.HOME.setProperty(PREP_BEAT, str(time.time()))
+
+    def update(self, pct, step=None, expand=False):
+        if not self.mine():
+            return
+        self.pct = max(self.pct, max(0, min(100, int(pct))))
+        kodi.HOME.setProperty(PREP_PCT, str(self.pct))
+        kodi.HOME.setProperty(PREP_ARC, gauge_arc(self.pct))
+        kodi.HOME.setProperty(PREP_BAR, gauge_bar(self.pct))
+        if step is not None:
+            kodi.HOME.setProperty(PREP_STEP, step)
+        if expand:
+            kodi.HOME.clearProperty(PREP_MINI)  # « Lancement… » : la jauge revient en entier
+            self.collapse_after = float('inf')
+        self.tick()
+        if self.bar:
+            self.bar.update(self.pct)
+
+    def close(self):
+        self.done.set()
+        with self.lock:                          # (fermée par le fil de la jauge ou par la recherche)
+            bar, self.bar = self.bar, None
+        if bar:
+            bar.close()
+        if self.mine():
+            for name in PREP_KEYS:
+                kodi.HOME.clearProperty(name)
+
+
+class _Current(object):
+    """La vidéo regardée pendant la préparation. Arrêtée par l'utilisateur (Retour, Stop) : la suite
+    est annulée. Finie d'elle-même : la suite se lance dès qu'elle est prête."""
+
+    def __init__(self, player=None):
+        self.player = player or xbmc.Player()
+        self.key = _playing_info().get('key')
+        self.position = self.total = 0.0
+        self.stopped = self.ended = False
+        self.poll()
+
+    def poll(self):
+        if self.stopped or self.ended:
+            return
+        if self.player.isPlaying():
+            try:
+                self.position, self.total = self.player.getTime(), self.player.getTotalTime()
+            except RuntimeError:
+                pass
+            return
+        if self.total and self.position >= self.total - NEAR_END:
+            self.ended = True
+        else:
+            self.stopped = True
+
+    def playing(self):
+        return not (self.stopped or self.ended)
+
+    def replaced(self):
+        """Une autre vidéo a pris la place (choisie par l'utilisateur entre-temps)."""
+        now = _playing_info().get('key')
+        return bool(self.player.isPlayingVideo() and now and self.key and now != self.key)
+
+
+def _prep_label(work_info):
+    """« Saison 1 · Épisode 6 · Mauvaise image », sinon le titre."""
+    if work_info.get('kind') == 'episode' and work_info.get('season'):
+        label = T(32775) % (int(work_info['season']), int(work_info.get('episode') or 0))
+        name = (work_info.get('name') or '').strip()
+        if re.match(r'(?i)^(e|é|\u00e9)pisode\s*\d+$', name):
+            name = ''                       # « Épisode 3 » : déjà dit par « Saison 1 · Épisode 3 »
+        return '%s  \u00b7  %s' % (label, name) if name else label
+    return work_info.get('title', '')
+
+
+def _follow_service(params, gauge, current, cancelled, sleep):
+    """Le service prépare déjà cette suite : on suit sa recherche au lieu d'en lancer une seconde
+    (deux recherches à la fois ralentiraient une petite box). Renvoie l'état final de la suite."""
+    url = kodi.HOME.getProperty(NEXT_PREFIX + 'url')
+    _, wanted = work_from_params(params)
+    while not cancelled():
+        state = kodi.HOME.getProperty(NEXT_PREFIX + 'state')
+        if state != 'searching' or not url or not _same_work(url, wanted):
+            return state
+        try:
+            beat = float(kodi.HOME.getProperty(NEXT_PREFIX + 'beat') or 0)
+        except ValueError:
+            beat = 0
+        if time.time() - beat > SERVICE_ALIVE or not current.playing():
+            return ''                       # le service a arrêté (vidéo finie) : on cherche nous-mêmes
+        try:
+            pct = int(kodi.HOME.getProperty(NEXT_PREFIX + 'pct') or 0)
+        except ValueError:
+            pct = 0
+        gauge.update(pct * 100 // (SEARCH_SHARE + 5), kodi.HOME.getProperty(NEXT_PREFIX + 'step'))
+        if sleep(0.5):
+            return ''
+        current.poll()
+    return ''
+
+
+def play_behind(params, auto=False):
+    """« Suivant » (ou un autre épisode) demandé pendant une vidéo : elle continue pendant que la
+    suite se prépare (petite jauge ronde en haut à droite), puis la suite la remplace."""
+    try:
+        _play_behind(params, auto)
+    finally:
+        clear_loading()
+
+
+def _play_behind(params, auto=False, player=None, sleep=None):
+    work, work_info = work_from_params(params)
+    key = work_info['key']
+    if preparing_next(key):
+        if not auto:
+            kodi.notify(T(33234), ms=3000)     # déjà en route : la jauge est à l'écran
+        return
+    if not kodi.has_addon(vstream.ADDON_ID):
+        kodi.notify(T(32307), ms=5000)
+        return
+    monitor = xbmc.Monitor()
+    sleep = sleep or monitor.waitForAbort
+    since = time.time()
+    token = '%s@%.3f' % (key, since)
+    current = _Current(player)
+    next_url = kodi.HOME.getProperty(NEXT_PREFIX + 'url')
+    if next_url and _same_work(next_url, work_info):
+        work_info.setdefault('name', kodi.HOME.getProperty(NEXT_PREFIX + 'name'))   # titre de l'épisode
+    retry = kodi.HOME.getProperty(NEXT_PREFIX + 'state') == 'none'   # « Essayer quand même »
+    head = T(33232) if work_info.get('kind') == 'episode' else T(33233)
+    gauge = _Gauge(token, head, _prep_label(work_info) or work.title,
+                   should_stop=lambda: current.stopped)   # (lu seulement : la recherche fait le suivi)
+    kodi.log('%s : préparation de la suite pendant la vidéo' % work.title)
+
+    def cancelled():
+        if not gauge.mine() or monitor.abortRequested():
+            return True                     # une autre préparation a pris la place
+        try:
+            if float(kodi.HOME.getProperty(LAST_REQUEST) or 0) > since:
+                return True                 # un autre titre a été demandé : il passe avant
+        except ValueError:
+            pass
+        current.poll()
+        return current.stopped or current.replaced()
+
+    try:
+        _gather_details(work_info)
+        _complete_details(work_info)
+        _find_imdb(work_info)
+        if next_url and _same_work(next_url, work_info) and kodi.HOME.getProperty(NEXT_PREFIX + 'name'):
+            # Pendant la vidéo, l'élément « sélectionné » est l'épisode en cours : le titre de la suite
+            # vient de sa préparation, pas de lui.
+            work_info['name'] = kodi.HOME.getProperty(NEXT_PREFIX + 'name')
+        if gauge.mine():
+            kodi.HOME.setProperty(PREP, _prep_label(work_info) or work.title)
+        gauge.update(3, T(32322) % work_info['title'])
+        instant = _instant_source(key)
+        ranked = []
+        search_started = time.time()
+        if not instant and not cancelled():
+            state = '' if retry else _follow_service(params, gauge, current, cancelled, sleep)
+            if state != 'none' and not cancelled():
+                ranked, results, dropped, _ = find_ranked(
+                    work, key, lambda text, pct: gauge.update(pct * 100 // (SEARCH_SHARE + 5), text),
+                    cancelled)
+                kodi.log('%s : %d résultats, %d sources, %d écartées (pendant la vidéo)'
+                         % (work.title, len(results), len(ranked), dropped))
+        if cancelled():
+            if current.stopped:
+                kodi.notify(T(33235) % _prep_label(work_info), ms=4000)
+            kodi.log('%s : suite annulée (vidéo arrêtée ou autre titre demandé)' % work.title)
+            return
+        if not instant and not ranked:
+            gauge.close()
+            clear_next()
+            if not try_elementum(-1, work_info, 0):
+                kodi.notify(T(33236) % _prep_label(work_info), ms=6000)
+            return
+        if not auto and not instant and time.time() - search_started >= ASK_AFTER and current.playing():
+            # La suite a demandé un moment : l'épisode en cours a continué, on ne le coupe pas
+            # sans demander. Prête tout de suite (liens déjà préparés) : elle part directement.
+            if not _ask_switch(gauge, work_info, current, cancelled, sleep):
+                _mark_ready(work_info)
+                kodi.log('%s : suite prête, l’épisode en cours continue' % work.title)
+                return
+        gauge.update(100, T(32301), expand=True)
+    finally:
+        gauge.close()
+    resume_at = _resume_position(key, work_info)
+    if resume_at is None or current.replaced():
+        return
+    kodi.HOME.setProperty(LAST_REQUEST, '%.3f' % time.time())
+    if instant:
+        if play_candidates(-1, [instant], work_info, resume_at, stop_first=True):
+            return
+        _forget_instant(key, instant)
+        play_work(-1, params)               # lien mémorisé mort : recherche normale (la vidéo est arrêtée)
+        return
+    if not play_candidates(-1, ranked, work_info, resume_at, stop_first=True):
+        _all_failed(work, ranked, work_info, resume_at)
+
+
+def _card_info(work_info):
+    """Vignette, titre et résumé de la suite pour la carte « La suite est prête »."""
+    url = kodi.HOME.getProperty(NEXT_PREFIX + 'url')
+    if url and _same_work(url, work_info):
+        return dict((k, kodi.HOME.getProperty(NEXT_PREFIX + k)) for k in ('label', 'name', 'thumb', 'fanart', 'plot', 'queue'))
+    art = work_info.get('art') or {}
+    return {'label': _prep_label(work_info), 'name': work_info.get('name') or work_info.get('title', ''),
+            'thumb': art.get('thumb') or art.get('landscape') or art.get('fanart') or art.get('poster', ''),
+            'fanart': art.get('fanart', ''), 'plot': work_info.get('plot', '')}
+
+
+def _ask_switch(gauge, work_info, current, cancelled, sleep):
+    """« La suite est prête » : Lire maintenant, ou continuer l'épisode en cours. True : lancer.
+    La préparation reste « en cours » pendant la question (le service n'enchaîne rien de son côté) ;
+    si l'épisode se finit pendant ce temps, la suite part sans attendre la réponse."""
+    from .windows import UpNextDialog
+    kodi.HOME.setProperty(PREP_MODE, 'ask')     # la jauge s'efface derrière la carte
+    card = UpNextDialog.create(upcoming=_card_info(work_info), seconds=0, ready=True)
+    card.show()
+    deadline = time.time() + ASK_FOR
+    try:
+        while not card.closed:
+            if cancelled():
+                return False                    # vidéo arrêtée, ou un autre titre demandé
+            if current.ended:
+                return True                     # fin de l'épisode : la suite, sans attendre
+            if time.time() > deadline or sleep(0.5):
+                return False                    # pas de réponse : la vidéo continue
+        return card.result == 'play'
+    finally:
+        if not card.closed:
+            card.close()
+
+
+def _mark_ready(work_info):
+    """Suite refusée pour l'instant : ses liens sont gardés, « Suivant » la lancera tout de suite."""
+    url = kodi.HOME.getProperty(NEXT_PREFIX + 'url')
+    if url and _same_work(url, work_info):
+        kodi.HOME.setProperty(NEXT_PREFIX + 'state', 'ready')
+
+
+def _instant_source(key):
+    """Fichier téléchargé, sinon le lien qui a marché la dernière fois : pas de recherche."""
+    from . import downloads
+    local = downloads.local_file(key)
+    if local:
+        return {'path': local, 'host': T(33068), 'offline': True}
+    saved = resume_store().get(key) or {}
+    remembered = saved.get('last_source')
+    if remembered and kodi.setting_bool('remember_source', True):
+        cand = dict(saved.get('last_source_info') or {}, path=remembered)
+        cand.setdefault('host', T(32308))
+        return cand
+    return None
+
+
+def _forget_instant(key, cand):
+    if not cand.get('offline'):
+        resume_store().update(key, last_source='', last_source_info={})
 
 
 def _playing_info():
@@ -1160,7 +1605,7 @@ def show_episodes():
     current = next((i for i, e in enumerate(items) if int(e.get('episode') or 0) == current_number), 0)
     choice = xbmcgui.Dialog().select(T(32321) % int(info.get('season') or 0), labels, preselect=current)
     if choice >= 0 and choice != current:
-        play_url(items[choice]['path'])
+        play_url(items[choice]['path'], behind=True)
 
 
 def switch_quality(info, direction):

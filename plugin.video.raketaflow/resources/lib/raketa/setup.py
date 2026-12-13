@@ -303,6 +303,7 @@ def configure(language):
     if kodi.has_addon(VSTREAM):
         vstream_views(quiet=True)
         perf.apply_images()                 # affiches à la taille de l'écran (moins de mémoire)
+        perf.vstream_no_upnext()            # pas de question « épisode suivant » de vStream en pleine vidéo
         kodi.set_setting('vstream_seen', perf.vstream_version())
         report.append(T(32518))
     perf.auto_updates()                     # vStream et les autres modules se mettent à jour seuls

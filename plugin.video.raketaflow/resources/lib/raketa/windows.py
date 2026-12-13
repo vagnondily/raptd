@@ -56,22 +56,30 @@ class SkipDialog(_Base):
 
 
 class UpNextDialog(_Base):
-    """Carte « Épisode suivant dans 10 s » : Lire maintenant / Annuler."""
+    """Carte « Épisode suivant dans 10 s » : Lire maintenant / Annuler.
+    ready : « La suite est prête » (après « Suivant ») : Lire maintenant / Continuer à regarder,
+    sans compte à rebours."""
     xml = 'raketa-upnext.xml'
 
     upcoming = {}
     seconds = 10
+    ready = False
 
     def onInit(self):
         for key in ('label', 'name', 'thumb', 'fanart', 'plot'):
             self.setProperty(key, self.upcoming.get(key) or '')
         # Titre de la file « À suivre », sinon épisode suivant.
-        self.setProperty('heading', T(32455) if self.upcoming.get('queue') else T(32770))
+        if self.ready:
+            self.setProperty('heading', T(33237))
+            self.setProperty('cancel', T(33238))
+        else:
+            self.setProperty('heading', T(32455) if self.upcoming.get('queue') else T(32770))
+            self.setProperty('cancel', T(32772))
         self.tick(self.seconds)
         self.setFocusId(3001)
 
     def tick(self, seconds):
-        self.setProperty('countdown', str(max(0, int(seconds))))
+        self.setProperty('countdown', '' if self.ready else str(max(0, int(seconds))))
 
     def onClick(self, control_id):
         if control_id == 3001:

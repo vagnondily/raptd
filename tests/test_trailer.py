@@ -154,6 +154,7 @@ def _flow(monkeypatch):
     monkeypatch.setattr(trailer, 'mode', lambda: trailer.SOUND)
     monkeypatch.setattr(trailer, 'restore_sound', lambda: None)
     monkeypatch.setattr(trailer, '_close_failure', lambda: False)
+    monkeypatch.setattr(trailer, 'box_allows', lambda: True)       # box puissante (2.11)
     return home
 
 
@@ -402,3 +403,24 @@ def test_trailer_thread_creates_no_kodi_player_or_monitor(monkeypatch):
     preview.stop()
     assert made and all(made)                        # seulement dans le fil de l'extension
     assert not state['media']                        # arrêtée
+
+
+# --- 2.11 : la bande-annonce est une option de box puissante ------------------------------------
+
+def test_trailer_is_for_powerful_boxes_unless_asked_on_a_small_one(monkeypatch):
+    from raketa import perf
+    settings = {}
+    monkeypatch.setattr(kodi, 'setting_bool', lambda key, default=False: settings.get(key, default))
+    monkeypatch.setattr(perf, 'light_mode', lambda: True)            # Mi Box 2 : mode économe
+    assert not trailer.box_allows()
+    settings['trailer_small_box'] = True                            # « Aussi sur une petite box »
+    assert trailer.box_allows()
+    settings['trailer_small_box'] = False
+    monkeypatch.setattr(perf, 'light_mode', lambda: False)           # box puissante
+    assert trailer.box_allows()
+
+
+def test_no_trailer_on_a_small_box(monkeypatch):
+    _flow(monkeypatch)
+    monkeypatch.setattr(trailer, 'box_allows', lambda: False)
+    assert not trailer.Trailer({'trailer': 'http://x/t.mp4', 'tmdb': '1'}).wanted()

@@ -2,11 +2,84 @@
 <!-- Progression en arrière-plan (installation d'extensions, téléchargements, chaînes testées).
      Cachée pendant une vidéo en plein écran : elle ne doit pas gâcher l'image.
      Cachée aussi pour le démarrage de la TV de Kodi (« PVR manager is starting up », chaîne 19235) :
-     Kodi la montre à chaque lancement et peut la laisser 30 s sans bouger sur une petite box. -->
+     Kodi la montre à chaque lancement et peut la laisser 30 s sans bouger sur une petite box.
+
+     Exception : préparation de la suite pendant une vidéo (propriété raketa.nextprep), à la moitié
+     de la vidéo ou quand on presse « Suivant ». La vidéo continue et une petite jauge ronde, en haut
+     à droite, montre la préparation : loin des commandes du lecteur, de la barre de lecture et du
+     bouton « Passer l'intro » (tous en bas). Après quelques secondes (raketa.nextprep.mini) elle
+     remonte et s'efface : il ne reste qu'une fine barre en haut à droite, presque invisible. La jauge
+     entière revient sous l'heure et le titre quand les commandes du lecteur sont ouvertes. Elle
+     s'efface derrière la carte « La suite est prête » (mode ask). -->
 <window>
   <depth>0.60</depth>
   <controls>
     <control type="group">
+      <visible>!String.IsEmpty(Window(Home).Property(raketa.nextprep.bar)) + !String.IsEmpty(Window(Home).Property(raketa.nextprep.mini)) + !Window.IsActive(videoosd)</visible>
+      <visible>!String.IsEmpty(Window(Home).Property(raketa.nextprep)) + !String.IsEqual(Window(Home).Property(raketa.nextprep.mode),ask)</visible>
+      <animation type="Visible"><effect type="fade" start="0" end="100" delay="250" time="400"/></animation>
+      <animation type="Hidden"><effect type="fade" start="100" end="0" time="200"/></animation>
+      <right>40</right><top>26</top><width>220</width><height>6</height>
+      <control type="image">
+        <left>0</left><top>0</top><width>220</width><height>6</height>
+        <texture>gauge/bar_track.png</texture><colordiffuse>73000000</colordiffuse>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>220</width><height>6</height>
+        <texture fallback="gauge/bar_00.png">$INFO[Window(Home).Property(raketa.nextprep.bar)]</texture>
+        <colordiffuse>accent</colordiffuse>
+        <animation effect="fade" start="100" end="80" time="0" condition="true">Conditional</animation>
+      </control>
+    </control>
+    <control type="group">
+      <visible>!String.IsEmpty(Window(Home).Property(raketa.nextprep)) + [String.IsEmpty(Window(Home).Property(raketa.nextprep.mini)) | Window.IsActive(videoosd)]</visible>
+      <visible>!String.IsEqual(Window(Home).Property(raketa.nextprep.mode),ask)</visible>
+      <animation type="Visible">
+        <effect type="fade" start="0" end="100" time="250"/>
+        <effect type="slide" start="0,-60" end="0,0" time="250" tween="cubic" easing="out"/>
+      </animation>
+      <animation type="Hidden">
+        <effect type="fade" start="100" end="0" time="350"/>
+        <effect type="slide" start="0,0" end="0,-200" time="350" tween="cubic" easing="in"/>
+      </animation>
+      <animation effect="slide" end="0,170" time="200" condition="Window.IsActive(videoosd)">Conditional</animation>
+      <right>40</right><top>40</top><width>640</width><height>150</height>
+      <control type="image">
+        <left>0</left><top>0</top><width>640</width><height>150</height>
+        <texture border="16">rounded.png</texture><colordiffuse>EE111523</colordiffuse>
+      </control>
+      <control type="image">
+        <left>19</left><top>19</top><width>112</width><height>112</height>
+        <texture>gauge/track.png</texture><colordiffuse>33FFFFFF</colordiffuse>
+      </control>
+      <control type="image">
+        <left>19</left><top>19</top><width>112</width><height>112</height>
+        <texture fallback="gauge/arc_00.png">$INFO[Window(Home).Property(raketa.nextprep.arc)]</texture>
+        <colordiffuse>accent</colordiffuse>
+      </control>
+      <control type="label">
+        <left>19</left><top>19</top><width>112</width><height>112</height>
+        <align>center</align><aligny>center</aligny><font>font13_semi</font><textcolor>text</textcolor>
+        <label>$INFO[Window(Home).Property(raketa.nextprep.pct),,%]</label>
+      </control>
+      <control type="label">
+        <left>154</left><top>20</top><width>460</width><height>34</height>
+        <aligny>center</aligny><font>font12</font><textcolor>accent</textcolor>
+        <label>$INFO[Window(Home).Property(raketa.nextprep.head)]</label>
+      </control>
+      <control type="label">
+        <left>154</left><top>56</top><width>460</width><height>40</height>
+        <aligny>center</aligny><font>font13_semi</font><textcolor>text</textcolor><scroll>true</scroll>
+        <label>$INFO[Window(Home).Property(raketa.nextprep)]</label>
+      </control>
+      <control type="label">
+        <left>154</left><top>98</top><width>460</width><height>32</height>
+        <aligny>center</aligny><font>font10</font><textcolor>dim</textcolor>
+        <label>$INFO[Window(Home).Property(raketa.nextprep.step)]</label>
+      </control>
+    </control>
+    <control type="group">
+      <visible>String.IsEmpty(Window(Home).Property(raketa.nextprep))</visible>
       <visible>!Window.IsActive(fullscreenvideo) + !Window.IsActive(videoosd) + !Window.IsActive(seekbar)</visible>
       <visible>!String.IsEqual(Control.GetLabel(30),$LOCALIZE[19235])</visible>
       <animation effect="fade" time="200">VisibleChange</animation>

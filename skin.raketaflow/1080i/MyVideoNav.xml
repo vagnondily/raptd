@@ -155,5 +155,6 @@
 
     <include>SidebarVideos</include>
     <include>ActivityPill</include>
+    <include>RaketaTrailerLayer</include>
   </controls>
 </window>

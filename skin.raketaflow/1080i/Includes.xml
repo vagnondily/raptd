@@ -11,6 +11,17 @@
   <expression name="RaketaTrailerOn">!String.IsEmpty(Window(Home).Property(raketa.trailer.shown)) + !String.IsEmpty(Window(Home).Property(raketa.trailer)) + Player.HasVideo</expression>
   <expression name="RaketaLoadingScreen">!String.IsEmpty(Window(Home).Property(raketa.loading.title)) + Window.IsVisible(progressdialog) + !Window.IsTopmost(yesnodialog) + !Window.IsVisible(okdialog) + !String.IsEqual(Control.GetLabel(1),$LOCALIZE[19312])</expression>
   <include file="Includes_Sections.xml" />
+  <!-- Bande-annonce de l'écran de recherche, sur Android (MediaCodec Surface) : Kodi ne dessine la
+       vidéo que pour la videowindow de la FENÊTRE active, jamais pour celle d'un dialogue (son
+       RenderEx n'est appelé que sur la fenêtre active). L'écran de recherche est un dialogue
+       (DialogConfirm) : sans cette videowindow dans la fenêtre du dessous, le cadre reste noir et on
+       n'entend que le son. Même place que le cadre du dialogue, qui, lui, découpe le trou. -->
+  <include name="RaketaTrailerLayer">
+    <control type="videowindow">
+      <left>1160</left><top>200</top><width>680</width><height>383</height>
+      <visible>$EXP[RaketaTrailerOn] + $EXP[RaketaLoadingScreen]</visible>
+    </control>
+  </include>
 
   <!-- ===== Valeurs par défaut des contrôles ===== -->
   <default type="button">
@@ -223,6 +234,7 @@
   <variable name="OSDNextState">
     <value condition="String.IsEqual(Window(Home).Property(raketa.next.state),searching)">$LOCALIZE[31076]</value>
     <value condition="String.IsEqual(Window(Home).Property(raketa.next.state),none)">$LOCALIZE[31077]</value>
+    <value condition="String.IsEqual(Window(Home).Property(raketa.next.state),waiting)">$LOCALIZE[31335]</value>
     <value>$LOCALIZE[31088]</value>
   </variable>
   <variable name="OSDKicker">

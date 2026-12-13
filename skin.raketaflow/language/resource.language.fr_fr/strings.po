@@ -1207,3 +1207,7 @@ msgstr "Toucher : ouvrir  ·  Appui long : options  ·  ← en haut : retour"
 msgctxt "#31334"
 msgid "Tap: open  ·  Long press: options  ·  Phone’s Back gesture: back"
 msgstr "Toucher : ouvrir  ·  Appui long : options  ·  Geste Retour du téléphone : retour"
+
+msgctxt "#31335"
+msgid "Press: gets ready while you watch"
+msgstr "Appuyer : se prépare pendant la vidéo"

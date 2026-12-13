@@ -1969,12 +1969,12 @@ msgid "Which box do you use? (can be changed in Settings › Box and performance
 msgstr "Quelle box utilises-tu ? (modifiable dans Réglages › Box et performances)"
 
 msgctxt "#32968"
-msgid "Small box (Mi Box, Fire TV Stick…): saving mode"
-msgstr "Petite box (Mi Box, Fire TV Stick…) : mode économe"
+msgid "Small box (Mi Box, Fire TV Stick…): saving mode, no trailer during the search"
+msgstr "Petite box (Mi Box, Fire TV Stick…) : mode économe, sans bande-annonce pendant la recherche"
 
 msgctxt "#32969"
-msgid "Powerful box (Mi Box S, Shield, Fire TV 4K Max…): comfort mode, HD images, Elementum always ready"
-msgstr "Box puissante (Mi Box S, Shield, Fire TV 4K Max…) : mode confort, images HD, Elementum toujours prêt"
+msgid "Powerful box (Mi Box S, Shield, Fire TV 4K Max…): comfort mode, HD images, trailer during the search, Elementum always ready"
+msgstr "Box puissante (Mi Box S, Shield, Fire TV 4K Max…) : mode confort, images HD, bande-annonce pendant la recherche, Elementum toujours prêt"
 
 msgctxt "#32970"
 msgid "Looking for new titles: row %d/%d"
@@ -2717,8 +2717,8 @@ msgid "Off"
 msgstr "Désactivée"
 
 msgctxt "#33213"
-msgid "Trailer while the links are searched"
-msgstr "Bande-annonce pendant la recherche des liens"
+msgid "Trailer while the links are searched (powerful box)"
+msgstr "Bande-annonce pendant la recherche des liens (box puissante)"
 
 msgctxt "#33214"
 msgid "With sound"
@@ -2783,3 +2783,39 @@ msgstr "liste GitHub du %s"
 msgctxt "#33229"
 msgid "Look for a newer channel list (no scan)"
 msgstr "Chercher une liste de chaînes plus récente (sans analyse)"
+
+msgctxt "#33230"
+msgid "While the links are searched"
+msgstr "Pendant la recherche des liens"
+
+msgctxt "#33231"
+msgid "Trailer on a small box too (the search may be slower)"
+msgstr "Bande-annonce aussi sur une petite box (recherche parfois plus lente)"
+
+msgctxt "#33232"
+msgid "Preparing the next episode"
+msgstr "Préparation de l’épisode suivant"
+
+msgctxt "#33233"
+msgid "Preparing what's next"
+msgstr "Préparation de la suite"
+
+msgctxt "#33234"
+msgid "The next episode is already being prepared (top right)"
+msgstr "L’épisode suivant se prépare déjà (en haut à droite)"
+
+msgctxt "#33235"
+msgid "Video stopped: %s will not start"
+msgstr "Vidéo arrêtée : %s ne se lancera pas"
+
+msgctxt "#33236"
+msgid "No link found for %s: the video goes on"
+msgstr "Aucun lien trouvé pour %s : la vidéo continue"
+
+msgctxt "#33237"
+msgid "Up next is ready"
+msgstr "La suite est prête"
+
+msgctxt "#33238"
+msgid "Keep watching"
+msgstr "Continuer à regarder"

@@ -1969,11 +1969,11 @@ msgid "Which box do you use? (can be changed in Settings › Box and performance
 msgstr ""
 
 msgctxt "#32968"
-msgid "Small box (Mi Box, Fire TV Stick…): saving mode"
+msgid "Small box (Mi Box, Fire TV Stick…): saving mode, no trailer during the search"
 msgstr ""
 
 msgctxt "#32969"
-msgid "Powerful box (Mi Box S, Shield, Fire TV 4K Max…): comfort mode, HD images, Elementum always ready"
+msgid "Powerful box (Mi Box S, Shield, Fire TV 4K Max…): comfort mode, HD images, trailer during the search, Elementum always ready"
 msgstr ""
 
 msgctxt "#32970"
@@ -2717,7 +2717,7 @@ msgid "Off"
 msgstr ""
 
 msgctxt "#33213"
-msgid "Trailer while the links are searched"
+msgid "Trailer while the links are searched (powerful box)"
 msgstr ""
 
 msgctxt "#33214"
@@ -2782,4 +2782,40 @@ msgstr ""
 
 msgctxt "#33229"
 msgid "Look for a newer channel list (no scan)"
+msgstr ""
+
+msgctxt "#33230"
+msgid "While the links are searched"
+msgstr ""
+
+msgctxt "#33231"
+msgid "Trailer on a small box too (the search may be slower)"
+msgstr ""
+
+msgctxt "#33232"
+msgid "Preparing the next episode"
+msgstr ""
+
+msgctxt "#33233"
+msgid "Preparing what's next"
+msgstr ""
+
+msgctxt "#33234"
+msgid "The next episode is already being prepared (top right)"
+msgstr ""
+
+msgctxt "#33235"
+msgid "Video stopped: %s will not start"
+msgstr ""
+
+msgctxt "#33236"
+msgid "No link found for %s: the video goes on"
+msgstr ""
+
+msgctxt "#33237"
+msgid "Up next is ready"
+msgstr ""
+
+msgctxt "#33238"
+msgid "Keep watching"
 msgstr ""

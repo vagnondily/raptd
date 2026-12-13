@@ -50,5 +50,6 @@
         <control type="button" id="624"><width>440</width><height>72</height><label>$LOCALIZE[10140]</label></control>
         <control type="button" id="621"><width>440</width><height>72</height><label>$LOCALIZE[21452]</label></control>
     </control>
+    <include>RaketaTrailerLayer</include>
   </controls>
 </window>

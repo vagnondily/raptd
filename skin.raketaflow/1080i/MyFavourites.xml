@@ -44,5 +44,6 @@
               <align>right</align><font>font12</font><label>$INFO[ListItem.Label2]</label><textcolor>FF3A4152</textcolor></control>
         </focusedlayout>
       </control>
+    <include>RaketaTrailerLayer</include>
   </controls>
 </window>
