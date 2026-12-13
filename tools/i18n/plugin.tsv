@@ -662,7 +662,7 @@
 33183	All free channels (recommended)	Toutes les chaînes gratuites (conseillé)
 33184	Madagascar only	Madagascar seulement
 33185	Raketa Flow list	Liste Raketa Flow
-33186	Re-test the Raketa Flow list on this box	Retester la liste Raketa Flow sur cette box
+33186	Re-test everything on this box (ignore the GitHub checks)	Tout retester sur cette box (sans les vérifications GitHub)
 33190	Search for a channel	Rechercher une chaîne
 33191	My main channels	Mes chaînes principales
 33192	Channels to show or hide	Chaînes à afficher ou masquer
@@ -675,4 +675,5 @@
 33199	Live TV now has %d channels.	La TV a maintenant %d chaînes.
 33200	Tick at least one country.	Coche au moins un pays.
 33201	No channel found for “%s”.	Aucune chaîne trouvée pour « %s ».
+33212	Off	Désactivée
 33210	Touch mode on: tap to choose, swipe to scroll. You can change it in Settings.	Mode tactile activé : touche pour choisir, glisse pour faire défiler. Modifiable dans Réglages.

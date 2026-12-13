@@ -210,3 +210,42 @@ def items(query):
     old = [{'title': q, 'history': True} for q in history_matches(history, query)[:3]]
     titles = set(f['title'].lower() for f in found)
     return [h for h in old if h['title'].lower() not in titles] + found
+
+
+def pick_show(results, name, year=None):
+    """Identifiant TMDB de la série `name` parmi des résultats « multi » (nom exact d'abord)."""
+    shows = [r for r in results or [] if r.get('kind') == 'show' and r.get('tmdb')]
+    wanted = (name or '').strip().lower()
+    exact = [r for r in shows if r['title'].strip().lower() == wanted]
+    if year and exact:
+        exact = [r for r in exact if r.get('year') == str(year)] or exact
+    found = exact or shows[:1]
+    return found[0]['tmdb'] if found else None
+
+
+_SHOW_IDS = {}
+
+
+def find_show_id(name, year=None):
+    """Série TMDB par son nom (lecture lancée depuis Elementum), gardée le temps de la session."""
+    if not name:
+        return None
+    if name not in _SHOW_IDS:
+        try:
+            import xbmcaddon
+            api_key = xbmcaddon.Addon('plugin.video.vstream').getSetting('api_tmdb')
+        except Exception:
+            api_key = ''
+        if not api_key:
+            return None
+        found = None
+        for language in ('en-US', 'fr-FR'):          # Kodi donne le titre de la série tel qu'Elementum l'a reçu
+            try:
+                found = pick_show(fetch(name, api_key, language), name)
+            except Exception:
+                found = None
+            if found:
+                break
+        _SHOW_IDS[name] = found
+    return _SHOW_IDS[name]
+

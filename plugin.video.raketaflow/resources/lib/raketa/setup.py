@@ -61,13 +61,6 @@ def setup(first=False):
     kodi.set_setting('setup_done', 'true')
     kodi.set_setting('ui_language', language)
     kodi.set_setting('setup_groups', ','.join(groups))
-    try:
-        from . import iptvkodi
-        if not iptvkodi.configured_sources():
-            # TV prête sans rien régler : la liste vérifiée chaque nuit par GitHub (modifiable dans Réglages > TV)
-            iptvkodi.add_raketa_list(0)
-    except Exception as error:
-        kodi.log('Liste TV Raketa Flow non ajoutée : %s' % error, xbmc.LOGWARNING)
     job = run_install(groups, language)
     if xbmc.getSkinDir() != 'skin.raketaflow' and kodi.has_addon('skin.raketaflow'):
         if dialog.yesno(kodi.NAME, T(32510)):
@@ -399,6 +392,68 @@ def vstream_views(quiet=False):
         kodi.notify(T(32527))
 
 
+# Langue préférée de Raketa Flow (MULTI, VF, VOSTFR, VO) -> langues que Burst met en avant.
+BURST_LANGUAGES = ('fr,en', 'fr', 'fr,en', 'all')
+
+
+def elementum_rules():
+    """Réglages d'Elementum et de Burst qui suivent ceux de Raketa Flow (mêmes règles que vStream) :
+    {extension: {réglage: valeur}}."""
+    auto = 'true' if kodi.setting_bool('autoplay', True) else 'false'
+    max_quality = kodi.setting_int('max_quality', 0)        # 0 sans limite, 1 4K, 2 1080p, 3 720p
+    min_quality = kodi.setting_int('min_quality', 2)        # 0 toutes, 1 480p, 2 720p, 3 1080p
+    lower = kodi.setting_bool('allow_lower', True)
+    quality_first = kodi.setting_int('priority', 0) == 1
+    sorting = '1' if quality_first else '2'                 # par résolution, sinon équilibré (sources + qualité)
+    resolution = '1' if max_quality == 3 else '0'           # 720p d'abord, sinon la meilleure d'abord
+    elementum = {
+        'choose_stream_auto_movie': auto, 'choose_stream_auto_show': auto, 'choose_stream_auto_search': auto,
+        'silent_stream_start': auto,                        # aucune question avant la lecture
+        'smart_episode_choose': 'false',                    # épisode suivant : la carte « À suivre » de Raketa
+        'sorting_mode_movies': sorting, 'sorting_mode_shows': sorting,
+        'resolution_preference_movies': resolution, 'resolution_preference_shows': resolution,
+    }
+    folder = kodi.setting('torrent_folder').strip()
+    if folder:
+        elementum.update(download_storage='0', download_path=folder)   # fichier : sur la clé USB
+    else:
+        elementum['download_storage'] = '1'                 # mémoire
+    block = 'false' if kodi.setting_bool('block_cam', True) else 'true'
+    no_4k = max_quality >= 2
+    burst = {
+        'filter_cam': block, 'filter_telesync': block, 'filter_screener': block, 'filter_dvdscr': block,
+        'filter_workprint': block, 'filter_trailer': 'false', 'filter_240p': 'false',
+        'filter_480p': 'true' if lower or min_quality <= 1 else 'false',
+        'filter_720p': 'true' if lower or min_quality <= 2 else 'false',
+        'filter_1080p': 'false' if max_quality == 3 else 'true',
+        'filter_2k': 'false' if no_4k else 'true', 'filter_4k': 'false' if no_4k else 'true',
+        'sort_by': '0' if quality_first else '3',           # résolution, sinon équilibré
+        'language_priority': BURST_LANGUAGES[min(3, max(0, kodi.setting_int('lang_order', 0)))],
+    }
+    return {ELEMENTUM: elementum, BURST: burst}
+
+
+def apply_elementum_rules():
+    """Écrit les règles dans Elementum et Burst s'ils sont là et éveillés. Seuls les réglages qui ont
+    changé sont réécrits (Elementum relit sa configuration à chaque écriture). Renvoie le nombre de
+    réglages modifiés."""
+    changed = 0
+    for addon_id, values in elementum_rules().items():
+        if not kodi.has_addon(addon_id) or not kodi.addon_enabled(addon_id):
+            continue
+        try:
+            addon = xbmcaddon.Addon(addon_id)
+        except RuntimeError:
+            continue
+        for key, value in values.items():
+            if addon.getSetting(key) != value:
+                addon.setSetting(key, value)
+                changed += 1
+    if changed:
+        kodi.log('Elementum / Burst : %d réglages remis aux règles de Raketa Flow' % changed)
+    return changed
+
+
 def elementum_apply(quiet=False):
     """Lecture automatique de la meilleure source torrent, mêmes règles que pour vStream."""
     if not kodi.has_addon(ELEMENTUM):
@@ -408,30 +463,7 @@ def elementum_apply(quiet=False):
     if not kodi.addon_enabled(ELEMENTUM):      # endormi (petite box) : réglages lisibles une fois réveillé
         kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': ELEMENTUM, 'enabled': True})
         kodi.HOME.setProperty('raketa.elementum.used', str(int(time.time())))
-    auto = 'true' if kodi.setting_bool('autoplay', True) else 'false'
-    elementum = xbmcaddon.Addon(ELEMENTUM)
-    for key in ('choose_stream_auto_movie', 'choose_stream_auto_show', 'choose_stream_auto_search'):
-        elementum.setSetting(key, auto)
-    folder = kodi.setting('torrent_folder').strip()
-    if folder:
-        elementum.setSetting('download_storage', '0')      # fichier : sur la clé USB
-        elementum.setSetting('download_path', folder)
-    else:
-        elementum.setSetting('download_storage', '1')      # mémoire
-    if kodi.has_addon(BURST):
-        burst = xbmcaddon.Addon(BURST)
-        block = 'false' if kodi.setting_bool('block_cam', True) else 'true'
-        for key in ('filter_cam', 'filter_telesync', 'filter_screener', 'filter_dvdscr', 'filter_workprint'):
-            burst.setSetting(key, block)
-        min_quality = kodi.setting_int('min_quality', 2)
-        lower = kodi.setting_bool('allow_lower', True)
-        burst.setSetting('filter_240p', 'false')
-        burst.setSetting('filter_480p', 'true' if lower or min_quality <= 1 else 'false')
-        burst.setSetting('filter_720p', 'true' if lower or min_quality <= 2 else 'false')
-        max_quality = kodi.setting_int('max_quality', 0)
-        burst.setSetting('filter_4k', 'false' if max_quality >= 2 else 'true')
-        burst.setSetting('filter_1080p', 'false' if max_quality == 3 else 'true')
-        burst.setSetting('sort_by', '0' if kodi.setting_int('priority', 0) == 1 else '3')
+    apply_elementum_rules()
     count = partners.burst_enable_all(kodi.setting_int('burst_sources', 0))
     partners.tmdbhelper_players()
     if not quiet:

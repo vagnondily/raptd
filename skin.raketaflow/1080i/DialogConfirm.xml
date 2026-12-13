@@ -141,8 +141,21 @@
       <control type="grouplist" id="9000">
         <left>0</left><top>370</top><width>1040</width><height>72</height>
         <orientation>horizontal</orientation><align>center</align><itemgap>24</itemgap>
-        <include content="DialogButton"><param name="id" value="11" /></include>
+        <control type="button" id="11">
+          <width>260</width><height>72</height>
+          <align>center</align><textoffsetx>10</textoffsetx>
+          <visible>!$EXP[RaketaReminderCancel]</visible>
+        </control>
         <include content="DialogButton"><param name="id" value="10" /></include>
+        <!-- « Annuler » d'un rappel TV : passe par Retour, que Kodi traite comme un vrai
+             « Annuler » (le rappel est fermé et n'est pas recréé). -->
+        <control type="button" id="14">
+          <width>260</width><height>72</height>
+          <align>center</align><textoffsetx>10</textoffsetx>
+          <label>$LOCALIZE[222]</label>
+          <onclick>Action(Back)</onclick>
+          <visible>$EXP[RaketaReminderCancel]</visible>
+        </control>
         <include content="DialogButton"><param name="id" value="12" /></include>
       </control>
     </control>

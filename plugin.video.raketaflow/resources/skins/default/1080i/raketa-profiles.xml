@@ -32,6 +32,7 @@
       <orientation>horizontal</orientation>
       <scrolltime tween="cubic" easing="out">200</scrolltime>
       <ondown>201</ondown><onup>201</onup>
+      <onleft>noop</onleft><onright>noop</onright>   <!-- pas de tour complet vers « Ajouter un profil » -->
       <itemlayout width="260" height="360">
         <control type="image">
           <left>30</left><top>20</top><width>200</width><height>200</height>

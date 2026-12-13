@@ -111,6 +111,14 @@ class Service(object):
             self.playing_file = ''
         self.tv_channel = _current_channel() if xbmc.getCondVisibility('PVR.IsPlayingTV') else None
         raw = kodi.HOME.getProperty(player.PLAYING_PROPERTY)
+        if not raw and player.elementum_file(self.playing_file):
+            # Elementum relance la lecture quand le torrent est prêt, ou la lecture vient de ses menus
+            # (Trakt) : même lecteur Raketa Flow (épisode suivant, reprise, « À suivre »).
+            raw = player.elementum_playing(self.playing_file)
+            if raw:
+                kodi.HOME.setProperty(player.PLAYING_PROPERTY, raw)
+            else:
+                threading.Thread(target=self._adopt_elementum, args=(self.playing_file,)).start()
         with self.lock:
             if self.session:
                 self.session.stop.set()
@@ -124,12 +132,39 @@ class Service(object):
         if not self.session:
             player.clear_next()
             return
+        self._begin_session()
+
+    def _begin_session(self):
         auto = kodi.HOME.getProperty('raketa.autonext') == '1'
         kodi.HOME.clearProperty('raketa.autonext')
         self.auto_chain = self.auto_chain + 1 if auto else 0
         player.clear_next()
         if self.session.is_episode:
             self._load_segments(self.session)
+
+    def _adopt_elementum(self, playing_file):
+        """Lecture lancée depuis les menus d'Elementum : suivie comme les autres si on sait ce que
+        c'est (film TMDB, ou épisode dont la série est retrouvée par son nom)."""
+        try:
+            tag = self.player.getVideoInfoTag()
+            from . import suggest
+            info = player.info_from_tag(tag.getMediaType(), tag.getTVShowTitle(), tag.getTitle(),
+                                        tag.getSeason(), tag.getEpisode(), tag.getYear(),
+                                        tag.getUniqueID('tmdb'), find_show=suggest.find_show_id)
+        except Exception as error:
+            kodi.log('Lecture Elementum non reconnue : %s' % error, xbmc.LOGWARNING)
+            return
+        if not info:
+            return
+        raw = json.dumps(info)
+        with self.lock:
+            if self.session or self.playing_file != playing_file:
+                return                                   # autre lecture entre-temps
+            self.session = Session(raw)
+        kodi.HOME.setProperty(player.PLAYING_PROPERTY, raw)
+        kodi.log('Lecture Elementum suivie : %s' % info.get('title'))
+        self._leave_queue()
+        self._begin_session()
 
     def _subtitles(self):
         """Sous-titres décidés au début de chaque vidéo, même lancée par une autre extension."""
@@ -171,6 +206,8 @@ class Service(object):
         session.stop.set()
         if kodi.HOME.getProperty(player.PLAYING_PROPERTY) == session.raw:
             kodi.HOME.clearProperty(player.PLAYING_PROPERTY)
+        if session.position > 60:
+            kodi.HOME.clearProperty(player.ELEMENTUM_PENDING)   # vraie lecture : plus de relance attendue
         if stall.interrupted(finished, error, session.position, session.total, stalled):
             # Coupure du réseau (pas la vraie fin, pas Retour) : position gardée, pas « vu », et la même
             # vidéo repart au même endroit dès que le réseau revient.
@@ -543,6 +580,7 @@ class Service(object):
             kodi.HOME.setProperty('raketa.elementum.used', str(int(time.time()) - perf.ELEMENTUM_IDLE + 120))
         news_done = False
         guide_next = 0.0              # guide TV allégé : vérifié toutes les heures (refait chaque jour)
+        rules_next = 0                               # règles Elementum / Burst vérifiées
         to_reload = set()
         while not monitor.waitForAbort(15):
             if to_reload and not self.session:
@@ -569,6 +607,9 @@ class Service(object):
                     if news_done:
                         to_reload = perf.reload_rows(perf.news_rows())
                     continue
+                if time.time() >= rules_next:        # Elementum installé ou réglages changés
+                    rules_next = time.time() + 600
+                    setup.apply_elementum_rules()
                 if time.time() >= guide_next:        # guide TV allégé refait chaque jour
                     guide_next = time.time() + 3600
                     from . import iptvkodi
@@ -819,8 +860,9 @@ def _maybe_scan_tv():
     if not max_age or not iptvkodi.configured_sources():
         return
     age = iptvkodi.last_scan_age()
-    if age is None or age > max_age:
-        kodi.log('Analyse TV automatique')
+    changed = iptvkodi.sources_changed()
+    if age is None or age > max_age or changed:
+        kodi.log('Analyse TV automatique%s' % (' (listes changées)' if changed else ''))
         try:
             iptvkodi.iptv_scan(background=True)
         except Exception as error:

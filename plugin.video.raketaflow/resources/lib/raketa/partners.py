@@ -326,8 +326,8 @@ def tmdbhelper_players():
         'raketa_elementum.json': {
             'name': 'Elementum (Raketa)', 'plugin': kodi.ADDON_ID, 'priority': 50,
             'is_resolvable': 'true',
-            'play_movie': 'plugin://%s/?a=torrent&k=movie&id={tmdb}' % kodi.ADDON_ID,
-            'play_episode': 'plugin://%s/?a=torrent&k=episode&id={tmdb}&s={season}&e={episode}'
+            'play_movie': 'plugin://%s/?a=torrent&k=movie&id={tmdb}&t={title_url}&y={year}' % kodi.ADDON_ID,
+            'play_episode': 'plugin://%s/?a=torrent&k=episode&id={tmdb}&t={showname_url}&s={season}&e={episode}'
                             % kodi.ADDON_ID,
         },
         'raketa_vstream.json': {

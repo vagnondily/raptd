@@ -2657,8 +2657,8 @@ msgid "Raketa Flow list"
 msgstr "Liste Raketa Flow"
 
 msgctxt "#33186"
-msgid "Re-test the Raketa Flow list on this box"
-msgstr "Retester la liste Raketa Flow sur cette box"
+msgid "Re-test everything on this box (ignore the GitHub checks)"
+msgstr "Tout retester sur cette box (sans les vérifications GitHub)"
 
 msgctxt "#33190"
 msgid "Search for a channel"
@@ -2711,3 +2711,7 @@ msgstr "Aucune chaîne trouvée pour « %s »."
 msgctxt "#33210"
 msgid "Touch mode on: tap to choose, swipe to scroll. You can change it in Settings."
 msgstr "Mode tactile activé : touche pour choisir, glisse pour faire défiler. Modifiable dans Réglages."
+
+msgctxt "#33212"
+msgid "Off"
+msgstr "Désactivée"

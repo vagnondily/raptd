@@ -200,13 +200,41 @@ def switch(pid, startup=False):
     # L'accueil reprend ses rangées (celles du profil Enfants si besoin) : le skin a un bouton
     # caché (9099) dont le focus fait la même chose qu'« Accueil » dans le menu.
     xbmc.executebuiltin('ActivateWindow(Home)')
-    monitor = xbmc.Monitor()
-    for _ in range(20):
-        if xbmc.getCondVisibility('Window.IsActive(Home) + !Window.IsActive(DialogBusy.xml)'):
-            break
-        monitor.waitForAbort(0.1)
-    xbmc.executebuiltin('SetFocus(9099)')
+    reload_home()
     return True
+
+
+NO_DIALOG = 9999
+
+
+def reload_home(tries=30):
+    """Recharge les rangées de l'accueil pour le profil actif.
+
+    Le bouton caché 9099 de l'accueil refait « Accueil » (rangées Enfants ou non). Kodi ignore le
+    changement de focus tant qu'une fenêtre est encore devant (« Qui regarde ? » qui se ferme, code) :
+    on attend qu'elle soit partie, puis on vérifie que les rangées ont bien été reposées."""
+    import xbmc
+    import xbmcgui
+    from . import kodi
+    monitor = xbmc.Monitor()
+    before = kodi.HOME.getProperty('raketa.r1.path')
+    kodi.HOME.clearProperty('raketa.r1.path')      # reposée par l'accueil : preuve que c'est fait
+    for _ in range(tries):
+        if monitor.abortRequested():
+            return False
+        if xbmcgui.getCurrentWindowId() == 10000 and xbmcgui.getCurrentWindowDialogId() == NO_DIALOG \
+                and not xbmc.getCondVisibility('Window.IsActive(DialogBusy.xml)'):
+            xbmc.executebuiltin('SetFocus(9099)')
+            for _ in range(5):
+                monitor.waitForAbort(0.1)
+                if kodi.HOME.getProperty('raketa.r1.path'):
+                    return True
+        else:
+            monitor.waitForAbort(0.2)
+    if not kodi.HOME.getProperty('raketa.r1.path'):
+        kodi.HOME.setProperty('raketa.r1.path', before)
+    kodi.log('Profil : accueil non rechargé (une fenêtre reste ouverte)', xbmc.LOGWARNING)
+    return False
 
 
 def refresh_rows():

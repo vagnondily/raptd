@@ -171,20 +171,53 @@ def test_probe_all_skips_channels_already_checked():
     assert tested == ['B']
 
 
-def test_raketa_list_goes_into_a_free_slot_once(monkeypatch):
-    iptvkodi = _box_modules()
-    settings = {'iptv_url1': 'http://perso.example/liste.m3u'}
-    monkeypatch.setattr(iptvkodi.kodi, 'setting', lambda key, default='': settings.get(key, default))
+def _settings(monkeypatch, iptvkodi, settings):
+    get = lambda key, default='': settings.get(key, default)
+    monkeypatch.setattr(iptvkodi.kodi, 'setting', get)
     monkeypatch.setattr(iptvkodi.kodi, 'set_setting', lambda key, value: settings.__setitem__(key, value))
+    monkeypatch.setattr(iptvkodi.kodi, 'setting_int', lambda key, default=0: int(settings.get(key, default)))
+    monkeypatch.setattr(iptvkodi.kodi, 'setting_bool',
+                        lambda key, default=False: settings[key] == 'true' if key in settings else default)
     monkeypatch.setattr(iptvkodi, 'T', lambda key: {33185: 'Liste Raketa Flow', 33183: 'Toutes',
-                                                    33184: 'Madagascar'}.get(key, str(key)))
-    assert iptvkodi.add_raketa_list(0) == 'Liste Raketa Flow · Toutes'
-    assert settings['iptv_url2'] == 'https://raw.githubusercontent.com/vagnondily/raptd/iptv-list/raketa-clean.m3u'
-    assert settings['iptv_on2'] == 'true' and settings['iptv_url1'] == 'http://perso.example/liste.m3u'
-    assert iptvkodi.add_raketa_list(0) == ''                    # déjà là : rien d'ajouté
-    for slot in range(3, 7):
-        settings['iptv_url%d' % slot] = 'http://autre.example/%d.m3u' % slot
-    assert iptvkodi.add_raketa_list(1) is None                  # 6 cases prises
+                                                    33184: 'Madagascar', 32600: 'Liste %d'}.get(key, str(key)))
+
+
+def test_raketa_list_is_always_there_without_taking_a_slot(monkeypatch):
+    iptvkodi = _box_modules()
+    base = 'https://raw.githubusercontent.com/vagnondily/raptd/iptv-list/'
+    settings = dict(('iptv_url%d' % slot, 'http://perso.example/%d.m3u' % slot) for slot in range(1, 7))
+    settings['iptv_url3'] = base + 'raketa-clean.m3u'          # mise dans une case par la 2.7.0
+    _settings(monkeypatch, iptvkodi, settings)
+    sources = iptvkodi.configured_sources()
+    assert sources[0] == ('Liste Raketa Flow · Toutes', base + 'raketa-clean.m3u')   # en premier, d'office
+    assert [url for _, url in sources].count(base + 'raketa-clean.m3u') == 1         # jamais lue deux fois
+    assert len(sources) == 6                                    # les 5 listes perso restent
+    assert iptvkodi.add_raketa_list(1) == 'Liste Raketa Flow · Madagascar'
+    assert iptvkodi.configured_sources()[0][1] == base + 'raketa-mg.m3u'
+    settings['iptv_raketa'] = '2'                               # désactivée dans Réglages > TV
+    assert all('raketa-mg' not in url for _, url in iptvkodi.configured_sources())
+
+
+def test_channels_checked_by_github_skip_the_test_cap(monkeypatch):
+    iptvkodi = _box_modules()
+    _settings(monkeypatch, iptvkodi, {})
+    ready = [{'name': 'Prête %d' % i, 'url': 'http://r/%d' % i, 'attrs': {}, 'probe': {'ok': True}}
+             for i in range(30)]
+    raw = [{'name': 'Brute %d' % i, 'url': 'http://b/%d' % i, 'attrs': {}} for i in range(30)]
+    kept, skipped = iptvkodi.plan_tests(ready + raw, ['mg'], 'fr', limit=10, cap=25)
+    assert sum(1 for c in kept if 'probe' in c) == 25           # déjà testées : jusqu'au plafond large
+    assert sum(1 for c in kept if 'probe' not in c) == 10       # à tester : plafond de tests
+    assert len(skipped) == 25
+
+
+def test_lists_already_checked_by_github_are_known(monkeypatch):
+    iptvkodi = _box_modules()
+    report = {'sources': [
+        {'url': 'https://iptv-org.github.io/iptv/countries/fr.m3u', 'read_from': 'url', 'channels': 230, 'error': ''},
+        {'url': 'https://m3uplayerpro.com/free-streams/fr', 'read_from': 'file', 'channels': 39, 'error': ''},
+        {'url': 'https://mort.example/l.m3u', 'read_from': 'url', 'channels': 0, 'error': 'HTTP 404'}]}
+    monkeypatch.setattr(iptvkodi.iptv, 'load_playlist', lambda url, timeout=0: json.dumps(report))
+    assert iptvkodi.raketa_covered() == {'https://iptv-org.github.io/iptv/countries/fr.m3u'}
 
 
 def test_same_name_in_another_country_is_not_malagasy(tmp_path):

@@ -3,7 +3,11 @@
 <includes>
   <!-- Écran de chargement d'une vidéo : seulement sur la barre de progression de Raketa Flow,
        jamais sur une question Oui/Non ou un message OK (sinon on ne voit plus les boutons). -->
-  <expression name="RaketaLoadingScreen">!String.IsEmpty(Window(Home).Property(raketa.loading.title)) + Window.IsVisible(progressdialog) + !Window.IsTopmost(yesnodialog) + !Window.IsVisible(okdialog)</expression>
+  <!-- Rappel TV de Kodi quand la chaîne ne sait pas enregistrer (IPTV Simple) : Kodi 21 met
+       « Annuler » sur le 2e choix, qu'il lit ensuite comme « Enregistrer » ; faute de vrai
+       enregistrement il recrée alors le même rappel, qui revient sans fin. -->
+  <expression name="RaketaReminderCancel">Window.IsVisible(progressdialog) + String.IsEqual(Control.GetLabel(11),$LOCALIZE[222])</expression>
+  <expression name="RaketaLoadingScreen">!String.IsEmpty(Window(Home).Property(raketa.loading.title)) + Window.IsVisible(progressdialog) + !Window.IsTopmost(yesnodialog) + !Window.IsVisible(okdialog) + !String.IsEqual(Control.GetLabel(1),$LOCALIZE[19312])</expression>
   <include file="Includes_Sections.xml" />
 
   <!-- ===== Valeurs par défaut des contrôles ===== -->

@@ -23,13 +23,15 @@ from .kodi import T
 
 PLAYING_PROPERTY = 'raketa.playing'
 NEXT_PREFIX = 'raketa.next.'
-NEXT_KEYS = ('url', 'name', 'label', 'thumb', 'fanart', 'plot', 'state', 'queue')
+NEXT_KEYS = ('url', 'name', 'label', 'thumb', 'fanart', 'plot', 'state', 'queue', 'via')
 LOADING_KEYS = ('title', 'sub', 'fanart', 'poster', 'logo', 'meta', 'plot', 'criteria', 'status', 'pct', 'step')
 SEARCH_SHARE = 75      # la recherche des sites remplit les 3/4 de la barre, les essais de liens le reste
 SOURCES_MAX_AGE = 3 * 3600
 CHECK_TOP = 8           # sources vérifiées avant lecture
 ELEMENTUM_ID = 'plugin.video.elementum'
 TORRENT_TIMEOUT = 300   # recherche Burst + mise en mémoire du torrent
+ELEMENTUM_PENDING = 'raketa.elementum.pending'
+PENDING_MAX_AGE = 900   # titre confié à Elementum : reconnu s'il démarre dans les 15 minutes
 
 
 def prefs_from_settings():
@@ -844,10 +846,16 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None):
     from . import perf
     if not perf.elementum_wake():                  # endormi sur une petite box : réveillé d'abord
         return False
+    try:
+        from . import setup
+        setup.apply_elementum_rules()              # langue, qualité, pas de CAM, choix automatique
+    except Exception as error:
+        kodi.log('Règles Elementum : %s' % error, xbmc.LOGWARNING)
     kodi.notify(T(32921), ms=4000)
     clear_loading()
     watcher = _Watcher()
     kodi.HOME.setProperty(PLAYING_PROPERTY, json.dumps(dict(work_info, source=url)))
+    remember_elementum(work_info)
     item = _listitem(work_info, url, 0)
     if handle is not None and handle >= 0:
         xbmcplugin.setResolvedUrl(handle, True, item)
@@ -862,6 +870,59 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None):
     kodi.log('%s : Elementum n\'a rien lancé' % work_info.get('title', ''))
     kodi.HOME.clearProperty(PLAYING_PROPERTY)
     return False
+
+
+def elementum_for_next(info, next_info):
+    """La suite peut-elle passer par Elementum ? Oui si le titre en cours venait d'Elementum, ou si le
+    réglage « Si vStream ne trouve rien » le permet sans question."""
+    if not elementum_url(next_info):
+        return False
+    return elementum_file(info.get('source')) or kodi.setting_int('elementum_fallback', 0) == 0
+
+
+def elementum_file(path):
+    """Lecture servie par Elementum (son adresse plugin:// ou son serveur local sur la box)."""
+    path = (path or '').lower()
+    return 'plugin.video.elementum' in path or path == 'elementum' or (
+        ':65220/' in path and ('127.0.0.1' in path or 'localhost' in path))
+
+
+def remember_elementum(work_info, now=None):
+    """Elementum arrête puis relance la lecture quand le torrent est prêt : le titre est retenu
+    pour que le lecteur de Raketa Flow (épisode suivant, reprise) le reconnaisse au redémarrage."""
+    kodi.HOME.setProperty(ELEMENTUM_PENDING, json.dumps({'at': now or time.time(), 'info': work_info}))
+
+
+def elementum_playing(playing_file, now=None):
+    """Infos (JSON) d'une lecture Elementum confiée par Raketa Flow, '' sinon."""
+    if not elementum_file(playing_file):
+        return ''
+    try:
+        pending = json.loads(kodi.HOME.getProperty(ELEMENTUM_PENDING) or '{}')
+    except ValueError:
+        pending = {}
+    if not pending.get('info') or (now or time.time()) - pending.get('at', 0) > PENDING_MAX_AGE:
+        return ''
+    kodi.HOME.clearProperty(ELEMENTUM_PENDING)
+    return json.dumps(dict(pending['info'], source='elementum'))
+
+
+def info_from_tag(media_type, show, title, season, episode, year, tmdb, find_show=None):
+    """Infos d'une lecture lancée depuis les menus d'Elementum (Trakt…), d'après ce que le lecteur en
+    sait. Les épisodes portent l'identifiant TMDB de l'épisode : celui de la série est cherché par
+    son nom (find_show). None si on ne sait pas de quoi il s'agit."""
+    if media_type == 'episode' and show and season is not None and episode is not None and episode > 0:
+        show_id = find_show(show, year) if find_show else None
+        if not show_id:
+            return None
+        params = {'k': 'episode', 'id': str(show_id), 't': show, 's': season, 'e': episode}
+    elif media_type == 'movie' and title and str(tmdb or '').isdigit():
+        params = {'k': 'movie', 'id': str(tmdb), 't': title, 'y': year or ''}
+    else:
+        return None
+    _, info = work_from_params(params)
+    info['source'] = 'elementum'
+    return info
 
 
 def _wait_for_torrent(watcher, timeout=TORRENT_TIMEOUT):
@@ -1007,7 +1068,9 @@ def prepare_next(info, should_stop=lambda: False):
         # Une autre vidéo a peut-être démarré : son bouton « Suivant » n'est pas celui-ci.
         return upcoming
     upcoming['sources'] = len(ranked)
-    set_next(upcoming, 'ready' if ranked else 'none')
+    if not ranked and elementum_for_next(info, next_info):
+        upcoming['via'] = 'elementum'       # pas de lien vStream : Elementum lira la suite (mêmes règles)
+    set_next(upcoming, 'ready' if ranked or upcoming.get('via') else 'none')
     kodi.log('Suite prête : %s (%d sources)' % (upcoming.get('label') or upcoming.get('name'), len(ranked)))
     return upcoming
 
@@ -1021,6 +1084,11 @@ def play_next(auto=False):
         if not xbmcgui.Dialog().yesno(kodi.NAME, T(32319)):
             return
     kodi.HOME.setProperty('raketa.autonext', '1' if auto else '0')
+    if kodi.HOME.getProperty(NEXT_PREFIX + 'via') == 'elementum':
+        # La suite n'existe pas sur les sites vStream : directement Elementum, sans nouvelle recherche.
+        _, next_info = work_from_params(dict(parse_qsl(urlsplit(url).query)))
+        if try_elementum(-1, next_info, asked=True):
+            return
     play_url(url)
 
 

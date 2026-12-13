@@ -291,3 +291,26 @@ def test_menu_opens_kodi_tv_only_when_a_tv_add_on_runs():
     assert '<onclick condition="System.HasPVRAddon">ActivateWindow(TVChannels)</onclick>' in text
     assert 'a=tv_wait&amp;window=TVChannels' in text and 'a=tv_wait&amp;window=TVGuide' in text
     assert '<onclick>ActivateWindow(TVChannels)</onclick>' not in text
+
+
+def test_tv_reminder_cancel_really_cancels():
+    # Kodi 21 lit le « Annuler » d'un rappel de chaîne IPTV Simple (2e choix) comme
+    # « Enregistrer » : sans vrai enregistrement, il recrée le même rappel, qui revient.
+    # Le skin cache ce bouton et met à sa place un « Annuler » qui passe par Retour.
+    import xml.etree.ElementTree as ET
+    base = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i')
+    tree = ET.parse(os.path.join(base, 'DialogConfirm.xml'))
+    buttons = {c.get('id'): c for c in tree.iter('control') if c.get('type') == 'button'}
+    assert buttons['11'].findtext('visible') == '!$EXP[RaketaReminderCancel]'
+    cancel = buttons['14']
+    assert cancel.findtext('onclick') == 'Action(Back)'
+    assert cancel.findtext('label') == '$LOCALIZE[222]'
+    assert cancel.findtext('visible') == '$EXP[RaketaReminderCancel]'
+    order = [c.get('id') or (c.find('param').get('value') if c.find('param') is not None else None)
+             for c in tree.find(".//control[@id='9000']")]
+    assert order.index('10') < order.index('14')          # « Regarder », puis « Annuler »
+    includes = open(os.path.join(base, 'Includes.xml'), encoding='utf-8').read()
+    assert ('<expression name="RaketaReminderCancel">Window.IsVisible(progressdialog) + '
+            'String.IsEqual(Control.GetLabel(11),$LOCALIZE[222])</expression>') in includes
+    # l'écran de chargement des liens ne recouvre jamais un rappel
+    assert '!String.IsEqual(Control.GetLabel(1),$LOCALIZE[19312])</expression>' in includes

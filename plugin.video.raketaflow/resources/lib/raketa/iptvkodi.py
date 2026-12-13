@@ -31,13 +31,32 @@ def _paths():
 
 
 def configured_sources():
+    """Listes à lire : la liste Raketa Flow (vérifiée chaque nuit par GitHub, toujours en premier,
+    hors des 6 cases), puis les 6 cases de l'utilisateur."""
     sources = []
+    raketa = raketa_source()
+    if raketa:
+        sources.append(raketa)
     for slot in range(1, SLOTS + 1):
         url = kodi.setting('iptv_url%d' % slot).strip()
+        if raketa and url == raketa[1]:
+            continue                  # ancienne installation : la liste était mise dans une case
         if url and kodi.setting_bool('iptv_on%d' % slot, True):
             name = kodi.setting('iptv_name%d' % slot).strip() or T(32600) % slot
             sources.append((name, url))
     return sources
+
+
+def sources_changed():
+    """True si les listes réglées ne sont plus celles de la dernière analyse (liste ajoutée, retirée,
+    ou liste Raketa Flow arrivée avec une mise à jour) : il faut analyser sans attendre un jour."""
+    _, report_path = _paths()
+    try:
+        with open(report_path, 'r', encoding='utf-8') as handle:
+            before = set(s.get('url') for s in json.load(handle).get('sources') or [])
+    except (IOError, OSError, ValueError):
+        return False                  # jamais analysé : l'analyse automatique s'en charge déjà
+    return before != set(url for _, url in configured_sources())
 
 
 def last_scan_age():
@@ -277,17 +296,25 @@ def _iptv_scan(background=False, interactive=False):
     if background and interactive and not resume:
         kodi.notify(T(33159), ms=6000)
     screen = ScanScreen(background)
-    channels, errors, guides = [], [], []
+    channels, errors, guides, covered = [], [], [], []
+    retest = kodi.setting_bool('iptv_retest_ready', False)
+    github = raketa_covered() if raketa_source() and not retest else set()
     for index, (name, url) in enumerate(sources):
         screen.set(int(5 * index / len(sources)), T(32604) % name)
         kodi.HOME.setProperty(SCAN_BEAT, str(time.time()))
         if screen.poll():
             break
+        if index and url in github:
+            # Même adresse que l'une des listes vérifiées cette nuit par GitHub : ses chaînes qui
+            # marchent sont déjà dans la liste Raketa Flow, inutile de tout retester sur la box.
+            covered.append(name)
+            kodi.log('Analyse TV : « %s » déjà vérifiée par GitHub, non retestée' % name)
+            continue
         try:
             text = iptv.load_playlist(url, timeout=25)
             guides += [g for g in iptvorg.header_epg(text) if g not in guides]
             found = iptv.parse_m3u(text, name)
-            if not kodi.setting_bool('iptv_retest_ready', False):
+            if not retest:
                 for channel in found:            # liste Raketa Flow : déjà testée par GitHub
                     checked = iptv.checked_probe(channel)
                     if checked:
@@ -311,10 +338,9 @@ def _iptv_scan(background=False, interactive=False):
         starred = tvfav.favourites().names()
     except Exception:
         starred = []
-    unique, skipped = iptvorg.test_order(unique, favourites, lang, limit, favourite_names=starred)
-    if skipped:
-        kodi.log('Analyse TV : %d chaînes testées (pays favoris et voisins d\'abord), %d laissées de côté'
-                 % (len(unique), len(skipped)))
+    # Les chaînes déjà testées par GitHub ne coûtent rien : le plafond de tests ne s'applique
+    # qu'aux autres. Un second plafond, plus large, garde une TV légère sur une petite box.
+    unique, skipped = plan_tests(unique, favourites, lang, limit, ready_cap(), starred)
     total = len(unique)
     done_count = [0]
     restored = restore_probes(unique, resume) if resume else 0
@@ -438,6 +464,7 @@ def _iptv_scan(background=False, interactive=False):
         'guide_local': guide if guide != epg else '',
         'groups': _group_counts(kept),
         'sources': [{'name': n, 'url': u} for n, u in sources],
+        'covered': covered,
         'failed': [{'name': c['name'], 'source': c['source'], 'error': c['probe'].get('error', '')}
                    for c in unique if 'probe' in c and not c['probe'].get('ok')][:300],
     }
@@ -650,22 +677,52 @@ RAKETA_LISTS = (('raketa-clean.m3u', 33183), ('raketa-mg.m3u', 33184))
 RAKETA_LIST_BASE = 'https://raw.githubusercontent.com/vagnondily/raptd/iptv-list/'
 
 
-def add_raketa_list(which=0):
-    """Met la liste Raketa Flow dans une case libre. Renvoie le libellé ajouté, '' si déjà là,
-    None si les 6 cases sont prises."""
-    filename, label_id = RAKETA_LISTS[which]
-    address = RAKETA_LIST_BASE + filename
-    slots = range(1, SLOTS + 1)
-    if any(kodi.setting('iptv_url%d' % s).strip() == address for s in slots):
-        return ''
-    free = [s for s in slots if not kodi.setting('iptv_url%d' % s).strip()]
-    if not free:
+RAKETA_REPORT = RAKETA_LIST_BASE + 'report.json'
+READY_CAP = (2000, 6000)              # chaînes déjà vérifiées gardées : petite box, box rapide
+
+
+def raketa_source():
+    """(nom, adresse) de la liste Raketa Flow choisie dans Réglages > TV, None si désactivée."""
+    choice = kodi.setting_int('iptv_raketa', 0)
+    if choice not in (0, 1):
         return None
-    label = '%s · %s' % (T(33185), T(label_id))
-    kodi.set_setting('iptv_name%d' % free[0], label)
-    kodi.set_setting('iptv_url%d' % free[0], address)
-    kodi.set_setting('iptv_on%d' % free[0], 'true')
-    return label
+    filename, label_id = RAKETA_LISTS[choice]
+    return ('%s · %s' % (T(33185), T(label_id)), RAKETA_LIST_BASE + filename)
+
+
+def raketa_covered(timeout=15):
+    """Adresses des listes que GitHub a lues et testées cette nuit (rapport de la liste Raketa Flow)."""
+    try:
+        report = json.loads(iptv.load_playlist(RAKETA_REPORT, timeout=timeout))
+    except Exception as error:
+        kodi.log('Rapport de la liste Raketa Flow illisible : %s' % error, xbmc.LOGWARNING)
+        return set()
+    return set((s.get('url') or '').strip() for s in report.get('sources') or []
+               if s.get('channels') and not s.get('error') and s.get('read_from') == 'url')
+
+
+def plan_tests(channels, favourites, lang, limit, cap, starred=()):
+    """(chaînes gardées, laissées de côté). Les chaînes déjà testées par GitHub passent hors du
+    plafond de tests (elles ne coûtent rien) mais sous un plafond plus large, pour une TV légère."""
+    ready, over = iptvorg.test_order([c for c in channels if 'probe' in c], favourites, lang, cap,
+                                     favourite_names=starred)
+    pending, skipped = iptvorg.test_order([c for c in channels if 'probe' not in c], favourites, lang,
+                                          limit, favourite_names=starred)
+    if skipped or over:
+        kodi.log('Analyse TV : %d chaînes déjà vérifiées par GitHub, %d à tester (pays favoris et voisins '
+                 'd\'abord), %d laissées de côté' % (len(ready), len(pending), len(skipped) + len(over)))
+    return ready + pending, skipped + over
+
+
+def ready_cap():
+    return READY_CAP[0] if _light() else READY_CAP[1]
+
+
+def add_raketa_list(which=0):
+    """Active la liste Raketa Flow (0 : toutes les chaînes gratuites, 1 : Madagascar seulement).
+    Elle ne prend aucune des 6 cases. Renvoie son libellé."""
+    kodi.set_setting('iptv_raketa', str(which))
+    return raketa_source()[0]
 
 
 def pick_raketa_list(dialog=None):
@@ -674,9 +731,7 @@ def pick_raketa_list(dialog=None):
     if which < 0:
         return
     added = add_raketa_list(which)
-    if added is None:
-        dialog.ok(kodi.NAME, T(32629))
-    elif dialog.yesno(kodi.NAME, T(32630) % (added or T(33185))):
+    if dialog.yesno(kodi.NAME, T(32630) % added):
         iptv_scan(background=True, interactive=True)
 
 

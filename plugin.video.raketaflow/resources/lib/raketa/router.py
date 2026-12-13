@@ -5,6 +5,8 @@ try:
 except ImportError:  # pragma: no cover
     from urlparse import parse_qsl
 
+import json
+
 import xbmc
 import xbmcgui
 import xbmcplugin
@@ -395,6 +397,18 @@ def play_torrent(handle, params):
                                 'tmdb': params.get('id'), 'season': params.get('s'),
                                 'episode': params.get('e')})
     if url and perf.elementum_wake():
+        try:
+            from . import setup
+            setup.apply_elementum_rules()        # langue, qualité, pas de CAM, choix automatique
+        except Exception as error:
+            kodi.log('Règles Elementum : %s' % error, xbmc.LOGWARNING)
+        if params.get('t'):
+            # Titre connu : même lecteur Raketa Flow (épisode suivant, reprise) qu'avec vStream.
+            _, info = player.work_from_params(dict(params, k='episode' if params.get('k') == 'episode'
+                                                   else 'movie'))
+            info['source'] = url
+            kodi.HOME.setProperty(player.PLAYING_PROPERTY, json.dumps(info))
+            player.remember_elementum(info)
         xbmcplugin.setResolvedUrl(handle, True, xbmcgui.ListItem(path=url.replace('doresume=false',
                                                                                  'doresume=true')))
         return
