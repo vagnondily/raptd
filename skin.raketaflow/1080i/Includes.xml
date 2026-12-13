@@ -200,6 +200,11 @@
     <value condition="String.IsEmpty(ListItem.Genre) | String.IsEqual(ListItem.Genre,$LOCALIZE[19499])"></value>
     <value>$INFO[ListItem.Genre,  ·  ]</value>
   </variable>
+  <!-- Sous-titres : icône barrée quand rien n'est affiché. -->
+  <variable name="OSDSubsIcon">
+    <value condition="VideoPlayer.SubtitlesEnabled + VideoPlayer.HasSubtitles">icons/cc.png</value>
+    <value>icons/cc_off.png</value>
+  </variable>
   <variable name="OSDPlayIcon">
     <value condition="Player.Paused">icons/play.png</value>
     <value>icons/pause.png</value>

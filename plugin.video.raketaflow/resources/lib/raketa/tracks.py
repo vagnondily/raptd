@@ -146,8 +146,20 @@ def subtitle_rows(props):
         title, details = describe_subtitle(stream)
         rows.append({'label': title, 'label2': details, 'index': stream.get('index'),
                      'selected': bool(enabled) and stream.get('index') == current})
-    rows.append({'label': T(32805), 'label2': T(32808), 'index': 'search', 'selected': False})
+    from . import subs
+    language = language_name(subs.codes(subs.ui_lang())[0])
+    rows.append({'label': T(32746) % language, 'label2': T(32808), 'index': 'auto', 'selected': False})
+    rows.append({'label': T(32747), 'label2': T(32754), 'index': 'search', 'selected': False})
     return rows
+
+
+def subtitle_state(props):
+    """« Affichés : Français » ou « Désactivés », en tête de la colonne des sous-titres."""
+    current = props.get('currentsubtitle') or {}
+    if not props.get('subtitleenabled') or not current or not props.get('subtitles'):
+        return T(32748)
+    title, _details = describe_subtitle(current)
+    return T(32749) % title
 
 
 def setting_rows(props):
@@ -160,6 +172,7 @@ def setting_rows(props):
 
 COMMANDS = dict((key, command) for key, _string_id, command in SETTINGS)
 COMMANDS['subsearch'] = 'ActivateWindow(SubtitleSearch)'
+COMMANDS['subauto'] = 'raketa:subauto'
 
 
 def command_for(key):
@@ -197,6 +210,9 @@ def open_panel(focus='audio'):
         xbmc.sleep(400)
         if command == 'raketa:substyle':
             subtitle_style()
+        elif command == 'raketa:subauto':
+            from . import subs
+            subs.AUTO_SUBS.search(tell=True)
         elif command.startswith('action:'):
             # Le curseur de décalage n'apparaît que si l'action passe par le lecteur (pas par Action()).
             kodi.jsonrpc('Input.ExecuteAction', {'action': command[7:]})

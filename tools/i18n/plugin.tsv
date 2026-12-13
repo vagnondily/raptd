@@ -106,6 +106,36 @@
 32336	Continue watching	Continuer
 32337	You might also like (after “%s”)	Ça pourrait te plaire (après « %s »)
 32338	Because you watched %s	Parce que tu as regardé %s
+32340	%d min left	Il reste %d min
+32341	Almost finished	Presque fini
+32342	Remove from “Continue watching”	Retirer de « Continuer »
+32343	No link in this folder started.	Aucun lien de ce dossier n’a démarré.
+32344	More…	Voir plus…
+32345	Search for a film or a series	Rechercher un film ou une série
+32346	Continue watching	Continuer à regarder
+32347	Search	Rechercher
+32348	Now in cinemas	Au cinéma
+32349	Popular films	Films populaires
+32350	Popular series	Séries populaires
+32351	Anime	Animés
+32352	Documentaries	Documentaires
+32353	Replay	Replay
+32354	My Trakt list (Elementum)	Ma liste Trakt (Elementum)
+32355	My add-ons	Mes extensions
+32356	Full vStream	vStream complet
+32357	My series in progress	Mes séries en cours
+32358	My list: films	Ma liste : films
+32359	My list: series	Ma liste : séries
+32360	Recommended for me: films	Recommandés pour moi : films
+32361	Recommended for me: series	Recommandés pour moi : séries
+32362	Trending: films	Tendances : films
+32363	Trending: series	Tendances : séries
+32364	Connect my Trakt account	Connecter mon compte Trakt
+32365	Install Elementum (assistant)	Installer Elementum (assistant)
+32366	Playback speed	Vitesse de lecture
+32367	Cache cleared (%d items).	Mémoire vidée (%d éléments).
+32368	Go back to Kodi’s original look (Estuary)?	Revenir à l’apparence d’origine de Kodi (Estuary) ?
+32369	Playback buffer applied.	Mémoire de lecture appliquée.
 32400	Row title	Titre de la rangée
 32401	Tile style	Style des tuiles
 32402	Posters (films, series)	Affiches (films, séries)
@@ -182,36 +212,6 @@
 32630	Added: %s.[CR]Scan the channels now?	Ajouté : %s.[CR]Analyser les chaînes maintenant ?
 32631	IPTV Simple uses the filtered playlist.	IPTV Simple utilise la liste filtrée.
 32632	Install “PVR IPTV Simple Client” to watch the channels.	Installe « PVR IPTV Simple Client » pour voir les chaînes.
-32340	%d min left	Il reste %d min
-32341	Almost finished	Presque fini
-32342	Remove from “Continue watching”	Retirer de « Continuer »
-32343	No link in this folder started.	Aucun lien de ce dossier n’a démarré.
-32344	More…	Voir plus…
-32345	Search for a film or a series	Rechercher un film ou une série
-32346	Continue watching	Continuer à regarder
-32347	Search	Rechercher
-32348	Now in cinemas	Au cinéma
-32349	Popular films	Films populaires
-32350	Popular series	Séries populaires
-32351	Anime	Animés
-32352	Documentaries	Documentaires
-32353	Replay	Replay
-32354	My Trakt list (Elementum)	Ma liste Trakt (Elementum)
-32355	My add-ons	Mes extensions
-32356	Full vStream	vStream complet
-32357	My series in progress	Mes séries en cours
-32358	My list: films	Ma liste : films
-32359	My list: series	Ma liste : séries
-32360	Recommended for me: films	Recommandés pour moi : films
-32361	Recommended for me: series	Recommandés pour moi : séries
-32362	Trending: films	Tendances : films
-32363	Trending: series	Tendances : séries
-32364	Connect my Trakt account	Connecter mon compte Trakt
-32365	Install Elementum (assistant)	Installer Elementum (assistant)
-32366	Playback speed	Vitesse de lecture
-32367	Cache cleared (%d items).	Mémoire vidée (%d éléments).
-32368	Go back to Kodi’s original look (Estuary)?	Revenir à l’apparence d’origine de Kodi (Estuary) ?
-32369	Playback buffer applied.	Mémoire de lecture appliquée.
 32700	Check the links before playing (dead links last)	Vérifier les liens avant la lecture (liens morts en dernier)
 32701	Endless scrolling (vStream pages joined together)	Défilement continu (pages vStream enchaînées)
 32710	Player	Lecteur
@@ -227,17 +227,38 @@
 32720	Anime: exact intro times (AniSkip)	Animés : temps d’intro exacts (AniSkip)
 32721	End of video	Fin de vidéo
 32722	Suggest similar titles at the end	Proposer des titres proches à la fin
+32723	When to show subtitles	Quand afficher les sous-titres
+32724	When the audio is not in my language	Si l’audio n’est pas dans ma langue
+32725	Always	Toujours
+32726	Never	Jamais
+32727	Search online when the video has none	Chercher en ligne quand la vidéo n’en a pas
+32728	If none, accept French subtitles	À défaut, accepter des sous-titres anglais
+32729	Subtitle provider accounts (optional, more results)	Comptes des fournisseurs de sous-titres (facultatif, plus de résultats)
 32730	Fast buffering (fill 10× faster than playback)	Mise en mémoire rapide (remplir 10× plus vite que la lecture)
+32731	OpenSubtitles.com: username	OpenSubtitles.com : identifiant
+32732	OpenSubtitles.com: password	OpenSubtitles.com : mot de passe
+32733	SubDL: API key (free on subdl.com)	SubDL : clé API (gratuite sur subdl.com)
+32734	SubSource: API key	SubSource : clé API
+32735	All provider settings (a4kSubtitles)	Tous les réglages des fournisseurs (a4kSubtitles)
+32736	Subtitles added: %s · %s	Sous-titres ajoutés : %s · %s
+32737	No subtitles found online (%s)	Aucun sous-titre trouvé en ligne (%s)
+32738	Looking for subtitles…	Recherche des sous-titres…
+32739	To search subtitles online, install a4kSubtitles: Settings › Install or repair modules.	Pour chercher des sous-titres en ligne, installe a4kSubtitles : Réglages › Installer ou réparer les modules.
 32740	Channel organisation	Organisation des chaînes
 32741	Group the channels	Ranger les chaînes
 32742	By category (news, sport, kids…)	Par catégorie (info, sport, jeunesse…)
 32743	By country	Par pays
 32744	By playlist	Par liste
 32745	Countries shown first (codes, e.g. mg, fr, re)	Pays en premier (codes, ex. mg, fr, re)
+32746	Find subtitles (%s)	Trouver des sous-titres (%s)
+32747	Pick from the results…	Choisir parmi les résultats…
+32748	Off: no subtitles shown	Désactivés : aucun sous-titre affiché
+32749	Shown: %s	Affichés : %s
 32750	Burst torrent sources	Sources torrent de Burst
 32751	All public sources	Toutes les sources publiques
 32752	All sources (private ones with my accounts)	Toutes les sources (privées avec mes comptes)
 32753	Do not change	Ne pas modifier
+32754	Full list, provider by provider	Liste complète, fournisseur par fournisseur
 32760	Interface language	Langue de l’interface
 32761	Integrated add-ons (suggestions and installed)	Extensions intégrées (suggestions et installées)
 32762	Go back to Kodi’s original look	Revenir à l’apparence d’origine de Kodi
@@ -252,6 +273,7 @@
 32802	Subtitles	Sous-titres
 32803	Settings	Réglages
 32804	OK applies right away  ·  Back returns to the video	OK applique tout de suite  ·  Retour revient à la vidéo
+32805	Search online…	Chercher en ligne…
 32806	This video has a single audio track.	Cette vidéo n’a qu’une piste audio.
 32807	Off	Désactivés
 32808	OpenSubtitles, Addic7ed, Podnapisi…	OpenSubtitles, Addic7ed, Podnapisi…
@@ -281,7 +303,6 @@
 32832	Hindi	Hindi
 32833	Turkish	Turc
 32834	Dutch	Néerlandais
-32805	Search online…	Chercher en ligne…
 32835	More subtitle settings	Plus de réglages des sous-titres
 32836	Size: %s	Taille : %s
 32837	Colour: %s	Couleur : %s

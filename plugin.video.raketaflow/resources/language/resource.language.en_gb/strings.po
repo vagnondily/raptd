@@ -916,8 +916,72 @@ msgctxt "#32722"
 msgid "Suggest similar titles at the end"
 msgstr ""
 
+msgctxt "#32723"
+msgid "When to show subtitles"
+msgstr ""
+
+msgctxt "#32724"
+msgid "When the audio is not in my language"
+msgstr ""
+
+msgctxt "#32725"
+msgid "Always"
+msgstr ""
+
+msgctxt "#32726"
+msgid "Never"
+msgstr ""
+
+msgctxt "#32727"
+msgid "Search online when the video has none"
+msgstr ""
+
+msgctxt "#32728"
+msgid "If none, accept French subtitles"
+msgstr ""
+
+msgctxt "#32729"
+msgid "Subtitle provider accounts (optional, more results)"
+msgstr ""
+
 msgctxt "#32730"
 msgid "Fast buffering (fill 10× faster than playback)"
+msgstr ""
+
+msgctxt "#32731"
+msgid "OpenSubtitles.com: username"
+msgstr ""
+
+msgctxt "#32732"
+msgid "OpenSubtitles.com: password"
+msgstr ""
+
+msgctxt "#32733"
+msgid "SubDL: API key (free on subdl.com)"
+msgstr ""
+
+msgctxt "#32734"
+msgid "SubSource: API key"
+msgstr ""
+
+msgctxt "#32735"
+msgid "All provider settings (a4kSubtitles)"
+msgstr ""
+
+msgctxt "#32736"
+msgid "Subtitles added: %s · %s"
+msgstr ""
+
+msgctxt "#32737"
+msgid "No subtitles found online (%s)"
+msgstr ""
+
+msgctxt "#32738"
+msgid "Looking for subtitles…"
+msgstr ""
+
+msgctxt "#32739"
+msgid "To search subtitles online, install a4kSubtitles: Settings › Install or repair modules."
 msgstr ""
 
 msgctxt "#32740"
@@ -944,6 +1008,22 @@ msgctxt "#32745"
 msgid "Countries shown first (codes, e.g. mg, fr, re)"
 msgstr ""
 
+msgctxt "#32746"
+msgid "Find subtitles (%s)"
+msgstr ""
+
+msgctxt "#32747"
+msgid "Pick from the results…"
+msgstr ""
+
+msgctxt "#32748"
+msgid "Off: no subtitles shown"
+msgstr ""
+
+msgctxt "#32749"
+msgid "Shown: %s"
+msgstr ""
+
 msgctxt "#32750"
 msgid "Burst torrent sources"
 msgstr ""
@@ -958,6 +1038,10 @@ msgstr ""
 
 msgctxt "#32753"
 msgid "Do not change"
+msgstr ""
+
+msgctxt "#32754"
+msgid "Full list, provider by provider"
 msgstr ""
 
 msgctxt "#32760"

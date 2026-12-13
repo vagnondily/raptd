@@ -165,6 +165,24 @@ def _gather_details(work_info):
     return work_info
 
 
+def _find_imdb(work_info):
+    """Identifiant IMDb cherché pendant la recherche des sources (pour les sous-titres en ligne)."""
+    listed = xbmc.getInfoLabel('ListItem.IMDBNumber')
+    if listed.startswith('tt') and details.same_title(work_info.get('show') or work_info.get('title', ''),
+                                                      xbmc.getInfoLabel('ListItem.TVShowTitle')
+                                                      or xbmc.getInfoLabel('ListItem.Title')):
+        work_info['imdb'] = listed
+        return
+    import threading
+    from . import suggest
+
+    def find():
+        found = suggest.imdb_for(work_info.get('kind'), work_info.get('tmdb'))
+        if found:
+            work_info['imdb'] = found
+    threading.Thread(target=find).start()
+
+
 def _same_work(url, work_info):
     params = dict(parse_qsl(urlsplit(url).query))
     return (str(params.get('id') or '') == str(work_info.get('tmdb') or '')
@@ -235,6 +253,7 @@ def _listitem(work_info, path, start=0):
         'title': work_info.get('name') or work_info.get('title'), 'year': work_info.get('year'),
         'tvshowtitle': work_info.get('show'), 'season': work_info.get('season'),
         'episode': work_info.get('episode'), 'plot': work_info.get('plot'), 'tmdb': work_info.get('tmdb'),
+        'imdb': work_info.get('imdb'),
         'mediatype': 'episode' if work_info.get('kind') == 'episode' else 'movie',
     })
     return item
@@ -306,7 +325,8 @@ def play_candidates(handle, candidates, work_info, resume_at=0):
             dialog.update(dialog_pct(), T(32922) % sources.describe(cand))
             path = debrid.unrestrict(cand) or path     # lien direct du compte premium, sinon vStream
         item = _listitem(work_info, path, resume_at)
-        kodi.HOME.setProperty(PLAYING_PROPERTY, json.dumps(dict(work_info, source=cand['path'])))
+        kodi.HOME.setProperty(PLAYING_PROPERTY, json.dumps(dict(work_info, source=cand['path'],
+                                                                source_lang=cand.get('lang') or '')))
         if not state['resolved']:
             xbmcplugin.setResolvedUrl(handle, True, item)
             state['resolved'] = True
@@ -433,6 +453,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
     """Point d'entrée « a=play » : un film ou un épisode demandé depuis le catalogue."""
     work, work_info = work_from_params(params)
     _gather_details(work_info)
+    _find_imdb(work_info)
     kodi.HOME.clearProperty('raketa.slow_told')
     key = work_info['key']
 

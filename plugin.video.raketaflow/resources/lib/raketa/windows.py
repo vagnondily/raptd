@@ -163,6 +163,7 @@ class TracksPanel(_Base):
         rows = {4101: self.tracks.audio_rows(self.props), 4102: self.tracks.subtitle_rows(self.props),
                 4103: self.tracks.setting_rows(self.props)}
         self.setProperty('has_audio', 'true' if rows[4101] else '')
+        self.setProperty('subs_state', self.tracks.subtitle_state(self.props))
         for control_id, entries in rows.items():
             control = self.getControl(control_id)
             position = control.getSelectedPosition() if control.size() else -1
@@ -198,6 +199,8 @@ class TracksPanel(_Base):
             self.refresh()
         elif control_id == 4102 and index == 'search':
             self.finish('subsearch')
+        elif control_id == 4102 and index == 'auto':
+            self.finish('subauto')
         elif control_id == 4102:
             self.tracks.set_subtitle(playerid, index)
             self.refresh()

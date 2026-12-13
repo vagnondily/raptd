@@ -307,10 +307,16 @@ def configure(language):
 
 
 def subtitles():
-    """Sous-titres dans la langue de l'interface quand l'audio est dans une autre langue."""
+    """Sous-titres dans la langue de l'interface quand l'audio est dans une autre langue.
+
+    Le choix et la recherche en ligne sont faits par Raketa Flow (subs.py) au début de chaque vidéo ;
+    la fenêtre de recherche de Kodi garde la liste des résultats pour choisir à la main.
+    """
+    from . import subs
     _set('locale.subtitlelanguage', 'default')
-    _set('subtitles.downloadfirst', kodi.setting_bool('subs_auto', True))
+    _set('subtitles.downloadfirst', False)
     _set('subtitles.pauseonsearch', False)
+    subs.configure_a4k()
 
 
 def splash():

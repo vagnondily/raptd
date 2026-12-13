@@ -95,6 +95,7 @@ class Service(object):
             except ValueError:
                 self.session = None
         self._close_dialogs()
+        self._subtitles()
         if not self.session:
             player.clear_next()
             return
@@ -104,6 +105,15 @@ class Service(object):
         player.clear_next()
         if self.session.is_episode:
             self._load_segments(self.session)
+
+    def _subtitles(self):
+        """Sous-titres décidés au début de chaque vidéo, même lancée par une autre extension."""
+        try:
+            from . import subs
+            session = self.session
+            subs.AUTO_SUBS.start(session.info if session else {})
+        except Exception as error:         # les sous-titres ne doivent jamais gêner la lecture
+            kodi.log('Sous-titres : %s' % error, xbmc.LOGWARNING)
 
     def ended(self, finished):
         with self.lock:
@@ -342,7 +352,7 @@ class Service(object):
 
     def _housekeeping(self):
         """Fil de fond : ne travaille que si rien ne joue et que la télécommande est posée."""
-        from . import listing, perf
+        from . import listing, perf, subs
         monitor = self.monitor
 
         def busy():
@@ -350,7 +360,7 @@ class Service(object):
                     or xbmc.getGlobalIdleTime() < IDLE_FOR_WORK)
 
         for job in (perf.ensure_keymap, perf.ensure_splash, perf.auto_updates, perf.check_vstream_update, perf.apply_images,
-                    perf.apply_tv, perf.pvr_gate, perf.clean_if_due):
+                    perf.apply_tv, perf.pvr_gate, perf.clean_if_due, subs.configure_a4k):
             if monitor.abortRequested():
                 return
             try:

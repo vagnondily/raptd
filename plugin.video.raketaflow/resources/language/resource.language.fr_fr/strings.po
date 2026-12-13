@@ -916,9 +916,73 @@ msgctxt "#32722"
 msgid "Suggest similar titles at the end"
 msgstr "Proposer des titres proches à la fin"
 
+msgctxt "#32723"
+msgid "When to show subtitles"
+msgstr "Quand afficher les sous-titres"
+
+msgctxt "#32724"
+msgid "When the audio is not in my language"
+msgstr "Si l’audio n’est pas dans ma langue"
+
+msgctxt "#32725"
+msgid "Always"
+msgstr "Toujours"
+
+msgctxt "#32726"
+msgid "Never"
+msgstr "Jamais"
+
+msgctxt "#32727"
+msgid "Search online when the video has none"
+msgstr "Chercher en ligne quand la vidéo n’en a pas"
+
+msgctxt "#32728"
+msgid "If none, accept French subtitles"
+msgstr "À défaut, accepter des sous-titres anglais"
+
+msgctxt "#32729"
+msgid "Subtitle provider accounts (optional, more results)"
+msgstr "Comptes des fournisseurs de sous-titres (facultatif, plus de résultats)"
+
 msgctxt "#32730"
 msgid "Fast buffering (fill 10× faster than playback)"
 msgstr "Mise en mémoire rapide (remplir 10× plus vite que la lecture)"
+
+msgctxt "#32731"
+msgid "OpenSubtitles.com: username"
+msgstr "OpenSubtitles.com : identifiant"
+
+msgctxt "#32732"
+msgid "OpenSubtitles.com: password"
+msgstr "OpenSubtitles.com : mot de passe"
+
+msgctxt "#32733"
+msgid "SubDL: API key (free on subdl.com)"
+msgstr "SubDL : clé API (gratuite sur subdl.com)"
+
+msgctxt "#32734"
+msgid "SubSource: API key"
+msgstr "SubSource : clé API"
+
+msgctxt "#32735"
+msgid "All provider settings (a4kSubtitles)"
+msgstr "Tous les réglages des fournisseurs (a4kSubtitles)"
+
+msgctxt "#32736"
+msgid "Subtitles added: %s · %s"
+msgstr "Sous-titres ajoutés : %s · %s"
+
+msgctxt "#32737"
+msgid "No subtitles found online (%s)"
+msgstr "Aucun sous-titre trouvé en ligne (%s)"
+
+msgctxt "#32738"
+msgid "Looking for subtitles…"
+msgstr "Recherche des sous-titres…"
+
+msgctxt "#32739"
+msgid "To search subtitles online, install a4kSubtitles: Settings › Install or repair modules."
+msgstr "Pour chercher des sous-titres en ligne, installe a4kSubtitles : Réglages › Installer ou réparer les modules."
 
 msgctxt "#32740"
 msgid "Channel organisation"
@@ -944,6 +1008,22 @@ msgctxt "#32745"
 msgid "Countries shown first (codes, e.g. mg, fr, re)"
 msgstr "Pays en premier (codes, ex. mg, fr, re)"
 
+msgctxt "#32746"
+msgid "Find subtitles (%s)"
+msgstr "Trouver des sous-titres (%s)"
+
+msgctxt "#32747"
+msgid "Pick from the results…"
+msgstr "Choisir parmi les résultats…"
+
+msgctxt "#32748"
+msgid "Off: no subtitles shown"
+msgstr "Désactivés : aucun sous-titre affiché"
+
+msgctxt "#32749"
+msgid "Shown: %s"
+msgstr "Affichés : %s"
+
 msgctxt "#32750"
 msgid "Burst torrent sources"
 msgstr "Sources torrent de Burst"
@@ -959,6 +1039,10 @@ msgstr "Toutes les sources (privées avec mes comptes)"
 msgctxt "#32753"
 msgid "Do not change"
 msgstr "Ne pas modifier"
+
+msgctxt "#32754"
+msgid "Full list, provider by provider"
+msgstr "Liste complète, fournisseur par fournisseur"
 
 msgctxt "#32760"
 msgid "Interface language"

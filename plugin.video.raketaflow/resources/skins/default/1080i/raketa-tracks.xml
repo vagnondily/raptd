@@ -35,6 +35,12 @@
       <font>font13_semi</font><textcolor>FF2EDEF0</textcolor>
       <label>$ADDON[plugin.video.raketaflow 32802]</label>
     </control>
+    <!-- État actuel, sans ambiguïté : « Affichés : Français » ou « Désactivés : aucun sous-titre affiché ». -->
+    <control type="label">
+      <left>700</left><top>250</top><width>540</width><height>34</height>
+      <font>font12</font><textcolor>FFF5F7FA</textcolor>
+      <label>$INFO[Window.Property(subs_state)]</label>
+    </control>
     <control type="label">
       <left>1280</left><top>210</top><width>520</width><height>50</height>
       <font>font13_semi</font><textcolor>FF2EDEF0</textcolor>
@@ -106,7 +112,7 @@
         </focusedlayout>
     </control>
     <control type="list" id="4102">
-      <left>700</left><top>270</top><width>540</width><height>700</height>
+      <left>700</left><top>296</top><width>540</width><height>680</height>
       <onleft>4101</onleft><onright>4103</onright><onup>4102</onup><ondown>4102</ondown>
       <scrolltime tween="cubic" easing="out">200</scrolltime>
         <itemlayout width="520" height="92">

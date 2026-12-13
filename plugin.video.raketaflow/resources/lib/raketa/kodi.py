@@ -132,5 +132,7 @@ def set_info(listitem, info):
                 pass
     if info.get('genre'):
         tag.setGenres(info['genre'] if isinstance(info['genre'], list) else [info['genre']])
-    if info.get('tmdb'):
-        tag.setUniqueIDs({'tmdb': str(info['tmdb'])}, 'tmdb')
+    ids = dict((name, str(info[name])) for name in ('tmdb', 'imdb') if info.get(name))
+    if ids:
+        # IMDb d'abord : c'est ce que lisent les extensions de sous-titres (VideoPlayer.IMDBNumber).
+        tag.setUniqueIDs(ids, 'imdb' if 'imdb' in ids else 'tmdb')

@@ -31,7 +31,16 @@
     <setting id="aniskip" type="bool" label="32720" default="true" />
     <setting type="lsep" label="32721" />
     <setting id="end_recos" type="bool" label="32722" default="true" />
-    <setting id="subs_auto" type="bool" label="32723" default="true" />
+    <setting type="lsep" label="32802" />
+    <setting id="subs_mode" type="enum" label="32723" lvalues="32724|32725|32726" default="0" />
+    <setting id="subs_online" type="bool" label="32727" default="true" visible="!eq(-1,2)" />
+    <setting id="subs_fallback" type="bool" label="32728" default="true" visible="!eq(-2,2)" />
+    <setting type="lsep" label="32729" />
+    <setting id="subs_os_user" type="text" label="32731" default="" />
+    <setting id="subs_os_pass" type="text" label="32732" default="" option="hidden" />
+    <setting id="subs_subdl_key" type="text" label="32733" default="" />
+    <setting id="subs_subsource_key" type="text" label="32734" default="" />
+    <setting type="action" label="32735" action="Addon.OpenSettings(service.subtitles.a4ksubtitles)" />
   </category>
   <category label="32030">
     <setting id="resume_mode" type="enum" label="32031" lvalues="32032|32033|32034" default="1" />

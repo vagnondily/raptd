@@ -69,7 +69,55 @@ def fetch(query, api_key, language='fr-FR', timeout=6):
         response.close()
 
 
+IDS = 'https://api.themoviedb.org/3/%s/%s/external_ids?'
+
+
+def parse_imdb(data):
+    value = (data or {}).get('imdb_id') or ''
+    return value if value.startswith('tt') else ''
+
+
+def fetch_imdb(kind, tmdb, api_key, timeout=5):
+    """Identifiant IMDb (« tt0111161 ») d'un film ou d'une série TMDB."""
+    url = IDS % ('tv' if kind in ('episode', 'tv', 'show') else 'movie', tmdb) + urlencode({'api_key': api_key})
+    request = Request(url, headers={'User-Agent': 'RaketaFlow/2.4 (Kodi)', 'Accept': 'application/json'})
+    response = urlopen(request, timeout=timeout)
+    try:
+        return parse_imdb(json.loads(response.read().decode('utf-8')))
+    finally:
+        response.close()
+
+
 # --- Côté Kodi ----------------------------------------------------------------------------------
+
+def imdb_for(kind, tmdb):
+    """IMDb du titre lu, gardé 90 jours : les sites de sous-titres cherchent par cet identifiant."""
+    import os
+    import xbmc
+    import xbmcaddon
+    from . import kodi, store
+    tmdb = str(tmdb or '')
+    if not tmdb.isdigit():
+        return ''
+    cache = store.Cache(os.path.dirname(kodi.profile_path('ids', 'x')))
+    key = '%s:%s' % ('tv' if kind == 'episode' else 'movie', tmdb)
+    known = cache.get(key, 90 * 24 * 3600)
+    if known is not None:
+        return known
+    try:
+        api_key = xbmcaddon.Addon('plugin.video.vstream').getSetting('api_tmdb')
+    except RuntimeError:
+        api_key = ''
+    if not api_key:
+        return ''
+    try:
+        found = fetch_imdb(kind, tmdb, api_key)
+    except Exception as error:          # pas de réseau : a4kSubtitles cherchera par le titre
+        kodi.log('IMDb de %s : %s' % (key, error), xbmc.LOGDEBUG)
+        return ''
+    cache.put(key, found)
+    return found
+
 
 def _history_store():
     from . import kodi, store
