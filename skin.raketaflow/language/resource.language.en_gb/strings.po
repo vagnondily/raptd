@@ -737,7 +737,7 @@ msgid "updated"
 msgstr ""
 
 msgctxt "#31198"
-msgid "Power"
+msgid "Exit or restart"
 msgstr ""
 
 msgctxt "#31199"
@@ -758,4 +758,28 @@ msgstr ""
 
 msgctxt "#31203"
 msgid "Checks that vStream, Elementum, Trakt, live TV and subtitles are installed, and installs what is missing. The remote stays active during the installation."
+msgstr ""
+
+msgctxt "#31204"
+msgid "Exit"
+msgstr ""
+
+msgctxt "#31205"
+msgid "Close Kodi"
+msgstr ""
+
+msgctxt "#31206"
+msgid "Restart Kodi"
+msgstr ""
+
+msgctxt "#31207"
+msgid "Restart the box"
+msgstr ""
+
+msgctxt "#31208"
+msgid "Turn off the box"
+msgstr ""
+
+msgctxt "#31209"
+msgid "On Android, reopen Kodi from the box home screen."
 msgstr ""

@@ -32,7 +32,7 @@ Un **écran d’installation** s’affiche alors : à gauche, chaque module avec
 
 L’assistant :
 
-1. ajoute les dépôts nécessaires (vStream, Elementum, TMDb Helper) ;
+1. ajoute les dépôts nécessaires (vStream, Elementum, TMDb Helper). Le dépôt d’Elementum est copié dans le dépôt Raketa Flow : pas besoin de navigateur ni de télécharger un zip ;
 2. installe la langue de Kodi, vStream, IPTV Simple, InputStream Adaptive, InputStream FFmpeg Direct et a4kSubtitles ;
 3. installe les extras choisis : YouTube, Catch-up TV & More, Trakt, Elementum + Burst, TMDb Helper ;
 4. règle vStream sur les vues Raketa Flow, ainsi qu’Elementum et Burst (mêmes règles que vStream, toutes les sources publiques) et TMDb Helper (Elementum en lecteur par défaut) ;
@@ -62,6 +62,7 @@ Utilise uniquement des listes que tu as le droit d’utiliser. Raketa Flow n’e
 
 - **La télécommande ne fait plus rien** (version 2.0) : mets à jour en 2.1 (**Extensions → Mes extensions → Raketa Flow → Mettre à jour**, ou attends la mise à jour automatique). L’installation ne bloque plus l’écran, et l’accueil se replace sur le menu de gauche quand le catalogue ne répond pas.
 - **« La dépendance … n’a pas pu être satisfaite »** à l’installation de vStream : vérifie que le dépôt Raketa Flow est bien installé (étape 2), puis **Réglages → Installer ou réparer les modules**.
+- **Elementum ou Burst « indisponible »** : le dépôt d’Elementum lit ses versions sur GitHub depuis la box ; il lui faut quelques secondes au premier démarrage. Relance **Réglages → Installer ou réparer les modules**. Pour l’installer à la main, sans navigateur : **Extensions → Installer depuis un dépôt → Raketa Flow → Dépôts d’extensions → ElementumOrg repository**.
 - **Journal pour le développeur** : chaque étape de l’installation est écrite dans le journal de Kodi (lignes `[plugin.video.raketaflow] Installation : …`).
 
 ## Installer sans le dépôt

@@ -35,6 +35,7 @@ ICONS = {
     'back10': 'replay_10', 'fwd10': 'forward_10', 'skip': 'fast_forward', 'episodes': 'video_library',
     'audio': 'graphic_eq', 'speed': 'speed', 'source': 'swap_horiz', 'tune': 'tune',
     'guide': 'view_timeline', 'extension': 'extension', 'keyboard': 'keyboard', 'cc': 'closed_caption',
+    'power': 'power_settings_new',
 }
 
 

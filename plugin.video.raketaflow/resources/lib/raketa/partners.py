@@ -101,10 +101,12 @@ def refresh_available(want=(), timeout=45, on_wait=None):
     return ids
 
 
-def find_repo_zip(entry):
-    """Adresse du zip d'un dépôt tiers : zip direct, addons.xml + datadir, dernière version GitHub ou page d'index."""
-    if entry.get('zip'):
-        return entry['zip']
+def repo_zip_urls(entry):
+    """Adresses possibles du zip d'un dépôt tiers, dans l'ordre : copie du dépôt Raketa Flow,
+    zip direct, addons.xml + datadir, dernière version GitHub, page d'index."""
+    for key in ('mirror', 'zip'):
+        if entry.get(key):
+            yield entry[key]
     if entry.get('addons_xml') and entry.get('datadir'):
         try:
             xml = _get(entry['addons_xml']).decode('utf-8', 'replace')
@@ -112,7 +114,8 @@ def find_repo_zip(entry):
                 if re.search(r'\bid="%s"' % re.escape(entry['id']), tag):
                     version = re.search(r'\bversion="([^"]+)"', tag)
                     if version:
-                        return '%s%s/%s-%s.zip' % (entry['datadir'], entry['id'], entry['id'], version.group(1))
+                        yield '%s%s/%s-%s.zip' % (entry['datadir'], entry['id'], entry['id'], version.group(1))
+                    break
         except Exception as error:
             kodi.log('%s : addons.xml illisible (%s)' % (entry['id'], error))
     if entry.get('github_release'):
@@ -121,7 +124,8 @@ def find_repo_zip(entry):
                                       % entry['github_release']).decode('utf-8'))
             for asset in release.get('assets') or []:
                 if asset.get('name', '').endswith('.zip') and entry['id'] in asset['name']:
-                    return asset['browser_download_url']
+                    yield asset['browser_download_url']
+                    break
         except Exception as error:
             kodi.log('%s : version GitHub introuvable (%s)' % (entry['id'], error))
     if entry.get('index') and entry.get('pattern'):
@@ -130,10 +134,14 @@ def find_repo_zip(entry):
             names = re.findall(entry['pattern'], page)
             if names:
                 names.sort(key=lambda n: [int(x) for x in re.findall(r'\d+', n)])
-                return urljoin(entry['index'], names[-1])
+                yield urljoin(entry['index'], names[-1])
         except Exception as error:
             kodi.log('%s : page d’index illisible (%s)' % (entry['id'], error))
-    return None
+
+
+def find_repo_zip(entry):
+    """Première adresse proposée (compatibilité)."""
+    return next(iter(repo_zip_urls(entry)), None)
 
 
 def _extract_addon(data, addon_id):
@@ -171,16 +179,17 @@ def install_repo(entry):
     if installed(entry['id']):
         enable(entry['id'])
         return True
-    url = find_repo_zip(entry)
+    url = None
+    for candidate in repo_zip_urls(entry):
+        try:
+            if _extract_addon(_get(candidate, timeout=40), entry['id']):
+                url = candidate
+                break
+            kodi.log('%s : zip inattendu (%s)' % (entry['id'], candidate), xbmc.LOGWARNING)
+        except Exception as error:
+            kodi.log('%s : %s injoignable (%s)' % (entry['id'], candidate, error), xbmc.LOGWARNING)
     if not url:
-        kodi.log('%s : aucun zip trouvé' % entry['id'], xbmc.LOGWARNING)
-        return False
-    try:
-        if not _extract_addon(_get(url, timeout=40), entry['id']):
-            kodi.log('%s : zip inattendu (%s)' % (entry['id'], url), xbmc.LOGWARNING)
-            return False
-    except Exception as error:
-        kodi.log('%s : installation impossible (%s)' % (entry['id'], error), xbmc.LOGWARNING)
+        kodi.log('%s : aucun zip utilisable' % entry['id'], xbmc.LOGWARNING)
         return False
     xbmc.executebuiltin('UpdateLocalAddons', True)
     monitor = xbmc.Monitor()

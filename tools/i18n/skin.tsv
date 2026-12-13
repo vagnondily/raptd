@@ -182,9 +182,15 @@
 31195	Select a file then open the menu (Menu key or long press on OK) to copy, move or delete	Choisis un fichier puis ouvre le menu (touche Menu ou appui long sur OK) pour copier, déplacer ou supprimer
 31196	items	éléments
 31197	updated	mis à jour
-31198	Power	Alimentation
+31198	Exit or restart	Quitter ou redémarrer
 31199	Playback and sources	Lecture et sources
 31200	Files	Fichiers
 31201	Install or repair the modules	Installer ou réparer les modules
 31202	vStream, Elementum, Trakt, TV…	vStream, Elementum, Trakt, TV…
 31203	Checks that vStream, Elementum, Trakt, live TV and subtitles are installed, and installs what is missing. The remote stays active during the installation.	Vérifie que vStream, Elementum, Trakt, la TV et les sous-titres sont installés, et installe ce qui manque. La télécommande reste active pendant l’installation.
+31204	Exit	Quitter
+31205	Close Kodi	Fermer Kodi
+31206	Restart Kodi	Redémarrer Kodi
+31207	Restart the box	Redémarrer la box
+31208	Turn off the box	Éteindre la box
+31209	On Android, reopen Kodi from the box home screen.	Sur Android, rouvre Kodi depuis l’écran d’accueil de la box.

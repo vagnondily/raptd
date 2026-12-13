@@ -1,6 +1,6 @@
 {
   "comment": "Add-ons installés par l'assistant Raketa Flow. Une copie à jour est lue sur GitHub (vagnondily/raptd, branche main) : corriger une adresse là-bas suffit, sans nouvelle version.",
-  "version": 3,
+  "version": 4,
   "repositories": [
     {
       "id": "repository.vstream",
@@ -11,7 +11,8 @@
     {
       "id": "repository.elementumorg",
       "name": "Elementum",
-      "github_release": "elgatito/repository.elementumorg",
+      "mirror": "https://raw.githubusercontent.com/vagnondily/raptd/main/packages/repository.elementumorg/repository.elementumorg-0.0.9.zip",
+      "github_release": "ElementumOrg/repository.elementumorg",
       "index": "https://elementum.surge.sh/",
       "pattern": "repository\\.elementumorg-[0-9.]+\\.zip"
     },

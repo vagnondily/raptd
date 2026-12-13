@@ -96,6 +96,7 @@ SEARCH = ('search', L(31107), 'search', ['ActivateWindow(Videos,"%sa=search",ret
 LIVETV = ('livetv', L(31016), 'livetv', ['ActivateWindow(TVChannels)'])
 GUIDE = ('guide', L(31078), 'guide', ['ActivateWindow(TVGuide)'])
 SETTINGS = ('settings', L(31027), 'settings', ['ActivateWindow(SkinSettings)'])
+POWER = ('power', L(31204), 'power', ['ActivateWindow(ShutdownMenu)'])
 
 
 def prop(name):
@@ -377,6 +378,7 @@ def sidebar(name, onright):
         visible = 'System.HasAddon(plugin.video.elementum)' if key == 'mylist' else None
         out += sidebar_item(key, title, icon, section_actions(key, title, rows), visible)
     out += sidebar_item(*SETTINGS)
+    out += sidebar_item(*POWER)
     out += ['        </content>',
             '      </control>',
             '    </control>',

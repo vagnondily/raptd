@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <addons>
-<addon id="skin.raketaflow" name="Raketa Flow" version="2.1.0" provider-name="Raketa Flow">
+<addon id="skin.raketaflow" name="Raketa Flow" version="2.1.1" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
-    <import addon="plugin.video.raketaflow" version="2.1.0" />
+    <import addon="plugin.video.raketaflow" version="2.1.1" />
   </requires>
   <extension point="xbmc.gui.skin" debugging="false">
     <res width="1920" height="1080" aspect="16:9" default="true" folder="1080i" />
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.1.0 : écran d’installation (modules + présentation des fonctions), télécommande toujours active pendant l’installation, vStream installable même sans le dépôt officiel de Kodi, bouton « Installer ou réparer les modules », menus Audio / Sous-titres / Décalage dans le lecteur, « En direct » en rouge.</news>
+    <news>2.1.1 : Elementum et Burst s’installent sans navigateur (leur dépôt est inclus dans le dépôt Raketa Flow), bouton « Quitter » dans le menu (fermer ou redémarrer Kodi, redémarrer ou éteindre la box). 2.1.0 : écran d’installation, télécommande toujours active pendant l’installation, vStream installable même sans le dépôt officiel de Kodi, bouton « Installer ou réparer les modules », menus Audio / Sous-titres / Décalage dans le lecteur, « En direct » en rouge.</news>
     <summary lang="fr_FR">Un skin léger et premium, façon Netflix, pour Mi Box.</summary>
     <summary lang="en_GB">A light, premium, Netflix-style skin for low-end Android TV boxes.</summary>
     <description lang="fr_FR">Menu à gauche, accueil avec rangées d’affiches et Top 10, défilement continu, lecture en un clic de la meilleure source vStream, lecteur façon Crunchyroll (passer l’intro, épisode suivant, vitesse, sous-titres), TV en direct rangée comme un bouquet avec guide des programmes, interface en français ou en anglais. Conçu pour les petites box Android TV.</description>
@@ -23,7 +23,7 @@
     </assets>
   </extension>
 </addon>
-<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.1.0" provider-name="Raketa Flow">
+<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.1.1" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
   </requires>
@@ -40,7 +40,7 @@
     </menu>
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.1.0 : écran d’installation (modules + présentation des fonctions), télécommande toujours active pendant l’installation, vStream installable même sans le dépôt officiel de Kodi, bouton « Installer ou réparer les modules », menus Audio / Sous-titres / Décalage dans le lecteur, « En direct » en rouge.</news>
+    <news>2.1.1 : Elementum et Burst s’installent sans navigateur (leur dépôt est inclus dans le dépôt Raketa Flow), bouton « Quitter » dans le menu (fermer ou redémarrer Kodi, redémarrer ou éteindre la box). 2.1.0 : écran d’installation, télécommande toujours active pendant l’installation, vStream installable même sans le dépôt officiel de Kodi, bouton « Installer ou réparer les modules », menus Audio / Sous-titres / Décalage dans le lecteur, « En direct » en rouge.</news>
     <summary lang="fr_FR">Lecture en un clic de la meilleure source, épisode suivant, passer l’intro, reprise au choix et TV rangée avec guide.</summary>
     <summary lang="en_GB">One-click playback of the best source, next episode, skip intro, resume or restart, and organised live TV with a guide.</summary>
     <description lang="fr_FR">Compagnon du skin Raketa Flow. Utilise le catalogue de vStream, choisit seul la meilleure source (multi-langue, HD, sans version filmée en salle), reprend là où tu t’étais arrêté et garde seulement les chaînes IPTV qui marchent bien (6 listes maximum).</description>
@@ -81,6 +81,78 @@
       <fanart>resources/fanart.jpg</fanart>
     </assets>
   </extension>
+</addon>
+<addon id="repository.elementumorg" name="ElementumOrg repository" provider-name="elementumorg" version="0.0.9">
+    <requires>
+        <!--<import addon="xbmc.python" version="3.0.0"/>-->
+    </requires>
+    <extension point="xbmc.addon.repository">
+        <dir>
+            <info>http://127.0.0.1:65223/addons.xml</info>
+            <checksum>http://127.0.0.1:65223/addons.xml.md5</checksum>
+            <datadir>http://127.0.0.1:65223/</datadir>
+        </dir>
+    </extension>
+    <extension point="xbmc.python.script" library="default.py"/>
+    <extension point="xbmc.service" library="service.py"/>
+    <extension point="xbmc.addon.metadata">
+        <platform>all</platform>
+        <license>See https://github.com/ElementumOrg/repository.elementumorg/blob/master/LICENSE</license>
+        <source>https://github.com/ElementumOrg/repository.elementumorg</source>
+        <summary lang="en_GB">GitHub virtual Add-on repository</summary>
+        <summary lang="de_DE">Virtuelles GitHub-Add-on-Repository</summary>
+        <summary lang="el_GR">Εικονικό αποθετήριο πρόσθετων GitHub</summary>
+        <summary lang="es_AR">Repositorio virtual de complementos de GitHub</summary>
+        <summary lang="es_ES">Repositorio virtual de complementos de GitHub</summary>
+        <summary lang="es_MX">Repositorio virtual de complementos de GitHub</summary>
+        <summary lang="fi_FI">Virtuaalinen GitHub-lisäosalähde</summary>
+        <summary lang="fr_FR">Dépôt virtuel d'extensions GitHub</summary>
+        <summary lang="he_IL">מאגר הרחבות וירטואלי של GitHub</summary>
+        <summary lang="hr_HR">Virtualni repozitorij GitHub dodataka</summary>
+        <summary lang="hu_HU">Virtuális GitHub kiegészítő-tároló</summary>
+        <summary lang="it_IT">Repository virtuale di add-on GitHub</summary>
+        <summary lang="nl_NL">Virtuele GitHub add-on-repository</summary>
+        <summary lang="pl_PL">Wirtualne repozytorium dodatków z GitHub</summary>
+        <summary lang="pt_BR">Repositório virtual de add-ons do GitHub</summary>
+        <summary lang="pt_PT">Repositório virtual de add-ons do GitHub</summary>
+        <summary lang="ro_RO">Depozit virtual de suplimente GitHub</summary>
+        <summary lang="ru_RU">Виртуальный репозиторий дополнений с GitHub</summary>
+        <summary lang="sk_SK">Virtuálny repozitár doplnkov z GitHubu</summary>
+        <summary lang="sv_SE">Virtuellt GitHub-tilläggsförråd</summary>
+        <summary lang="uk_UA">Віртуальний репозиторій додатків з GitHub</summary>
+        <description lang="en_GB">Customizable repository which acts as a proxy for defined GitHub users' add-ons updates.</description>
+        <description lang="de_DE">Anpassbares Repository, das als Proxy für Add-on-Updates definierter GitHub-Benutzer dient.</description>
+        <description lang="el_GR">Παραμετροποιήσιμο αποθετήριο που λειτουργεί ως διαμεσολαβητής για τις ενημερώσεις πρόσθετων καθορισμένων χρηστών του GitHub.</description>
+        <description lang="es_AR">Repositorio personalizable que actúa como proxy para las actualizaciones de complementos de los usuarios de GitHub definidos.</description>
+        <description lang="es_ES">Repositorio personalizable que actúa como proxy para las actualizaciones de complementos de los usuarios de GitHub definidos.</description>
+        <description lang="es_MX">Repositorio personalizable que actúa como proxy para las actualizaciones de complementos de los usuarios de GitHub definidos.</description>
+        <description lang="fi_FI">Mukautettava lisäosalähde, joka toimii välityspalvelimena määritettyjen GitHub-käyttäjien lisäosapäivityksille.</description>
+        <description lang="fr_FR">Dépôt personnalisable servant de proxy pour les mises à jour des extensions des utilisateurs GitHub définis.</description>
+        <description lang="he_IL">מאגר הניתן להתאמה אישית, המשמש כמתווך לעדכוני הרחבות של משתמשי GitHub מוגדרים.</description>
+        <description lang="hr_HR">Prilagodljivi repozitorij koji služi kao posrednik za ažuriranja dodataka definiranih GitHub korisnika.</description>
+        <description lang="hu_HU">Testreszabható tároló, amely proxyként működik a megadott GitHub-felhasználók kiegészítőinek frissítéseihez.</description>
+        <description lang="it_IT">Repository personalizzabile che funge da proxy per gli aggiornamenti degli add-on degli utenti GitHub definiti.</description>
+        <description lang="nl_NL">Aanpasbare repository die fungeert als proxy voor add-on-updates van opgegeven GitHub-gebruikers.</description>
+        <description lang="pl_PL">Konfigurowalne repozytorium działające jako pośrednik dla aktualizacji dodatków wskazanych użytkowników GitHub.</description>
+        <description lang="pt_BR">Repositório personalizável que funciona como proxy para atualizações de add-ons de usuários do GitHub definidos.</description>
+        <description lang="pt_PT">Repositório personalizável que funciona como proxy para as atualizações de add-ons dos utilizadores do GitHub definidos.</description>
+        <description lang="ro_RO">Depozit personalizabil care acționează ca proxy pentru actualizările suplimentelor utilizatorilor GitHub definiți.</description>
+        <description lang="ru_RU">Настраиваемый репозиторий, работающий как прокси для обновлений дополнений указанных пользователей GitHub.</description>
+        <description lang="sk_SK">Prispôsobiteľný repozitár, ktorý slúži ako proxy pre aktualizácie doplnkov definovaných používateľov GitHubu.</description>
+        <description lang="sv_SE">Anpassningsbart förråd som fungerar som proxy för tilläggsuppdateringar från angivna GitHub-användare.</description>
+        <description lang="uk_UA">Налаштовуваний репозиторій, що працює як проксі для оновлень додатків зазначених користувачів GitHub.</description>
+        <news>
+- Allow running in standalone mode
+- Migrate to GitHub API
+- Add support for "tag_pattern" field
+- Add support for private repositories by supplying a "token"
+- Try to automatically determine zip ref from version
+- Multiple minor improvements
+        </news>
+        <assets>
+            <icon>icon.png</icon>
+        </assets>
+    </extension>
 </addon>
 <addon id="script.module.certifi" name="certifi" version="2023.5.7" provider-name="Certifi">
   <requires>

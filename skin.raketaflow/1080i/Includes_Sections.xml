@@ -878,6 +878,12 @@
           <property name="section">settings</property>
           <onclick>ActivateWindow(SkinSettings)</onclick>
         </item>
+        <item>
+          <label>$LOCALIZE[31204]</label>
+          <icon>icons/power.png</icon>
+          <property name="section">power</property>
+          <onclick>ActivateWindow(ShutdownMenu)</onclick>
+        </item>
         </content>
       </control>
     </control>
@@ -1191,6 +1197,12 @@
           <property name="section">settings</property>
           <onclick>ActivateWindow(SkinSettings)</onclick>
         </item>
+        <item>
+          <label>$LOCALIZE[31204]</label>
+          <icon>icons/power.png</icon>
+          <property name="section">power</property>
+          <onclick>ActivateWindow(ShutdownMenu)</onclick>
+        </item>
         </content>
       </control>
     </control>
@@ -1501,6 +1513,12 @@
           <icon>icons/settings.png</icon>
           <property name="section">settings</property>
           <onclick>ActivateWindow(SkinSettings)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[31204]</label>
+          <icon>icons/power.png</icon>
+          <property name="section">power</property>
+          <onclick>ActivateWindow(ShutdownMenu)</onclick>
         </item>
         </content>
       </control>
@@ -1813,6 +1831,12 @@
           <property name="section">settings</property>
           <onclick>ActivateWindow(SkinSettings)</onclick>
         </item>
+        <item>
+          <label>$LOCALIZE[31204]</label>
+          <icon>icons/power.png</icon>
+          <property name="section">power</property>
+          <onclick>ActivateWindow(ShutdownMenu)</onclick>
+        </item>
         </content>
       </control>
     </control>
@@ -2123,6 +2147,12 @@
           <icon>icons/settings.png</icon>
           <property name="section">settings</property>
           <onclick>ActivateWindow(SkinSettings)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[31204]</label>
+          <icon>icons/power.png</icon>
+          <property name="section">power</property>
+          <onclick>ActivateWindow(ShutdownMenu)</onclick>
         </item>
         </content>
       </control>

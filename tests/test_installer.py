@@ -63,3 +63,19 @@ def test_manifest_lists_vstream_repo_first():
     assert any(r['id'] == 'repository.vstream' for r in data['repositories'])
     bundled = os.path.join(os.path.dirname(__file__), '..', 'plugin.video.raketaflow', 'resources', 'partners.json')
     assert json.load(open(bundled, encoding='utf-8')) == data
+
+
+def test_elementum_repo_comes_from_raketa_first():
+    """Elementum s'installe sans navigateur : le zip copié dans le dépôt Raketa Flow passe avant GitHub."""
+    import json
+    root = os.path.join(os.path.dirname(__file__), '..')
+    data = json.load(open(os.path.join(root, 'partners.json'), encoding='utf-8'))
+    entry = [r for r in data['repositories'] if r['id'] == 'repository.elementumorg'][0]
+    partners._get = lambda url, timeout=20: (_ for _ in ()).throw(IOError('hors ligne'))
+    urls = list(partners.repo_zip_urls(entry))
+    assert urls[0] == entry['mirror']
+    prefix = 'https://raw.githubusercontent.com/vagnondily/raptd/main/'
+    local = os.path.join(root, entry['mirror'][len(prefix):])
+    assert entry['mirror'].startswith(prefix) and os.path.isfile(local)
+    ok, target = _extract(open(local, 'rb').read(), 'repository.elementumorg')
+    assert ok and os.path.isfile(os.path.join(target, 'service.py'))

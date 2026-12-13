@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="skin.raketaflow" name="Raketa Flow" version="2.1.0" provider-name="Raketa Flow">
+<addon id="skin.raketaflow" name="Raketa Flow" version="2.1.1" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
-    <import addon="plugin.video.raketaflow" version="2.1.0" />
+    <import addon="plugin.video.raketaflow" version="2.1.1" />
   </requires>
   <extension point="xbmc.gui.skin" debugging="false">
     <res width="1920" height="1080" aspect="16:9" default="true" folder="1080i" />
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.1.0 : écran d’installation (modules + présentation des fonctions), télécommande toujours active pendant l’installation, vStream installable même sans le dépôt officiel de Kodi, bouton « Installer ou réparer les modules », menus Audio / Sous-titres / Décalage dans le lecteur, « En direct » en rouge.</news>
+    <news>2.1.1 : Elementum et Burst s’installent sans navigateur (leur dépôt est inclus dans le dépôt Raketa Flow), bouton « Quitter » dans le menu (fermer ou redémarrer Kodi, redémarrer ou éteindre la box). 2.1.0 : écran d’installation, télécommande toujours active pendant l’installation, vStream installable même sans le dépôt officiel de Kodi, bouton « Installer ou réparer les modules », menus Audio / Sous-titres / Décalage dans le lecteur, « En direct » en rouge.</news>
     <summary lang="fr_FR">Un skin léger et premium, façon Netflix, pour Mi Box.</summary>
     <summary lang="en_GB">A light, premium, Netflix-style skin for low-end Android TV boxes.</summary>
     <description lang="fr_FR">Menu à gauche, accueil avec rangées d’affiches et Top 10, défilement continu, lecture en un clic de la meilleure source vStream, lecteur façon Crunchyroll (passer l’intro, épisode suivant, vitesse, sous-titres), TV en direct rangée comme un bouquet avec guide des programmes, interface en français ou en anglais. Conçu pour les petites box Android TV.</description>

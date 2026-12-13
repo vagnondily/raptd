@@ -737,8 +737,8 @@ msgid "updated"
 msgstr "mis à jour"
 
 msgctxt "#31198"
-msgid "Power"
-msgstr "Alimentation"
+msgid "Exit or restart"
+msgstr "Quitter ou redémarrer"
 
 msgctxt "#31199"
 msgid "Playback and sources"
@@ -759,3 +759,27 @@ msgstr "vStream, Elementum, Trakt, TV…"
 msgctxt "#31203"
 msgid "Checks that vStream, Elementum, Trakt, live TV and subtitles are installed, and installs what is missing. The remote stays active during the installation."
 msgstr "Vérifie que vStream, Elementum, Trakt, la TV et les sous-titres sont installés, et installe ce qui manque. La télécommande reste active pendant l’installation."
+
+msgctxt "#31204"
+msgid "Exit"
+msgstr "Quitter"
+
+msgctxt "#31205"
+msgid "Close Kodi"
+msgstr "Fermer Kodi"
+
+msgctxt "#31206"
+msgid "Restart Kodi"
+msgstr "Redémarrer Kodi"
+
+msgctxt "#31207"
+msgid "Restart the box"
+msgstr "Redémarrer la box"
+
+msgctxt "#31208"
+msgid "Turn off the box"
+msgstr "Éteindre la box"
+
+msgctxt "#31209"
+msgid "On Android, reopen Kodi from the box home screen."
+msgstr "Sur Android, rouvre Kodi depuis l’écran d’accueil de la box."

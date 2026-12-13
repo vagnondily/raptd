@@ -1,4 +1,6 @@
-# Modules copiés du dépôt officiel de Kodi
+# Modules et dépôts copiés dans le dépôt Raketa Flow
+
+## Modules du dépôt officiel de Kodi
 
 vStream a besoin de `script.module.qrcode` et `script.module.requests`, et Trakt (`script.trakt`) de
 `script.module.dateutil` : ils viennent
@@ -13,3 +15,15 @@ celle du dépôt officiel ou celle-ci.
 `script.module.pil` n'est pas copié : il est livré avec Kodi.
 
 Mise à jour : recopier les dossiers depuis repo-scripts, puis `python3 tools/build_repo.py`.
+
+## Dépôt d'Elementum (`repository.elementumorg`)
+
+Elementum et Burst ne sont publiés que par leur propre dépôt, dont le zip se télécharge
+normalement sur GitHub ou sur elementum.surge.sh, avec un navigateur. Ce zip est donc copié ici
+tel quel : https://github.com/ElementumOrg/repository.elementumorg, version `v0.0.9`
+(`git archive`, sans `Makefile` ni `release.sh`, qui ne servent qu'à le construire), licence MIT
+(voir `LICENSE`).
+
+C'est un dépôt « virtuel » : une fois installé, son service lit les versions d'Elementum, Burst et
+leurs modules directement sur GitHub, sur la box. L'assistant de Raketa Flow l'installe tout seul,
+puis installe Elementum et Burst. Ses mises à jour arrivent ensuite par lui-même.

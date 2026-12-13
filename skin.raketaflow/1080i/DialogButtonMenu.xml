@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Alimentation : quitter Kodi, éteindre, redémarrer, mise en veille programmée… (repris des entrées de Kodi). -->
+<!-- Quitter : fermer ou redémarrer Kodi, redémarrer ou éteindre la box quand c'est possible,
+     mise en veille programmée… (le reste repris des entrées de Kodi). Android ne laisse pas Kodi
+     se relancer lui-même : on l'indique sous la liste. -->
 <window>
   <defaultcontrol always="true">9000</defaultcontrol>
   <depth>0.40</depth>
@@ -7,10 +9,10 @@
   <animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
   <controls>
     <control type="group">
-      <centerleft>50%</centerleft><centertop>50%</centertop><width>760</width><height>760</height>
+      <centerleft>50%</centerleft><centertop>50%</centertop><width>760</width><height>620</height>
       <include content="DialogFrame">
         <param name="width" value="760" />
-        <param name="height" value="760" />
+        <param name="height" value="620" />
       </include>
       <control type="image">
         <left>40</left><top>40</top><width>60</width><height>60</height>
@@ -21,22 +23,29 @@
         <font>font20_title</font><textcolor>text</textcolor><label>$LOCALIZE[31198]</label>
       </control>
       <control type="list" id="9000">
-        <left>40</left><top>130</top><width>680</width><height>600</height>
+        <left>40</left><top>130</top><width>680</width><height>400</height>
         <onup>9000</onup><ondown>9000</ondown><onleft>9000</onleft><onright>9000</onright>
         <include content="SimpleListLayout"><param name="list_id" value="9000" /><param name="width" value="680" /><param name="label2" value="" /></include>
         <content>
-        <item><label>$LOCALIZE[13012]</label> <onclick>Quit()</onclick> <visible>System.ShowExitButton</visible></item>
-        <item><label>$LOCALIZE[13016]</label> <onclick>Powerdown()</onclick> <visible>System.CanPowerDown</visible></item>
+        <item><label>$LOCALIZE[31205]</label> <onclick>Quit()</onclick></item>
+        <item><label>$LOCALIZE[31206]</label> <onclick>RestartApp()</onclick> <visible>!System.Platform.Android</visible></item>
+        <item><label>$LOCALIZE[31207]</label> <onclick>Reset()</onclick> <visible>System.CanReboot</visible></item>
+        <item><label>$LOCALIZE[31208]</label> <onclick>Powerdown()</onclick> <visible>System.CanPowerDown</visible></item>
         <item><label>$LOCALIZE[20150]</label> <onclick>AlarmClock(shutdowntimer,Shutdown())</onclick> <visible>!System.HasAlarm(shutdowntimer)</visible> <visible>System.CanPowerDown | System.CanSuspend | System.CanHibernate</visible></item>
         <item><label>$LOCALIZE[20151] $INFO[System.AlarmPos,(,)]</label> <onclick>CancelAlarm(shutdowntimer)</onclick> <visible>System.HasAlarm(shutdowntimer)</visible></item>
         <item><label>$LOCALIZE[13011]</label> <onclick>Suspend()</onclick> <visible>System.CanSuspend</visible></item>
         <item><label>$LOCALIZE[13010]</label> <onclick>Hibernate()</onclick> <visible>System.CanHibernate</visible></item>
-        <item><label>$LOCALIZE[13013]</label> <onclick>Reset()</onclick> <visible>System.CanReboot</visible></item>
         <item><label>$LOCALIZE[20126] $INFO[system.profilename]</label> <onclick>dialog.close(all,true)</onclick> <onclick>System.LogOff</onclick> <visible>System.HasLoginScreen | Integer.IsGreater(System.ProfileCount,1)</visible> <visible>System.Loggedon</visible></item>
         <item><label>$LOCALIZE[20045]</label> <onclick>mastermode</onclick> <visible>System.HasLocks</visible></item>
         <item><label>$LOCALIZE[13017]</label> <onclick>InhibitIdleShutdown(true)</onclick> <visible>System.HasShutdown +!System.IdleShutdownInhibited</visible></item>
         <item><label>$LOCALIZE[13018]</label> <onclick>InhibitIdleShutdown(false)</onclick> <visible>System.HasShutdown + System.IdleShutdownInhibited</visible></item>
         </content>
+      </control>
+      <control type="label">
+        <left>40</left><top>545</top><width>680</width><height>50</height>
+        <font>font12</font><textcolor>mute</textcolor><align>center</align>
+        <label>$LOCALIZE[31209]</label>
+        <visible>System.Platform.Android</visible>
       </control>
     </control>
   </controls>
