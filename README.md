@@ -23,6 +23,7 @@ Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream 
 | ![Fin de film](docs/captures/10-fin-de-film.jpg) Suggestions en fin de film | ![TV en direct](docs/captures/11-tv-direct.jpg) TV en direct |
 | ![Guide TV](docs/captures/12-guide-tv.jpg) Guide des programmes | ![Extensions](docs/captures/13-extensions.jpg) Mes extensions |
 | ![Réglages](docs/captures/14-reglages.jpg) Réglages | ![Réglages du lecteur](docs/captures/15-reglages-lecteur.jpg) Réglages du lecteur |
+| ![Installation](docs/captures/16-installation.jpg) Écran d’installation (la télécommande reste active) | |
 
 ## Ce que fait Raketa Flow
 
