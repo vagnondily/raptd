@@ -36,6 +36,7 @@ ICONS = {
     'audio': 'graphic_eq', 'speed': 'speed', 'source': 'swap_horiz', 'tune': 'tune',
     'guide': 'view_timeline', 'extension': 'extension', 'keyboard': 'keyboard', 'cc': 'closed_caption',
     'power': 'power_settings_new', 'cc_off': 'closed_caption_disabled',
+    'sync': 'av_timer', 'star': 'star',
 }
 
 
@@ -78,7 +79,8 @@ def main():
     parser.add_argument('--symbols', required=True)
     args = parser.parse_args()
 
-    filled = {'play', 'pause', 'stop', 'next', 'prev', 'check', 'info', 'rocket', 'skip', 'cc', 'cc_off', 'extension'}
+    filled = {'play', 'pause', 'stop', 'next', 'prev', 'check', 'info', 'rocket', 'skip', 'cc', 'cc_off', 'extension',
+              'sync', 'star'}
     for name, symbol in ICONS.items():
         save(svg_icon(args.symbols, symbol, 64, fill=name in filled), MEDIA, 'icons', name + '.png')
 

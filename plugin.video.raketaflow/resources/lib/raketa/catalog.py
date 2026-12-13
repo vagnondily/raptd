@@ -12,31 +12,82 @@ from . import textmatch, vstream
 PLUGIN = 'plugin://plugin.video.raketaflow/'
 
 # Rangées de l'accueil et des sections : identifiant -> adresse vStream (catalogue TMDB).
+# Les listes « nouveautés / populaires / top / animés » de vStream lisent la requête TMDB dans
+# siteUrl : sans lui, elles interrogent une adresse vide et restent vides. On passe donc les mêmes
+# valeurs que le menu de vStream (resources/lib/home.py).
 _DOCS = 'with_genres=99&sort_by=popularity.desc&vote_count.gte=20'
+_MOVIES = 'discover/movie'
+_TV = 'discover/tv'
+def _popular(min_votes=50, **filters):
+    """Filtre TMDB « discover » trié par popularité (assez de votes pour éviter les fiches vides)."""
+    parts = ['%s=%s' % (k, v) for k, v in sorted(filters.items())]
+    return '&'.join(parts + ['sort_by=popularity.desc', 'vote_count.gte=%d' % min_votes])
+
+
+def _trakt(list_path, cat):
+    return vstream.url(site='cTrakt', function='getTrakt', siteUrl=list_path, sCat=cat)
+
+
 ROWS = {
     'movies_now': vstream.tmdb_url('showMovies', siteUrl='movie/now_playing'),
-    'movies_popular': vstream.tmdb_url('showMoviesPopular'),
+    'movies_popular': vstream.tmdb_url('showMoviesPopular', siteUrl=_MOVIES),
     'movies_trending': vstream.tmdb_url('showMovies', siteUrl='trending/movie/day'),
     'series_trending': vstream.tmdb_url('showSeries', siteUrl='trending/tv/day'),
-    'movies_top': vstream.tmdb_url('showMoviesTop'),
-    'movies_news': vstream.tmdb_url('showMoviesNews'),
-    'movies_boxoffice': vstream.tmdb_url('showMoviesBoxOffice'),
-    'movies_genres': vstream.tmdb_url('showGenreMovie'),
+    'movies_top': vstream.tmdb_url('showMoviesTop', siteUrl=_MOVIES),
+    'movies_news': vstream.tmdb_url('showMoviesNews', siteUrl=_MOVIES),
+    'movies_boxoffice': vstream.tmdb_url('showMoviesBoxOffice', siteUrl=_MOVIES),
+    'movies_genres': vstream.tmdb_url('showGenreMovie', siteUrl='genre/movie/list'),
     'series_popular': vstream.tmdb_url('showSeries', siteUrl='tv/popular'),
     'series_onair': vstream.tmdb_url('showSeries', siteUrl='tv/on_the_air'),
-    'series_top': vstream.tmdb_url('showSeriesTop'),
-    'series_news': vstream.tmdb_url('showSeriesNews'),
-    'series_genres': vstream.tmdb_url('showGenreTV'),
-    'anime_popular': vstream.tmdb_url('showAnimes'),
-    'anime_news': vstream.tmdb_url('showAnimesNews'),
-    'anime_top': vstream.tmdb_url('showAnimesTop'),
+    'series_top': vstream.tmdb_url('showSeriesTop', siteUrl=_TV),
+    'series_news': vstream.tmdb_url('showSeriesNews', siteUrl=_TV),
+    'series_genres': vstream.tmdb_url('showGenreTV', siteUrl='genre/tv/list'),
+    'anime_popular': vstream.tmdb_url('showAnimes', siteUrl=_TV),
+    'anime_news': vstream.tmdb_url('showAnimesNews', siteUrl=_TV),
+    'anime_top': vstream.tmdb_url('showAnimesTop', siteUrl=_TV),
     'docs_movies': vstream.tmdb_url('showMovies', siteUrl='discover/movie', term=_DOCS),
     'docs_series': vstream.tmdb_url('showSeries', siteUrl='discover/tv', term=_DOCS),
     'docs_sites': vstream.url(site='cHome', function='showDocs'),
     'replay_sites': vstream.url(site='cHome', function='showReplay'),
     'tv_sites': vstream.url(site='cHome', function='showDirect'),
     'vstream_home': vstream.BASE,
+    # Rubrique « vStream » : ses propres menus et la liste de ses sites, par catégorie.
+    'vs_menu': vstream.url(site='cHome', function='showVOD'),
+    'vs_movies': vstream.url(site='cHome', function='callpluging', siteUrl='MOVIE_MOVIE'),
+    'vs_series': vstream.url(site='cHome', function='callpluging', siteUrl='SERIE_SERIES'),
+    'vs_anime': vstream.url(site='cHome', function='callpluging', siteUrl='ANIM_ANIMS'),
+    'vs_docs': vstream.url(site='cHome', function='callpluging', siteUrl='DOC_DOCS'),
+    'vs_direct': vstream.url(site='cHome', function='showDirect'),
+    'vs_replay': vstream.url(site='cHome', function='callpluging', siteUrl='REPLAYTV_REPLAYTV'),
+    'vs_mine': vstream.url(site='cHome', function='showMyVideos'),
+    # Catégories Trakt (listes publiques, sans compte) lues par vStream : beaucoup plus fournies.
+    'trakt_movies_trending': _trakt('movies/trending', '1'),
+    'trakt_movies_popular': _trakt('movies/popular', '1'),
+    'trakt_movies_boxoffice': _trakt('movies/boxoffice', '1'),
+    'trakt_shows_trending': _trakt('shows/trending', '2'),
+    'trakt_shows_popular': _trakt('shows/popular', '2'),
+    'trakt_anime_trending': _trakt('shows/trending?genres=anime', '2'),
+    'trakt_anime_popular': _trakt('shows/popular?genres=anime', '2'),
+    'trakt_anime_movies': _trakt('movies/popular?genres=anime', '1'),
+    'trakt_docs': _trakt('movies/popular?genres=documentary', '1'),
 }
+# Rangées par genre ou par pays (TMDB « discover » lu par vStream) : plus de choix dans chaque rubrique.
+for _rid, _genre in (('action', 28), ('comedy', 35), ('horror', 27), ('scifi', 878), ('thriller', 53),
+                     ('family', '16|10751'), ('romance', 10749)):
+    ROWS['movies_' + _rid] = vstream.tmdb_url('showMovies', siteUrl=_MOVIES, term=_popular(with_genres=_genre))
+ROWS['movies_french'] = vstream.tmdb_url('showMovies', siteUrl=_MOVIES,
+                                         term=_popular(20, with_original_language='fr'))
+for _rid, _genre in (('crime', 80), ('drama', 18), ('comedy', 35), ('scifi', 10765), ('action', 10759),
+                     ('mystery', 9648)):
+    ROWS['series_' + _rid] = vstream.tmdb_url('showSeries', siteUrl=_TV, term=_popular(30, with_genres=_genre))
+ROWS['series_kdrama'] = vstream.tmdb_url('showSeries', siteUrl=_TV,
+                                         term=_popular(20, with_original_language='ko', with_genres=18))
+ROWS['series_french'] = vstream.tmdb_url('showSeries', siteUrl=_TV, term=_popular(10, with_original_language='fr'))
+ROWS['anime_action'] = vstream.tmdb_url('showSeries', siteUrl=_TV,
+                                        term=_popular(20, with_original_language='ja', with_genres='16,10759'))
+ROWS['anime_films'] = vstream.tmdb_url('showMovies', siteUrl=_MOVIES,
+                                       term=_popular(20, with_original_language='ja', with_genres=16))
+TRAKT_PAGES = 3          # vStream donne 10 titres Trakt par page : 3 pages pour une rangée bien remplie
 
 
 def plugin_url(**params):
@@ -90,6 +141,14 @@ def convert(item, widget=False, anime=False):
             title = _first(params.get('sMovieTitle'), params.get('searchtext'), label)
             seasons = vstream.tmdb_url('showSeriesSaison', siteUrl=site_url, sMovieTitle=title,
                                        sTmdbId=tmdb, sId=params.get('sId', tmdb), sFanart=fanart)
+            out.update(kind='show', mediatype='tvshow', title=title, folder=True, tmdb=tmdb,
+                       path=plugin_url(a='browse', u=seasons, n=title, an=an))
+            return out
+        if function == 'showSearch' and params.get('sCat') == '2' and tmdb:
+            # Série d'une liste Trakt : ses saisons TMDB, comme les séries des rangées TMDB.
+            title = _first(params.get('sMovieTitle'), params.get('searchtext'), label)
+            seasons = vstream.tmdb_url('showSeriesSaison', siteUrl='tv/%s' % tmdb, sMovieTitle=title,
+                                       sTmdbId=tmdb, sId=tmdb, sFanart=fanart)
             out.update(kind='show', mediatype='tvshow', title=title, folder=True, tmdb=tmdb,
                        path=plugin_url(a='browse', u=seasons, n=title, an=an))
             return out

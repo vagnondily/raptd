@@ -396,6 +396,10 @@ msgctxt "#32323"
 msgid "Checking sites: %d/%d"
 msgstr ""
 
+msgctxt "#32324"
+msgid "Starting the link that worked last time…"
+msgstr ""
+
 msgctxt "#32330"
 msgid "Intro skipped"
 msgstr ""
@@ -552,6 +556,90 @@ msgctxt "#32369"
 msgid "Playback buffer applied."
 msgstr ""
 
+msgctxt "#32370"
+msgid "Searching for « %s »…"
+msgstr ""
+
+msgctxt "#32371"
+msgid "Nothing found for « %s » in the catalogue: try the sites below"
+msgstr ""
+
+msgctxt "#32372"
+msgid "Results for « %s »"
+msgstr ""
+
+msgctxt "#32373"
+msgid "The saga (other films)"
+msgstr ""
+
+msgctxt "#32374"
+msgid "Movie sites: %s"
+msgstr ""
+
+msgctxt "#32375"
+msgid "Show sites: %s"
+msgstr ""
+
+msgctxt "#32376"
+msgid "Anime sites: %s"
+msgstr ""
+
+msgctxt "#32377"
+msgid "Movies (%d)"
+msgstr ""
+
+msgctxt "#32378"
+msgid "TV shows (%d)"
+msgstr ""
+
+msgctxt "#32379"
+msgid "Anime and animation (%d)"
+msgstr ""
+
+msgctxt "#32380"
+msgid "Sagas (%d)"
+msgstr ""
+
+msgctxt "#32381"
+msgid "TV channels (%d)"
+msgstr ""
+
+msgctxt "#32382"
+msgid "Search the vStream sites"
+msgstr ""
+
+msgctxt "#32383"
+msgid "« %s » is not part of a saga"
+msgstr ""
+
+msgctxt "#32384"
+msgid "This film is not part of a saga"
+msgstr ""
+
+msgctxt "#32385"
+msgid "The %s saga"
+msgstr ""
+
+msgctxt "#32386"
+msgid "Movies, shows and anime"
+msgstr ""
+
+msgctxt "#32387"
+msgid "Live"
+msgstr ""
+
+msgctxt "#32388"
+msgid "Replay"
+msgstr ""
+
+msgctxt "#32389"
+msgid "My videos"
+msgstr ""
+
+msgctxt "#32390"
+msgid "Next in the saga: %s"
+msgstr ""
+
 msgctxt "#32400"
 msgid "Row title"
 msgstr ""
@@ -602,6 +690,190 @@ msgstr ""
 
 msgctxt "#32412"
 msgid "Install: %s"
+msgstr ""
+
+msgctxt "#32420"
+msgid "Up next (%d)"
+msgstr ""
+
+msgctxt "#32421"
+msgid "My list"
+msgstr ""
+
+msgctxt "#32422"
+msgid "Add to which list?"
+msgstr ""
+
+msgctxt "#32423"
+msgid "New list…"
+msgstr ""
+
+msgctxt "#32424"
+msgid "List name"
+msgstr ""
+
+msgctxt "#32425"
+msgid "%d lists at most: delete one first"
+msgstr ""
+
+msgctxt "#32426"
+msgid "« %s » added to « %s »"
+msgstr ""
+
+msgctxt "#32427"
+msgid "« %s » is already in « %s »"
+msgstr ""
+
+msgctxt "#32428"
+msgid "Nothing to play here"
+msgstr ""
+
+msgctxt "#32429"
+msgid "« %s » will play next (%d in Up next)"
+msgstr ""
+
+msgctxt "#32430"
+msgid "Rename"
+msgstr ""
+
+msgctxt "#32431"
+msgid "Empty the list"
+msgstr ""
+
+msgctxt "#32432"
+msgid "Delete the list"
+msgstr ""
+
+msgctxt "#32433"
+msgid "This name is already used"
+msgstr ""
+
+msgctxt "#32434"
+msgid "Remove every title from « %s »?"
+msgstr ""
+
+msgctxt "#32435"
+msgid "Delete the list « %s »?"
+msgstr ""
+
+msgctxt "#32436"
+msgid "Add to Up next"
+msgstr ""
+
+msgctxt "#32437"
+msgid "Add to a list…"
+msgstr ""
+
+msgctxt "#32438"
+msgid "Move to the top"
+msgstr ""
+
+msgctxt "#32439"
+msgid "Remove from this list"
+msgstr ""
+
+msgctxt "#32440"
+msgid "▶ Play all"
+msgstr ""
+
+msgctxt "#32441"
+msgid "New list"
+msgstr ""
+
+msgctxt "#32442"
+msgid "Manage « %s »"
+msgstr ""
+
+msgctxt "#32443"
+msgid "List « %s » created: add titles with the menu button on a poster"
+msgstr ""
+
+msgctxt "#32444"
+msgid "Searching in the background: %s"
+msgstr ""
+
+msgctxt "#32445"
+msgid "%s is ready"
+msgstr ""
+
+msgctxt "#32446"
+msgid "%s will play after the current video"
+msgstr ""
+
+msgctxt "#32447"
+msgid "No source found for %s"
+msgstr ""
+
+msgctxt "#32448"
+msgid "Still searching: %s"
+msgstr ""
+
+msgctxt "#32449"
+msgid "Play after « %s »"
+msgstr ""
+
+msgctxt "#32450"
+msgid "Play now (stop that search)"
+msgstr ""
+
+msgctxt "#32451"
+msgid "Back during the link search"
+msgstr ""
+
+msgctxt "#32452"
+msgid "Keep searching in the background"
+msgstr ""
+
+msgctxt "#32453"
+msgid "Cancel the search"
+msgstr ""
+
+msgctxt "#32454"
+msgid "Up next: %s"
+msgstr ""
+
+msgctxt "#32455"
+msgid "Up next"
+msgstr ""
+
+msgctxt "#32456"
+msgid "First channels ready: %d (the scan goes on)"
+msgstr ""
+
+msgctxt "#32457"
+msgid "A channel scan is already running"
+msgstr ""
+
+msgctxt "#32458"
+msgid "Channels tested at most (big lists, favourite countries first)"
+msgstr ""
+
+msgctxt "#32459"
+msgid "⭐ Favourites"
+msgstr ""
+
+msgctxt "#32460"
+msgid "Added to TV favourites: %s"
+msgstr ""
+
+msgctxt "#32461"
+msgid "Removed from TV favourites: %s"
+msgstr ""
+
+msgctxt "#32462"
+msgid "TV favourite (add / remove)"
+msgstr ""
+
+msgctxt "#32463"
+msgid "TV channels"
+msgstr ""
+
+msgctxt "#32464"
+msgid "No source for “%s” right now"
+msgstr ""
+
+msgctxt "#32465"
+msgid "Search again"
 msgstr ""
 
 msgctxt "#32500"

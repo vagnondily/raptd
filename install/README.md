@@ -66,11 +66,15 @@ Utilise uniquement des listes que tu as le droit d’utiliser. Raketa Flow n’e
 - **Box qui manque de place ou de mémoire** : **Réglages → Réglages Raketa Flow → Box et performances → Libérer de la place**. Le mode économe est choisi tout seul sur une box à 2 Go.
 - **Quitter Kodi** : bouton **Quitter** dans le menu, ou **appui long sur Retour** depuis l’accueil. La touche Accueil de la télécommande renvoie à Android sans fermer Kodi ; c’est Android qui le décide.
 - **Changer la langue** : **Réglages → Langue de l’interface** (français ou anglais).
+- **Réglages de Kodi** (ajouter des extensions, interface, lecteur…) : entrée **Réglages** du menu de gauche. Les réglages de Raketa Flow sont les deux premières cases.
+- **Liste de chaînes énorme** (plus de 10 000) : règle tes pays dans **Réglages Raketa Flow → TV en direct → Pays en premier** (`mg` pour Madagascar) ; ils sont testés d’abord, et l’analyse s’arrête à 1 200 chaînes (réglable).
 - **Revenir à l’apparence d’origine** : **Réglages → Revenir à l’apparence Estuary**.
 
 ## En cas de problème
 
 - **Écran noir après Retour** (vidéo ou chaîne, jusqu’à la 2.2.0) : corrigé en 2.3.0. Mets à jour, puis quitte et relance Kodi.
+- **« Ma liste » absente ou qui demande d’autoriser Trakt** : relier l’extension Trakt pendant l’installation sert à noter ce que tu regardes. « Ma liste » passe par Elementum : relie aussi Elementum à Trakt (**Réglages Raketa Flow → Torrents et Trakt → Connecter mon compte Trakt dans Elementum**), elle apparaît alors dans le menu. Les rangées Trakt des rubriques, elles, marchent sans compte.
+- **Alertes « The Movie Database — Aucun élément »** (jusqu’à la 2.3.0) : masquées en 2.4.0. Elles venaient de rangées chargées en fond.
 - **La télécommande ne fait plus rien** (version 2.0) : mets à jour en 2.1 (**Extensions → Mes extensions → Raketa Flow → Mettre à jour**, ou attends la mise à jour automatique). L’installation ne bloque plus l’écran, et l’accueil se replace sur le menu de gauche quand le catalogue ne répond pas.
 - **« La dépendance … n’a pas pu être satisfaite »** à l’installation de vStream : vérifie que le dépôt Raketa Flow est bien installé (étape 2), puis **Réglages → Installer ou réparer les modules**.
 - **Elementum ou Burst « indisponible »** : le dépôt d’Elementum lit ses versions sur GitHub depuis la box ; il lui faut quelques secondes au premier démarrage. Relance **Réglages → Installer ou réparer les modules**. Pour l’installer à la main, sans navigateur : **Extensions → Installer depuis un dépôt → Raketa Flow → Dépôts d’extensions → ElementumOrg repository**.

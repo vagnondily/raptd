@@ -83,3 +83,37 @@ def test_imdb_id_is_read_from_tmdb_external_ids():
     assert suggest.parse_imdb({'imdb_id': 'tt0903747', 'tvdb_id': 81189}) == 'tt0903747'
     assert suggest.parse_imdb({'imdb_id': None}) == ''
     assert suggest.parse_imdb({'imdb_id': '12345'}) == ''
+
+
+def test_every_tmdb_row_tells_vstream_what_to_load():
+    # Sans siteUrl, les listes TMDB de vStream interrogent une adresse vide et restent vides.
+    from raketa import catalog
+    for name, url in catalog.ROWS.items():
+        if 'site=themoviedb_org' in url:
+            assert 'siteUrl=' in url, name
+
+
+def test_tmdb_details_give_imdb_and_light_images():
+    from raketa import suggest
+    found = suggest.parse_details({'poster_path': '/p.jpg', 'backdrop_path': '/b.jpg',
+                                   'external_ids': {'imdb_id': 'tt1234567'}})
+    assert found['imdb'] == 'tt1234567'
+    assert found['art']['poster'] == 'https://image.tmdb.org/t/p/w342/p.jpg'
+    assert found['art']['fanart'] == found['art']['landscape'] == 'https://image.tmdb.org/t/p/w780/b.jpg'
+    empty = suggest.parse_details({})
+    assert empty['imdb'] == '' and empty['art'] == {} and empty['plot'] == '' and 'saga' not in empty
+    full = suggest.parse_details({'overview': 'Résumé', 'release_date': '2026-07-29', 'runtime': 132,
+                                  'genres': [{'name': 'Action'}, {'name': 'Aventure'}], 'vote_average': 7.46})
+    assert (full['plot'], full['year'], full['runtime'], full['genres'], full['rating']) == \
+        ('Résumé', '2026', 132, ['Action', 'Aventure'], 7.5)
+    show = suggest.parse_details({'first_air_date': '2019-01-01', 'episode_run_time': [45]})
+    assert show['year'] == '2019' and show['runtime'] == 45
+
+
+def test_repaired_art_keeps_the_row_order(tmp_path):
+    from raketa import store
+    s = store.ResumeStore(str(tmp_path / 'r.json'))
+    s.update('a', position=100, total=1000)
+    before = s.get('a')['updated']
+    s.set_art('a', {'fanart': 'f'})
+    assert s.get('a')['art'] == {'fanart': 'f'} and s.get('a')['updated'] == before

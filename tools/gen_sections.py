@@ -13,7 +13,8 @@ TIMERS = os.path.join(ROOT, 'skin.raketaflow', '1080i', 'Timers.xml')
 
 P = 'plugin://plugin.video.raketaflow/?'
 E = 'plugin://plugin.video.elementum/'
-ROWS = 8
+ROWS = 16
+LOOKAHEAD = 3             # « rangée suivante » cherchée parmi les 3 rangées qui suivent
 ROW_HEIGHT = 400          # titre 50 + tuiles 344 : toutes les rangées ont la même hauteur
 EAGER_ROWS = 3            # rangées chargées tout de suite ; les suivantes quand on s'en approche
 CUSTOM = 6                # rangées « Mes extensions » (ajoutées par le menu contextuel)
@@ -35,41 +36,82 @@ def custom(k):
 
 
 # section -> (titre affiché, icône, [(titre de rangée, adresse, style poster|wide|top)])
-# « @because » : rangée « Parce que tu as regardé X », remplie par le service.
+# Rangées spéciales, remplies par l'extension (propriétés raketa.<nom>.label / .path) :
+# « @because » Parce que tu as regardé X, « @saga » La saga X, « @queue » À suivre.
+SPECIAL = {'@because': 'because', '@saga': 'saga', '@queue': 'queue'}
+LISTS = 6                 # rangées « Mes listes » (une par liste de lecture)
+
+
+def listrow(k):
+    """Liste de lecture n° k : lue au clic sur « Mes listes » (l'extension publie raketa.lists.*)."""
+    base = 'Window(Home).Property(raketa.lists.r%d.' % k
+    return ('$INFO[%slabel)]' % base, '$INFO[%spath)]' % base, 'poster')
+
+
 SECTIONS = [
     ('home', L(31100), 'home', [
         (L(31120), P + 'a=continue&w=1', 'wide'),
+        ('@queue', '@queue', 'poster'),
         ('@because', '@because', 'poster'),
+        ('@saga', '@saga', 'poster'),
         (L(31146), row('movies_trending', '&max=10'), 'top'),
+        (L(31236), row('trakt_movies_trending'), 'poster'),
+        (L(31239), row('trakt_shows_trending'), 'poster'),
+        (L(31123), P + 'a=tv_row&w=1', 'wide'),
         (L(31121), row('movies_now'), 'poster'),
-        (L(31122), row('series_popular'), 'poster'),
-        (L(31123), 'pvr://channels/tv/*', 'wide'),
-        (L(31124), row('movies_popular'), 'poster'),
-        (L(31125), row('anime_popular'), 'poster'),
+        (L(31241), row('trakt_anime_trending'), 'poster'),
     ]),
     ('movies', L(31101), 'movies', [
         (L(31126), row('movies_now'), 'poster'),
         (L(31147), row('movies_trending', '&max=10'), 'top'),
+        (L(31236), row('trakt_movies_trending'), 'poster'),
+        (L(31237), row('trakt_movies_popular'), 'poster'),
+        (L(31238), row('trakt_movies_boxoffice'), 'poster'),
+        (L(31245), row('movies_action'), 'poster'),
+        (L(31246), row('movies_comedy'), 'poster'),
+        (L(31247), row('movies_french'), 'poster'),
+        (L(31248), row('movies_horror'), 'poster'),
+        (L(31249), row('movies_scifi'), 'poster'),
+        (L(31250), row('movies_thriller'), 'poster'),
+        (L(31251), row('movies_family'), 'poster'),
+        (L(31252), row('movies_romance'), 'poster'),
         (L(31127), row('movies_popular'), 'poster'),
-        (L(31128), row('movies_boxoffice'), 'poster'),
         (L(31129), row('movies_top'), 'poster'),
-        (L(31130), row('movies_news'), 'poster'),
         (L(31131), row('movies_genres'), 'wide'),
     ]),
     ('series', L(31102), 'series', [
         (L(31148), row('series_trending', '&max=10'), 'top'),
-        (L(31127), row('series_popular'), 'poster'),
+        (L(31239), row('trakt_shows_trending'), 'poster'),
+        (L(31240), row('trakt_shows_popular'), 'poster'),
         (L(31132), row('series_onair'), 'poster'),
+        (L(31253), row('series_kdrama'), 'poster'),
+        (L(31254), row('series_crime'), 'poster'),
+        (L(31255), row('series_drama'), 'poster'),
+        (L(31262), row('series_comedy'), 'poster'),
+        (L(31256), row('series_scifi'), 'poster'),
+        (L(31257), row('series_action'), 'poster'),
+        (L(31258), row('series_french'), 'poster'),
+        (L(31259), row('series_mystery'), 'poster'),
+        (L(31127), row('series_popular'), 'poster'),
         (L(31133), row('series_top'), 'poster'),
         (L(31130), row('series_news'), 'poster'),
         (L(31131), row('series_genres'), 'wide'),
     ]),
     ('anime', L(31103), 'anime', [
+        (L(31241), row('trakt_anime_trending'), 'poster'),
+        (L(31242), row('trakt_anime_popular'), 'poster'),
+        (L(31260), row('anime_action'), 'poster'),
+        (L(31243), row('trakt_anime_movies'), 'poster'),
+        (L(31261), row('anime_films'), 'poster'),
         (L(31127), row('anime_popular'), 'poster'),
         (L(31130), row('anime_news'), 'poster'),
         (L(31129), row('anime_top'), 'poster'),
     ]),
+    ('lists', L(31225), 'list',
+     [('@queue', '@queue', 'poster')] + [listrow(k) for k in range(1, LISTS + 1)]
+     + [(L(31226), P + 'a=lists_row&w=1', 'wide')]),
     ('docs', L(31104), 'docs', [
+        (L(31244), row('trakt_docs'), 'poster'),
         (L(31134), row('docs_movies'), 'poster'),
         (L(31135), row('docs_series'), 'poster'),
         (L(31136), row('docs_sites'), 'wide'),
@@ -77,6 +119,17 @@ SECTIONS = [
     ('replay', L(31105), 'replay', [
         (L(31137), row('replay_sites'), 'wide'),
         (L(31138), row('tv_sites'), 'wide'),
+    ]),
+    # Tout le catalogue de vStream (ses menus et ses sites), dans le design du skin.
+    ('vstream', L(31224), 'vstream', [
+        (L(31227), row('vs_menu'), 'wide'),
+        (L(31228), row('vs_movies'), 'wide'),
+        (L(31229), row('vs_series'), 'wide'),
+        (L(31230), row('vs_anime'), 'wide'),
+        (L(31231), row('vs_docs'), 'wide'),
+        (L(31232), row('vs_direct'), 'wide'),
+        (L(31233), row('vs_replay'), 'wide'),
+        (L(31234), row('vs_mine'), 'wide'),
     ]),
     ('extensions', L(31080), 'extension',
      # Les rangées ne se chargent qu'à l'approche (Mi Box) : la rangée toujours remplie en premier,
@@ -92,10 +145,10 @@ SECTIONS = [
     ]),
 ]
 
-SEARCH = ('search', L(31107), 'search', ['ActivateWindow(Videos,"%sa=search",return)' % P])
+SEARCH = ('search', L(31107), 'search', ['RunPlugin(%sa=search)' % P])
 LIVETV = ('livetv', L(31016), 'livetv', ['ActivateWindow(TVChannels)'])
 GUIDE = ('guide', L(31078), 'guide', ['ActivateWindow(TVGuide)'])
-SETTINGS = ('settings', L(31027), 'settings', ['ActivateWindow(SkinSettings)'])
+SETTINGS = ('settings', L(31027), 'settings', ['ActivateWindow(Settings)'])
 POWER = ('power', L(31204), 'power', ['ActivateWindow(ShutdownMenu)'])
 
 
@@ -126,9 +179,10 @@ def row_visible(n):
     path = prop('r%d.path' % n)
     return ('!String.IsEmpty(%s)'
             ' + [!String.Contains(%s,a=continue) | Skin.HasSetting(raketa_has_continue)]'
-            ' + [!String.StartsWith(%s,pvr://) | PVR.HasTVChannels]'
-            ' + [!String.IsEqual(%s,@because) | !String.IsEmpty(%s)]') % (
-        path, path, path, path, prop('because.path'))
+            ' + [[!String.StartsWith(%s,pvr://) + !String.Contains(%s,a=tv_row)] | PVR.HasTVChannels]'
+            '%s') % (path, path, path, path, ''.join(
+                ' + [!String.IsEqual(%s,%s) | !String.IsEmpty(%s)]' % (path, key, prop(name + '.path'))
+                for key, name in sorted(SPECIAL.items())))
 
 
 def list_id(n):
@@ -347,24 +401,28 @@ def row_content_vars():
         path = prop('r%d.path' % n)
         # Une Mi Box peine à lancer 6 extensions à la fois : les rangées lointaines attendent.
         near = ' + Integer.IsGreaterOrEqual(%s,%d)' % (prop('depth'), n - 2) if n > EAGER_ROWS else ''
-        because = 'String.IsEqual(%s,@because)' % path
+        specials = [('String.IsEqual(%s,%s)' % (path, key), name) for key, name in sorted(SPECIAL.items())]
+        plain = ''.join(' + !%s' % cond for cond, _ in specials)
+        out += ['  <variable name="Row%dLabel">' % n]
+        out += ['    <value condition="%s">$INFO[%s]</value>' % (cond, prop(name + '.label'))
+                for cond, name in specials]
+        out += ['    <value>$INFO[%s]</value>' % prop('r%d.label' % n),
+                '  </variable>',
+                '  <variable name="Row%dContent">' % n]
+        out += ['    <value condition="%s%s">$INFO[%s]</value>' % (cond, near, prop(name + '.path'))
+                for cond, name in specials]
         out += [
-            '  <variable name="Row%dLabel">' % n,
-            '    <value condition="%s">$INFO[%s]</value>' % (because, prop('because.label')),
-            '    <value>$INFO[%s]</value>' % prop('r%d.label' % n),
-            '  </variable>',
-            '  <variable name="Row%dContent">' % n,
-            '    <value condition="%s%s">$INFO[%s]</value>' % (because, near, prop('because.path')),
             # « Continuer » se recharge quand le service change raketa.rev (fin de lecture).
             '    <value condition="String.Contains(%s,a=continue)%s">$INFO[%s]$INFO[%s,&amp;rev=]</value>'
             % (path, near, path, prop('rev')),
-            '    <value condition="!String.Contains(%s,a=continue) + !%s%s">$INFO[%s]</value>' % (path, because, near, path),
+            '    <value condition="!String.Contains(%s,a=continue)%s%s">$INFO[%s]</value>' % (path, plain, near, path),
             '  </variable>',
         ]
     conds = []
     out.append('  <variable name="NextRowLabel">')
     for n in range(1, ROWS):
-        for m in range(n + 1, ROWS + 1):
+        # 3 rangées d'avance suffisent (une rangée vide est cachée) : le fichier reste léger pour la box.
+        for m in range(n + 1, min(n + LOOKAHEAD, ROWS) + 1):
             cond = 'Control.HasFocus(%d) + %s' % (list_id(n), row_visible(m))
             cond += ''.join(' + ![%s]' % row_visible(k) for k in range(n + 1, m))
             conds.append(cond)
@@ -402,7 +460,7 @@ def sidebar(name, onright):
            '    <control type="group">',
            '      <include>SidebarBackdrop</include>',
            '      <control type="list" id="9000">',
-           '        <left>0</left><top>170</top><width>480</width><height>860</height>',
+           '        <left>0</left><top>140</top><width>480</width><height>920</height>',
            '        <orientation>vertical</orientation>',
            '        <scrolltime>120</scrolltime>']
     out += ['        <onright%s>%s</onright>' % (' condition="%s"' % escape(c) if c else '', a) for c, a in onright]
@@ -413,7 +471,7 @@ def sidebar(name, onright):
         if key == 'mylist':
             out += sidebar_item(*LIVETV)
             out += sidebar_item(*GUIDE)
-        visible = 'System.HasAddon(plugin.video.elementum)' if key == 'mylist' else None
+        visible = '!String.IsEmpty(%s)' % prop('trakt.elementum') if key == 'mylist' else None
         out += sidebar_item(key, title, icon, section_actions(key, title, rows), visible)
     out += sidebar_item(*SETTINGS)
     out += sidebar_item(*POWER)

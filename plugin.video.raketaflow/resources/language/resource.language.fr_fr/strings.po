@@ -396,6 +396,10 @@ msgctxt "#32323"
 msgid "Checking sites: %d/%d"
 msgstr "Analyse des sites : %d/%d"
 
+msgctxt "#32324"
+msgid "Starting the link that worked last time…"
+msgstr "Lancement du lien qui a marché la dernière fois…"
+
 msgctxt "#32330"
 msgid "Intro skipped"
 msgstr "Intro passée"
@@ -552,6 +556,90 @@ msgctxt "#32369"
 msgid "Playback buffer applied."
 msgstr "Mémoire de lecture appliquée."
 
+msgctxt "#32370"
+msgid "Searching for « %s »…"
+msgstr "Recherche de « %s »…"
+
+msgctxt "#32371"
+msgid "Nothing found for « %s » in the catalogue: try the sites below"
+msgstr "Rien trouvé pour « %s » dans le catalogue : essaie les sites ci-dessous"
+
+msgctxt "#32372"
+msgid "Results for « %s »"
+msgstr "Résultats pour « %s »"
+
+msgctxt "#32373"
+msgid "The saga (other films)"
+msgstr "La saga (autres films)"
+
+msgctxt "#32374"
+msgid "Movie sites: %s"
+msgstr "Sites de films : %s"
+
+msgctxt "#32375"
+msgid "Show sites: %s"
+msgstr "Sites de séries : %s"
+
+msgctxt "#32376"
+msgid "Anime sites: %s"
+msgstr "Sites d'animés : %s"
+
+msgctxt "#32377"
+msgid "Movies (%d)"
+msgstr "Films (%d)"
+
+msgctxt "#32378"
+msgid "TV shows (%d)"
+msgstr "Séries (%d)"
+
+msgctxt "#32379"
+msgid "Anime and animation (%d)"
+msgstr "Animés et animation (%d)"
+
+msgctxt "#32380"
+msgid "Sagas (%d)"
+msgstr "Sagas (%d)"
+
+msgctxt "#32381"
+msgid "TV channels (%d)"
+msgstr "Chaînes TV (%d)"
+
+msgctxt "#32382"
+msgid "Search the vStream sites"
+msgstr "Chercher sur les sites vStream"
+
+msgctxt "#32383"
+msgid "« %s » is not part of a saga"
+msgstr "« %s » ne fait pas partie d'une saga"
+
+msgctxt "#32384"
+msgid "This film is not part of a saga"
+msgstr "Ce film ne fait pas partie d'une saga"
+
+msgctxt "#32385"
+msgid "The %s saga"
+msgstr "La saga %s"
+
+msgctxt "#32386"
+msgid "Movies, shows and anime"
+msgstr "Films, séries et animés"
+
+msgctxt "#32387"
+msgid "Live"
+msgstr "Direct"
+
+msgctxt "#32388"
+msgid "Replay"
+msgstr "Replay"
+
+msgctxt "#32389"
+msgid "My videos"
+msgstr "Mes vidéos"
+
+msgctxt "#32390"
+msgid "Next in the saga: %s"
+msgstr "La suite de la saga : %s"
+
 msgctxt "#32400"
 msgid "Row title"
 msgstr "Titre de la rangée"
@@ -603,6 +691,190 @@ msgstr "Ajouter à l’accueil Raketa"
 msgctxt "#32412"
 msgid "Install: %s"
 msgstr "Installer : %s"
+
+msgctxt "#32420"
+msgid "Up next (%d)"
+msgstr "À suivre (%d)"
+
+msgctxt "#32421"
+msgid "My list"
+msgstr "Ma liste"
+
+msgctxt "#32422"
+msgid "Add to which list?"
+msgstr "Ajouter à quelle liste ?"
+
+msgctxt "#32423"
+msgid "New list…"
+msgstr "Nouvelle liste…"
+
+msgctxt "#32424"
+msgid "List name"
+msgstr "Nom de la liste"
+
+msgctxt "#32425"
+msgid "%d lists at most: delete one first"
+msgstr "%d listes au plus : supprimes-en une d'abord"
+
+msgctxt "#32426"
+msgid "« %s » added to « %s »"
+msgstr "« %s » ajouté à « %s »"
+
+msgctxt "#32427"
+msgid "« %s » is already in « %s »"
+msgstr "« %s » est déjà dans « %s »"
+
+msgctxt "#32428"
+msgid "Nothing to play here"
+msgstr "Rien à lire ici"
+
+msgctxt "#32429"
+msgid "« %s » will play next (%d in Up next)"
+msgstr "« %s » sera lu ensuite (%d dans À suivre)"
+
+msgctxt "#32430"
+msgid "Rename"
+msgstr "Renommer"
+
+msgctxt "#32431"
+msgid "Empty the list"
+msgstr "Vider la liste"
+
+msgctxt "#32432"
+msgid "Delete the list"
+msgstr "Supprimer la liste"
+
+msgctxt "#32433"
+msgid "This name is already used"
+msgstr "Ce nom est déjà pris"
+
+msgctxt "#32434"
+msgid "Remove every title from « %s »?"
+msgstr "Retirer tous les titres de « %s » ?"
+
+msgctxt "#32435"
+msgid "Delete the list « %s »?"
+msgstr "Supprimer la liste « %s » ?"
+
+msgctxt "#32436"
+msgid "Add to Up next"
+msgstr "Mettre dans À suivre"
+
+msgctxt "#32437"
+msgid "Add to a list…"
+msgstr "Ajouter à une liste…"
+
+msgctxt "#32438"
+msgid "Move to the top"
+msgstr "Mettre en premier"
+
+msgctxt "#32439"
+msgid "Remove from this list"
+msgstr "Retirer de cette liste"
+
+msgctxt "#32440"
+msgid "▶ Play all"
+msgstr "▶ Tout lire"
+
+msgctxt "#32441"
+msgid "New list"
+msgstr "Nouvelle liste"
+
+msgctxt "#32442"
+msgid "Manage « %s »"
+msgstr "Gérer « %s »"
+
+msgctxt "#32443"
+msgid "List « %s » created: add titles with the menu button on a poster"
+msgstr "Liste « %s » créée : ajoute des titres avec la touche menu sur une affiche"
+
+msgctxt "#32444"
+msgid "Searching in the background: %s"
+msgstr "Recherche en arrière-plan : %s"
+
+msgctxt "#32445"
+msgid "%s is ready"
+msgstr "%s est prêt"
+
+msgctxt "#32446"
+msgid "%s will play after the current video"
+msgstr "%s sera lu après la vidéo en cours"
+
+msgctxt "#32447"
+msgid "No source found for %s"
+msgstr "Aucune source trouvée pour %s"
+
+msgctxt "#32448"
+msgid "Still searching: %s"
+msgstr "Recherche en cours : %s"
+
+msgctxt "#32449"
+msgid "Play after « %s »"
+msgstr "Lire après « %s »"
+
+msgctxt "#32450"
+msgid "Play now (stop that search)"
+msgstr "Lire maintenant (arrêter cette recherche)"
+
+msgctxt "#32451"
+msgid "Back during the link search"
+msgstr "Retour pendant la recherche des liens"
+
+msgctxt "#32452"
+msgid "Keep searching in the background"
+msgstr "Continuer la recherche en arrière-plan"
+
+msgctxt "#32453"
+msgid "Cancel the search"
+msgstr "Annuler la recherche"
+
+msgctxt "#32454"
+msgid "Up next: %s"
+msgstr "À suivre : %s"
+
+msgctxt "#32455"
+msgid "Up next"
+msgstr "À suivre"
+
+msgctxt "#32456"
+msgid "First channels ready: %d (the scan goes on)"
+msgstr "Premières chaînes prêtes : %d (l'analyse continue)"
+
+msgctxt "#32457"
+msgid "A channel scan is already running"
+msgstr "Une analyse des chaînes est déjà en cours"
+
+msgctxt "#32458"
+msgid "Channels tested at most (big lists, favourite countries first)"
+msgstr "Chaînes testées au maximum (grandes listes, pays favoris d'abord)"
+
+msgctxt "#32459"
+msgid "⭐ Favourites"
+msgstr "⭐ Favoris"
+
+msgctxt "#32460"
+msgid "Added to TV favourites: %s"
+msgstr "Ajoutée aux favoris TV : %s"
+
+msgctxt "#32461"
+msgid "Removed from TV favourites: %s"
+msgstr "Retirée des favoris TV : %s"
+
+msgctxt "#32462"
+msgid "TV favourite (add / remove)"
+msgstr "Favori TV (ajouter / retirer)"
+
+msgctxt "#32463"
+msgid "TV channels"
+msgstr "Chaînes TV"
+
+msgctxt "#32464"
+msgid "No source for “%s” right now"
+msgstr "Aucune source pour « %s » pour l’instant"
+
+msgctxt "#32465"
+msgid "Search again"
+msgstr "Relancer la recherche"
 
 msgctxt "#32500"
 msgid "Welcome to Raketa Flow"

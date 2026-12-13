@@ -91,9 +91,12 @@ class ScanScreen(object):
             self.dialog.update(self.pct, '%s[CR][COLOR FF6B7289]%s[/COLOR]' % (self.text, T(32975)))
         return False
 
-    def wait(self, thread):
+    def wait(self, thread, hook=None):
         while thread.is_alive():
             self.poll()
+            kodi.HOME.setProperty(SCAN_BEAT, str(time.time()))
+            if hook:
+                hook()
             self.monitor.waitForAbort(0.3)
 
     def close(self):
@@ -103,11 +106,35 @@ class ScanScreen(object):
             kodi.set_activity('')
 
 
+SCAN_BEAT = 'raketa.tvscan.beat'      # signe de vie de l'analyse en cours (une seule à la fois)
+EARLY_MIN = 150                         # premières chaînes publiées après au moins ce nombre de tests
+
+
+def _scan_running():
+    try:
+        return time.time() - float(kodi.HOME.getProperty(SCAN_BEAT) or 0) < 30
+    except ValueError:
+        return False
+
+
 def _tv_playing():
     return xbmc.getCondVisibility('Player.HasVideo + VideoPlayer.Content(livetv)')
 
 
 def iptv_scan(background=False):
+    if _scan_running():
+        # Deux analyses en même temps doublent la charge de la box : la seconde ne démarre pas.
+        if not background:
+            kodi.notify(T(32457))
+        return False
+    kodi.HOME.setProperty(SCAN_BEAT, str(time.time()))
+    try:
+        return _iptv_scan(background)
+    finally:
+        kodi.HOME.clearProperty(SCAN_BEAT)
+
+
+def _iptv_scan(background=False):
     import threading
     sources = configured_sources()
     if not sources:
@@ -119,6 +146,7 @@ def iptv_scan(background=False):
     channels, errors, guides = [], [], []
     for index, (name, url) in enumerate(sources):
         screen.set(int(5 * index / len(sources)), T(32604) % name)
+        kodi.HOME.setProperty(SCAN_BEAT, str(time.time()))
         if screen.poll():
             break
         try:
@@ -133,10 +161,48 @@ def iptv_scan(background=False):
         if channel['url'] not in seen:
             seen.add(channel['url'])
             unique.append(channel)
+    # Liste mondiale (11 000 chaînes) : Madagascar et les pays voisins d'abord, et un plafond.
+    favourites = [c for c in (kodi.setting('iptv_favourite') or 'mg').replace(';', ',').split(',') if c.strip()]
+    lang = 'fr' if (xbmc.getLanguage(xbmc.ISO_639_1) or 'fr') == 'fr' else 'en'
+    limit = max(100, kodi.setting_int('iptv_max_test', 1200))
+    if _light():
+        limit = min(limit, 800)
+    unique, skipped = iptvorg.test_order(unique, favourites, lang, limit)
+    if skipped:
+        kodi.log('Analyse TV : %d chaînes testées (pays favoris et voisins d\'abord), %d laissées de côté'
+                 % (len(unique), len(skipped)))
     total = len(unique)
+    done_count = [0]
 
     def progress(done, count):
+        done_count[0] = done
         screen.set(5 + int(90 * done / max(1, count)), T(32605) % (done, count))
+
+    m3u_path, report_path = _paths()
+    min_height = MIN_HEIGHTS[min(3, max(0, kodi.setting_int('iptv_min_quality', 0)))]
+    early = {'done': not total, 'at': min(total, max(EARLY_MIN, sum(
+        1 for c in unique if iptvorg.country_of(c) in [f.strip().lower() for f in favourites])))}
+
+    def first_channels():
+        """La TV n'a encore aucune chaîne : les premières qui marchent sont publiées tout de suite,
+        sans attendre la fin de l'analyse."""
+        if early['done'] or done_count[0] < early['at']:
+            return
+        early['done'] = True
+        if _read_text(m3u_path).strip() or _tv_playing():
+            return
+        found = iptv.select([c for c in unique if 'probe' in c], min_height=min_height,
+                            keep_unknown=kodi.setting_bool('iptv_keep_unknown', True),
+                            dedupe=kodi.setting_bool('iptv_dedupe', True))
+        if not found:
+            early['done'] = done_count[0] >= total
+            early['at'] = done_count[0] + EARLY_MIN
+            return
+        iptv.write_m3u(arrange(found), m3u_path, '')
+        _mark_favourites(m3u_path)
+        configure_pvr(m3u_path, '')
+        kodi.notify(T(32456) % len(found), ms=5000)
+        kodi.log('Analyse TV : %d premières chaînes publiées' % len(found))
 
     workers = max(1, kodi.setting_int('iptv_workers', 6))
     if background or _light():
@@ -149,10 +215,9 @@ def iptv_scan(background=False):
     worker.daemon = True
     if not screen.stop:
         worker.start()
-        screen.wait(worker)
+        screen.wait(worker, first_channels)
     stopped = screen.stop
     background = screen.background
-    min_height = MIN_HEIGHTS[min(3, max(0, kodi.setting_int('iptv_min_quality', 0)))]
     kept = iptv.select([c for c in unique if 'probe' in c], min_height=min_height,
                        keep_unknown=kodi.setting_bool('iptv_keep_unknown', True),
                        dedupe=kodi.setting_bool('iptv_dedupe', True))
@@ -169,15 +234,16 @@ def iptv_scan(background=False):
         return False
 
     kept = arrange(kept)
-    m3u_path, report_path = _paths()
     epg = kodi.setting('iptv_epg').strip() or (guides[0] if guides else '')
     before = _read_text(m3u_path)
     iptv.write_m3u(kept, m3u_path, epg)
+    _mark_favourites(m3u_path)
     screen.set(97, T(32976))
     screen.poll()
     guide = prepare_guide(epg, _read_text(m3u_path))
     screen.close()
     stats = iptv.summary(unique, kept)
+    stats['skipped'] = len(skipped)
     report = {
         'time': int(time.time()), 'stats': stats, 'errors': errors, 'epg': epg, 'guides': guides,
         'guide_local': guide if guide != epg else '',
@@ -199,6 +265,19 @@ def iptv_scan(background=False):
     quality = ', '.join('%d %s' % (n, q) for q, n in sorted(stats['by_quality'].items()))
     kodi.notify(T(32608) % (stats['kept'], stats['total'], quality), ms=6000)
     return True
+
+
+def _mark_favourites(m3u_path):
+    """Chaînes favorites en tête et dans le groupe « ⭐ Favoris »."""
+    try:
+        from . import tvfav
+        names = tvfav.favourites().names()
+        if names:
+            text = tvfav.mark_m3u(_read_text(m3u_path), names, tvfav.group_label())
+            with open(m3u_path, 'w', encoding='utf-8') as handle:
+                handle.write(text)
+    except Exception as error:          # un favori illisible ne doit pas gâcher la liste
+        kodi.log('Favoris TV : %s' % error, xbmc.LOGWARNING)
 
 
 def _light():

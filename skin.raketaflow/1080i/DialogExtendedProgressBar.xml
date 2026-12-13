@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Progression en arrière-plan (installation d'extensions, téléchargements). -->
+<!-- Progression en arrière-plan (installation d'extensions, téléchargements, chaînes testées).
+     Cachée pendant une vidéo en plein écran : elle ne doit pas gâcher l'image. -->
 <window>
   <depth>0.60</depth>
   <controls>
     <control type="group">
+      <visible>!Window.IsActive(fullscreenvideo) + !Window.IsActive(videoosd) + !Window.IsActive(seekbar)</visible>
+      <animation effect="fade" time="200">VisibleChange</animation>
       <right>40</right><bottom>40</bottom><width>720</width><height>130</height>
       <control type="image">
         <left>0</left><top>0</top><width>720</width><height>130</height>

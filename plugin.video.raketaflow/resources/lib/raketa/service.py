@@ -96,6 +96,7 @@ class Service(object):
                 self.session = None
         self._close_dialogs()
         self._subtitles()
+        self._leave_queue()
         if not self.session:
             player.clear_next()
             return
@@ -115,9 +116,23 @@ class Service(object):
         except Exception as error:         # les sous-titres ne doivent jamais gêner la lecture
             kodi.log('Sous-titres : %s' % error, xbmc.LOGWARNING)
 
+    def _leave_queue(self):
+        """Un titre de la file « À suivre » a démarré : il en sort (rangée mise à jour)."""
+        session = self.session
+        if not session or not session.info.get('key'):
+            return
+        try:
+            from . import lists
+            if lists.lists().played(session.info['key']):
+                lists.publish()
+        except Exception as error:
+            kodi.log('File À suivre : %s' % error, xbmc.LOGWARNING)
+
     def ended(self, finished):
         with self.lock:
             session, self.session = self.session, None
+        card = self.upnext_dialog
+        counting = bool(card and not card.closed)      # carte « À suivre » encore en compte à rebours
         self._close_dialogs()
         if not session:
             return
@@ -128,12 +143,12 @@ class Service(object):
         if not finished:
             player.clear_next()
             return
-        if session.is_episode and session.upcoming and not session.upnext_done \
-                and kodi.setting_bool('autoplay_next', True):
-            # Fin naturelle sans carte affichée (vidéo plus courte que prévu) : on enchaîne.
+        if session.upcoming and (counting or not session.upnext_done) and kodi.setting_bool('autoplay_next', True):
+            # Fin naturelle sans carte affichée (vidéo plus courte que prévu), ou pendant son compte à
+            # rebours : on enchaîne (épisode suivant, ou titre suivant de la file « À suivre »).
             self._play_next(auto=True)
             return
-        if not (session.is_episode and session.upcoming):
+        if not session.upcoming:
             player.clear_next()
             threading.Thread(target=self._end_screen, args=(session,)).start()
 
@@ -148,6 +163,7 @@ class Service(object):
         player.resume_store().save_position(info['key'], position, session.total, **fields)
         player.bump_continue_row()
         kodi.log('Position enregistrée : %s à %ds/%ds' % (info['key'], position, session.total))
+        threading.Thread(target=_publish_rows).start()
 
     # --- Pendant la lecture --------------------------------------------------------------
 
@@ -162,8 +178,8 @@ class Service(object):
             return
         if session.position <= 0 or not session.total:
             return
-        if session.is_episode and not session.prepare_started and session.position > PREPARE_AFTER \
-                and kodi.setting_bool('prepare_next', True):
+        if not session.prepare_started and session.position > PREPARE_AFTER \
+                and kodi.setting_bool('prepare_next', True) and (session.is_episode or _queue_waiting()):
             session.prepare_started = True
             threading.Thread(target=self._prepare_next, args=(session,)).start()
         if not session.is_episode and not session.recos_started and session.total - session.position < 600:
@@ -283,6 +299,9 @@ class Service(object):
         for segment in session.segments:
             if segment['type'] == nextup.OUTRO and segment['start'] > session.total * 0.6:
                 return segment['start']
+        if not session.is_episode:
+            # Film suivi d'un titre de la file : la carte arrive avec le générique (plus long).
+            return session.total - max(60, min(300, int(session.total * 0.04)))
         return session.total - max(10, kodi.setting_int('upnext_seconds', 40))
 
     def _still_watching(self):
@@ -320,12 +339,22 @@ class Service(object):
             session.upcoming = upcoming
 
     def _load_recos(self, session):
-        from . import recommend
+        from . import discover, recommend
         try:
             session.recos = recommend.similar(session.info)
         except Exception as error:
             kodi.log('Recommandations indisponibles : %s' % error, xbmc.LOGWARNING)
             session.recos = []
+        try:
+            # Film d'une saga : le film suivant passe en premier (« La suite de la saga »).
+            following = discover.next_in_saga(session.info)
+        except Exception as error:
+            kodi.log('Saga indisponible : %s' % error, xbmc.LOGWARNING)
+            following = None
+        if following:
+            session.recos = [dict(following, label=T(32390) % following.get('title', ''),
+                                  title=T(32390) % following.get('title', ''))] + \
+                [e for e in session.recos if str(e.get('tmdb')) != str(following.get('tmdb'))]
 
     def _end_screen(self, session):
         if not kodi.setting_bool('end_recos', True):
@@ -412,9 +441,11 @@ class Service(object):
         player.clear_loading()
         _boot(T(32966), started)
         try:
-            from . import extensions, recommend
-            recommend.publish_because()
+            from . import extensions, lists
+            lists.publish()
             extensions.publish_rows()
+            _publish_trakt()
+            threading.Thread(target=_publish_rows).start()
         except Exception as error:
             kodi.log('Rangées personnelles : %s' % error, xbmc.LOGWARNING)
         kodi.HOME.setProperty('raketa.boot.done', '1')
@@ -445,6 +476,14 @@ class Service(object):
                     debrid.maintain()      # jeton Real-Debrid, comptes transmis à vStream, hébergeurs
                 except Exception as error:
                     kodi.log('Comptes premium : %s' % error, xbmc.LOGWARNING)
+            if waited >= 15 and not self.session:
+                try:
+                    from . import tvfav
+                    tvfav.reload_if_due()      # favoris TV ajoutés : la TV relit sa liste (pas pendant une chaîne)
+                except Exception as error:
+                    kodi.log('Favoris TV : %s' % error, xbmc.LOGWARNING)
+            if waited and waited % 300 == 0:
+                _publish_trakt()           # compte Trakt relié (ou retiré) dans Elementum entre-temps
             step = 1.0 if self.session or waited < 15 else 5.0
             if self.monitor.waitForAbort(step):
                 break
@@ -452,6 +491,40 @@ class Service(object):
         if self.session:
             self._save(self.session, False)
         self._close_dialogs()
+
+
+def _publish_trakt():
+    """« Ma liste » (Elementum + Trakt) n'apparaît que si Elementum est relié à un compte Trakt :
+    sinon chaque rangée ouvrirait la fenêtre d'autorisation d'Elementum."""
+    linked = False
+    try:
+        if xbmc.getCondVisibility('System.HasAddon(plugin.video.elementum)'):
+            import xbmcaddon
+            linked = bool(xbmcaddon.Addon('plugin.video.elementum').getSetting('trakt_token'))
+    except Exception as error:          # Elementum absent ou en cours de mise à jour
+        kodi.log('Trakt (Elementum) : %s' % error, xbmc.LOGDEBUG)
+    if linked:
+        kodi.HOME.setProperty('raketa.trakt.elementum', '1')
+    else:
+        kodi.HOME.clearProperty('raketa.trakt.elementum')
+
+
+def _queue_waiting():
+    try:
+        from . import lists
+        return bool(lists.lists().head())
+    except Exception:
+        return False
+
+
+def _publish_rows():
+    """Rangées « Parce que tu as regardé X » et « La saga X » (la saga demande TMDB : en fond)."""
+    try:
+        from . import discover, recommend
+        recommend.publish_because()
+        discover.publish_saga(recommend.because_source())
+    except Exception as error:
+        kodi.log('Rangées de l’accueil : %s' % error, xbmc.LOGWARNING)
 
 
 def run():

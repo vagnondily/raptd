@@ -177,7 +177,7 @@
 31190	Free memory, storage, network address, Kodi version and processor load.	Mémoire libre, stockage, adresse réseau, version de Kodi et charge du processeur.
 31191	What Kodi did recently (updates, errors, installations), to understand a problem.	Ce que Kodi a fait récemment (mises à jour, erreurs, installations), pour comprendre un problème.
 31192	Quit Kodi, restart the box or set a sleep timer.	Quitter Kodi, redémarrer la box ou programmer une mise en veille.
-31193	OK opens a section  ·  Back returns to Raketa Flow settings	OK ouvre une rubrique  ·  Retour revient aux réglages de Raketa Flow
+31193	OK opens a section  ·  Back returns to the previous screen	OK ouvre une rubrique  ·  Retour revient à l’écran précédent
 31194	Raketa look	Apparence Raketa
 31195	Select a file then open the menu (Menu key or long press on OK) to copy, move or delete	Choisis un fichier puis ouvre le menu (touche Menu ou appui long sur OK) pour copier, déplacer ou supprimer
 31196	items	éléments
@@ -208,3 +208,43 @@
 31221	Ready	Prêt
 31222	Show vStream technical errors	Afficher les erreurs techniques de vStream
 31223	Install the Raketa Flow update	Installer la mise à jour de Raketa Flow
+31224	vStream	vStream
+31225	My lists	Mes listes
+31226	Manage my lists	Gérer mes listes
+31227	vStream menu	Menu vStream
+31228	Movie sites	Sites de films
+31229	TV show sites	Sites de séries
+31230	Anime sites	Sites d'animés
+31231	Documentary sites	Sites de documentaires
+31232	Live channels (vStream)	Chaînes en direct (vStream)
+31233	Replay sites	Sites de replay
+31234	My vStream videos	Mes vidéos vStream
+31235	Up next in your queue	À suivre dans ta file
+31236	Trending films (Trakt)	Films tendance (Trakt)
+31237	Popular films (Trakt)	Films populaires (Trakt)
+31238	Weekend box office (Trakt)	Box-office du week-end (Trakt)
+31239	Trending series (Trakt)	Séries tendance (Trakt)
+31240	Popular series (Trakt)	Séries populaires (Trakt)
+31241	Trending anime (Trakt)	Animés tendance (Trakt)
+31242	Popular anime (Trakt)	Animés populaires (Trakt)
+31243	Anime films (Trakt)	Films d'animation japonaise (Trakt)
+31244	Popular documentaries (Trakt)	Documentaires populaires (Trakt)
+31245	Action	Action
+31246	Comedy	Comédie
+31247	French films	Films français
+31248	Horror	Horreur
+31249	Science fiction	Science-fiction
+31250	Thrillers	Thrillers
+31251	Animation and family	Animation et famille
+31252	Romance	Romance
+31253	K-dramas (Korean series)	K-dramas (séries coréennes)
+31254	Crime series	Séries policières
+31255	Drama series	Séries dramatiques
+31256	Sci-fi and fantasy	Science-fiction et fantastique
+31257	Action and adventure	Action et aventure
+31258	French series	Séries françaises
+31259	Mystery	Mystère et enquêtes
+31260	Action anime	Animés d'action
+31261	Japanese animated films	Films d'animation japonais
+31262	Comedy series	Séries comiques
+31263	Audio sync	Synchro son

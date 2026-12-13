@@ -717,8 +717,8 @@ msgid "Quit Kodi, restart the box or set a sleep timer."
 msgstr "Quitter Kodi, redémarrer la box ou programmer une mise en veille."
 
 msgctxt "#31193"
-msgid "OK opens a section  ·  Back returns to Raketa Flow settings"
-msgstr "OK ouvre une rubrique  ·  Retour revient aux réglages de Raketa Flow"
+msgid "OK opens a section  ·  Back returns to the previous screen"
+msgstr "OK ouvre une rubrique  ·  Retour revient à l’écran précédent"
 
 msgctxt "#31194"
 msgid "Raketa look"
@@ -839,3 +839,163 @@ msgstr "Afficher les erreurs techniques de vStream"
 msgctxt "#31223"
 msgid "Install the Raketa Flow update"
 msgstr "Installer la mise à jour de Raketa Flow"
+
+msgctxt "#31224"
+msgid "vStream"
+msgstr "vStream"
+
+msgctxt "#31225"
+msgid "My lists"
+msgstr "Mes listes"
+
+msgctxt "#31226"
+msgid "Manage my lists"
+msgstr "Gérer mes listes"
+
+msgctxt "#31227"
+msgid "vStream menu"
+msgstr "Menu vStream"
+
+msgctxt "#31228"
+msgid "Movie sites"
+msgstr "Sites de films"
+
+msgctxt "#31229"
+msgid "TV show sites"
+msgstr "Sites de séries"
+
+msgctxt "#31230"
+msgid "Anime sites"
+msgstr "Sites d'animés"
+
+msgctxt "#31231"
+msgid "Documentary sites"
+msgstr "Sites de documentaires"
+
+msgctxt "#31232"
+msgid "Live channels (vStream)"
+msgstr "Chaînes en direct (vStream)"
+
+msgctxt "#31233"
+msgid "Replay sites"
+msgstr "Sites de replay"
+
+msgctxt "#31234"
+msgid "My vStream videos"
+msgstr "Mes vidéos vStream"
+
+msgctxt "#31235"
+msgid "Up next in your queue"
+msgstr "À suivre dans ta file"
+
+msgctxt "#31236"
+msgid "Trending films (Trakt)"
+msgstr "Films tendance (Trakt)"
+
+msgctxt "#31237"
+msgid "Popular films (Trakt)"
+msgstr "Films populaires (Trakt)"
+
+msgctxt "#31238"
+msgid "Weekend box office (Trakt)"
+msgstr "Box-office du week-end (Trakt)"
+
+msgctxt "#31239"
+msgid "Trending series (Trakt)"
+msgstr "Séries tendance (Trakt)"
+
+msgctxt "#31240"
+msgid "Popular series (Trakt)"
+msgstr "Séries populaires (Trakt)"
+
+msgctxt "#31241"
+msgid "Trending anime (Trakt)"
+msgstr "Animés tendance (Trakt)"
+
+msgctxt "#31242"
+msgid "Popular anime (Trakt)"
+msgstr "Animés populaires (Trakt)"
+
+msgctxt "#31243"
+msgid "Anime films (Trakt)"
+msgstr "Films d'animation japonaise (Trakt)"
+
+msgctxt "#31244"
+msgid "Popular documentaries (Trakt)"
+msgstr "Documentaires populaires (Trakt)"
+
+msgctxt "#31245"
+msgid "Action"
+msgstr "Action"
+
+msgctxt "#31246"
+msgid "Comedy"
+msgstr "Comédie"
+
+msgctxt "#31247"
+msgid "French films"
+msgstr "Films français"
+
+msgctxt "#31248"
+msgid "Horror"
+msgstr "Horreur"
+
+msgctxt "#31249"
+msgid "Science fiction"
+msgstr "Science-fiction"
+
+msgctxt "#31250"
+msgid "Thrillers"
+msgstr "Thrillers"
+
+msgctxt "#31251"
+msgid "Animation and family"
+msgstr "Animation et famille"
+
+msgctxt "#31252"
+msgid "Romance"
+msgstr "Romance"
+
+msgctxt "#31253"
+msgid "K-dramas (Korean series)"
+msgstr "K-dramas (séries coréennes)"
+
+msgctxt "#31254"
+msgid "Crime series"
+msgstr "Séries policières"
+
+msgctxt "#31255"
+msgid "Drama series"
+msgstr "Séries dramatiques"
+
+msgctxt "#31256"
+msgid "Sci-fi and fantasy"
+msgstr "Science-fiction et fantastique"
+
+msgctxt "#31257"
+msgid "Action and adventure"
+msgstr "Action et aventure"
+
+msgctxt "#31258"
+msgid "French series"
+msgstr "Séries françaises"
+
+msgctxt "#31259"
+msgid "Mystery"
+msgstr "Mystère et enquêtes"
+
+msgctxt "#31260"
+msgid "Action anime"
+msgstr "Animés d'action"
+
+msgctxt "#31261"
+msgid "Japanese animated films"
+msgstr "Films d'animation japonais"
+
+msgctxt "#31262"
+msgid "Comedy series"
+msgstr "Séries comiques"
+
+msgctxt "#31263"
+msgid "Audio sync"
+msgstr "Synchro son"

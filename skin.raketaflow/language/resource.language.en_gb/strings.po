@@ -717,7 +717,7 @@ msgid "Quit Kodi, restart the box or set a sleep timer."
 msgstr ""
 
 msgctxt "#31193"
-msgid "OK opens a section  ·  Back returns to Raketa Flow settings"
+msgid "OK opens a section  ·  Back returns to the previous screen"
 msgstr ""
 
 msgctxt "#31194"
@@ -838,4 +838,164 @@ msgstr ""
 
 msgctxt "#31223"
 msgid "Install the Raketa Flow update"
+msgstr ""
+
+msgctxt "#31224"
+msgid "vStream"
+msgstr ""
+
+msgctxt "#31225"
+msgid "My lists"
+msgstr ""
+
+msgctxt "#31226"
+msgid "Manage my lists"
+msgstr ""
+
+msgctxt "#31227"
+msgid "vStream menu"
+msgstr ""
+
+msgctxt "#31228"
+msgid "Movie sites"
+msgstr ""
+
+msgctxt "#31229"
+msgid "TV show sites"
+msgstr ""
+
+msgctxt "#31230"
+msgid "Anime sites"
+msgstr ""
+
+msgctxt "#31231"
+msgid "Documentary sites"
+msgstr ""
+
+msgctxt "#31232"
+msgid "Live channels (vStream)"
+msgstr ""
+
+msgctxt "#31233"
+msgid "Replay sites"
+msgstr ""
+
+msgctxt "#31234"
+msgid "My vStream videos"
+msgstr ""
+
+msgctxt "#31235"
+msgid "Up next in your queue"
+msgstr ""
+
+msgctxt "#31236"
+msgid "Trending films (Trakt)"
+msgstr ""
+
+msgctxt "#31237"
+msgid "Popular films (Trakt)"
+msgstr ""
+
+msgctxt "#31238"
+msgid "Weekend box office (Trakt)"
+msgstr ""
+
+msgctxt "#31239"
+msgid "Trending series (Trakt)"
+msgstr ""
+
+msgctxt "#31240"
+msgid "Popular series (Trakt)"
+msgstr ""
+
+msgctxt "#31241"
+msgid "Trending anime (Trakt)"
+msgstr ""
+
+msgctxt "#31242"
+msgid "Popular anime (Trakt)"
+msgstr ""
+
+msgctxt "#31243"
+msgid "Anime films (Trakt)"
+msgstr ""
+
+msgctxt "#31244"
+msgid "Popular documentaries (Trakt)"
+msgstr ""
+
+msgctxt "#31245"
+msgid "Action"
+msgstr ""
+
+msgctxt "#31246"
+msgid "Comedy"
+msgstr ""
+
+msgctxt "#31247"
+msgid "French films"
+msgstr ""
+
+msgctxt "#31248"
+msgid "Horror"
+msgstr ""
+
+msgctxt "#31249"
+msgid "Science fiction"
+msgstr ""
+
+msgctxt "#31250"
+msgid "Thrillers"
+msgstr ""
+
+msgctxt "#31251"
+msgid "Animation and family"
+msgstr ""
+
+msgctxt "#31252"
+msgid "Romance"
+msgstr ""
+
+msgctxt "#31253"
+msgid "K-dramas (Korean series)"
+msgstr ""
+
+msgctxt "#31254"
+msgid "Crime series"
+msgstr ""
+
+msgctxt "#31255"
+msgid "Drama series"
+msgstr ""
+
+msgctxt "#31256"
+msgid "Sci-fi and fantasy"
+msgstr ""
+
+msgctxt "#31257"
+msgid "Action and adventure"
+msgstr ""
+
+msgctxt "#31258"
+msgid "French series"
+msgstr ""
+
+msgctxt "#31259"
+msgid "Mystery"
+msgstr ""
+
+msgctxt "#31260"
+msgid "Action anime"
+msgstr ""
+
+msgctxt "#31261"
+msgid "Japanese animated films"
+msgstr ""
+
+msgctxt "#31262"
+msgid "Comedy series"
+msgstr ""
+
+msgctxt "#31263"
+msgid "Audio sync"
 msgstr ""

@@ -45,6 +45,11 @@
         <label>$LOCALIZE[31084]</label><label2>$LOCALIZE[31150]</label2>
         <onclick>Addon.OpenSettings(plugin.video.raketaflow)</onclick>
       </control>
+      <control type="button" id="130">
+        <width>1000</width><height>84</height>
+        <label>$LOCALIZE[31180]</label><label2>$LOCALIZE[31181]</label2>
+        <onclick>ActivateWindow(Settings)</onclick>
+      </control>
       <control type="radiobutton" id="104">
         <width>1000</width><height>84</height>
         <label>$LOCALIZE[31033]</label>
@@ -152,11 +157,6 @@
       <control type="label">
         <width>1000</width><height>60</height>
         <font>font13_semi</font><textcolor>accent</textcolor><label>$LOCALIZE[31040]</label>
-      </control>
-      <control type="button" id="130">
-        <width>1000</width><height>84</height>
-        <label>$LOCALIZE[31180]</label><label2>$LOCALIZE[31181]</label2>
-        <onclick>ActivateWindow(Settings)</onclick>
       </control>
       <control type="button" id="110">
         <width>1000</width><height>84</height>

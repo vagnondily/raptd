@@ -18,7 +18,7 @@
       <control type="image">
         <left>0</left><top>0</top><width>1920</width><height>1080</height>
         <aspectratio>scale</aspectratio><fadetime>400</fadetime>
-        <texture background="true" colordiffuse="80FFFFFF">$INFO[Window(Home).Property(raketa.loading.fanart)]</texture>
+        <texture background="true" colordiffuse="80FFFFFF" fallback="background.jpg">$VAR[LoadingBackdrop]</texture>
         <animation effect="zoom" start="100" end="106" center="960,540" time="12000" tween="linear" condition="true">Conditional</animation>
       </control>
       <control type="image">

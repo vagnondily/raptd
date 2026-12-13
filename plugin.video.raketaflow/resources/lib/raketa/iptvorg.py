@@ -153,6 +153,40 @@ def organize(channels, mode='category', favourite_countries=('mg',), lang='fr', 
     return result
 
 
+# Pays voisins (langue, région) testés juste après les pays favoris.
+NEAR = {
+    'fr': ('fr', 're', 'mu', 'km', 'sc', 'yt', 'be', 'ch', 'ca', 'lu', 'mc', 'sn', 'ci', 'cm', 'ma', 'tn', 'dz',
+           'cd', 'cg', 'bj', 'bf', 'ga', 'gn', 'ml', 'ne', 'tg', 'ht', 'pf', 'nc', 'gp', 'mq', 'gf'),
+    'en': ('gb', 'us', 'ie', 'ca', 'au', 'nz', 'za', 'mu', 'ng', 'ke', 'gh'),
+}
+
+
+def test_order(channels, favourite_countries=('mg',), lang='fr', limit=0):
+    """Chaînes à tester, dans l'ordre : pays favoris (Madagascar…), pays voisins, puis le reste.
+
+    Une liste mondiale (11 000 chaînes) ne se teste pas en entier sur une petite box : au-delà de
+    `limit`, les chaînes ne sont pas testées. Renvoie (à tester, laissées de côté)."""
+    favourites = [c.strip().lower() for c in favourite_countries if c and c.strip()]
+    near = NEAR.get(lang, ())
+    ranked = []
+    for index, channel in enumerate(channels):
+        country = country_of(channel)
+        if country in favourites:
+            rank = (0, favourites.index(country))
+        elif country in near:
+            rank = (1, near.index(country))
+        elif not country:
+            rank = (2, 0)          # liste perso sans pays : souvent la plus utile, avant le reste du monde
+        else:
+            rank = (3, 0)
+        ranked.append((rank, index, channel))
+    ranked.sort(key=lambda entry: entry[:2])
+    ordered = [entry[-1] for entry in ranked]
+    if limit and len(ordered) > limit:
+        return ordered[:limit], ordered[limit:]
+    return ordered, []
+
+
 _HEADER_EPG = re.compile(r'(?:url-tvg|x-tvg-url|tvg-url)="([^"]+)"', re.I)
 
 

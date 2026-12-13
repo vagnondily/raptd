@@ -65,7 +65,7 @@
       <control type="label">
         <left>20</left><top>250</top><width>580</width><height>36</height>
         <font>font12</font><textcolor>accent</textcolor>
-        <label>$LOCALIZE[31052]$INFO[Window(Home).Property(raketa.next.label),  ·  ]</label>
+        <label>$VAR[OSDNextHeading]</label>
       </control>
       <control type="label">
         <left>20</left><top>286</top><width>580</width><height>44</height>
@@ -283,6 +283,11 @@
           <property name="key">subs</property>
           <onclick>Dialog.Close(videoosd)</onclick>
           <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=tracks&amp;f=subs)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[31263]</label><icon>icons/sync.png</icon>
+          <onclick>Dialog.Close(videoosd)</onclick>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=audiosync)</onclick>
         </item>
         <item>
           <label>$LOCALIZE[31073]</label><icon>icons/speed.png</icon>

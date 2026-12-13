@@ -15,6 +15,7 @@
     <setting id="adaptive_quality" type="bool" label="32964" default="true" />
     <setting id="max_tries" type="slider" option="int" range="1,1,10" label="32025" default="5" />
     <setting id="try_timeout" type="slider" option="int" range="10,5,60" label="32026" default="30" />
+    <setting id="back_search" type="enum" label="32451" lvalues="32452|32453" default="0" />
     <setting id="elementum_fallback" type="enum" label="32924" lvalues="32925|32926|32927" default="0" />
     <setting id="endless_scroll" type="bool" label="32701" default="true" />
   </category>
@@ -87,6 +88,7 @@
     <setting id="iptv_dedupe" type="bool" label="32061" default="true" />
     <setting id="iptv_timeout" type="slider" option="int" range="3,1,20" label="32062" default="8" />
     <setting id="iptv_workers" type="slider" option="int" range="1,1,12" label="32063" default="6" />
+    <setting id="iptv_max_test" type="slider" option="int" range="200,100,5000" label="32458" default="1200" />
     <setting id="iptv_auto" type="enum" label="32064" lvalues="32065|32066|32067" default="1" />
     <setting type="action" label="32068" action="RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_scan)" />
     <setting type="action" label="32069" action="RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_report)" />

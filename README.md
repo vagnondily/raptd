@@ -29,8 +29,19 @@ Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream 
 
 ### Un écran simple
 
-- **Menu à gauche**, comme sur Netflix et Crunchyroll : Rechercher, Accueil, Films, Séries, Animés, Documentaires, Replay, Mes extensions, TV en direct, Guide TV, Ma liste (Trakt, quand Elementum est installé) et Réglages. Fermé, il ne montre que les icônes ; il s’ouvre avec ←.
-- **Accueil en rangées** : la grande image et le résumé du titre sélectionné, puis Continuer à regarder, « Parce que tu as regardé… », Top 10 du jour (avec les grands chiffres), Films à l’affiche, Séries populaires, Chaînes TV, Films populaires et Animés.
+- **Menu à gauche**, comme sur Netflix et Crunchyroll : Rechercher, Accueil, Films, Séries, Animés, Mes listes, Documentaires, Replay, vStream, Mes extensions, TV en direct, Guide TV, Ma liste (Trakt, quand Elementum est relié à ton compte Trakt), **Réglages** et **Quitter**. Fermé, il ne montre que les icônes ; il s’ouvre avec ←. Il tient sur l’écran en entier : Réglages et Quitter sont toujours visibles.
+- **Accueil en rangées** : la grande image et le résumé du titre sélectionné, puis Continuer à regarder, À suivre, « Parce que tu as regardé… », « La saga … », Top 10 du jour (avec les grands chiffres), Films tendance et Séries tendance (Trakt), Chaînes TV (tes favoris en premier), Films à l’affiche et Animés tendance.
+- **16 rangées par rubrique**, chargées au fur et à mesure :
+  - **Films** : à l’affiche, Top 10, tendances, populaires et box-office Trakt, puis par genre (action, comédie, horreur, science-fiction, thriller, famille, romance) et films français ;
+  - **Séries** : tendances et populaires Trakt, puis par genre (policier, drame, comédie, science-fiction, action, mystère), K-dramas et séries françaises ;
+  - **Animés** : tendances, populaires et films d’animation japonais (Trakt), action et films (TMDB) ;
+  - **Documentaires** : documentaires populaires (Trakt) en tête.
+
+  Les rangées Trakt viennent des listes publiques de Trakt, lues par vStream : **aucun compte n’est nécessaire**. Une rangée vide est simplement masquée.
+- **Rubrique vStream** : tout le menu de vStream (Films, Séries, Japanimes, Documentaires, Dramas, sites…) dans le design Raketa Flow, sans quitter le skin.
+- **Recherche rangée par catégories** : Films, Séries, Animés, Sagas, Chaînes TV et « Sur les sites », chacune avec son nombre de résultats.
+- **Sagas** : sur un film qui fait partie d’une saga (Dune, Harry Potter…), le menu contextuel propose **Voir la saga**, et la rangée « La saga … » de l’accueil montre les autres opus dans l’ordre de sortie.
+- **Mes listes** : tes listes de lecture (6 au plus) et la file **À suivre**. Le menu contextuel d’un titre propose **Lire ensuite** et **Ajouter à une liste**.
 - **Même habillage partout** : dans les dossiers de vStream, d’Elementum ou d’autres extensions, le menu et le design restent. Films, séries et saisons s’affichent en affiches, les épisodes en vignettes, les menus en liste.
 - **Défilement continu** : vStream découpe ses listes en pages. Raketa Flow les met bout à bout, et la suite se charge seule quand on approche de la fin, sans élément « Page 2 > ».
 - **Écran de démarrage Raketa Flow** dès le lancement de Kodi (« powered by Kodi »), puis un écran d’ouverture avec une vraie barre de progression et l’étape en cours. L’accueil s’ouvre dès que tout est prêt.
@@ -52,7 +63,8 @@ Ensuite :
 - **Si aucune source n’atteint la qualité minimale**, Raketa Flow se rabat sur une qualité plus basse. Tu peux l’interdire : il ne lance alors rien et te propose de chercher toi-même.
 - **Recherche limitée dans le temps** : dès qu’une bonne source est trouvée, Raketa Flow n’attend pas les sites lents plus de 12 s (35 s au plus en tout).
 - **Si un lien ne démarre pas** ou n’a pas de vidéo, le suivant est essayé automatiquement (5 essais de 30 s au plus, réglables). Si tous échouent, une fenêtre le dit et propose de choisir une source ou de chercher dans vStream.
-- **Si vStream ne trouve rien**, Elementum cherche en torrent (automatiquement, après confirmation ou jamais, au choix) avant d’annoncer que le titre est indisponible.
+- **Si vStream ne trouve rien**, Elementum cherche en torrent (automatiquement, après confirmation ou jamais, au choix). S’il ne trouve rien non plus, une fenêtre **« Aucune source pour … pour l’instant »** propose de **relancer la recherche** ou de **chercher dans vStream** toi-même, au lieu de relancer d’office toute la recherche de vStream.
+- **Retour pendant la recherche** : elle continue en arrière-plan (une petite barre l’indique) et le titre se lance dès qu’il est prêt. Si tu choisis un autre titre entre-temps, Raketa Flow demande s’il faut le **lire après** (il passe dans À suivre) ou **maintenant**.
 - **Qualité adaptative** : si la vidéo cale plusieurs fois, Raketa Flow passe à la source plus légère au même endroit. Quand la connexion redevient rapide pendant 10 minutes, il propose de revenir à la qualité d’origine. Désactivable dans les réglages.
 - Le lien qui a marché est retenu pour la fois suivante. Pour choisir toi-même : menu contextuel du titre (touche Menu ou appui long sur OK), puis **Choisir une source**.
 
@@ -70,6 +82,7 @@ Ensuite :
 - **Fin de film** : des titres proches de celui que tu viens de voir (recommandations TMDB) sont proposés.
 - **Sous-titres** : a4kSubtitles les télécharge automatiquement dans la langue de l’interface quand l’audio est dans une autre langue.
 - **Audio, Sous-titres et Décalage** : choix de la piste audio, des sous-titres, de leur taille et de leur décalage (avance ou retard) sans quitter la vidéo.
+- **Synchro son** : si le son est en avance ou en retard sur l’image, le bouton ouvre un curseur (**← →**, par pas de 25 ms) pour les recaler.
 
 ### Reprise et touche Retour
 
@@ -82,7 +95,7 @@ Ensuite :
 
 - **Mémoire de lecture** réglée par l’assistant : 64 Mo conseillés sur Mi Box (32 ou 128 Mo au choix), remplie 10 fois plus vite que la lecture. La vidéo prend de l’avance en arrière-plan et ne cale pas.
 - **Torrents** : le cache d’Elementum peut aller sur une **clé USB**.
-- **Écran de chargement** pendant la recherche de la source : l’image du titre, son logo, l’année, le genre, la durée, la note, le résumé, tes critères (langues, qualité minimale, compte premium) et l’avancement (« Analyse des sites : 3/5 · 4 sources prêtes »).
+- **Écran de chargement** pendant la recherche de la source : l’image du titre, son logo, l’année, le genre, la durée, la note, le résumé, tes critères (langues, qualité minimale, compte premium) et l’avancement (« Analyse des sites : 3/5 · 4 sources prêtes »). Quand vStream ne donne pas d’image ni de résumé, Raketa Flow va les chercher sur TMDB ; en attendant, un fond Raketa Flow remplace l’écran noir.
 
 ### TV en direct et guide des programmes
 
@@ -95,7 +108,9 @@ Ensuite :
   - le résultat est branché sur IPTV Simple.
 
   Le **rapport** dit ce qui a été gardé et pourquoi le reste a été écarté. L’analyse peut se refaire seule chaque jour ou chaque semaine.
-- **Analyse en arrière-plan** : appuie sur Retour pendant l’analyse et choisis **En arrière-plan**. Une petite barre continue en bas de l’écran et tu peux naviguer. Elle se met en pause pendant une vidéo ou une chaîne, et IPTV Simple n’est relancé que si la liste a changé.
+- **Analyse en arrière-plan** : appuie sur Retour pendant l’analyse et choisis **En arrière-plan**. Une petite barre continue en bas de l’écran et tu peux naviguer. Elle se met en pause pendant une vidéo ou une chaîne, se cache en plein écran, et IPTV Simple n’est relancé que si la liste a changé. Une seule analyse tourne à la fois.
+- **Grandes listes** (plus de 10 000 chaînes) : les chaînes de tes pays favoris passent en premier, puis les pays voisins (France, Belgique, Suisse, Canada, Afrique francophone… pour une interface en français), puis le reste. **1 200 chaînes testées au plus** (800 sur une petite box, réglable). Dès que les premières chaînes de tes pays sont prêtes, la TV marche déjà, sans attendre la fin.
+- **Favoris TV** : sur une chaîne, le menu contextuel (touche Menu ou appui long sur OK) propose **Favori TV (ajouter / retirer)**. Les favoris ont une ★, passent en tête de la rangée « Chaînes TV » de l’accueil et de la recherche, et forment le groupe **⭐ Favoris** en premier dans la TV en direct.
 - **Guide allégé** : Raketa Flow ne garde du fichier XMLTV que tes chaînes et les 3 prochains jours, et le rafraîchit une fois par jour. Sur une box à 2 Go, Kodi garde aussi moins de jours de guide et ne le met plus à jour pendant que tu regardes la TV.
 - **Organisation façon iptv-org** :
   - **Ajouter des listes iptv-org** : choisis par pays, langue, catégorie ou région (Madagascar, France, Info, Jeunesse, Afrique…). Les adresses officielles d’iptv-org remplissent les cases libres.
@@ -117,7 +132,8 @@ Raketa Flow ne fournit **aucune liste de chaînes privée** :
 
 ### Trakt, Elementum, Burst et TMDb Helper
 
-- **Ma liste** : séries en cours, liste Trakt, recommandations et tendances.
+- **Rangées Trakt** (tendances, populaires, box-office, animés, documentaires) : listes publiques, sans compte.
+- **Ma liste** : séries en cours, liste Trakt, recommandations et tendances. Elle passe par Elementum et n’apparaît qu’une fois Elementum relié à ton compte Trakt (**Réglages Raketa Flow → Torrents et Trakt → Connecter mon compte Trakt dans Elementum**). L’extension Trakt reliée pendant l’installation sert, elle, à noter ce que tu regardes (« scrobbling »).
 - **Elementum + Burst** sont réglés avec les mêmes règles que vStream : lecture automatique, pas de CAM, qualité minimale et maximale.
 - **Sources de Burst**, au choix : toutes les sources publiques (par défaut), toutes les sources y compris les privées avec tes comptes, ou ne rien changer.
 - **TMDb Helper** : Elementum devient son lecteur par défaut, avec les mêmes règles. Il passe par Raketa Flow, qui réveille Elementum s’il dort.
@@ -169,7 +185,7 @@ L’interface existe en **français** et en **anglais**, au choix dans **Réglag
 
 ## Réglages
 
-**Réglages** (en bas du menu) regroupe :
+**Réglages** (en bas du menu) ouvre tous les réglages de Kodi, avec en tête **Apparence Raketa** et **Lecture et sources** (les réglages de Raketa Flow), puis Extensions, Interface, Lecteur, Médias, Enregistreur / TV, Services, Système, Fichiers, Infos sur le système et Évènements. Les réglages de Raketa Flow regroupent :
 
 - les réglages de l’extension, en 8 onglets : Lecture, Lecteur, Reprise et mémoire, TV en direct, Torrents et Trakt, Comptes premium, Box et performances, Installation ;
 - pour la TV : les listes iptv-org, l’analyse des chaînes, son rapport et le guide ;
@@ -179,14 +195,16 @@ L’interface existe en **français** et en **anglais**, au choix dans **Réglag
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 56 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 86 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
   - la vérification des liens, l’épisode suivant et le saut d’intro ;
   - le rangement IPTV et les pages vStream mises bout à bout ;
   - le temps limite de la recherche, la file d’attente des appels à vStream, la connexion Real-Debrid, la qualité adaptative et les suggestions de recherche ;
-  - le guide allégé, la pause de l’analyse des chaînes, le repérage des nouveautés et l’installation d’une mise à jour.
+  - le guide allégé, la pause de l’analyse des chaînes, le repérage des nouveautés et l’installation d’une mise à jour ;
+  - la recherche par catégories, les sagas, les listes de lecture, les rangées Trakt et l’ordre de test des grandes listes de chaînes ;
+  - les favoris TV (ajout, retrait, ordre, groupe dans la liste M3U).
 - **Kodi 21.2 (Omega)** sur PC, interface en français, avec un vStream simulé. Ont été vérifiés :
   - la navigation et le défilement continu ;
   - la lecture en un clic, avec passage au lien suivant ;
@@ -195,13 +213,15 @@ L’interface existe en **français** et en **anglais**, au choix dans **Réglag
   - les suggestions de fin de film, la TV et le guide ;
   - les extensions, les réglages et l’écran de démarrage ;
   - en 2.2.0 : l’écran de chargement détaillé, la barre qu’on fait défiler, les commandes qui se cachent seules, les suggestions de l’historique, la pastille d’activité, la préparation du catalogue et l’écran d’ouverture ;
-  - en 2.3.0 : Retour après une vidéo et après une chaîne (plus d’écran noir), l’analyse passée en arrière-plan, le guide allégé, les erreurs vStream masquées et la mise à jour de 2.1.0 vers 2.2.0 avec le bouton.
+  - en 2.3.0 : Retour après une vidéo et après une chaîne (plus d’écran noir), l’analyse passée en arrière-plan, le guide allégé, les erreurs vStream masquées et la mise à jour de 2.1.0 vers 2.2.0 avec le bouton ;
+  - en 2.4.0 : chaque rubrique, le menu avec Réglages et Quitter, les réglages de Kodi, la rubrique vStream et le clic sur Séries **avec le vrai vStream 4.3.3** (menus seulement : ses sites ne sont pas joignables depuis la machine de test), la recherche en arrière-plan avec « lire après », la synchro son, les favoris TV jusqu’au groupe ⭐ Favoris d’IPTV Simple, le menu contextuel centré, les alertes « Aucun élément » masquées et la fenêtre « Aucune source ».
 
 ## Limites connues
 
 - Rien n’a encore été essayé sur une **vraie Mi Box**, ni avec les vrais sites de vStream.
 - Le choix automatique repose sur ce que les sites écrivent dans le nom des liens (VF, MULTI, 1080p, CAM…). Un lien sans indication passe après les autres.
 - Pas encore essayés en vrai : les comptes premium, Elementum lancé à la demande, les suggestions TMDB pendant la recherche, la qualité adaptative sur une vraie connexion lente et l’appui long sur Retour avec une vraie télécommande.
+- Les rangées Trakt, les sagas et les images TMDB de l’écran de recherche n’ont pas pu être essayées avec les vrais services : Trakt et TMDB ne sont pas joignables depuis la machine de test.
 - **AniSkip** et les recommandations demandent Internet. Sans réponse, le bouton Intro et l’apprentissage restent disponibles.
 - Le **guide TV** n’affiche que ce que fournit le fichier XMLTV, et beaucoup de listes n’en ont pas.
 - Le dépôt Kodi et la liste des extensions conseillées sont lus sur la branche `main` de ce dépôt GitHub.

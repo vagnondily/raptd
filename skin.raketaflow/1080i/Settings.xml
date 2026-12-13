@@ -59,6 +59,22 @@
       </focusedlayout>
       <content>
         <item>
+          <label>$LOCALIZE[31194]</label><icon>icons/rocket.png</icon>
+          <onclick>ActivateWindow(SkinSettings)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[31199]</label><icon>icons/settings.png</icon>
+          <onclick>Addon.OpenSettings(plugin.video.raketaflow)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[24001]</label><icon>icons/extension.png</icon>
+          <onclick>ActivateWindow(AddonBrowser)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[14206]</label><icon>icons/grid.png</icon>
+          <onclick>ActivateWindow(InterfaceSettings)</onclick>
+        </item>
+        <item>
           <label>$LOCALIZE[14200]</label><icon>icons/play.png</icon>
           <onclick>ActivateWindow(PlayerSettings)</onclick>
         </item>
@@ -75,16 +91,8 @@
           <onclick>ActivateWindow(ServiceSettings)</onclick>
         </item>
         <item>
-          <label>$LOCALIZE[14206]</label><icon>icons/grid.png</icon>
-          <onclick>ActivateWindow(InterfaceSettings)</onclick>
-        </item>
-        <item>
           <label>$LOCALIZE[13000]</label><icon>icons/tune.png</icon>
           <onclick>ActivateWindow(SystemSettings)</onclick>
-        </item>
-        <item>
-          <label>$LOCALIZE[24001]</label><icon>icons/extension.png</icon>
-          <onclick>ActivateWindow(AddonBrowser)</onclick>
         </item>
         <item>
           <label>$LOCALIZE[31200]</label><icon>icons/list.png</icon>
@@ -97,14 +105,6 @@
         <item>
           <label>$LOCALIZE[14111]</label><icon>icons/docs.png</icon>
           <onclick>ActivateWindow(EventLog)</onclick>
-        </item>
-        <item>
-          <label>$LOCALIZE[31194]</label><icon>icons/rocket.png</icon>
-          <onclick>ActivateWindow(SkinSettings)</onclick>
-        </item>
-        <item>
-          <label>$LOCALIZE[31199]</label><icon>icons/settings.png</icon>
-          <onclick>Addon.OpenSettings(plugin.video.raketaflow)</onclick>
         </item>
       </content>
     </control>

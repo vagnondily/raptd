@@ -8,6 +8,7 @@ import xbmc
 import xbmcgui
 
 from . import kodi
+from .kodi import T
 
 ACTION_BACK = (9, 10, 92, 216, 247, 257, 275, 61467, 61448)   # Retour, Échap, menu précédent
 FOLDER = kodi.ADDON.getAddonInfo('path')
@@ -64,6 +65,8 @@ class UpNextDialog(_Base):
     def onInit(self):
         for key in ('label', 'name', 'thumb', 'fanart', 'plot'):
             self.setProperty(key, self.upcoming.get(key) or '')
+        # Titre de la file « À suivre », sinon épisode suivant.
+        self.setProperty('heading', T(32455) if self.upcoming.get('queue') else T(32770))
         self.tick(self.seconds)
         self.setFocusId(3001)
 

@@ -201,6 +201,11 @@
     <value>$INFO[ListItem.Genre,  ·  ]</value>
   </variable>
   <!-- Sous-titres : icône barrée quand rien n'est affiché. -->
+  <!-- Carte « suite » du lecteur : titre de la file « À suivre » ou épisode suivant. -->
+  <variable name="OSDNextHeading">
+    <value condition="String.IsEqual(Window(Home).Property(raketa.next.queue),1)">$LOCALIZE[31235]</value>
+    <value>$LOCALIZE[31052]$INFO[Window(Home).Property(raketa.next.label),  ·  ]</value>
+  </variable>
   <variable name="OSDSubsIcon">
     <value condition="VideoPlayer.SubtitlesEnabled + VideoPlayer.HasSubtitles">icons/cc.png</value>
     <value>icons/cc_off.png</value>
@@ -282,7 +287,11 @@
   </include>
 
   <!-- Section affichée : surlignée en couleur d'accent dans le menu. -->
-  <expression name="SidebarCurrent">[String.IsEqual(ListItem.Property(section),Window(Home).Property(raketa.section)) + !Window.IsActive(TVChannels) + !Window.IsActive(SkinSettings)] | [Window.IsActive(TVChannels) + String.IsEqual(ListItem.Property(section),livetv)] | [Window.IsActive(SkinSettings) + String.IsEqual(ListItem.Property(section),settings)]</expression>
+  <variable name="LoadingBackdrop">
+    <value condition="!String.IsEmpty(Window(Home).Property(raketa.loading.fanart))">$INFO[Window(Home).Property(raketa.loading.fanart)]</value>
+    <value>background.jpg</value>
+  </variable>
+  <expression name="SidebarCurrent">[String.IsEqual(ListItem.Property(section),Window(Home).Property(raketa.section)) + !Window.IsActive(TVChannels) + !Window.IsActive(SkinSettings) + !Window.IsActive(Settings)] | [Window.IsActive(TVChannels) + String.IsEqual(ListItem.Property(section),livetv)] | [[Window.IsActive(SkinSettings) | Window.IsActive(Settings)] + String.IsEqual(ListItem.Property(section),settings)]</expression>
 
   <!-- ===== Menu latéral (liste 9000) ===== -->
   <include name="SidebarBackdrop">
@@ -321,62 +330,62 @@
 
   <!-- L'élément de la section affichée est en couleur d'accent ; libellés visibles seulement menu ouvert. -->
   <include name="SidebarItemLayout">
-    <itemlayout height="78" width="480">
+    <itemlayout height="60" width="480">
       <control type="image">
-        <left>48</left><top>19</top><width>40</width><height>40</height>
+        <left>50</left><top>12</top><width>36</width><height>36</height>
         <texture>$INFO[ListItem.Icon]</texture>
         <colordiffuse>dim</colordiffuse>
         <visible>![$EXP[SidebarCurrent]]</visible>
       </control>
       <control type="image">
-        <left>48</left><top>19</top><width>40</width><height>40</height>
+        <left>50</left><top>12</top><width>36</width><height>36</height>
         <texture>$INFO[ListItem.Icon]</texture>
         <colordiffuse>accent</colordiffuse>
         <visible>$EXP[SidebarCurrent]</visible>
       </control>
       <control type="image">
-        <left>80</left><top>13</top><width>16</width><height>16</height>
+        <left>80</left><top>8</top><width>14</width><height>14</height>
         <texture>pill.png</texture><colordiffuse>FFE50914</colordiffuse>
         <visible>String.IsEqual(ListItem.Property(section),settings) + !String.IsEmpty(Window(Home).Property(raketa.update))</visible>
       </control>
       <control type="label">
-        <left>116</left><top>0</top><width>330</width><height>78</height>
+        <left>116</left><top>0</top><width>330</width><height>60</height>
         <font>font_menu</font><textcolor>dim</textcolor><aligny>center</aligny>
         <label>$INFO[ListItem.Label]</label>
         <visible>Control.HasFocus(9000)</visible>
       </control>
     </itemlayout>
-    <focusedlayout height="78" width="480">
+    <focusedlayout height="60" width="480">
       <control type="image">
-        <left>26</left><top>6</top><width>420</width><height>66</height>
+        <left>26</left><top>4</top><width>420</width><height>52</height>
         <texture border="32">pill.png</texture><colordiffuse>focus</colordiffuse>
         <visible>Control.HasFocus(9000)</visible>
       </control>
       <control type="image">
-        <left>48</left><top>19</top><width>40</width><height>40</height>
+        <left>50</left><top>12</top><width>36</width><height>36</height>
         <texture>$INFO[ListItem.Icon]</texture>
         <colordiffuse>focustext</colordiffuse>
         <visible>Control.HasFocus(9000)</visible>
       </control>
       <control type="image">
-        <left>48</left><top>19</top><width>40</width><height>40</height>
+        <left>50</left><top>12</top><width>36</width><height>36</height>
         <texture>$INFO[ListItem.Icon]</texture>
         <colordiffuse>dim</colordiffuse>
         <visible>!Control.HasFocus(9000) + ![$EXP[SidebarCurrent]]</visible>
       </control>
       <control type="image">
-        <left>48</left><top>19</top><width>40</width><height>40</height>
+        <left>50</left><top>12</top><width>36</width><height>36</height>
         <texture>$INFO[ListItem.Icon]</texture>
         <colordiffuse>accent</colordiffuse>
         <visible>!Control.HasFocus(9000) + [$EXP[SidebarCurrent]]</visible>
       </control>
       <control type="image">
-        <left>80</left><top>13</top><width>16</width><height>16</height>
+        <left>80</left><top>8</top><width>14</width><height>14</height>
         <texture>pill.png</texture><colordiffuse>FFE50914</colordiffuse>
         <visible>String.IsEqual(ListItem.Property(section),settings) + !String.IsEmpty(Window(Home).Property(raketa.update))</visible>
       </control>
       <control type="label">
-        <left>116</left><top>0</top><width>320</width><height>78</height>
+        <left>116</left><top>0</top><width>320</width><height>60</height>
         <font>font_menu</font><textcolor>focustext</textcolor><selectedcolor>focustext</selectedcolor><aligny>center</aligny>
         <label>$INFO[ListItem.Label]</label>
         <visible>Control.HasFocus(9000)</visible>
@@ -570,7 +579,7 @@
   </variable>
   <variable name="RaketaActivity">
     <value condition="!String.IsEmpty(Window(Home).Property(raketa.activity))">$INFO[Window(Home).Property(raketa.activity)]</value>
-    <value condition="Window.IsActive(Home) + [Container(5011).IsUpdating | Container(5021).IsUpdating | Container(5031).IsUpdating | Container(5041).IsUpdating | Container(5051).IsUpdating | Container(5061).IsUpdating | Container(5071).IsUpdating | Container(5081).IsUpdating]">$LOCALIZE[31212]</value>
+    <value condition="Window.IsActive(Home) + [Container(5011).IsUpdating | Container(5021).IsUpdating | Container(5031).IsUpdating | Container(5041).IsUpdating | Container(5051).IsUpdating | Container(5061).IsUpdating | Container(5071).IsUpdating | Container(5081).IsUpdating | Container(5091).IsUpdating | Container(5101).IsUpdating]">$LOCALIZE[31212]</value>
     <value condition="Window.IsActive(Videos) + Container.IsUpdating">$LOCALIZE[31213]</value>
   </variable>
   <variable name="OSDSeekHint">
@@ -587,7 +596,7 @@
   <include name="ActivityPill">
     <control type="group">
       <right>40</right><bottom>40</bottom><width>560</width><height>56</height>
-      <visible>[!String.IsEmpty(Window(Home).Property(raketa.activity)) | [Window.IsActive(Home) + [Container(5011).IsUpdating | Container(5021).IsUpdating | Container(5031).IsUpdating | Container(5041).IsUpdating | Container(5051).IsUpdating | Container(5061).IsUpdating | Container(5071).IsUpdating | Container(5081).IsUpdating]] | [Window.IsActive(Videos) + Container.IsUpdating]] + !Player.HasVideo + !Window.IsVisible(progressdialog)</visible>
+      <visible>[!String.IsEmpty(Window(Home).Property(raketa.activity)) | [Window.IsActive(Home) + [Container(5011).IsUpdating | Container(5021).IsUpdating | Container(5031).IsUpdating | Container(5041).IsUpdating | Container(5051).IsUpdating | Container(5061).IsUpdating | Container(5071).IsUpdating | Container(5081).IsUpdating | Container(5091).IsUpdating | Container(5101).IsUpdating]] | [Window.IsActive(Videos) + Container.IsUpdating]] + !Player.HasVideo + !Window.IsVisible(progressdialog)</visible>
       <animation effect="fade" start="0" end="100" time="250" delay="600">Visible</animation>
       <animation effect="fade" start="100" end="0" time="200">Hidden</animation>
       <control type="image">

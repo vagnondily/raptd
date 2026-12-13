@@ -20,11 +20,30 @@ VIEWS = {'movies': 51, 'tvshows': 51, 'seasons': 51, 'episodes': 52}
 FIRST_PAGES = 2           # pages vStream chargées d'un coup en navigation
 MORE_PAGES = 2            # pages ajoutées à chaque fin de liste atteinte
 NEAR_END = 12             # éléments « presque à la fin » qui déclenchent la suite
-ANIME_ROWS = ('anime_popular', 'anime_news', 'anime_top')
+SKIN_ROWS = 16            # emplacements de rangées du skin (comme discover.ROWS)
+ANIME_ROWS = ('anime_popular', 'anime_news', 'anime_top', 'trakt_anime_trending', 'trakt_anime_popular',
+              'trakt_anime_movies', 'anime_action', 'anime_films')
 SPEEDS = (0.8, 0.9, 1.0, 1.1, 1.25, 1.5)
 
 
-def _listitem(entry, resume=None, near_end=False, index=None):
+def _title_menu(entry):
+    """Menu contextuel d'un titre : lire ensuite, ajouter à une liste, voir la saga."""
+    kind = entry.get('kind')
+    if kind not in ('movie', 'show', 'episode') or not entry.get('path'):
+        return []
+    title = entry.get('tvshowtitle') if kind == 'episode' and entry.get('tvshowtitle') else entry.get('title')
+    if kind == 'episode':
+        title = '%s S%02dE%02d' % (title, int(entry.get('season') or 0), int(entry.get('episode') or 0))
+    common = dict(k=kind, id=entry.get('tmdb') or '', t=title or entry.get('label', ''),
+                  y=entry.get('year') or '', u=entry['path'])
+    menu = [(T(32436), 'RunPlugin(%s)' % plugin_url(a='queue_add', **common)),
+            (T(32437), 'RunPlugin(%s)' % plugin_url(a='list_add', **common))]
+    if kind == 'movie' and str(entry.get('tmdb') or '').isdigit():
+        menu.append((T(32373), 'RunPlugin(%s)' % plugin_url(a='saga', id=entry['tmdb'], t=common['t'])))
+    return menu
+
+
+def _listitem(entry, resume=None, near_end=False, index=None, list_name=None):
     item = xbmcgui.ListItem(entry.get('label') or entry.get('title', ''))
     if entry.get('art'):
         item.setArt(entry['art'])
@@ -53,6 +72,10 @@ def _listitem(entry, resume=None, near_end=False, index=None):
         left = int(max(0, total - position) // 60)
         item.setLabel2(T(32340) % left if left else T(32341))
         context.append((T(32342), 'RunPlugin(%s)' % plugin_url(a='remove', key=entry['key'])))
+    context += _title_menu(entry) if list_name is None else []
+    if list_name is not None and entry.get('list_key'):
+        context.append((T(32438), 'RunPlugin(%s)' % plugin_url(a='list_top', n=list_name, key=entry['list_key'])))
+        context.append((T(32439), 'RunPlugin(%s)' % plugin_url(a='list_remove', n=list_name, key=entry['list_key'])))
     if context:
         item.addContextMenuItems(context)
     return item
@@ -113,7 +136,7 @@ def row_still_wanted(row_id):
     mark = 'id=%s&' % row_id
 
     def wanted():
-        paths = [kodi.HOME.getProperty('raketa.r%d.path' % n) for n in range(1, 9)]
+        paths = [kodi.HOME.getProperty('raketa.r%d.path' % n) for n in range(1, SKIN_ROWS + 1)]
         if not any(paths):
             return True                    # autre skin ou accueil pas encore prêt
         return any(mark in (p + '&') for p in paths)
@@ -126,6 +149,8 @@ def list_row(handle, row_id, widget, limit=''):
         _end(handle, 'videos', widget, succeeded=bool(path))
         return
     params = {'an': '1' if row_id in ANIME_ROWS else '', 'max': limit}
+    if row_id.startswith('trakt_'):
+        params['pages'] = catalog.TRAKT_PAGES
     if widget:
         params['_wanted'] = row_still_wanted(row_id)
     list_path(handle, path, widget, params)
@@ -138,7 +163,10 @@ def list_continue(handle, widget):
         if not url:
             continue
         label = entry.get('title', '')
-        listing_entry = {'label': label, 'title': label, 'art': entry.get('art') or {}, 'path': url,
+        art = entry.get('art') or {}
+        if not (art.get('fanart') or art.get('landscape') or art.get('thumb')) and entry.get('tmdb'):
+            art = _repair_art(entry) or art
+        listing_entry = {'label': label, 'title': label, 'art': art, 'path': url,
                          'kind': entry.get('kind'), 'key': entry['key'], 'year': entry.get('year'),
                          'mediatype': 'episode' if entry.get('kind') == 'episode' else 'movie'}
         xbmcplugin.addDirectoryItem(handle, url, _listitem(listing_entry, (entry.get('position', 0),
@@ -146,6 +174,15 @@ def list_continue(handle, widget):
         entries.append(listing_entry)
     player.publish_continue_flag(bool(entries))
     _end(handle, 'movies' if not widget else 'videos', widget)
+
+
+def _repair_art(entry):
+    """Titre gardé sans image (anciennes versions) : images TMDB, enregistrées pour la suite."""
+    from . import suggest
+    art = suggest.details_for(entry.get('kind'), entry.get('tmdb')).get('art') or {}
+    if art:
+        player.resume_store().set_art(entry['key'], art)
+    return art
 
 
 def list_because(handle, params, widget):
@@ -156,7 +193,12 @@ def list_because(handle, params, widget):
 
 
 def search(handle, query):
-    from . import suggest
+    """Recherche rangée par catégories (Films, Séries, Animés, Sagas, Chaînes TV…) sur l'accueil."""
+    from . import discover, suggest
+    if handle >= 0:
+        # Ancienne entrée (fenêtre Vidéos) : on rend la main, les rangées s'affichent sur l'accueil.
+        _end(handle, 'videos', False, succeeded=False)
+        handle = -1
     if not query:
         kodi.HOME.setProperty('raketa.search', '1')     # le clavier affiche les propositions
         try:
@@ -164,13 +206,90 @@ def search(handle, query):
         finally:
             kodi.HOME.clearProperty('raketa.search')
         if not query:
-            _end(handle, 'videos', False, succeeded=False)
             return
     suggest.save_search(query)
-    movies, _, _ = listing.fetch(vstream.tmdb_url('showMovies', sSearch=query), True)
-    shows, _, _ = listing.fetch(vstream.tmdb_url('showSeries', sSearch=query), True)
-    _add(handle, [e for e in movies + shows if e.get('kind') in ('movie', 'show')])
-    _end(handle, 'movies', False)
+    discover.search(query)
+
+
+def list_found(handle, cat, query, widget):
+    """Une rangée de résultats de recherche (les listes vStream viennent du cache)."""
+    from . import discover
+    entries = discover.results(query, cat)
+    for entry in entries:
+        folder = bool(entry.get('folder'))
+        xbmcplugin.addDirectoryItem(handle, entry['path'], _listitem(entry), folder)
+    _end(handle, catalog.content_type(entries) if cat != 'tv' else 'videos', widget)
+
+
+def list_saga(handle, saga_id, exclude, widget):
+    """Rangée « La saga X » : les autres films de la collection, dans l'ordre de sortie."""
+    from . import discover
+    _add(handle, discover.other_parts(discover.saga_entries(saga_id), exclude))
+    _end(handle, 'movies' if not widget else 'videos', widget)
+
+
+def list_list(handle, name, widget):
+    """Une liste de lecture (ou la file « À suivre ») : « Tout lire » puis ses titres."""
+    from . import lists
+    items = lists.lists().items(name)
+    if items and name != lists.QUEUE:
+        play_all = xbmcgui.ListItem(T(32440))        # tuile sans image : le texte s'affiche en grand
+        xbmcplugin.addDirectoryItem(handle, plugin_url(a='list_play', n=name), play_all, False)
+    for saved in items:
+        entry = {'label': saved.get('title', ''), 'title': saved.get('title', ''), 'art': saved.get('art') or {},
+                 'path': saved.get('url', ''), 'kind': saved.get('kind'), 'tmdb': saved.get('tmdb'),
+                 'year': saved.get('year'), 'list_key': saved.get('key'),
+                 'mediatype': {'show': 'tvshow', 'episode': 'episode'}.get(saved.get('kind'), 'movie')}
+        xbmcplugin.addDirectoryItem(handle, entry['path'], _listitem(entry, list_name=name),
+                                    bool(saved.get('folder')))
+    _end(handle, 'movies' if not widget else 'videos', widget)
+
+
+def list_manage_row(handle, widget):
+    """Rangée « Gérer mes listes » : nouvelle liste, puis une tuile par liste."""
+    from . import lists
+    tiles = [(T(32441), plugin_url(a='list_new'), 'list')]
+    tiles += [(T(32442) % name, plugin_url(a='list_manage', n=name), 'mylist') for name in lists.lists().names()]
+    for label, path, icon in tiles:
+        item = xbmcgui.ListItem(label)
+        item.setArt({'icon': 'special://skin/media/icons/%s.png' % icon,
+                     'thumb': 'special://skin/media/icons/%s.png' % icon})
+        xbmcplugin.addDirectoryItem(handle, path, item, False)
+    _end(handle, 'videos', widget)
+
+
+TV_ROW_LIMIT = 40
+
+
+def list_tv_row(handle, widget):
+    """Rangée « Chaînes TV » de l'accueil : les favoris d'abord (★), puis les autres chaînes."""
+    from . import tvfav
+    channels = []
+    if xbmc.getCondVisibility('PVR.HasTVChannels'):
+        result = kodi.jsonrpc('PVR.GetChannels', {'channelgroupid': 'alltv',
+                                                  'properties': ['thumbnail', 'channelnumber', 'broadcastnow']}) or {}
+        channels = result.get('channels') or []
+    favourites = tvfav.favourites()
+    names = favourites.names()
+    for channel in tvfav.favourites_first(channels, names)[:TV_ROW_LIMIT]:
+        logo = channel.get('thumbnail') or ''
+        now = (channel.get('broadcastnow') or {}).get('title', '')
+        star = favourites.has(channel['label']) if names else False
+        label = (u'\u2605 ' if star else '') + channel['label']
+        entry = {'label': label, 'title': label, 'kind': 'channel', 'plot': now,
+                 'art': {'thumb': logo, 'icon': logo, 'landscape': logo},
+                 'path': plugin_url(a='tv', id=channel['channelid'])}
+        item = _listitem(entry)
+        item.setLabel2(now)
+        item.setProperty(tvfav.NAME_PROPERTY, channel['label'])   # nom sans ★ pour « Favori TV »
+        xbmcplugin.addDirectoryItem(handle, entry['path'], item, False)
+    _end(handle, 'videos', widget)
+
+
+def play_channel(channel_id):
+    """Chaîne trouvée par la recherche : lecture comme depuis la liste des chaînes."""
+    if str(channel_id).isdigit():
+        kodi.jsonrpc('Player.Open', {'item': {'channelid': int(channel_id)}})
 
 
 def list_suggestions(handle, query):
@@ -303,6 +422,37 @@ def run(argv):
         list_suggestions(handle, params.get('q', ''))
     elif action == 'suggest_pick':
         pick_suggestion(params.get('q', ''))
+    elif action == 'found':
+        list_found(handle, params.get('c', ''), params.get('q', ''), widget)
+    elif action == 'saga':
+        from . import discover
+        discover.open_saga(params.get('id'), params.get('t', ''))
+    elif action == 'saga_row':
+        list_saga(handle, params.get('id', ''), params.get('x', ''), widget)
+    elif action == 'tv':
+        play_channel(params.get('id', ''))
+    elif action == 'tv_row':
+        list_tv_row(handle, widget)
+    elif action == 'list':
+        list_list(handle, params.get('n', ''), widget)
+    elif action == 'lists_row':
+        list_manage_row(handle, widget)
+    elif action in ('list_add', 'queue_add', 'list_play', 'list_manage', 'list_new', 'list_remove', 'list_top'):
+        from . import lists
+        if action == 'list_add':
+            lists.add_to_list(params)
+        elif action == 'queue_add':
+            lists.play_after(params)
+        elif action == 'list_play':
+            lists.play_all(params.get('n', ''))
+        elif action == 'list_manage':
+            lists.manage(params.get('n', ''))
+        elif action == 'list_new':
+            lists.new_list()
+        elif action == 'list_remove':
+            lists.remove(params.get('n', ''), params.get('key', ''))
+        else:
+            lists.move_top(params.get('n', ''), params.get('key', ''))
     elif action == 'search':
         search(handle, params.get('q', ''))
     elif action == 'trakt':
@@ -321,6 +471,10 @@ def run(argv):
     elif action == 'tracks':
         from . import tracks
         tracks.open_panel(params.get('f') or 'audio')
+    elif action == 'audiosync':
+        # Calage son / image : le curseur de décalage audio de Kodi (en secondes, ±0,025 s par appui).
+        xbmc.sleep(300)
+        kodi.jsonrpc('Input.ExecuteAction', {'action': 'audiodelay'})
     elif action == 'skipintro':
         skip_forward(int(params.get('s') or 85))
     elif action == 'remove':

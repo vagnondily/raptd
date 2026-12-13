@@ -66,6 +66,13 @@ class ResumeStore(object):
             return self.update(key, **fields) if fields else self.get(key)
         return self.update(key, position=int(position), total=int(total or 0), watched=False, **fields)
 
+    def set_art(self, key, art):
+        """Complète les images d'une reprise sans changer sa place dans la rangée."""
+        data = self._all()
+        if key in data:
+            data[key]['art'] = dict(art, **(data[key].get('art') or {}))
+            _write(self.path, data)
+
     def resume_point(self, key):
         entry = self.get(key) or {}
         if entry.get('watched'):

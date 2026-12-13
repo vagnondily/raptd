@@ -97,6 +97,7 @@
 32321	Season %d episodes	Épisodes de la saison %d
 32322	Searching for “%s”…	Recherche de « %s »…
 32323	Checking sites: %d/%d	Analyse des sites : %d/%d
+32324	Starting the link that worked last time…	Lancement du lien qui a marché la dernière fois…
 32330	Intro skipped	Intro passée
 32331	Recap skipped	Récap passé
 32332	Skip intro	Passer l’intro
@@ -441,3 +442,70 @@
 32985	Later	Plus tard
 32986	Quit Kodi	Quitter Kodi
 32987	Check for an update of Raketa Flow	Rechercher une mise à jour de Raketa Flow
+32370	Searching for « %s »…	Recherche de « %s »…
+32371	Nothing found for « %s » in the catalogue: try the sites below	Rien trouvé pour « %s » dans le catalogue : essaie les sites ci-dessous
+32372	Results for « %s »	Résultats pour « %s »
+32373	The saga (other films)	La saga (autres films)
+32374	Movie sites: %s	Sites de films : %s
+32375	Show sites: %s	Sites de séries : %s
+32376	Anime sites: %s	Sites d'animés : %s
+32377	Movies (%d)	Films (%d)
+32378	TV shows (%d)	Séries (%d)
+32379	Anime and animation (%d)	Animés et animation (%d)
+32380	Sagas (%d)	Sagas (%d)
+32381	TV channels (%d)	Chaînes TV (%d)
+32382	Search the vStream sites	Chercher sur les sites vStream
+32383	« %s » is not part of a saga	« %s » ne fait pas partie d'une saga
+32384	This film is not part of a saga	Ce film ne fait pas partie d'une saga
+32385	The %s saga	La saga %s
+32386	Movies, shows and anime	Films, séries et animés
+32387	Live	Direct
+32388	Replay	Replay
+32389	My videos	Mes vidéos
+32390	Next in the saga: %s	La suite de la saga : %s
+32420	Up next (%d)	À suivre (%d)
+32421	My list	Ma liste
+32422	Add to which list?	Ajouter à quelle liste ?
+32423	New list…	Nouvelle liste…
+32424	List name	Nom de la liste
+32425	%d lists at most: delete one first	%d listes au plus : supprimes-en une d'abord
+32426	« %s » added to « %s »	« %s » ajouté à « %s »
+32427	« %s » is already in « %s »	« %s » est déjà dans « %s »
+32428	Nothing to play here	Rien à lire ici
+32429	« %s » will play next (%d in Up next)	« %s » sera lu ensuite (%d dans À suivre)
+32430	Rename	Renommer
+32431	Empty the list	Vider la liste
+32432	Delete the list	Supprimer la liste
+32433	This name is already used	Ce nom est déjà pris
+32434	Remove every title from « %s »?	Retirer tous les titres de « %s » ?
+32435	Delete the list « %s »?	Supprimer la liste « %s » ?
+32436	Add to Up next	Mettre dans À suivre
+32437	Add to a list…	Ajouter à une liste…
+32438	Move to the top	Mettre en premier
+32439	Remove from this list	Retirer de cette liste
+32440	▶ Play all	▶ Tout lire
+32441	New list	Nouvelle liste
+32442	Manage « %s »	Gérer « %s »
+32443	List « %s » created: add titles with the menu button on a poster	Liste « %s » créée : ajoute des titres avec la touche menu sur une affiche
+32444	Searching in the background: %s	Recherche en arrière-plan : %s
+32445	%s is ready	%s est prêt
+32446	%s will play after the current video	%s sera lu après la vidéo en cours
+32447	No source found for %s	Aucune source trouvée pour %s
+32448	Still searching: %s	Recherche en cours : %s
+32449	Play after « %s »	Lire après « %s »
+32450	Play now (stop that search)	Lire maintenant (arrêter cette recherche)
+32451	Back during the link search	Retour pendant la recherche des liens
+32452	Keep searching in the background	Continuer la recherche en arrière-plan
+32453	Cancel the search	Annuler la recherche
+32454	Up next: %s	À suivre : %s
+32455	Up next	À suivre
+32456	First channels ready: %d (the scan goes on)	Premières chaînes prêtes : %d (l'analyse continue)
+32457	A channel scan is already running	Une analyse des chaînes est déjà en cours
+32458	Channels tested at most (big lists, favourite countries first)	Chaînes testées au maximum (grandes listes, pays favoris d'abord)
+32459	⭐ Favourites	⭐ Favoris
+32460	Added to TV favourites: %s	Ajoutée aux favoris TV : %s
+32461	Removed from TV favourites: %s	Retirée des favoris TV : %s
+32462	TV favourite (add / remove)	Favori TV (ajouter / retirer)
+32463	TV channels	Chaînes TV
+32464	No source for “%s” right now	Aucune source pour « %s » pour l’instant
+32465	Search again	Relancer la recherche

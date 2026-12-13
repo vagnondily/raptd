@@ -69,7 +69,8 @@ def fetch(query, api_key, language='fr-FR', timeout=6):
         response.close()
 
 
-IDS = 'https://api.themoviedb.org/3/%s/%s/external_ids?'
+DETAILS = 'https://api.themoviedb.org/3/%s/%s?'
+IMAGES = 'https://image.tmdb.org/t/p/'
 
 
 def parse_imdb(data):
@@ -77,30 +78,56 @@ def parse_imdb(data):
     return value if value.startswith('tt') else ''
 
 
-def fetch_imdb(kind, tmdb, api_key, timeout=5):
-    """Identifiant IMDb (« tt0111161 ») d'un film ou d'une série TMDB."""
-    url = IDS % ('tv' if kind in ('episode', 'tv', 'show') else 'movie', tmdb) + urlencode({'api_key': api_key})
+def parse_details(data):
+    """{'imdb': 'tt…', 'art': {...}, 'saga': {...}} depuis la fiche TMDB (avec external_ids)."""
+    data = data or {}
+    imdb = parse_imdb(data) or parse_imdb(data.get('external_ids'))
+    art = {}
+    if data.get('poster_path'):
+        art['poster'] = art['thumb'] = IMAGES + 'w342' + data['poster_path']
+    if data.get('backdrop_path'):
+        art['fanart'] = art['landscape'] = IMAGES + 'w780' + data['backdrop_path']
+    found = {'imdb': imdb, 'art': art}
+    # De quoi habiller l'écran de recherche des liens (résumé, année, genre, durée, note).
+    date = data.get('release_date') or data.get('first_air_date') or ''
+    runtime = data.get('runtime') or (data.get('episode_run_time') or [0])[0] or 0
+    found.update(plot=data.get('overview') or '', year=date[:4], runtime=int(runtime or 0),
+                 genres=[g.get('name') for g in data.get('genres') or [] if g.get('name')],
+                 rating=round(float(data.get('vote_average') or 0), 1))
+    saga = data.get('belongs_to_collection') or {}
+    if saga.get('id'):
+        # Film d'une saga (Dune, Harry Potter…) : de quoi montrer les autres films.
+        found['saga'] = {'id': str(saga['id']), 'name': saga.get('name') or '',
+                         'poster': IMAGES + 'w342' + saga['poster_path'] if saga.get('poster_path') else '',
+                         'fanart': IMAGES + 'w780' + saga['backdrop_path'] if saga.get('backdrop_path') else ''}
+    return found
+
+
+def fetch_details(kind, tmdb, api_key, language='fr-FR', timeout=5):
+    kind = 'tv' if kind in ('episode', 'tv', 'show') else 'movie'
+    url = DETAILS % (kind, tmdb) + urlencode({'api_key': api_key, 'language': language,
+                                              'append_to_response': 'external_ids'})
     request = Request(url, headers={'User-Agent': 'RaketaFlow/2.4 (Kodi)', 'Accept': 'application/json'})
     response = urlopen(request, timeout=timeout)
     try:
-        return parse_imdb(json.loads(response.read().decode('utf-8')))
+        return parse_details(json.loads(response.read().decode('utf-8')))
     finally:
         response.close()
 
 
 # --- Côté Kodi ----------------------------------------------------------------------------------
 
-def imdb_for(kind, tmdb):
-    """IMDb du titre lu, gardé 90 jours : les sites de sous-titres cherchent par cet identifiant."""
+def details_for(kind, tmdb):
+    """IMDb, images et saga d'un titre TMDB, gardés 90 jours (sous-titres, affiches, sagas)."""
     import os
     import xbmc
     import xbmcaddon
     from . import kodi, store
     tmdb = str(tmdb or '')
     if not tmdb.isdigit():
-        return ''
+        return {}
     cache = store.Cache(os.path.dirname(kodi.profile_path('ids', 'x')))
-    key = '%s:%s' % ('tv' if kind == 'episode' else 'movie', tmdb)
+    key = 'd3:%s:%s' % ('tv' if kind in ('episode', 'show', 'tv', 'tvshow') else 'movie', tmdb)
     known = cache.get(key, 90 * 24 * 3600)
     if known is not None:
         return known
@@ -109,14 +136,19 @@ def imdb_for(kind, tmdb):
     except RuntimeError:
         api_key = ''
     if not api_key:
-        return ''
+        return {}
+    language = xbmc.getLanguage(xbmc.ISO_639_1) or 'fr'
     try:
-        found = fetch_imdb(kind, tmdb, api_key)
-    except Exception as error:          # pas de réseau : a4kSubtitles cherchera par le titre
-        kodi.log('IMDb de %s : %s' % (key, error), xbmc.LOGDEBUG)
-        return ''
+        found = fetch_details(kind, tmdb, api_key, '%s-%s' % (language, language.upper()))
+    except Exception as error:          # pas de réseau : on réessaiera la prochaine fois
+        kodi.log('Fiche TMDB %s : %s' % (key, error), xbmc.LOGDEBUG)
+        return {}
     cache.put(key, found)
     return found
+
+
+def imdb_for(kind, tmdb):
+    return details_for(kind, tmdb).get('imdb', '')
 
 
 def _history_store():
