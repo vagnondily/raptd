@@ -374,16 +374,32 @@ def write_m3u(channels, path, epg_url=''):
     write_text(path, '\n'.join(lines) + '\n')
 
 
+def instance_has_list(text):
+    """Un réglage d'instance d'IPTV Simple donne-t-il une liste de chaînes (fichier ou adresse) ?"""
+    for key in ('m3uPath', 'm3uUrl'):
+        found = re.search(r'<setting id="%s"[^>]*>([^<]+)</setting>' % key, text or '')
+        if found and found.group(1).strip():
+            return True
+    return False
+
+
+def disable_instance(text):
+    """Le même réglage, avec l'instance éteinte (kodi_addon_instance_enabled à false)."""
+    line = '    <setting id="kodi_addon_instance_enabled">false</setting>'
+    text, count = re.subn(r'[ \t]*<setting id="kodi_addon_instance_enabled"[^>]*(/>|>[^<]*</setting>)', line, text)
+    if not count:
+        text = text.replace('</settings>', line + '\n</settings>', 1)
+    return text
+
+
 def own_list_in(texts, instance_name):
     """Un réglage d'IPTV Simple (instance ou ancien settings.xml) lit-il une liste à lui, autre
     que l'instance `instance_name` de Raketa Flow ?"""
     for text in texts:
         if '>%s<' % instance_name in text:
             continue
-        for key in ('m3uPath', 'm3uUrl'):
-            found = re.search(r'<setting id="%s"[^>]*>([^<]+)</setting>' % key, text)
-            if found and found.group(1).strip():
-                return True
+        if instance_has_list(text):
+            return True
     return False
 
 

@@ -1063,3 +1063,7 @@ msgstr "Connexion perdue"
 msgctxt "#31283"
 msgid "The video starts again by itself when the network is back · Back to stop"
 msgstr "La vidéo repart toute seule au retour du réseau · Retour pour arrêter"
+
+msgctxt "#31290"
+msgid "The first channels appear here as soon as they are ready, without restarting Kodi. The scan carries on in the background: you can watch a film meanwhile."
+msgstr "Les premières chaînes apparaissent ici dès qu’elles sont prêtes, sans redémarrer Kodi. L’analyse continue en arrière-plan : tu peux regarder un film en attendant."

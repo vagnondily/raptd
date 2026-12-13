@@ -572,6 +572,9 @@ def run(argv):
     elif action == 'iptv_scan':
         from . import iptvkodi
         iptvkodi.iptv_scan(background=True, interactive=True)   # jamais d'écran bloquant : Kodi reste utilisable
+    elif action == 'tv_wait':
+        from . import iptvkodi
+        iptvkodi.tv_wait(params.get('window', 'TVChannels'))
     elif action in ('iptv_report', 'iptv_apply', 'iptv_pick'):
         from . import iptvkodi
         getattr(iptvkodi, action)()

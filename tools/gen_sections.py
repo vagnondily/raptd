@@ -177,8 +177,12 @@ KIDS_SECTIONS = {
 ADULT_ONLY = ('docs', 'replay', 'vstream', 'extensions', 'livetv', 'guide', 'mylist', 'settings')
 
 SEARCH = ('search', L(31107), 'search', ['RunPlugin(%sa=search)' % P])
-LIVETV = ('livetv', L(31016), 'livetv', ['ActivateWindow(TVChannels)'])
-GUIDE = ('guide', L(31078), 'guide', ['ActivateWindow(TVGuide)'])
+# Sans add-on TV allumé (aucune chaîne prête, analyse en cours), Kodi afficherait « Aucune extension
+# enregistreur vidéo activée » : l'extension dit plutôt où en est l'analyse, puis ouvre la TV.
+LIVETV = ('livetv', L(31016), 'livetv', [('System.HasPVRAddon', 'ActivateWindow(TVChannels)'),
+                                         ('!System.HasPVRAddon', 'RunPlugin(%sa=tv_wait&window=TVChannels)' % P)])
+GUIDE = ('guide', L(31078), 'guide', [('System.HasPVRAddon', 'ActivateWindow(TVGuide)'),
+                                      ('!System.HasPVRAddon', 'RunPlugin(%sa=tv_wait&window=TVGuide)' % P)])
 SETTINGS = ('settings', L(31027), 'settings', ['ActivateWindow(Settings)'])
 POWER = ('power', L(31204), 'power', ['ActivateWindow(ShutdownMenu)'])
 PROFILE = ('profile', '$INFO[Window(Home).Property(raketa.profile.label),,]', 'person',

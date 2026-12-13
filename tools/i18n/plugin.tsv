@@ -647,3 +647,14 @@
 33166	Still no connection: find the video in “Continue watching”.	Toujours pas de connexion : retrouve la vidéo dans « Continuer ».
 33167	Connection is back: resuming at %s	Connexion revenue : reprise à %s
 33168	Start again by itself after a network cut (same place)	Reprendre tout seul après une coupure du réseau (au même endroit)
+33170	Kodi stopped without going through “Quit” last time. Details: Settings → Raketa Flow log	Kodi s’était arrêté sans passer par « Quitter ». Détails : Réglages → Journal de Raketa Flow
+33171	Kodi stopped suddenly (last sign of life: %s)	Arrêt brusque de Kodi (dernier signe de vie : %s)
+33172	What was running: %s	Ce qui tournait : %s
+33173	Free memory just before: %s MB	Mémoire libre juste avant : %s Mo
+33174	No error in Kodi’s log: Android most likely closed Kodi (memory full, or the box was unplugged).	Aucune erreur dans le journal de Kodi : Android a sans doute fermé Kodi (mémoire pleine, ou box débranchée).
+33175	Last errors in Kodi’s log:	Dernières erreurs du journal de Kodi :
+33176	Last lines of Kodi’s log:	Dernières lignes du journal de Kodi :
+33177	a video was playing	lecture d’une vidéo
+33178	a TV channel was playing	lecture d’une chaîne TV
+33180	Scanning the channels: %s[CR]Live TV opens as soon as the first channels are ready, no need to restart Kodi. You can watch a film meanwhile.	Analyse des chaînes en cours : %s[CR]La TV s’ouvre dès que les premières chaînes sont prêtes, sans redémarrer Kodi. Tu peux regarder un film en attendant.
+33181	Live TV is starting…	La TV démarre…

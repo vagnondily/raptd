@@ -30,6 +30,7 @@ Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream 
 | ![Recherche des liens](docs/captures/24-recherche-des-liens.jpg) Recherche des liens : étapes et pourcentage | ![Calage du son](docs/captures/25-calage-du-son.jpg) Calage du son avec la vidéo de test |
 | ![Reprise des chaînes](docs/captures/26-chaines-reprise.jpg) Analyse des chaînes reprise après une coupure | ![Chargement](docs/captures/27-chargement-pendant-la-video.jpg) « Chargement… » quand la vidéo se fige |
 | ![Connexion perdue](docs/captures/28-connexion-perdue.jpg) « Connexion perdue » : la vidéo repart toute seule | ![Reprise au retour du réseau](docs/captures/29-reprise-au-retour-du-reseau.jpg) Position gardée, reprise dès le retour du réseau |
+| ![TV pendant l’analyse](docs/captures/30-tv-pendant-l-analyse.jpg) TV en direct pendant l’analyse des chaînes | ![Rapport d’arrêt](docs/captures/31-rapport-arret-brusque.jpg) Rapport d’un arrêt brusque de Kodi dans le Journal |
 
 ## Ce que fait Raketa Flow
 
@@ -117,6 +118,12 @@ Sur certaines installations (barre de son, enceinte Bluetooth, son de la TV), le
 - Désactivable dans les réglages de Raketa Flow, onglet **Lecture** : « Reprendre tout seul après une coupure du réseau ».
 - La barre « PVR manager starting up » que Kodi affichait à chaque démarrage est masquée : la TV se prépare en silence et la pastille d’activité dit ce qui se passe.
 
+### Arrêts brusques de Kodi
+
+- Si Kodi s’est fermé sans passer par **Quitter** (Android qui le ferme faute de mémoire, box débranchée, plantage), Raketa Flow le signale au démarrage suivant.
+- Un **rapport** apparaît en tête de **Réglages → Journal de Raketa Flow** : l’heure du dernier signe de vie, ce qui tournait (vidéo, chaîne TV, écran ouvert), la mémoire libre juste avant et les dernières erreurs du journal de Kodi. Sans erreur dans le journal, c’est en général Android qui a fermé Kodi.
+- L’analyse des chaînes se met en pause quand la mémoire de la box est presque pleine, et reprend quand elle se libère.
+
 ### Chargement rapide
 
 - **Mémoire de lecture** réglée par l’assistant : 64 Mo conseillés sur Mi Box (32 ou 128 Mo au choix), remplie 10 fois plus vite que la lecture. La vidéo prend de l’avance en arrière-plan et ne cale pas.
@@ -137,6 +144,7 @@ Sur certaines installations (barre de son, enceinte Bluetooth, son de la TV), le
   - le résultat est branché sur IPTV Simple.
 
   Le **rapport** dit ce qui a été gardé et pourquoi le reste a été écarté. L’analyse peut se refaire seule chaque jour ou chaque semaine.
+- **TV qui démarre une fois prête** : IPTV Simple reste éteint tant qu’aucune chaîne n’est prête, sinon Kodi tourne en boucle sur « PVR manager is starting up ». Il est allumé une seule fois, dès les premières chaînes. L’instance vide qu’IPTV Simple crée tout seul est reprise par Raketa Flow ou éteinte, et la TV est réparée au démarrage si des chaînes sont prêtes mais qu’IPTV Simple ne les lisait pas. Pendant l’analyse, **TV en direct** et **Guide TV** affichent l’avancement au lieu de l’erreur « aucune extension enregistreur » de Kodi, et la page TV montre où en est l’analyse.
 - **Analyse toujours en arrière-plan** : une fois tes listes choisies, l’analyse démarre sans bloquer l’écran. Une petite barre en bas à droite montre l’avancement et tu peux utiliser Kodi. Elle se met en pause pendant une vidéo ou une chaîne, se cache en plein écran, et IPTV Simple n’est relancé que si la liste a changé. Une seule analyse tourne à la fois.
 - **Reprise après une coupure** : l’avancement est noté sur la box toutes les 20 s. Si la télé s’éteint, si la box se met en veille ou si Kodi est fermé, l’analyse **reprend toute seule** au démarrage suivant de Kodi (environ 40 s après), là où elle s’était arrêtée, sans retester les chaînes déjà faites. Si la connexion tombe pendant l’analyse, elle attend son retour, et les chaînes testées pendant la coupure sont retestées au lieu d’être jugées mortes. Si seul le serveur d’une liste est en panne alors qu’Internet marche, ses chaînes sont jugées mortes et l’analyse continue.
 - **Grandes listes** (plus de 10 000 chaînes) : les chaînes de tes pays favoris passent en premier, puis les pays voisins (France, Belgique, Suisse, Canada, Afrique francophone… pour une interface en français), puis le reste. **1 200 chaînes testées au plus** (800 sur une petite box, réglable). Dès que les premières chaînes de tes pays sont prêtes, la TV marche déjà, sans attendre la fin.
@@ -238,7 +246,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 177 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 196 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
@@ -253,6 +261,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - l’audit 2.5.1 (`tests/test_audit.py`) : écritures simultanées des fichiers, reprise HLS sans morceau en double, changement de source pendant un téléchargement, disque plein, listes pleines, virgules et en-têtes des listes M3U, flux non-http, chaînes de deux pays, favoris testés en premier, guide renommé et interruptible, jeton Real-Debrid, verrou de vStream, titres à numéro (« Dune » / « Dune 2 »), langue lue dans le nom du lien et arrêt réel de la recherche de sources.
   - la 2.6.0 (`tests/test_sound_and_startup.py`) : calage du son (limites, application à chaque lecture, nouvel essai quand Kodi refuse, réglages audio conseillés, sons de navigation), pourcentage de la recherche des liens qui ne recule jamais avec le nom des sites, reprise de l’analyse des chaînes (point de reprise gardé, périmé après 2 jours, coupure réseau, veille de la box, vraie chaîne morte, serveur d’une liste en panne alors qu’Internet marche), préparation de l’accueil au démarrage (rangées manquantes d’abord, temps limite, rien à faire si tout est frais).
   - la 2.6.1 (`tests/test_stall.py`) : image figée vue « lente » puis « perdue », pause et démarrage qui ne comptent pas, coupure distinguée d’une vraie fin ou de Retour, position gardée sans épisode suivant, relance au même endroit au retour du réseau (une seule fois, nouvel essai si elle échoue, rien si autre chose joue), chaîne TV relancée, ordre des liens repris, lecture instantanée qui ne jette pas ses liens hors connexion.
+  - la 2.6.2 (`tests/test_tv_start.py`) : IPTV Simple éteint tant qu’aucune chaîne n’est prête et laissé allumé avec des chaînes, une liste à soi ou des chaînes déjà dans Kodi ; réparation quand la liste est prête mais pas lue ; instance vide de Kodi reprise, autre instance vide éteinte, liste à soi gardée ; menu TV pendant l’analyse ; rapport d’arrêt brusque (sortie propre ignorée, erreurs récentes seulement, cas sans erreur) ; pause quand la mémoire est presque pleine.
 - **Kodi 21.2 (Omega)** sur PC, interface en français, avec un vStream simulé. Ont été vérifiés :
   - la navigation et le défilement continu ;
   - la lecture en un clic, avec passage au lien suivant ;
@@ -268,6 +277,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - en 2.5.1 : l’épisode suivant lancé seul à la fin du générique, l’épisode fini marqué vu et « Continuer » qui propose le suivant ; une liste de lecture créée puis remplie sans décaler les autres rangées ; la TV en direct et le guide ; les 12 tuiles du hub Réglages ; le profil Enfants (menu, rangées, recherche qui ne garde que l’animation) ; le badge de chargement qui disparaît ; la rubrique vStream avec le **vrai vStream 4.3.3** (ses 8 rangées remplies : Coflix, ADKami, French Stream…).
   - en 2.6.0 : le calage du son avec la vidéo de test (← ← donne 50 ms, OK garde le réglage), appliqué ensuite à d’autres vidéos ; le réglage en direct pendant une vidéo, annulé par Retour ; l’écran de chargement avec ses 3 étapes et son pourcentage ; l’accueil préparé pendant l’écran d’ouverture (barre et pourcentage, puis accueil rempli), **OK** qui ouvre tout de suite, « Qui regarde ? » avant la préparation ; l’analyse des chaînes coupée en plein milieu en fermant Kodi, puis reprise toute seule au démarrage suivant (14 chaînes déjà faites sur 32, seules les 18 restantes retestées).
   - en 2.6.1 : une vraie coupure du réseau pendant un film (serveur qui ne répond plus) : « Chargement… » par-dessus la vidéo, Kodi qui abandonne, position gardée, pastille sur l’accueil, puis reprise toute seule au même endroit dès le retour du réseau ; l’écran « Connexion perdue » ; la barre de démarrage du PVR masquée alors qu’une autre barre de progression reste visible.
+  - en 2.6.2 : IPTV Simple allumé sans liste (Kodi bloqué sur « Starting ») puis éteint par Raketa Flow ; une analyse lancée en arrière-plan qui éteint la TV, l’avancement sur la page TV, **TV en direct** cliqué pendant l’analyse (message avec l’avancement), puis la TV démarrée seule à la fin de l’analyse et la page « Chaînes TV » ouverte ; la réparation au démarrage quand les chaînes sont prêtes mais pas lues ; un arrêt brusque de Kodi (processus tué) signalé au démarrage suivant avec son rapport.
 
 Le détail de l’audit 2.5.1 (ce qui a été vérifié, chaque défaut trouvé et sa correction) est dans [`docs/AUDIT-2.5.1.md`](docs/AUDIT-2.5.1.md).
 
@@ -276,6 +286,7 @@ Le détail de l’audit 2.5.1 (ce qui a été vérifié, chaque défaut trouvé 
 - Rien n’a encore été essayé sur une **vraie Mi Box**, ni avec les vrais sites de vStream.
 - Le calage du son corrige un retard **constant**. Un son qui part en retard par moments (Bluetooth instable) ou qui continue un peu après l’arrêt vient de l’enceinte ou de la TV ; un câble HDMI ou optique, ou le mode « jeu » / « faible latence » de la TV, l’améliore.
 - **Coupure du réseau** : Kodi donne l’heure de lecture avec un peu de retard, donc « Chargement… » peut apparaître quelques secondes après que l’image s’est figée. Selon la box, Kodi abandonne la vidéo au bout de 25 s à 1 min de coupure ; la reprise se fait ensuite au retour du réseau. Sur un vrai site, un lien qui a expiré pendant la coupure est remplacé par le suivant.
+- **Arrêts brusques** : la cause exacte des fermetures de Kodi sur la Mi Box n’est pas encore prouvée. Le prochain arrêt sera décrit dans le Journal de Raketa Flow. Une analyse de 1 200 chaînes reste longue : une chaîne morte n’est abandonnée qu’au bout de 8 s.
 - La pause de l’analyse des chaînes quand la connexion tombe n’a été essayée que par les tests automatiques ; la reprise après la fermeture de Kodi, elle, a été essayée dans Kodi.
 - Le choix automatique repose sur ce que les sites écrivent dans le nom des liens (VF, MULTI, 1080p, CAM…). Un lien sans indication passe après les autres.
 - Pas encore essayés en vrai : les comptes premium, Elementum lancé à la demande, les suggestions TMDB pendant la recherche, la qualité adaptative sur une vraie connexion lente et l’appui long sur Retour avec une vraie télécommande.

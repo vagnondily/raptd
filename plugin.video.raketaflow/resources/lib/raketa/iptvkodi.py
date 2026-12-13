@@ -190,6 +190,7 @@ class ScanScreen(object):
             self.background = True
             self._open_background()
             kodi.log('Analyse TV : continue en arrière-plan')
+        kodi.HOME.setProperty(SCAN_TEXT, '%s  ·  %d %%' % (self.text, self.pct))   # page TV vide
         if self.background:
             self.dialog.update(self.pct, kodi.NAME, self.text)
             kodi.set_activity('%s  %d %%' % (T(32602), self.pct))
@@ -206,6 +207,7 @@ class ScanScreen(object):
             self.monitor.waitForAbort(0.3)
 
     def close(self):
+        kodi.HOME.clearProperty(SCAN_TEXT)
         try:
             self.dialog.close()
         finally:
@@ -213,6 +215,7 @@ class ScanScreen(object):
 
 
 SCAN_BEAT = 'raketa.tvscan.beat'      # signe de vie de l'analyse en cours (une seule à la fois)
+SCAN_TEXT = 'raketa.tvscan.text'      # où en est l'analyse, montré sur la page TV encore vide
 EARLY_MIN = 150                         # premières chaînes publiées après au moins ce nombre de tests
 
 
@@ -252,6 +255,7 @@ def iptv_scan(background=False, interactive=False):
     finally:
         done.set()
         kodi.HOME.clearProperty(SCAN_BEAT)
+        kodi.HOME.clearProperty(SCAN_TEXT)
 
 
 def _iptv_scan(background=False, interactive=False):
@@ -261,6 +265,10 @@ def _iptv_scan(background=False, interactive=False):
                 kodi.NAME, T(32601)):
             iptv_pick()
         return False
+    try:
+        tv_gate()                     # pas de TV bloquée « starting up » pendant toute l'analyse
+    except Exception as error:
+        kodi.log('IPTV Simple : %s' % error, xbmc.LOGWARNING)
     resume = load_checkpoint()
     resumes = resume.get('resumes', 0) + 1 if resume.get('pending') else 0
     if not resume.get('pending') or resumes > MAX_RESUMES:
@@ -369,8 +377,9 @@ def _iptv_scan(background=False, interactive=False):
     worker = threading.Thread(target=iptv.probe_all, args=(unique,), kwargs=dict(
         timeout=max(3, kodi.setting_int('iptv_timeout', 8)), workers=workers, progress=progress,
         should_stop=lambda: screen.stop,
-        # une vidéo démarre pendant l'analyse en arrière-plan : on lui laisse tout le débit
-        should_pause=lambda: screen.background and xbmc.Player().isPlaying(),
+        # une vidéo démarre pendant l'analyse en arrière-plan : on lui laisse tout le débit ;
+        # mémoire de la box presque pleine : on attend (sinon Android ferme Kodi)
+        should_pause=lambda: (screen.background and xbmc.Player().isPlaying()) or _memory_tight(),
         online=network_check(sources), offline_changed=offline_changed))
     worker.daemon = True
     if not screen.stop:
@@ -397,6 +406,7 @@ def _iptv_scan(background=False, interactive=False):
     if not kept:
         clear_checkpoint()
         screen.close()
+        tv_gate()
         if background:
             kodi.notify(T(32607) % (errors[0] if errors else ''), ms=6000)
         else:
@@ -454,6 +464,22 @@ def _mark_favourites(m3u_path):
         kodi.log('Favoris TV : %s' % error, xbmc.LOGWARNING)
 
 
+_TIGHT = {'since': 0}
+
+
+def _memory_tight(clock=time.time):
+    from . import crashwatch
+    if crashwatch.memory_low():
+        if not _TIGHT['since']:
+            _TIGHT['since'] = clock()
+            kodi.log('Analyse TV : mémoire presque pleine (%d Mo libres), en attente' % crashwatch.free_mb())
+        return True
+    if _TIGHT['since']:
+        kodi.log('Analyse TV : mémoire revenue après %d s, reprise' % int(clock() - _TIGHT['since']))
+        _TIGHT['since'] = 0
+    return False
+
+
 def _light():
     try:
         from . import perf
@@ -480,6 +506,11 @@ def _pvr_uses(m3u_path, guide=''):
         if '>%s<' % INSTANCE_NAME in text and m3u_path in text and (not guide or _escape(guide) in text):
             return True
     return False
+
+
+def _enabled_line(text):
+    found = re.search(r'<setting id="kodi_addon_instance_enabled"[^>]*(/>|>[^<]*</setting>)', text or '')
+    return found.group(0) if found else ''
 
 
 def _escape(value):
@@ -637,6 +668,64 @@ def _instance_files(folder):
     return files
 
 
+def has_channels(m3u_path=None):
+    """La liste de Raketa Flow a-t-elle au moins une chaîne ?"""
+    return '#EXTINF' in (_read_text(m3u_path or _paths()[0]) or '')
+
+
+def tv_gate():
+    """IPTV Simple allumé sans liste prête laisse la TV de Kodi bloquée sur « PVR manager is
+    starting up » (elle réessaie chaque seconde, sans fin), ce qui alourdit la box pendant
+    toute l'analyse des chaînes. On l'éteint donc tant qu'aucune chaîne n'est prête ; il est
+    rallumé (configure_pvr) dès que les premières le sont. Jamais quand l'utilisateur a sa
+    propre liste dans IPTV Simple. Renvoie True si l'add-on a été éteint.
+    Des chaînes sont prêtes mais IPTV Simple ne les lit pas (instance perdue, add-on éteint) :
+    la TV est réparée."""
+    if has_channels():
+        m3u_path, report_path = _paths()
+        if kodi.has_addon(PVR_ID) and not _pvr_uses(m3u_path) and not _tv_playing():
+            try:
+                with open(report_path, encoding='utf-8') as handle:
+                    report = json.load(handle)
+            except (IOError, OSError, ValueError):
+                report = {}
+            kodi.log('IPTV Simple ne lisait pas la liste de Raketa Flow : TV réparée')
+            configure_pvr(m3u_path, report.get('guide_local') or report.get('epg') or '')
+        return False
+    if pvr_has_own_list():
+        return False
+    if xbmc.getCondVisibility('PVR.HasTVChannels') or not kodi.has_addon(PVR_ID):
+        return False
+    if not kodi.addon_enabled(PVR_ID):
+        return False
+    kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR_ID, 'enabled': False})
+    kodi.log('IPTV Simple éteint : pas encore de chaîne prête (la TV démarrera avec les premières)')
+    return True
+
+
+TV_WINDOWS = ('TVChannels', 'TVGuide')
+
+
+def tv_wait(window='TVChannels', wait=20):
+    """Menu TV ou Guide alors qu'IPTV Simple est éteint (aucune chaîne prête) : on dit où on en
+    est au lieu du message de Kodi « Aucune extension enregistreur vidéo activée »."""
+    window = window if window in TV_WINDOWS else TV_WINDOWS[0]
+    if _scan_running():
+        xbmcgui.Dialog().ok(kodi.NAME, T(33180) % (kodi.HOME.getProperty(SCAN_TEXT) or T(32602)))
+        return 'scanning'
+    if has_channels():
+        tv_gate()                        # liste prête : IPTV Simple est réglé et rallumé
+        kodi.notify(T(33181), ms=4000)
+        monitor = xbmc.Monitor()
+        for _ in range(wait * 2):
+            if xbmc.getCondVisibility('PVR.HasTVChannels') or monitor.waitForAbort(0.5):
+                break
+        xbmc.executebuiltin('ActivateWindow(%s)' % window)
+        return 'opened'
+    iptv_scan(background=True, interactive=True)    # pas de liste : en ajouter ; sinon analyser
+    return 'scan'
+
+
 def pvr_has_own_list():
     """IPTV Simple réglé par l'utilisateur hors de Raketa Flow (liste de son fournisseur)."""
     folder = xbmcvfs.translatePath('special://profile/addon_data/%s/' % PVR_ID)
@@ -655,14 +744,19 @@ def configure_pvr(m3u_path, epg_url):
     if not os.path.isdir(folder):
         os.makedirs(folder, exist_ok=True)
     files = _instance_files(folder)
-    target = None
-    for number, path in files.items():
-        with open(path, 'r', encoding='utf-8', errors='replace') as handle:
-            if '>%s<' % INSTANCE_NAME in handle.read():
-                target = path
-                break
+    texts = {number: _read_text(path) or '' for number, path in files.items()}
+    target = next((files[n] for n in sorted(files) if '>%s<' % INSTANCE_NAME in texts[n]), None)
+    if not target:
+        # Instance vide créée par Kodi (aucune liste) : on la reprend au lieu d'en ajouter une.
+        target = next((files[n] for n in sorted(files) if not iptv.instance_has_list(texts[n])), None)
     if not target:
         target = os.path.join(folder, 'instance-settings-%d.xml' % ((max(files) + 1) if files else 1))
+    for number, path in files.items():
+        # Une autre instance sans liste ne peut que faire échouer le démarrage de la TV : éteinte.
+        text = texts[number]
+        if path != target and not iptv.instance_has_list(text) and '>false<' not in _enabled_line(text):
+            iptv.write_text(path, iptv.disable_instance(text))
+            kodi.log('IPTV Simple : instance vide %d éteinte' % number)
     values = [
         ('kodi_addon_instance_name', INSTANCE_NAME), ('kodi_addon_instance_enabled', 'true'),
         ('m3uPathType', '0'), ('m3uPath', m3u_path), ('m3uCache', 'false'),
@@ -682,9 +776,10 @@ def configure_pvr(m3u_path, epg_url):
     body.append('</settings>')
     with open(target, 'w', encoding='utf-8') as handle:
         handle.write('\n'.join(body) + '\n')
-    # Redémarrer l'add-on pour qu'il relise ses instances.
-    kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR_ID, 'enabled': False})
-    xbmc.sleep(1500)
+    # Redémarrer l'add-on pour qu'il relise ses instances (un seul démarrage s'il était éteint).
+    if kodi.addon_enabled(PVR_ID):
+        kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR_ID, 'enabled': False})
+        xbmc.sleep(1500)
     kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR_ID, 'enabled': True})
     kodi.log('IPTV Simple configuré : %s' % target)
     return True

@@ -152,18 +152,11 @@ def auto_updates():
 # --- TV en direct ------------------------------------------------------------------------------
 
 def pvr_gate():
-    """IPTV Simple n'a rien à faire sans chaînes : on l'éteint (il démarre la TV et sa base).
-    Jamais quand il a sa propre liste (réglée hors de Raketa Flow), même lente à charger."""
+    """IPTV Simple n'a rien à faire sans chaînes : éteint tant qu'aucune n'est prête (sinon la
+    TV de Kodi reste bloquée sur « PVR manager is starting up »). Jamais quand il a sa propre
+    liste (réglée hors de Raketa Flow), même lente à charger."""
     from . import iptvkodi
-    if iptvkodi.configured_sources() or xbmc.getCondVisibility('PVR.HasTVChannels'):
-        return False
-    if iptvkodi.pvr_has_own_list():
-        return False
-    if kodi.has_addon(PVR) and kodi.addon_enabled(PVR):
-        kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR, 'enabled': False})
-        kodi.log('IPTV Simple éteint : aucune chaîne configurée')
-        return True
-    return False
+    return iptvkodi.tv_gate()
 
 
 # --- Elementum à la demande --------------------------------------------------------------------
@@ -301,8 +294,12 @@ def show_log():
     except (IOError, OSError) as error:
         lines = [str(error)]
     text = '\n'.join(reversed(lines[-400:])) or '-'     # le plus récent en haut
-    xbmcgui.Dialog().textviewer(T(32965), '%s\n%s\n\n%s' % (path, kodi.ADDON.getAddonInfo('version'), text),
-                                usemono=True)
+    from . import crashwatch
+    stop = crashwatch.last_report()     # dernier arrêt brusque de Kodi, en tête
+    head = '%s\n%s' % (path, kodi.ADDON.getAddonInfo('version'))
+    if stop:
+        head += '\n\n' + stop
+    xbmcgui.Dialog().textviewer(T(32965), '%s\n\n%s' % (head, text), usemono=True)
 
 
 # --- Stockage ----------------------------------------------------------------------------------

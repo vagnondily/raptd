@@ -589,6 +589,11 @@ class Service(object):
     def run(self):
         started = time.time()
         kodi.log('Service démarré')
+        try:
+            from . import crashwatch
+            crashwatch.start()             # arrêt brusque la fois d'avant : rapport dans le journal
+        except Exception as error:
+            kodi.log('Suivi des arrêts : %s' % error, xbmc.LOGWARNING)
         kodi.HOME.clearProperty('raketa.boot.done')
         kodi.HOME.clearProperty('raketa.boot.skip')
         _boot(T(32938), started, 5)
@@ -642,6 +647,7 @@ class Service(object):
             next_scan = 40.0
         next_trakt = 300.0
         next_debrid = 20.0
+        next_beat = 60.0
         while not self.monitor.abortRequested():
             self._watch_freeze()
             self.tick()
@@ -677,6 +683,13 @@ class Service(object):
                     tvfav.reload_if_due()      # favoris TV ajoutés : la TV relit sa liste (pas pendant une chaîne)
                 except Exception as error:
                     kodi.log('Favoris TV : %s' % error, xbmc.LOGWARNING)
+            if waited >= next_beat:
+                next_beat = waited + 60
+                try:
+                    from . import crashwatch
+                    crashwatch.beat()      # ce qui tourne et la mémoire libre, en cas d'arrêt brusque
+                except Exception as error:
+                    kodi.log('Suivi des arrêts : %s' % error, xbmc.LOGWARNING)
             if waited >= next_trakt:
                 next_trakt = waited + 300
                 _publish_trakt()           # compte Trakt relié (ou retiré) dans Elementum entre-temps
@@ -688,6 +701,11 @@ class Service(object):
             self.session.stop.set()        # recherches de l'épisode suivant, suggestions : on arrête
             self._save(self.session, False)
         self._close_dialogs()
+        try:
+            from . import crashwatch
+            crashwatch.stop()              # arrêt normal : rien à signaler au prochain démarrage
+        except Exception as error:
+            kodi.log('Suivi des arrêts : %s' % error, xbmc.LOGWARNING)
 
 
 def _current_channel():
