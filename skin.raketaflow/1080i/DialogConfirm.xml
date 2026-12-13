@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Oui/Non, OK et barre de progression (Kodi utilise ce même fichier pour les trois). -->
+<window>
+  <depth>0.52</depth>
+  <controls>
+    <control type="group">
+      <left>440</left><top>300</top>
+      <include content="DialogFrame">
+        <param name="width" value="1040" />
+        <param name="height" value="480" />
+      </include>
+      <control type="label" id="1">
+        <left>44</left><top>30</top><width>952</width><height>60</height>
+        <font>font20_title</font><textcolor>text</textcolor>
+      </control>
+      <control type="textbox" id="9">
+        <left>44</left><top>110</top><width>952</width><height>200</height>
+        <autoscroll time="3000" delay="4000" repeat="5000">true</autoscroll>
+      </control>
+      <control type="progress" id="20">
+        <left>44</left><top>326</top><width>952</width><height>16</height>
+        <info>System.Progressbar</info>
+      </control>
+      <control type="grouplist" id="9000">
+        <left>0</left><top>370</top><width>1040</width><height>72</height>
+        <orientation>horizontal</orientation><align>center</align><itemgap>24</itemgap>
+        <include content="DialogButton"><param name="id" value="11" /></include>
+        <include content="DialogButton"><param name="id" value="10" /></include>
+        <include content="DialogButton"><param name="id" value="12" /></include>
+      </control>
+    </control>
+  </controls>
+</window>

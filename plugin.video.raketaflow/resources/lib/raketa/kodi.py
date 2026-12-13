@@ -1,0 +1,125 @@
+# -*- coding: utf-8 -*-
+"""Petites aides autour de l'API Kodi."""
+import json
+import os
+
+import xbmc
+import xbmcaddon
+import xbmcgui
+import xbmcvfs
+
+ADDON_ID = 'plugin.video.raketaflow'
+ADDON = xbmcaddon.Addon(ADDON_ID)
+NAME = 'Raketa Flow'
+ICON = ADDON.getAddonInfo('icon')
+HOME = xbmcgui.Window(10000)
+PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo('profile'))
+
+
+def log(message, level=xbmc.LOGINFO):
+    xbmc.log('[%s] %s' % (ADDON_ID, message), level)
+
+
+def setting(key, default=''):
+    value = ADDON.getSetting(key)
+    return value if value != '' else default
+
+
+def setting_bool(key, default=False):
+    value = ADDON.getSetting(key)
+    return default if value == '' else value == 'true'
+
+
+def setting_int(key, default=0):
+    try:
+        return int(float(ADDON.getSetting(key)))
+    except (TypeError, ValueError):
+        return default
+
+
+def lang(string_id):
+    return ADDON.getLocalizedString(string_id)
+
+
+def notify(message, heading=NAME, ms=3000, icon=None):
+    xbmcgui.Dialog().notification(heading, message, icon or ICON, ms, False)
+
+
+def profile_path(*parts):
+    path = os.path.join(PROFILE, *parts)
+    folder = os.path.dirname(path)
+    if not os.path.isdir(folder):
+        os.makedirs(folder)
+    return path
+
+
+def jsonrpc(method, params=None):
+    request = {'jsonrpc': '2.0', 'id': 1, 'method': method}
+    if params is not None:
+        request['params'] = params
+    response = json.loads(xbmc.executeJSONRPC(json.dumps(request)))
+    if 'error' in response:
+        log('JSON-RPC %s : %s' % (method, response['error']), xbmc.LOGWARNING)
+        return None
+    return response.get('result')
+
+
+def has_addon(addon_id):
+    return xbmc.getCondVisibility('System.HasAddon(%s)' % addon_id)
+
+
+def addon_enabled(addon_id):
+    result = jsonrpc('Addons.GetAddonDetails', {'addonid': addon_id, 'properties': ['enabled']})
+    return bool(result and result.get('addon', {}).get('enabled'))
+
+
+DIRECTORY_PROPERTIES = ['title', 'year', 'art', 'plot', 'genre', 'rating', 'season', 'episode',
+                        'showtitle', 'runtime', 'thumbnail']
+
+
+def list_directory(path):
+    """Contenu d'un dossier (y compris plugin://) sous forme de dicts simples."""
+    result = jsonrpc('Files.GetDirectory', {'directory': path, 'media': 'files',
+                                            'properties': DIRECTORY_PROPERTIES}) or {}
+    items = []
+    for entry in result.get('files') or []:
+        items.append({
+            'label': entry.get('label', ''),
+            'path': entry.get('file', ''),
+            'folder': entry.get('filetype') == 'directory',
+            'title': entry.get('title') or '',
+            'year': entry.get('year') or 0,
+            'plot': entry.get('plot') or '',
+            'genre': entry.get('genre') or [],
+            'rating': entry.get('rating') or 0,
+            'season': entry.get('season', -1),
+            'episode': entry.get('episode', -1),
+            'showtitle': entry.get('showtitle') or '',
+            'runtime': entry.get('runtime') or 0,
+            'art': entry.get('art') or {},
+        })
+    return items
+
+
+def set_info(listitem, info):
+    """Renseigne les métadonnées vidéo, avec l'API Kodi 20+ si elle existe."""
+    try:
+        tag = listitem.getVideoInfoTag()
+    except AttributeError:
+        listitem.setInfo('video', dict((k, v) for k, v in info.items() if v))
+        return
+    setters = {
+        'title': tag.setTitle, 'plot': tag.setPlot, 'year': tag.setYear, 'mediatype': tag.setMediaType,
+        'tvshowtitle': tag.setTvShowTitle, 'season': tag.setSeason, 'episode': tag.setEpisode,
+        'rating': tag.setRating, 'duration': tag.setDuration,
+    }
+    for key, value in info.items():
+        if key in setters and value not in (None, '', -1):
+            try:
+                setters[key](value)
+            except (TypeError, ValueError):
+                pass
+    if info.get('genre'):
+        tag.setGenres(info['genre'] if isinstance(info['genre'], list) else [info['genre']])
+    if info.get('tmdb'):
+        tag.setUniqueIDs({'tmdb': str(info['tmdb'])}, 'tmdb')

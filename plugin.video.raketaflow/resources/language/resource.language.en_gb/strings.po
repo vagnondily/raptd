@@ -1,0 +1,301 @@
+# Raketa Flow
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_GB\n"
+
+msgctxt "#32000"
+msgid "Playback"
+msgstr ""
+
+msgctxt "#32001"
+msgid "Start the best source directly"
+msgstr ""
+
+msgctxt "#32002"
+msgid "In vStream folders, start the best link without asking"
+msgstr ""
+
+msgctxt "#32003"
+msgid "Preferred language"
+msgstr ""
+
+msgctxt "#32004"
+msgid "MULTI, then French, then subtitled"
+msgstr ""
+
+msgctxt "#32005"
+msgid "French, then MULTI, then subtitled"
+msgstr ""
+
+msgctxt "#32006"
+msgid "Subtitled, then MULTI, then French"
+msgstr ""
+
+msgctxt "#32007"
+msgid "Original, then subtitled, then MULTI"
+msgstr ""
+
+msgctxt "#32008"
+msgid "Wanted minimum quality"
+msgstr ""
+
+msgctxt "#32009"
+msgid "Any"
+msgstr ""
+
+msgctxt "#32010"
+msgid "480p (SD)"
+msgstr ""
+
+msgctxt "#32011"
+msgid "720p (HD)"
+msgstr ""
+
+msgctxt "#32012"
+msgid "1080p (Full HD)"
+msgstr ""
+
+msgctxt "#32013"
+msgid "If nothing matches, accept a lower quality"
+msgstr ""
+
+msgctxt "#32014"
+msgid "Maximum quality"
+msgstr ""
+
+msgctxt "#32015"
+msgid "No limit"
+msgstr ""
+
+msgctxt "#32016"
+msgid "4K"
+msgstr ""
+
+msgctxt "#32017"
+msgid "1080p"
+msgstr ""
+
+msgctxt "#32018"
+msgid "720p (saves bandwidth)"
+msgstr ""
+
+msgctxt "#32019"
+msgid "What matters most"
+msgstr ""
+
+msgctxt "#32020"
+msgid "Language"
+msgstr ""
+
+msgctxt "#32021"
+msgid "Picture quality"
+msgstr ""
+
+msgctxt "#32022"
+msgid "Skip cinema captures (CAM, TS)"
+msgstr ""
+
+msgctxt "#32023"
+msgid "Preferred hosts (comma separated)"
+msgstr ""
+
+msgctxt "#32024"
+msgid "Hosts to avoid"
+msgstr ""
+
+msgctxt "#32025"
+msgid "Sources to try"
+msgstr ""
+
+msgctxt "#32026"
+msgid "Maximum wait per source (seconds)"
+msgstr ""
+
+msgctxt "#32030"
+msgid "Resume and memory"
+msgstr ""
+
+msgctxt "#32031"
+msgid "When I start a video again"
+msgstr ""
+
+msgctxt "#32032"
+msgid "Resume where I stopped"
+msgstr ""
+
+msgctxt "#32033"
+msgid "Ask me"
+msgstr ""
+
+msgctxt "#32034"
+msgid "Always from the start"
+msgstr ""
+
+msgctxt "#32035"
+msgid "Try the source that worked first"
+msgstr ""
+
+msgctxt "#32036"
+msgid "Playback buffer"
+msgstr ""
+
+msgctxt "#32037"
+msgid "32 MB (very small box)"
+msgstr ""
+
+msgctxt "#32038"
+msgid "64 MB (recommended for Mi Box)"
+msgstr ""
+
+msgctxt "#32039"
+msgid "128 MB"
+msgstr ""
+
+msgctxt "#32040"
+msgid "Apply the buffer to Kodi"
+msgstr ""
+
+msgctxt "#32041"
+msgid "Keep lists cached (hours)"
+msgstr ""
+
+msgctxt "#32042"
+msgid "Clear the list cache"
+msgstr ""
+
+msgctxt "#32049"
+msgid "Live TV"
+msgstr ""
+
+msgctxt "#32052"
+msgid "Use this playlist"
+msgstr ""
+
+msgctxt "#32053"
+msgid "Name"
+msgstr ""
+
+msgctxt "#32054"
+msgid "M3U address (link or file)"
+msgstr ""
+
+msgctxt "#32055"
+msgid "Programme guide (XMLTV address, optional)"
+msgstr ""
+
+msgctxt "#32056"
+msgid "Minimum channel quality"
+msgstr ""
+
+msgctxt "#32057"
+msgid "SD (480p and up)"
+msgstr ""
+
+msgctxt "#32058"
+msgid "HD (720p and up)"
+msgstr ""
+
+msgctxt "#32059"
+msgid "Full HD (1080p and up)"
+msgstr ""
+
+msgctxt "#32060"
+msgid "Keep channels of unknown quality"
+msgstr ""
+
+msgctxt "#32061"
+msgid "One version per channel (the best)"
+msgstr ""
+
+msgctxt "#32062"
+msgid "Test timeout per channel (seconds)"
+msgstr ""
+
+msgctxt "#32063"
+msgid "Channels tested at once"
+msgstr ""
+
+msgctxt "#32064"
+msgid "Automatic update"
+msgstr ""
+
+msgctxt "#32065"
+msgid "Never"
+msgstr ""
+
+msgctxt "#32066"
+msgid "At start-up, once a day"
+msgstr ""
+
+msgctxt "#32067"
+msgid "At start-up, once a week"
+msgstr ""
+
+msgctxt "#32068"
+msgid "Check the channels now"
+msgstr ""
+
+msgctxt "#32069"
+msgid "Show the last report"
+msgstr ""
+
+msgctxt "#32070"
+msgid "Channel filter"
+msgstr ""
+
+msgctxt "#32090"
+msgid "Torrents and Trakt"
+msgstr ""
+
+msgctxt "#32091"
+msgid "Torrent cache folder (USB stick recommended)"
+msgstr ""
+
+msgctxt "#32092"
+msgid "Apply these settings to Elementum and Burst"
+msgstr ""
+
+msgctxt "#32093"
+msgid "Connect my Trakt account in Elementum"
+msgstr ""
+
+msgctxt "#32100"
+msgid "Setup"
+msgstr ""
+
+msgctxt "#32101"
+msgid "Run the setup assistant"
+msgstr ""
+
+msgctxt "#32102"
+msgid "Show vStream with Raketa views"
+msgstr ""
+
+msgctxt "#32103"
+msgid "Assistant done"
+msgstr ""
+
+msgctxt "#32151"
+msgid "Playlist 1"
+msgstr ""
+
+msgctxt "#32152"
+msgid "Playlist 2"
+msgstr ""
+
+msgctxt "#32153"
+msgid "Playlist 3"
+msgstr ""
+
+msgctxt "#32154"
+msgid "Playlist 4"
+msgstr ""
+
+msgctxt "#32155"
+msgid "Playlist 5"
+msgstr ""
+
+msgctxt "#32156"
+msgid "Playlist 6"
+msgstr ""

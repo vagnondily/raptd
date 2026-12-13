@@ -1,0 +1,1282 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fichier généré par tools/gen_sections.py : modifier le script, pas ce fichier. -->
+<includes>
+  <include name="HomeDefaultSection">
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.title,"Accueil",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.depth,1,home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r1.label,"Continuer à regarder",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=continue&amp;w=1",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r1.style,wide,home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r2.label,"Films à l’affiche",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_now&amp;w=1",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r2.style,poster,home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r3.label,"Séries populaires",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_popular&amp;w=1",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r3.style,poster,home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r4.label,"Chaînes TV",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r4.path,"pvr://channels/tv/*",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r4.style,wide,home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r5.label,"Films populaires",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r5.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_popular&amp;w=1",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r5.style,poster,home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r6.label,"Animes du moment",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r6.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=anime_popular&amp;w=1",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.r6.style,poster,home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">SetProperty(raketa.section,home,home)</onload>
+  </include>
+  <include name="SidebarSelectHome">
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section))">Control.Move(9000,1)</onload>
+  </include>
+  <include name="SidebarSelectVideos">
+    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9000,1,absolute)</onload>
+    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),movies)">SetFocus(9000,2,absolute)</onload>
+    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),series)">SetFocus(9000,3,absolute)</onload>
+    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),anime)">SetFocus(9000,4,absolute)</onload>
+    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),docs)">SetFocus(9000,5,absolute)</onload>
+    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),replay)">SetFocus(9000,6,absolute)</onload>
+    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),mylist)">SetFocus(9000,8,absolute)</onload>
+    <onload condition="Control.IsVisible(50)">SetFocus(50)</onload>
+    <onload condition="Control.IsVisible(51)">SetFocus(51)</onload>
+    <onload condition="Control.IsVisible(52)">SetFocus(52)</onload>
+  </include>
+  <include name="SidebarSelectTV">
+    <onload>SetFocus(9000,7,absolute)</onload>
+    <onload condition="PVR.HasTVChannels">SetFocus(50)</onload>
+    <onload condition="!PVR.HasTVChannels">SetFocus(7002)</onload>
+  </include>
+  <include name="SidebarSelectSettings">
+    <onload condition="System.HasAddon(plugin.video.elementum)">SetFocus(9000,9,absolute)</onload>
+    <onload condition="!System.HasAddon(plugin.video.elementum)">SetFocus(9000,8,absolute)</onload>
+    <onload>SetFocus(100)</onload>
+  </include>
+  <variable name="Row1Content">
+    <value condition="String.Contains(Window(Home).Property(raketa.r1.path),a=continue)">$INFO[Window(Home).Property(raketa.r1.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="!String.Contains(Window(Home).Property(raketa.r1.path),a=continue)">$INFO[Window(Home).Property(raketa.r1.path)]</value>
+  </variable>
+  <variable name="Row2Content">
+    <value condition="String.Contains(Window(Home).Property(raketa.r2.path),a=continue)">$INFO[Window(Home).Property(raketa.r2.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="!String.Contains(Window(Home).Property(raketa.r2.path),a=continue)">$INFO[Window(Home).Property(raketa.r2.path)]</value>
+  </variable>
+  <variable name="Row3Content">
+    <value condition="String.Contains(Window(Home).Property(raketa.r3.path),a=continue)">$INFO[Window(Home).Property(raketa.r3.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="!String.Contains(Window(Home).Property(raketa.r3.path),a=continue)">$INFO[Window(Home).Property(raketa.r3.path)]</value>
+  </variable>
+  <variable name="Row4Content">
+    <value condition="String.Contains(Window(Home).Property(raketa.r4.path),a=continue) + Integer.IsGreaterOrEqual(Window(Home).Property(raketa.depth),2)">$INFO[Window(Home).Property(raketa.r4.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) + Integer.IsGreaterOrEqual(Window(Home).Property(raketa.depth),2)">$INFO[Window(Home).Property(raketa.r4.path)]</value>
+  </variable>
+  <variable name="Row5Content">
+    <value condition="String.Contains(Window(Home).Property(raketa.r5.path),a=continue) + Integer.IsGreaterOrEqual(Window(Home).Property(raketa.depth),3)">$INFO[Window(Home).Property(raketa.r5.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) + Integer.IsGreaterOrEqual(Window(Home).Property(raketa.depth),3)">$INFO[Window(Home).Property(raketa.r5.path)]</value>
+  </variable>
+  <variable name="Row6Content">
+    <value condition="String.Contains(Window(Home).Property(raketa.r6.path),a=continue) + Integer.IsGreaterOrEqual(Window(Home).Property(raketa.depth),4)">$INFO[Window(Home).Property(raketa.r6.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="!String.Contains(Window(Home).Property(raketa.r6.path),a=continue) + Integer.IsGreaterOrEqual(Window(Home).Property(raketa.depth),4)">$INFO[Window(Home).Property(raketa.r6.path)]</value>
+  </variable>
+  <variable name="NextRowLabel">
+    <value condition="Control.HasFocus(5011) + !String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) | PVR.HasTVChannels]">$INFO[Window(Home).Property(raketa.r2.label)]</value>
+    <value condition="Control.HasFocus(5011) + !String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) | PVR.HasTVChannels]]">$INFO[Window(Home).Property(raketa.r3.label)]</value>
+    <value condition="Control.HasFocus(5011) + !String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]]">$INFO[Window(Home).Property(raketa.r4.label)]</value>
+    <value condition="Control.HasFocus(5011) + !String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels]]">$INFO[Window(Home).Property(raketa.r5.label)]</value>
+    <value condition="Control.HasFocus(5011) + !String.IsEmpty(Window(Home).Property(raketa.r6.path)) + [!String.Contains(Window(Home).Property(raketa.r6.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r6.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels]]">$INFO[Window(Home).Property(raketa.r6.label)]</value>
+    <value condition="Control.HasFocus(5021) + !String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]">$INFO[Window(Home).Property(raketa.r3.label)]</value>
+    <value condition="Control.HasFocus(5021) + !String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]]">$INFO[Window(Home).Property(raketa.r4.label)]</value>
+    <value condition="Control.HasFocus(5021) + !String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels]]">$INFO[Window(Home).Property(raketa.r5.label)]</value>
+    <value condition="Control.HasFocus(5021) + !String.IsEmpty(Window(Home).Property(raketa.r6.path)) + [!String.Contains(Window(Home).Property(raketa.r6.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r6.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels]]">$INFO[Window(Home).Property(raketa.r6.label)]</value>
+    <value condition="Control.HasFocus(5031) + !String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels]">$INFO[Window(Home).Property(raketa.r4.label)]</value>
+    <value condition="Control.HasFocus(5031) + !String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels]]">$INFO[Window(Home).Property(raketa.r5.label)]</value>
+    <value condition="Control.HasFocus(5031) + !String.IsEmpty(Window(Home).Property(raketa.r6.path)) + [!String.Contains(Window(Home).Property(raketa.r6.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r6.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels]]">$INFO[Window(Home).Property(raketa.r6.label)]</value>
+    <value condition="Control.HasFocus(5041) + !String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels]">$INFO[Window(Home).Property(raketa.r5.label)]</value>
+    <value condition="Control.HasFocus(5041) + !String.IsEmpty(Window(Home).Property(raketa.r6.path)) + [!String.Contains(Window(Home).Property(raketa.r6.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r6.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels]]">$INFO[Window(Home).Property(raketa.r6.label)]</value>
+    <value condition="Control.HasFocus(5051) + !String.IsEmpty(Window(Home).Property(raketa.r6.path)) + [!String.Contains(Window(Home).Property(raketa.r6.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r6.path),pvr://) | PVR.HasTVChannels]">$INFO[Window(Home).Property(raketa.r6.label)]</value>
+  </variable>
+  <expression name="HasNextRow">[Control.HasFocus(5011) + !String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) | PVR.HasTVChannels]] | [Control.HasFocus(5011) + !String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) | PVR.HasTVChannels]]] | [Control.HasFocus(5011) + !String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]]] | [Control.HasFocus(5011) + !String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels]]] | [Control.HasFocus(5011) + !String.IsEmpty(Window(Home).Property(raketa.r6.path)) + [!String.Contains(Window(Home).Property(raketa.r6.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r6.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels]]] | [Control.HasFocus(5021) + !String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]] | [Control.HasFocus(5021) + !String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]]] | [Control.HasFocus(5021) + !String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels]]] | [Control.HasFocus(5021) + !String.IsEmpty(Window(Home).Property(raketa.r6.path)) + [!String.Contains(Window(Home).Property(raketa.r6.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r6.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels]]] | [Control.HasFocus(5031) + !String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels]] | [Control.HasFocus(5031) + !String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels]]] | [Control.HasFocus(5031) + !String.IsEmpty(Window(Home).Property(raketa.r6.path)) + [!String.Contains(Window(Home).Property(raketa.r6.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r6.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels]]] | [Control.HasFocus(5041) + !String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels]] | [Control.HasFocus(5041) + !String.IsEmpty(Window(Home).Property(raketa.r6.path)) + [!String.Contains(Window(Home).Property(raketa.r6.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r6.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels]]] | [Control.HasFocus(5051) + !String.IsEmpty(Window(Home).Property(raketa.r6.path)) + [!String.Contains(Window(Home).Property(raketa.r6.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r6.path),pvr://) | PVR.HasTVChannels]]</expression>
+  <include name="HomeRows">
+    <control type="group" id="5010">
+      <width>1780</width><height>400</height>
+      <visible>!String.IsEmpty(Window(Home).Property(raketa.r1.path)) + [!String.Contains(Window(Home).Property(raketa.r1.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r1.path),pvr://) | PVR.HasTVChannels]</visible>
+      <control type="label">
+        <left>20</left><top>0</top><width>1500</width><height>50</height>
+        <font>font14_bold</font><textcolor>text</textcolor>
+        <label>$INFO[Window(Home).Property(raketa.r1.label)]</label>
+      </control>
+      <control type="label">
+        <left>20</left><top>140</top><width>1500</width><height>60</height>
+        <font>font13</font><textcolor>mute</textcolor>
+        <label>Chargement…</label>
+        <visible>Container(5011).IsUpdating</visible>
+      </control>
+      <control type="label">
+        <left>20</left><top>140</top><width>1500</width><height>60</height>
+        <font>font13</font><textcolor>mute</textcolor>
+        <label>Rien à afficher pour le moment.</label>
+        <visible>!Container(5011).IsUpdating + Integer.IsEqual(Container(5011).NumItems,0)</visible>
+      </control>
+      <control type="fixedlist" id="5011">
+        <left>0</left><top>50</top><width>1780</width><height>344</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition><movement>0</movement>
+        <scrolltime tween="cubic" easing="out">220</scrolltime>
+        <preloaditems>1</preloaditems>
+        <onleft>9000</onleft><onback>9000</onback>
+        <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),1)">SetProperty(raketa.depth,1,home)</onfocus>
+        <ondown>5021</ondown>
+        <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r1.style),wide)" width="424" height="344">
+          <include content="WideTile" />
+        </itemlayout>
+        <itemlayout width="232" height="344">
+          <include content="PosterTile" />
+        </itemlayout>
+        <focusedlayout condition="String.IsEqual(Window(Home).Property(raketa.r1.style),wide)" width="424" height="344">
+          <include content="WideTile"><param name="focused" value="Control.HasFocus(5011)" /></include>
+        </focusedlayout>
+        <focusedlayout width="232" height="344">
+          <include content="PosterTile"><param name="focused" value="Control.HasFocus(5011)" /></include>
+        </focusedlayout>
+        <content target="videos" limit="40">$VAR[Row1Content]</content>
+      </control>
+    </control>
+    <control type="group" id="5020">
+      <width>1780</width><height>400</height>
+      <visible>!String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) | PVR.HasTVChannels]</visible>
+      <control type="label">
+        <left>20</left><top>0</top><width>1500</width><height>50</height>
+        <font>font14_bold</font><textcolor>text</textcolor>
+        <label>$INFO[Window(Home).Property(raketa.r2.label)]</label>
+      </control>
+      <control type="label">
+        <left>20</left><top>140</top><width>1500</width><height>60</height>
+        <font>font13</font><textcolor>mute</textcolor>
+        <label>Chargement…</label>
+        <visible>Container(5021).IsUpdating</visible>
+      </control>
+      <control type="label">
+        <left>20</left><top>140</top><width>1500</width><height>60</height>
+        <font>font13</font><textcolor>mute</textcolor>
+        <label>Rien à afficher pour le moment.</label>
+        <visible>!Container(5021).IsUpdating + Integer.IsEqual(Container(5021).NumItems,0)</visible>
+      </control>
+      <control type="fixedlist" id="5021">
+        <left>0</left><top>50</top><width>1780</width><height>344</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition><movement>0</movement>
+        <scrolltime tween="cubic" easing="out">220</scrolltime>
+        <preloaditems>1</preloaditems>
+        <onleft>9000</onleft><onback>9000</onback>
+        <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),2)">SetProperty(raketa.depth,2,home)</onfocus>
+        <onup>5011</onup>
+        <ondown>5031</ondown>
+        <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r2.style),wide)" width="424" height="344">
+          <include content="WideTile" />
+        </itemlayout>
+        <itemlayout width="232" height="344">
+          <include content="PosterTile" />
+        </itemlayout>
+        <focusedlayout condition="String.IsEqual(Window(Home).Property(raketa.r2.style),wide)" width="424" height="344">
+          <include content="WideTile"><param name="focused" value="Control.HasFocus(5021)" /></include>
+        </focusedlayout>
+        <focusedlayout width="232" height="344">
+          <include content="PosterTile"><param name="focused" value="Control.HasFocus(5021)" /></include>
+        </focusedlayout>
+        <content target="videos" limit="40">$VAR[Row2Content]</content>
+      </control>
+    </control>
+    <control type="group" id="5030">
+      <width>1780</width><height>400</height>
+      <visible>!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]</visible>
+      <control type="label">
+        <left>20</left><top>0</top><width>1500</width><height>50</height>
+        <font>font14_bold</font><textcolor>text</textcolor>
+        <label>$INFO[Window(Home).Property(raketa.r3.label)]</label>
+      </control>
+      <control type="label">
+        <left>20</left><top>140</top><width>1500</width><height>60</height>
+        <font>font13</font><textcolor>mute</textcolor>
+        <label>Chargement…</label>
+        <visible>Container(5031).IsUpdating</visible>
+      </control>
+      <control type="label">
+        <left>20</left><top>140</top><width>1500</width><height>60</height>
+        <font>font13</font><textcolor>mute</textcolor>
+        <label>Rien à afficher pour le moment.</label>
+        <visible>!Container(5031).IsUpdating + Integer.IsEqual(Container(5031).NumItems,0)</visible>
+      </control>
+      <control type="fixedlist" id="5031">
+        <left>0</left><top>50</top><width>1780</width><height>344</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition><movement>0</movement>
+        <scrolltime tween="cubic" easing="out">220</scrolltime>
+        <preloaditems>1</preloaditems>
+        <onleft>9000</onleft><onback>9000</onback>
+        <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),3)">SetProperty(raketa.depth,3,home)</onfocus>
+        <onup>5021</onup>
+        <ondown>5041</ondown>
+        <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r3.style),wide)" width="424" height="344">
+          <include content="WideTile" />
+        </itemlayout>
+        <itemlayout width="232" height="344">
+          <include content="PosterTile" />
+        </itemlayout>
+        <focusedlayout condition="String.IsEqual(Window(Home).Property(raketa.r3.style),wide)" width="424" height="344">
+          <include content="WideTile"><param name="focused" value="Control.HasFocus(5031)" /></include>
+        </focusedlayout>
+        <focusedlayout width="232" height="344">
+          <include content="PosterTile"><param name="focused" value="Control.HasFocus(5031)" /></include>
+        </focusedlayout>
+        <content target="videos" limit="40">$VAR[Row3Content]</content>
+      </control>
+    </control>
+    <control type="group" id="5040">
+      <width>1780</width><height>400</height>
+      <visible>!String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels]</visible>
+      <control type="label">
+        <left>20</left><top>0</top><width>1500</width><height>50</height>
+        <font>font14_bold</font><textcolor>text</textcolor>
+        <label>$INFO[Window(Home).Property(raketa.r4.label)]</label>
+      </control>
+      <control type="label">
+        <left>20</left><top>140</top><width>1500</width><height>60</height>
+        <font>font13</font><textcolor>mute</textcolor>
+        <label>Chargement…</label>
+        <visible>Container(5041).IsUpdating</visible>
+      </control>
+      <control type="label">
+        <left>20</left><top>140</top><width>1500</width><height>60</height>
+        <font>font13</font><textcolor>mute</textcolor>
+        <label>Rien à afficher pour le moment.</label>
+        <visible>!Container(5041).IsUpdating + Integer.IsEqual(Container(5041).NumItems,0)</visible>
+      </control>
+      <control type="fixedlist" id="5041">
+        <left>0</left><top>50</top><width>1780</width><height>344</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition><movement>0</movement>
+        <scrolltime tween="cubic" easing="out">220</scrolltime>
+        <preloaditems>1</preloaditems>
+        <onleft>9000</onleft><onback>9000</onback>
+        <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),4)">SetProperty(raketa.depth,4,home)</onfocus>
+        <onup>5031</onup>
+        <ondown>5051</ondown>
+        <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r4.style),wide)" width="424" height="344">
+          <include content="WideTile" />
+        </itemlayout>
+        <itemlayout width="232" height="344">
+          <include content="PosterTile" />
+        </itemlayout>
+        <focusedlayout condition="String.IsEqual(Window(Home).Property(raketa.r4.style),wide)" width="424" height="344">
+          <include content="WideTile"><param name="focused" value="Control.HasFocus(5041)" /></include>
+        </focusedlayout>
+        <focusedlayout width="232" height="344">
+          <include content="PosterTile"><param name="focused" value="Control.HasFocus(5041)" /></include>
+        </focusedlayout>
+        <content target="videos" limit="40">$VAR[Row4Content]</content>
+      </control>
+    </control>
+    <control type="group" id="5050">
+      <width>1780</width><height>400</height>
+      <visible>!String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels]</visible>
+      <control type="label">
+        <left>20</left><top>0</top><width>1500</width><height>50</height>
+        <font>font14_bold</font><textcolor>text</textcolor>
+        <label>$INFO[Window(Home).Property(raketa.r5.label)]</label>
+      </control>
+      <control type="label">
+        <left>20</left><top>140</top><width>1500</width><height>60</height>
+        <font>font13</font><textcolor>mute</textcolor>
+        <label>Chargement…</label>
+        <visible>Container(5051).IsUpdating</visible>
+      </control>
+      <control type="label">
+        <left>20</left><top>140</top><width>1500</width><height>60</height>
+        <font>font13</font><textcolor>mute</textcolor>
+        <label>Rien à afficher pour le moment.</label>
+        <visible>!Container(5051).IsUpdating + Integer.IsEqual(Container(5051).NumItems,0)</visible>
+      </control>
+      <control type="fixedlist" id="5051">
+        <left>0</left><top>50</top><width>1780</width><height>344</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition><movement>0</movement>
+        <scrolltime tween="cubic" easing="out">220</scrolltime>
+        <preloaditems>1</preloaditems>
+        <onleft>9000</onleft><onback>9000</onback>
+        <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),5)">SetProperty(raketa.depth,5,home)</onfocus>
+        <onup>5041</onup>
+        <ondown>5061</ondown>
+        <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r5.style),wide)" width="424" height="344">
+          <include content="WideTile" />
+        </itemlayout>
+        <itemlayout width="232" height="344">
+          <include content="PosterTile" />
+        </itemlayout>
+        <focusedlayout condition="String.IsEqual(Window(Home).Property(raketa.r5.style),wide)" width="424" height="344">
+          <include content="WideTile"><param name="focused" value="Control.HasFocus(5051)" /></include>
+        </focusedlayout>
+        <focusedlayout width="232" height="344">
+          <include content="PosterTile"><param name="focused" value="Control.HasFocus(5051)" /></include>
+        </focusedlayout>
+        <content target="videos" limit="40">$VAR[Row5Content]</content>
+      </control>
+    </control>
+    <control type="group" id="5060">
+      <width>1780</width><height>400</height>
+      <visible>!String.IsEmpty(Window(Home).Property(raketa.r6.path)) + [!String.Contains(Window(Home).Property(raketa.r6.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r6.path),pvr://) | PVR.HasTVChannels]</visible>
+      <control type="label">
+        <left>20</left><top>0</top><width>1500</width><height>50</height>
+        <font>font14_bold</font><textcolor>text</textcolor>
+        <label>$INFO[Window(Home).Property(raketa.r6.label)]</label>
+      </control>
+      <control type="label">
+        <left>20</left><top>140</top><width>1500</width><height>60</height>
+        <font>font13</font><textcolor>mute</textcolor>
+        <label>Chargement…</label>
+        <visible>Container(5061).IsUpdating</visible>
+      </control>
+      <control type="label">
+        <left>20</left><top>140</top><width>1500</width><height>60</height>
+        <font>font13</font><textcolor>mute</textcolor>
+        <label>Rien à afficher pour le moment.</label>
+        <visible>!Container(5061).IsUpdating + Integer.IsEqual(Container(5061).NumItems,0)</visible>
+      </control>
+      <control type="fixedlist" id="5061">
+        <left>0</left><top>50</top><width>1780</width><height>344</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition><movement>0</movement>
+        <scrolltime tween="cubic" easing="out">220</scrolltime>
+        <preloaditems>1</preloaditems>
+        <onleft>9000</onleft><onback>9000</onback>
+        <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),6)">SetProperty(raketa.depth,6,home)</onfocus>
+        <onup>5051</onup>
+        <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r6.style),wide)" width="424" height="344">
+          <include content="WideTile" />
+        </itemlayout>
+        <itemlayout width="232" height="344">
+          <include content="PosterTile" />
+        </itemlayout>
+        <focusedlayout condition="String.IsEqual(Window(Home).Property(raketa.r6.style),wide)" width="424" height="344">
+          <include content="WideTile"><param name="focused" value="Control.HasFocus(5061)" /></include>
+        </focusedlayout>
+        <focusedlayout width="232" height="344">
+          <include content="PosterTile"><param name="focused" value="Control.HasFocus(5061)" /></include>
+        </focusedlayout>
+        <content target="videos" limit="40">$VAR[Row6Content]</content>
+      </control>
+    </control>
+  </include>
+  <include name="SidebarHome">
+    <control type="group">
+      <include>SidebarBackdrop</include>
+      <control type="list" id="9000">
+        <left>0</left><top>170</top><width>480</width><height>860</height>
+        <orientation>vertical</orientation>
+        <scrolltime>120</scrolltime>
+        <onright>5000</onright>
+        <include>SidebarItemLayout</include>
+        <content>
+        <item>
+          <label>Rechercher</label>
+          <icon>icons/search.png</icon>
+          <property name="section">search</property>
+          <onclick>ActivateWindow(Videos,"plugin://plugin.video.raketaflow/?a=search",return)</onclick>
+        </item>
+        <item>
+          <label>Accueil</label>
+          <icon>icons/home.png</icon>
+          <property name="section">home</property>
+          <onclick>SetProperty(raketa.title,"Accueil",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Continuer à regarder",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=continue&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Films à l’affiche",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_now&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Séries populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"Chaînes TV",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"pvr://channels/tv/*",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"Films populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"Animes du moment",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=anime_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,home,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Films</label>
+          <icon>icons/movies.png</icon>
+          <property name="section">movies</property>
+          <onclick>SetProperty(raketa.title,"Films",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"À l’affiche",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_now&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Box-office",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_boxoffice&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"Les mieux notés",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_top&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"Nouveautés",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_news&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"Par genre",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_genres&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.section,movies,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Séries</label>
+          <icon>icons/series.png</icon>
+          <property name="section">series</property>
+          <onclick>SetProperty(raketa.title,"Séries",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"En cours de diffusion",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_onair&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Les mieux notées",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_top&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"Nouveautés",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_news&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"Par genre",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_genres&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,series,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Animes</label>
+          <icon>icons/anime.png</icon>
+          <property name="section">anime</property>
+          <onclick>SetProperty(raketa.title,"Animes",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=anime_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Nouveautés",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=anime_news&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Les mieux notés",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=anime_top&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,anime,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Documentaires</label>
+          <icon>icons/docs.png</icon>
+          <property name="section">docs</property>
+          <onclick>SetProperty(raketa.title,"Documentaires",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Films documentaires",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=docs_movies&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Séries documentaires",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=docs_series&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Sites de documentaires",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=docs_sites&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,docs,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Replay</label>
+          <icon>icons/replay.png</icon>
+          <property name="section">replay</property>
+          <onclick>SetProperty(raketa.title,"Replay",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Replay TV",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=replay_sites&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Chaînes en direct de vStream",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=tv_sites&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,replay,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>TV en direct</label>
+          <icon>icons/livetv.png</icon>
+          <property name="section">livetv</property>
+          <onclick>ActivateWindow(TVChannels)</onclick>
+        </item>
+        <item>
+          <label>Ma liste</label>
+          <icon>icons/mylist.png</icon>
+          <property name="section">mylist</property>
+          <onclick>SetProperty(raketa.title,"Ma liste",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Mes séries en cours",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.elementum/shows/trakt/progress",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Ma liste : films",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.elementum/movies/trakt/watchlist",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Ma liste : séries",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.elementum/shows/trakt/watchlist",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"Recommandés pour moi",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"plugin://plugin.video.elementum/movies/trakt/recommendations",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"Tendances films",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"plugin://plugin.video.elementum/movies/trakt/trending",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"Tendances séries",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"plugin://plugin.video.elementum/shows/trakt/trending",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,mylist,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+          <visible>System.HasAddon(plugin.video.elementum)</visible>
+        </item>
+        <item>
+          <label>Réglages</label>
+          <icon>icons/settings.png</icon>
+          <property name="section">settings</property>
+          <onclick>ActivateWindow(SkinSettings)</onclick>
+        </item>
+        </content>
+      </control>
+    </control>
+  </include>
+  <include name="SidebarVideos">
+    <control type="group">
+      <include>SidebarBackdrop</include>
+      <control type="list" id="9000">
+        <left>0</left><top>170</top><width>480</width><height>860</height>
+        <orientation>vertical</orientation>
+        <scrolltime>120</scrolltime>
+        <onright condition="Control.IsVisible(50)">50</onright>
+        <onright condition="Control.IsVisible(51)">51</onright>
+        <onright condition="Control.IsVisible(52)">52</onright>
+        <include>SidebarItemLayout</include>
+        <content>
+        <item>
+          <label>Rechercher</label>
+          <icon>icons/search.png</icon>
+          <property name="section">search</property>
+          <onclick>ActivateWindow(Videos,"plugin://plugin.video.raketaflow/?a=search",return)</onclick>
+        </item>
+        <item>
+          <label>Accueil</label>
+          <icon>icons/home.png</icon>
+          <property name="section">home</property>
+          <onclick>SetProperty(raketa.title,"Accueil",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Continuer à regarder",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=continue&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Films à l’affiche",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_now&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Séries populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"Chaînes TV",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"pvr://channels/tv/*",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"Films populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"Animes du moment",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=anime_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,home,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Films</label>
+          <icon>icons/movies.png</icon>
+          <property name="section">movies</property>
+          <onclick>SetProperty(raketa.title,"Films",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"À l’affiche",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_now&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Box-office",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_boxoffice&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"Les mieux notés",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_top&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"Nouveautés",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_news&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"Par genre",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_genres&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.section,movies,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Séries</label>
+          <icon>icons/series.png</icon>
+          <property name="section">series</property>
+          <onclick>SetProperty(raketa.title,"Séries",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"En cours de diffusion",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_onair&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Les mieux notées",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_top&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"Nouveautés",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_news&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"Par genre",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_genres&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,series,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Animes</label>
+          <icon>icons/anime.png</icon>
+          <property name="section">anime</property>
+          <onclick>SetProperty(raketa.title,"Animes",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=anime_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Nouveautés",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=anime_news&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Les mieux notés",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=anime_top&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,anime,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Documentaires</label>
+          <icon>icons/docs.png</icon>
+          <property name="section">docs</property>
+          <onclick>SetProperty(raketa.title,"Documentaires",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Films documentaires",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=docs_movies&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Séries documentaires",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=docs_series&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Sites de documentaires",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=docs_sites&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,docs,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Replay</label>
+          <icon>icons/replay.png</icon>
+          <property name="section">replay</property>
+          <onclick>SetProperty(raketa.title,"Replay",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Replay TV",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=replay_sites&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Chaînes en direct de vStream",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=tv_sites&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,replay,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>TV en direct</label>
+          <icon>icons/livetv.png</icon>
+          <property name="section">livetv</property>
+          <onclick>ActivateWindow(TVChannels)</onclick>
+        </item>
+        <item>
+          <label>Ma liste</label>
+          <icon>icons/mylist.png</icon>
+          <property name="section">mylist</property>
+          <onclick>SetProperty(raketa.title,"Ma liste",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Mes séries en cours",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.elementum/shows/trakt/progress",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Ma liste : films",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.elementum/movies/trakt/watchlist",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Ma liste : séries",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.elementum/shows/trakt/watchlist",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"Recommandés pour moi",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"plugin://plugin.video.elementum/movies/trakt/recommendations",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"Tendances films",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"plugin://plugin.video.elementum/movies/trakt/trending",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"Tendances séries",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"plugin://plugin.video.elementum/shows/trakt/trending",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,mylist,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+          <visible>System.HasAddon(plugin.video.elementum)</visible>
+        </item>
+        <item>
+          <label>Réglages</label>
+          <icon>icons/settings.png</icon>
+          <property name="section">settings</property>
+          <onclick>ActivateWindow(SkinSettings)</onclick>
+        </item>
+        </content>
+      </control>
+    </control>
+  </include>
+  <include name="SidebarTV">
+    <control type="group">
+      <include>SidebarBackdrop</include>
+      <control type="list" id="9000">
+        <left>0</left><top>170</top><width>480</width><height>860</height>
+        <orientation>vertical</orientation>
+        <scrolltime>120</scrolltime>
+        <onright>50</onright>
+        <include>SidebarItemLayout</include>
+        <content>
+        <item>
+          <label>Rechercher</label>
+          <icon>icons/search.png</icon>
+          <property name="section">search</property>
+          <onclick>ActivateWindow(Videos,"plugin://plugin.video.raketaflow/?a=search",return)</onclick>
+        </item>
+        <item>
+          <label>Accueil</label>
+          <icon>icons/home.png</icon>
+          <property name="section">home</property>
+          <onclick>SetProperty(raketa.title,"Accueil",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Continuer à regarder",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=continue&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Films à l’affiche",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_now&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Séries populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"Chaînes TV",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"pvr://channels/tv/*",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"Films populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"Animes du moment",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=anime_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,home,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Films</label>
+          <icon>icons/movies.png</icon>
+          <property name="section">movies</property>
+          <onclick>SetProperty(raketa.title,"Films",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"À l’affiche",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_now&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Box-office",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_boxoffice&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"Les mieux notés",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_top&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"Nouveautés",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_news&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"Par genre",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_genres&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.section,movies,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Séries</label>
+          <icon>icons/series.png</icon>
+          <property name="section">series</property>
+          <onclick>SetProperty(raketa.title,"Séries",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"En cours de diffusion",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_onair&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Les mieux notées",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_top&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"Nouveautés",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_news&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"Par genre",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_genres&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,series,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Animes</label>
+          <icon>icons/anime.png</icon>
+          <property name="section">anime</property>
+          <onclick>SetProperty(raketa.title,"Animes",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=anime_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Nouveautés",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=anime_news&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Les mieux notés",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=anime_top&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,anime,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Documentaires</label>
+          <icon>icons/docs.png</icon>
+          <property name="section">docs</property>
+          <onclick>SetProperty(raketa.title,"Documentaires",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Films documentaires",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=docs_movies&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Séries documentaires",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=docs_series&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Sites de documentaires",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=docs_sites&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,docs,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Replay</label>
+          <icon>icons/replay.png</icon>
+          <property name="section">replay</property>
+          <onclick>SetProperty(raketa.title,"Replay",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Replay TV",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=replay_sites&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Chaînes en direct de vStream",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=tv_sites&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,replay,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>TV en direct</label>
+          <icon>icons/livetv.png</icon>
+          <property name="section">livetv</property>
+          <onclick>ActivateWindow(TVChannels)</onclick>
+        </item>
+        <item>
+          <label>Ma liste</label>
+          <icon>icons/mylist.png</icon>
+          <property name="section">mylist</property>
+          <onclick>SetProperty(raketa.title,"Ma liste",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Mes séries en cours",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.elementum/shows/trakt/progress",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Ma liste : films",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.elementum/movies/trakt/watchlist",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Ma liste : séries",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.elementum/shows/trakt/watchlist",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"Recommandés pour moi",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"plugin://plugin.video.elementum/movies/trakt/recommendations",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"Tendances films",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"plugin://plugin.video.elementum/movies/trakt/trending",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"Tendances séries",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"plugin://plugin.video.elementum/shows/trakt/trending",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,mylist,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+          <visible>System.HasAddon(plugin.video.elementum)</visible>
+        </item>
+        <item>
+          <label>Réglages</label>
+          <icon>icons/settings.png</icon>
+          <property name="section">settings</property>
+          <onclick>ActivateWindow(SkinSettings)</onclick>
+        </item>
+        </content>
+      </control>
+    </control>
+  </include>
+  <include name="SidebarSettings">
+    <control type="group">
+      <include>SidebarBackdrop</include>
+      <control type="list" id="9000">
+        <left>0</left><top>170</top><width>480</width><height>860</height>
+        <orientation>vertical</orientation>
+        <scrolltime>120</scrolltime>
+        <onright>100</onright>
+        <include>SidebarItemLayout</include>
+        <content>
+        <item>
+          <label>Rechercher</label>
+          <icon>icons/search.png</icon>
+          <property name="section">search</property>
+          <onclick>ActivateWindow(Videos,"plugin://plugin.video.raketaflow/?a=search",return)</onclick>
+        </item>
+        <item>
+          <label>Accueil</label>
+          <icon>icons/home.png</icon>
+          <property name="section">home</property>
+          <onclick>SetProperty(raketa.title,"Accueil",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Continuer à regarder",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=continue&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Films à l’affiche",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_now&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Séries populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"Chaînes TV",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"pvr://channels/tv/*",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"Films populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"Animes du moment",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=anime_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,home,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Films</label>
+          <icon>icons/movies.png</icon>
+          <property name="section">movies</property>
+          <onclick>SetProperty(raketa.title,"Films",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"À l’affiche",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_now&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Box-office",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_boxoffice&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"Les mieux notés",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_top&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"Nouveautés",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_news&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"Par genre",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_genres&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.section,movies,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Séries</label>
+          <icon>icons/series.png</icon>
+          <property name="section">series</property>
+          <onclick>SetProperty(raketa.title,"Séries",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"En cours de diffusion",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_onair&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Les mieux notées",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_top&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"Nouveautés",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_news&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"Par genre",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=series_genres&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,series,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Animes</label>
+          <icon>icons/anime.png</icon>
+          <property name="section">anime</property>
+          <onclick>SetProperty(raketa.title,"Animes",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Populaires",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=anime_popular&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Nouveautés",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=anime_news&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Les mieux notés",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=anime_top&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,anime,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Documentaires</label>
+          <icon>icons/docs.png</icon>
+          <property name="section">docs</property>
+          <onclick>SetProperty(raketa.title,"Documentaires",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Films documentaires",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=docs_movies&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Séries documentaires",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=docs_series&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Sites de documentaires",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=docs_sites&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,docs,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>Replay</label>
+          <icon>icons/replay.png</icon>
+          <property name="section">replay</property>
+          <onclick>SetProperty(raketa.title,"Replay",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Replay TV",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=replay_sites&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Chaînes en direct de vStream",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=tv_sites&amp;w=1",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,wide,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,replay,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+        </item>
+        <item>
+          <label>TV en direct</label>
+          <icon>icons/livetv.png</icon>
+          <property name="section">livetv</property>
+          <onclick>ActivateWindow(TVChannels)</onclick>
+        </item>
+        <item>
+          <label>Ma liste</label>
+          <icon>icons/mylist.png</icon>
+          <property name="section">mylist</property>
+          <onclick>SetProperty(raketa.title,"Ma liste",home)</onclick>
+          <onclick>SetProperty(raketa.depth,1,home)</onclick>
+          <onclick>SetProperty(raketa.r1.label,"Mes séries en cours",home)</onclick>
+          <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.elementum/shows/trakt/progress",home)</onclick>
+          <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r2.label,"Ma liste : films",home)</onclick>
+          <onclick>SetProperty(raketa.r2.path,"plugin://plugin.video.elementum/movies/trakt/watchlist",home)</onclick>
+          <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r3.label,"Ma liste : séries",home)</onclick>
+          <onclick>SetProperty(raketa.r3.path,"plugin://plugin.video.elementum/shows/trakt/watchlist",home)</onclick>
+          <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r4.label,"Recommandés pour moi",home)</onclick>
+          <onclick>SetProperty(raketa.r4.path,"plugin://plugin.video.elementum/movies/trakt/recommendations",home)</onclick>
+          <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r5.label,"Tendances films",home)</onclick>
+          <onclick>SetProperty(raketa.r5.path,"plugin://plugin.video.elementum/movies/trakt/trending",home)</onclick>
+          <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.r6.label,"Tendances séries",home)</onclick>
+          <onclick>SetProperty(raketa.r6.path,"plugin://plugin.video.elementum/shows/trakt/trending",home)</onclick>
+          <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
+          <onclick>SetProperty(raketa.section,mylist,home)</onclick>
+          <onclick>SetProperty(raketa.jump,1,home)</onclick>
+          <onclick>ActivateWindow(Home)</onclick>
+          <visible>System.HasAddon(plugin.video.elementum)</visible>
+        </item>
+        <item>
+          <label>Réglages</label>
+          <icon>icons/settings.png</icon>
+          <property name="section">settings</property>
+          <onclick>ActivateWindow(SkinSettings)</onclick>
+        </item>
+        </content>
+      </control>
+    </control>
+  </include>
+</includes>

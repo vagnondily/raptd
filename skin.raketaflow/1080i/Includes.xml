@@ -1,0 +1,525 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Raketa Flow : styles communs. Couleurs nommées dans colors/defaults.xml. -->
+<includes>
+  <include file="Includes_Sections.xml" />
+
+  <!-- ===== Valeurs par défaut des contrôles ===== -->
+  <default type="button">
+    <font>font13_semi</font>
+    <textcolor>text</textcolor>
+    <focusedcolor>focustext</focusedcolor>
+    <disabledcolor>mute</disabledcolor>
+    <texturenofocus border="16" colordiffuse="panel2">rounded.png</texturenofocus>
+    <texturefocus border="16" colordiffuse="focus">rounded.png</texturefocus>
+    <textoffsetx>30</textoffsetx>
+    <aligny>center</aligny>
+  </default>
+  <default type="togglebutton">
+    <font>font13_semi</font>
+    <textcolor>text</textcolor>
+    <focusedcolor>focustext</focusedcolor>
+    <texturenofocus border="16" colordiffuse="panel2">rounded.png</texturenofocus>
+    <texturefocus border="16" colordiffuse="focus">rounded.png</texturefocus>
+    <alttexturenofocus border="16" colordiffuse="panel2">rounded.png</alttexturenofocus>
+    <alttexturefocus border="16" colordiffuse="focus">rounded.png</alttexturefocus>
+    <textoffsetx>30</textoffsetx>
+    <aligny>center</aligny>
+  </default>
+  <default type="radiobutton">
+    <font>font13_semi</font>
+    <textcolor>text</textcolor>
+    <focusedcolor>focustext</focusedcolor>
+    <disabledcolor>mute</disabledcolor>
+    <texturenofocus border="16" colordiffuse="panel2">rounded.png</texturenofocus>
+    <texturefocus border="16" colordiffuse="focus">rounded.png</texturefocus>
+    <textureradioonnofocus colordiffuse="accent">pill.png</textureradioonnofocus>
+    <textureradioonfocus colordiffuse="accent">pill.png</textureradioonfocus>
+    <textureradioondisabled colordiffuse="mute">pill.png</textureradioondisabled>
+    <textureradiooffnofocus colordiffuse="line">pill.png</textureradiooffnofocus>
+    <textureradioofffocus colordiffuse="FFC8C8D0">pill.png</textureradioofffocus>
+    <textureradiooffdisabled colordiffuse="panel">pill.png</textureradiooffdisabled>
+    <radiowidth>56</radiowidth>
+    <radioheight>30</radioheight>
+    <radioposx>-</radioposx>
+    <textoffsetx>30</textoffsetx>
+    <aligny>center</aligny>
+  </default>
+  <default type="edit">
+    <font>font13</font>
+    <textcolor>text</textcolor>
+    <focusedcolor>focustext</focusedcolor>
+    <disabledcolor>mute</disabledcolor>
+    <texturenofocus border="16" colordiffuse="panel2">rounded.png</texturenofocus>
+    <texturefocus border="16" colordiffuse="focus">rounded.png</texturefocus>
+    <textoffsetx>30</textoffsetx>
+    <aligny>center</aligny>
+  </default>
+  <default type="spincontrolex">
+    <font>font13_semi</font>
+    <textcolor>text</textcolor>
+    <focusedcolor>focustext</focusedcolor>
+    <disabledcolor>mute</disabledcolor>
+    <texturenofocus border="16" colordiffuse="panel2">rounded.png</texturenofocus>
+    <texturefocus border="16" colordiffuse="focus">rounded.png</texturefocus>
+    <textoffsetx>30</textoffsetx>
+    <aligny>center</aligny>
+  </default>
+  <default type="sliderex">
+    <font>font13_semi</font>
+    <textcolor>text</textcolor>
+    <focusedcolor>focustext</focusedcolor>
+    <disabledcolor>mute</disabledcolor>
+    <texturenofocus border="16" colordiffuse="panel2">rounded.png</texturenofocus>
+    <texturefocus border="16" colordiffuse="focus">rounded.png</texturefocus>
+    <texturesliderbar colordiffuse="line">pill.png</texturesliderbar>
+    <textureslidernib colordiffuse="accent">pill.png</textureslidernib>
+    <textureslidernibfocus colordiffuse="accent">pill.png</textureslidernibfocus>
+    <sliderwidth>300</sliderwidth>
+    <sliderheight>16</sliderheight>
+    <textoffsetx>30</textoffsetx>
+    <aligny>center</aligny>
+  </default>
+  <!-- selectedcolor : sans elle, Kodi rend invisible le texte d'un élément « sélectionné ». -->
+  <default type="label">
+    <font>font13</font>
+    <textcolor>text</textcolor>
+    <selectedcolor>accent</selectedcolor>
+  </default>
+  <default type="fadelabel">
+    <font>font13</font>
+    <textcolor>text</textcolor>
+    <selectedcolor>accent</selectedcolor>
+  </default>
+  <default type="textbox">
+    <font>font13</font>
+    <textcolor>dim</textcolor>
+  </default>
+  <default type="progress">
+    <texturebg colordiffuse="66FFFFFF">white.png</texturebg>
+    <lefttexture />
+    <midtexture colordiffuse="accent">white.png</midtexture>
+    <righttexture />
+  </default>
+  <default type="scrollbar">
+    <texturesliderbackground colordiffuse="panel2">pill.png</texturesliderbackground>
+    <texturesliderbar colordiffuse="line">pill.png</texturesliderbar>
+    <texturesliderbarfocus colordiffuse="accent">pill.png</texturesliderbarfocus>
+    <showonepage>false</showonepage>
+  </default>
+
+  <!-- ===== Fond ===== -->
+  <include name="Background">
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture>white.png</texture><colordiffuse>bg</colordiffuse>
+    </control>
+  </include>
+
+  <!-- Image de fond du programme sélectionné, assombrie pour garder le texte lisible. -->
+  <include name="FanartBackdrop">
+    <param name="art" default="$VAR[FocusFanart]" />
+    <definition>
+      <control type="image">
+        <left>0</left><top>0</top><width>1920</width><height>1080</height>
+        <texture background="true">$PARAM[art]</texture>
+        <aspectratio>scale</aspectratio>
+        <fadetime>300</fadetime>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>1500</width><height>1080</height>
+        <texture>fade_left.png</texture>
+      </control>
+      <control type="image">
+        <left>0</left><top>380</top><width>1920</width><height>700</height>
+        <texture>fade_bottom.png</texture>
+      </control>
+    </definition>
+  </include>
+
+  <variable name="FocusFanart">
+    <value condition="!String.IsEmpty(ListItem.Art(fanart))">$INFO[ListItem.Art(fanart)]</value>
+    <value condition="!String.IsEmpty(ListItem.Art(landscape))">$INFO[ListItem.Art(landscape)]</value>
+    <value>background.jpg</value>
+  </variable>
+  <!-- En-tête des dossiers : titre donné par l'extension (série, recherche…), sinon nom du dossier. -->
+  <variable name="FolderTitle">
+    <value condition="!String.IsEmpty(Container.PluginCategory)">$INFO[Container.PluginCategory]</value>
+    <value>$INFO[Container.FolderName]</value>
+  </variable>
+  <variable name="HeroTitle">
+    <value condition="!String.IsEmpty(ListItem.ChannelName)">$INFO[ListItem.ChannelName]</value>
+    <value condition="String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.TVShowTitle)">$INFO[ListItem.TVShowTitle]</value>
+    <value condition="!String.IsEmpty(ListItem.Title)">$INFO[ListItem.Title]</value>
+    <value>$INFO[ListItem.Label]</value>
+  </variable>
+  <variable name="PosterArt">
+    <value condition="!String.IsEmpty(ListItem.Art(poster))">$INFO[ListItem.Art(poster)]</value>
+    <value condition="!String.IsEmpty(ListItem.Art(tvshow.poster))">$INFO[ListItem.Art(tvshow.poster)]</value>
+    <value condition="!String.IsEmpty(ListItem.Art(thumb))">$INFO[ListItem.Art(thumb)]</value>
+    <value>$INFO[ListItem.Icon]</value>
+  </variable>
+  <variable name="WideArt">
+    <value condition="String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.Art(thumb))">$INFO[ListItem.Art(thumb)]</value>
+    <value condition="!String.IsEmpty(ListItem.Art(landscape))">$INFO[ListItem.Art(landscape)]</value>
+    <value condition="!String.IsEmpty(ListItem.Art(fanart))">$INFO[ListItem.Art(fanart)]</value>
+    <value condition="!String.IsEmpty(ListItem.Art(thumb))">$INFO[ListItem.Art(thumb)]</value>
+    <value>$INFO[ListItem.Icon]</value>
+  </variable>
+  <!-- Ligne d'infos sous le titre : année · genre · durée · note, ou programme en cours pour une chaîne. -->
+  <variable name="MetaLine">
+    <value condition="!String.IsEmpty(ListItem.ChannelName)">$INFO[ListItem.StartTime]$INFO[ListItem.EndTime, – ]$INFO[ListItem.Title,   ]</value>
+    <value condition="String.IsEqual(ListItem.DBType,episode)">$INFO[ListItem.TVShowTitle]$INFO[ListItem.Season,   Saison ]$INFO[ListItem.Episode, · Épisode ]$INFO[ListItem.Duration(mins),   , min]</value>
+    <value>$INFO[ListItem.Year]$INFO[ListItem.Genre,   ]$INFO[ListItem.Duration(mins),   , min]$INFO[ListItem.Rating,   ★ ]</value>
+  </variable>
+  <variable name="TileSubLine">
+    <value condition="!String.IsEmpty(ListItem.ChannelName)">$INFO[ListItem.Title]</value>
+    <value condition="String.IsEqual(ListItem.DBType,episode)">$INFO[ListItem.Season,Saison , · ]$INFO[ListItem.Episode,Épisode ]</value>
+    <value>$INFO[ListItem.Label2]</value>
+  </variable>
+
+  <!-- ===== Lecture ===== -->
+  <variable name="OSDPlayLabel">
+    <value condition="Player.Paused">Lecture</value>
+    <value>Pause</value>
+  </variable>
+  <variable name="OSDSubtitleLabel">
+    <value condition="VideoPlayer.SubtitlesEnabled">$INFO[VideoPlayer.SubtitlesLanguage,Sous-titres : ]</value>
+    <value>Sous-titres : non</value>
+  </variable>
+  <variable name="OSDKicker">
+    <value condition="VideoPlayer.Content(livetv)">EN DIRECT$INFO[VideoPlayer.ChannelName,  ·  ]</value>
+    <value condition="VideoPlayer.Content(episodes) | !String.IsEmpty(VideoPlayer.TVShowTitle)">$INFO[VideoPlayer.TVShowTitle]$INFO[VideoPlayer.Season,  ·  Saison ]$INFO[VideoPlayer.Episode, · Épisode ]</value>
+    <value>$INFO[VideoPlayer.Year]$INFO[VideoPlayer.Genre,  ·  ]</value>
+  </variable>
+
+  <variable name="SettingsHelp">
+    <value condition="Control.HasFocus(101)">Choisissez l’ordre des langues (multi, VF, VOSTFR), la qualité minimale (720p par défaut) et si l’on peut descendre plus bas quand rien d’autre ne marche. C’est aussi ici que vous collez vos 6 listes IPTV.</value>
+    <value condition="Control.HasFocus(102)">Teste chaque chaîne de vos listes, retire celles qui ne répondent pas et garde la meilleure version de chaque chaîne. Compter une à quelques minutes.</value>
+    <value condition="Control.HasFocus(103)">Combien de chaînes ont été gardées, écartées, et pourquoi.</value>
+    <value condition="Control.HasFocus(104)">Coché : la touche Retour arrête la vidéo ou la chaîne. Relancez le même titre pour reprendre là où vous étiez.</value>
+    <value condition="Control.HasFocus(105)">Installe et règle vStream, la TV (IPTV Simple), Elementum + Burst et la mémoire de lecture.</value>
+    <value condition="Control.HasFocus(106)">Affiche un code à saisir sur trakt.tv/activate pour remplir « Ma liste ».</value>
+    <value condition="Control.HasFocus(109)">Les rangées de l’accueil sont gardées quelques heures pour s’afficher vite sur une petite box.</value>
+    <value condition="Control.HasFocus(113)">Repasse à l’apparence d’origine de Kodi. Raketa Flow reste installé.</value>
+    <value>Choisissez un réglage.</value>
+  </variable>
+
+  <!-- ===== Héros : grand titre, infos et résumé de l'élément sélectionné ===== -->
+  <include name="HeroText">
+    <param name="top" default="110" />
+    <param name="plotlines" default="130" />
+    <definition>
+      <control type="group">
+        <left>160</left><top>$PARAM[top]</top>
+        <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+        <control type="image">
+          <left>0</left><top>0</top><width>720</width><height>170</height>
+          <texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
+          <aspectratio align="left" aligny="bottom">keep</aspectratio>
+          <visible>!String.IsEmpty(ListItem.Art(clearlogo))</visible>
+        </control>
+        <control type="label">
+          <left>0</left><top>60</top><width>1300</width><height>110</height>
+          <font>font_hero</font><textcolor>text</textcolor>
+          <label>$VAR[HeroTitle]</label>
+          <visible>String.IsEmpty(ListItem.Art(clearlogo))</visible>
+        </control>
+        <control type="label">
+          <left>0</left><top>186</top><width>1300</width><height>44</height>
+          <font>font13_semi</font><textcolor>dim</textcolor>
+          <label>$VAR[MetaLine]</label>
+        </control>
+        <control type="textbox">
+          <left>0</left><top>240</top><width>1000</width><height>$PARAM[plotlines]</height>
+          <font>font13</font><textcolor>dim</textcolor>
+          <label>$INFO[ListItem.Plot]</label>
+        </control>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Section affichée : surlignée en couleur d'accent dans le menu. -->
+  <expression name="SidebarCurrent">[String.IsEqual(ListItem.Property(section),Window(Home).Property(raketa.section)) + !Window.IsActive(TVChannels) + !Window.IsActive(SkinSettings)] | [Window.IsActive(TVChannels) + String.IsEqual(ListItem.Property(section),livetv)] | [Window.IsActive(SkinSettings) + String.IsEqual(ListItem.Property(section),settings)]</expression>
+
+  <!-- ===== Menu latéral (liste 9000) ===== -->
+  <include name="SidebarBackdrop">
+    <control type="image">
+      <left>0</left><top>0</top><width>150</width><height>1080</height>
+      <texture>fade_left.png</texture><colordiffuse>B3FFFFFF</colordiffuse>
+    </control>
+    <control type="group">
+      <visible>Control.HasFocus(9000)</visible>
+      <animation effect="fade" start="0" end="100" time="150">Visible</animation>
+      <animation effect="fade" start="100" end="0" time="150">Hidden</animation>
+      <control type="image">
+        <left>0</left><top>0</top><width>1920</width><height>1080</height>
+        <texture>white.png</texture><colordiffuse>veil</colordiffuse>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>480</width><height>1080</height>
+        <texture>white.png</texture><colordiffuse>shade</colordiffuse>
+      </control>
+      <control type="image">
+        <left>480</left><top>0</top><width>520</width><height>1080</height>
+        <texture>fade_left.png</texture>
+      </control>
+    </control>
+    <control type="image">
+      <left>40</left><top>44</top><width>64</width><height>64</height>
+      <texture>logo_mark.png</texture>
+      <visible>!Control.HasFocus(9000)</visible>
+    </control>
+    <control type="image">
+      <left>40</left><top>50</top><width>330</width><height>56</height>
+      <texture>logo.png</texture><aspectratio align="left">keep</aspectratio>
+      <visible>Control.HasFocus(9000)</visible>
+    </control>
+  </include>
+
+  <!-- L'élément de la section affichée est en couleur d'accent ; libellés visibles seulement menu ouvert. -->
+  <include name="SidebarItemLayout">
+    <itemlayout height="78" width="480">
+      <control type="image">
+        <left>48</left><top>19</top><width>40</width><height>40</height>
+        <texture>$INFO[ListItem.Icon]</texture>
+        <colordiffuse>dim</colordiffuse>
+        <visible>![$EXP[SidebarCurrent]]</visible>
+      </control>
+      <control type="image">
+        <left>48</left><top>19</top><width>40</width><height>40</height>
+        <texture>$INFO[ListItem.Icon]</texture>
+        <colordiffuse>accent</colordiffuse>
+        <visible>$EXP[SidebarCurrent]</visible>
+      </control>
+      <control type="label">
+        <left>116</left><top>0</top><width>330</width><height>78</height>
+        <font>font_menu</font><textcolor>dim</textcolor><aligny>center</aligny>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>Control.HasFocus(9000)</visible>
+      </control>
+    </itemlayout>
+    <focusedlayout height="78" width="480">
+      <control type="image">
+        <left>26</left><top>6</top><width>420</width><height>66</height>
+        <texture border="32">pill.png</texture><colordiffuse>focus</colordiffuse>
+        <visible>Control.HasFocus(9000)</visible>
+      </control>
+      <control type="image">
+        <left>48</left><top>19</top><width>40</width><height>40</height>
+        <texture>$INFO[ListItem.Icon]</texture>
+        <colordiffuse>focustext</colordiffuse>
+        <visible>Control.HasFocus(9000)</visible>
+      </control>
+      <control type="image">
+        <left>48</left><top>19</top><width>40</width><height>40</height>
+        <texture>$INFO[ListItem.Icon]</texture>
+        <colordiffuse>dim</colordiffuse>
+        <visible>!Control.HasFocus(9000) + ![$EXP[SidebarCurrent]]</visible>
+      </control>
+      <control type="image">
+        <left>48</left><top>19</top><width>40</width><height>40</height>
+        <texture>$INFO[ListItem.Icon]</texture>
+        <colordiffuse>accent</colordiffuse>
+        <visible>!Control.HasFocus(9000) + [$EXP[SidebarCurrent]]</visible>
+      </control>
+      <control type="label">
+        <left>116</left><top>0</top><width>320</width><height>78</height>
+        <font>font_menu</font><textcolor>focustext</textcolor><selectedcolor>focustext</selectedcolor><aligny>center</aligny>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>Control.HasFocus(9000)</visible>
+      </control>
+    </focusedlayout>
+  </include>
+
+  <!-- ===== Tuiles des rangées ===== -->
+  <!-- Affiche 200x300, liseré blanc quand elle est sélectionnée. -->
+  <include name="PosterTile">
+    <param name="focused" default="false" />
+    <definition>
+      <control type="image">
+        <left>20</left><top>14</top><width>200</width><height>300</height>
+        <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+      </control>
+      <control type="textbox">
+        <left>34</left><top>30</top><width>172</width><height>268</height>
+        <font>font13_semi</font><textcolor>dim</textcolor><align>center</align><aligny>center</aligny>
+        <label>$INFO[ListItem.Label]</label>
+      </control>
+      <control type="image">
+        <left>20</left><top>14</top><width>200</width><height>300</height>
+        <texture diffuse="mask_poster.png" background="true">$VAR[PosterArt]</texture>
+        <aspectratio>scale</aspectratio>
+      </control>
+      <!-- Saisons : même affiche pour toutes, le numéro s'affiche en bas. -->
+      <control type="group">
+        <visible>String.IsEqual(ListItem.DBType,season)</visible>
+        <control type="image">
+          <left>32</left><top>258</top><width>176</width><height>44</height>
+          <texture border="16">rounded.png</texture><colordiffuse>E60A0A0D</colordiffuse>
+        </control>
+        <control type="label">
+          <left>32</left><top>258</top><width>176</width><height>44</height>
+          <font>font13_semi</font><textcolor>text</textcolor><align>center</align><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </control>
+      <control type="progress">
+        <left>34</left><top>298</top><width>172</width><height>6</height>
+        <info>ListItem.PercentPlayed</info>
+        <visible>Integer.IsGreater(ListItem.PercentPlayed,0)</visible>
+      </control>
+      <control type="image">
+        <left>11</left><top>5</top><width>218</width><height>318</height>
+        <texture border="16">focus_ring.png</texture><colordiffuse>focus</colordiffuse>
+        <visible>$PARAM[focused]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Vignette 16:9 (reprises, chaînes, épisodes, sites) avec titre et sous-titre. -->
+  <include name="WideTile">
+    <param name="focused" default="false" />
+    <definition>
+      <control type="image">
+        <left>20</left><top>14</top><width>384</width><height>216</height>
+        <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+      </control>
+      <control type="image">
+        <left>20</left><top>14</top><width>384</width><height>216</height>
+        <texture diffuse="mask_landscape.png" background="true">$VAR[WideArt]</texture>
+        <aspectratio>scale</aspectratio>
+        <visible>String.IsEmpty(ListItem.ChannelName) + [!String.IsEmpty(ListItem.Art(fanart)) | !String.IsEmpty(ListItem.Art(landscape)) | String.IsEqual(ListItem.DBType,episode)]</visible>
+      </control>
+      <control type="label">
+        <left>40</left><top>14</top><width>344</width><height>216</height>
+        <font>font14_bold</font><textcolor>dim</textcolor><align>center</align><aligny>center</aligny>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>[!String.IsEmpty(ListItem.ChannelName) + !String.Contains(ListItem.Icon,%2f)] | [String.IsEmpty(ListItem.ChannelName) + [String.IsEmpty(ListItem.Icon) | String.StartsWith(ListItem.Icon,Default)] + String.IsEmpty(ListItem.Art(fanart)) + String.IsEmpty(ListItem.Art(landscape))]</visible>
+      </control>
+      <control type="image">
+        <left>80</left><top>44</top><width>264</width><height>156</height>
+        <texture background="true">$VAR[WideArt]</texture>
+        <aspectratio>keep</aspectratio>
+        <visible>!String.IsEmpty(ListItem.ChannelName) | [String.IsEmpty(ListItem.Art(fanart)) + String.IsEmpty(ListItem.Art(landscape)) + !String.IsEqual(ListItem.DBType,episode)]</visible>
+      </control>
+      <control type="progress">
+        <left>36</left><top>212</top><width>352</width><height>6</height>
+        <info>ListItem.Progress</info>
+        <visible>!String.IsEmpty(ListItem.ChannelName) + !String.IsEmpty(ListItem.StartTime)</visible>
+      </control>
+      <control type="progress">
+        <left>36</left><top>212</top><width>352</width><height>6</height>
+        <info>ListItem.PercentPlayed</info>
+        <visible>String.IsEmpty(ListItem.ChannelName) + Integer.IsGreater(ListItem.PercentPlayed,0)</visible>
+      </control>
+      <control type="image">
+        <left>11</left><top>5</top><width>402</width><height>234</height>
+        <texture border="16">focus_ring.png</texture><colordiffuse>focus</colordiffuse>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="label">
+        <left>22</left><top>240</top><width>380</width><height>40</height>
+        <font>font13_semi</font><textcolor>text</textcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <scroll>$PARAM[focused]</scroll>
+      </control>
+      <control type="label">
+        <left>22</left><top>278</top><width>380</width><height>34</height>
+        <font>font12</font><textcolor>mute</textcolor>
+        <label>$VAR[TileSubLine]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Chaîne TV : logo sur carte, nom, programme en cours et avancement. -->
+  <!-- Logos des chaînes : Kodi 20 donne à toute chaîne une icône « image://pvrchannel_tv@… ».
+       Sans logo, c'est le nom de la chaîne ; avec logo, un chemin (barres « / » encodées en %2f). -->
+  <include name="ChannelTile">
+    <param name="focused" default="false" />
+    <definition>
+      <control type="image">
+        <left>12</left><top>12</top><width>330</width><height>186</height>
+        <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+      </control>
+      <control type="image">
+        <left>57</left><top>36</top><width>240</width><height>138</height>
+        <texture background="true">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+      </control>
+      <control type="label">
+        <left>30</left><top>12</top><width>294</width><height>186</height>
+        <font>font14_bold</font><textcolor>dim</textcolor><align>center</align><aligny>center</aligny>
+        <label>$INFO[ListItem.ChannelName]</label>
+        <visible>!String.Contains(ListItem.Icon,%2f)</visible>
+      </control>
+      <control type="label">
+        <left>26</left><top>18</top><width>120</width><height>30</height>
+        <font>font10</font><textcolor>mute</textcolor>
+        <label>$INFO[ListItem.ChannelNumberLabel]</label>
+      </control>
+      <control type="image">
+        <left>296</left><top>24</top><width>32</width><height>16</height>
+        <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
+        <visible>ListItem.IsPlaying</visible>
+      </control>
+      <control type="progress">
+        <left>28</left><top>186</top><width>298</width><height>5</height>
+        <info>ListItem.Progress</info>
+        <visible>!String.IsEmpty(ListItem.StartTime)</visible>
+      </control>
+      <control type="image">
+        <left>3</left><top>3</top><width>348</width><height>204</height>
+        <texture border="16">focus_ring.png</texture><colordiffuse>focus</colordiffuse>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="label">
+        <left>14</left><top>208</top><width>326</width><height>40</height>
+        <font>font13_semi</font><textcolor>text</textcolor>
+        <label>$INFO[ListItem.ChannelName]</label>
+        <scroll>$PARAM[focused]</scroll>
+      </control>
+      <control type="label">
+        <left>14</left><top>246</top><width>326</width><height>34</height>
+        <font>font12</font><textcolor>mute</textcolor>
+        <label>$INFO[ListItem.Title]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ===== Dialogues ===== -->
+  <include name="DialogFrame">
+    <param name="width" default="900" />
+    <param name="height" default="420" />
+    <definition>
+      <control type="image">
+        <left>-2000</left><top>-2000</top><width>6000</width><height>6000</height>
+        <texture>white.png</texture><colordiffuse>veil</colordiffuse>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>$PARAM[width]</width><height>$PARAM[height]</height>
+        <texture border="16">rounded.png</texture><colordiffuse>panel</colordiffuse>
+      </control>
+    </definition>
+  </include>
+
+  <include name="DialogButton">
+    <param name="width" default="260" />
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <width>$PARAM[width]</width><height>72</height>
+        <align>center</align><textoffsetx>10</textoffsetx>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Barre d'aide en bas d'écran. -->
+  <include name="HintBar">
+    <param name="label" default="" />
+    <definition>
+      <control type="label">
+        <left>160</left><top>1030</top><width>1700</width><height>40</height>
+        <font>font12</font><textcolor>mute</textcolor>
+        <label>$PARAM[label]</label>
+      </control>
+    </definition>
+  </include>
+</includes>

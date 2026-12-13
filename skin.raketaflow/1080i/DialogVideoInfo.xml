@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fiche d'un film ou d'une série (touche Info). 8 = lire, 9 = reprendre, 11 = bande-annonce. -->
+<window>
+  <defaultcontrol always="true">8</defaultcontrol>
+  <controls>
+    <include>Background</include>
+    <include content="FanartBackdrop"><param name="art" value="$VAR[FocusFanart]" /></include>
+    <control type="image">
+      <left>160</left><top>150</top><width>340</width><height>510</height>
+      <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+    </control>
+    <control type="image">
+      <left>160</left><top>150</top><width>340</width><height>510</height>
+      <texture diffuse="mask_poster.png" background="true">$VAR[PosterArt]</texture>
+      <aspectratio>scale</aspectratio>
+    </control>
+    <control type="group">
+      <left>560</left><top>150</top>
+      <control type="label">
+        <left>0</left><top>0</top><width>1240</width><height>90</height>
+        <font>font30_title</font><textcolor>text</textcolor>
+        <label>$INFO[ListItem.Title]</label>
+      </control>
+      <control type="label">
+        <left>0</left><top>96</top><width>1240</width><height>44</height>
+        <font>font13_semi</font><textcolor>dim</textcolor>
+        <label>$VAR[MetaLine]</label>
+      </control>
+      <control type="textbox">
+        <left>0</left><top>160</top><width>1200</width><height>330</height>
+        <font>font13</font><textcolor>dim</textcolor>
+        <label>$INFO[ListItem.Plot]</label>
+        <autoscroll delay="6000" time="2000" repeat="8000">true</autoscroll>
+      </control>
+      <control type="label">
+        <left>0</left><top>500</top><width>1200</width><height>40</height>
+        <font>font12</font><textcolor>mute</textcolor>
+        <label>$INFO[ListItem.Director,Réalisation : ]</label>
+      </control>
+    </control>
+    <control type="grouplist" id="100">
+      <left>560</left><top>720</top><width>1300</width><height>84</height>
+      <orientation>horizontal</orientation><itemgap>16</itemgap>
+      <control type="button" id="8">
+        <width>300</width><height>80</height>
+        <label>Lecture</label><align>center</align><textoffsetx>10</textoffsetx>
+      </control>
+      <control type="button" id="9">
+        <width>300</width><height>80</height>
+        <label>Reprendre</label><align>center</align><textoffsetx>10</textoffsetx>
+      </control>
+      <control type="button" id="11">
+        <width>320</width><height>80</height>
+        <label>Bande-annonce</label><align>center</align><textoffsetx>10</textoffsetx>
+        <visible>!String.IsEmpty(ListItem.Trailer)</visible>
+      </control>
+    </control>
+  </controls>
+</window>

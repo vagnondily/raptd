@@ -1,32 +1,67 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <addons>
-<addon id="skin.vstreamflow" name="VStream Flow" version="0.3.1" provider-name="VStream Flow">
+<addon id="skin.raketaflow" name="Raketa Flow" version="1.0.0" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
+    <import addon="plugin.video.raketaflow" version="1.0.0" />
   </requires>
   <extension point="xbmc.gui.skin" debugging="false">
-    <res width="1920" height="1080" aspect="1.78" default="true" folder="1080i" />
+    <res width="1920" height="1080" aspect="16:9" default="true" folder="1080i" />
   </extension>
   <extension point="xbmc.addon.metadata">
-    <summary lang="fr_FR">Un habillage Kodi élégant et simple à la télécommande.</summary>
-    <description lang="fr_FR">Interface 1080p légère inspirée d’Estuary, conçue pour Mi Box. Accès direct à VStream, à la télévision IPTV et aux réglages essentiels.</description>
+    <summary lang="fr_FR">Un skin léger et premium, façon Netflix, pour Mi Box.</summary>
+    <summary lang="en_GB">A light, premium, Netflix-style skin for low-end Android TV boxes.</summary>
+    <description lang="fr_FR">Menu à gauche, accueil avec rangées d’affiches, lecture en un clic de la meilleure source vStream, TV en direct filtrée, reprise automatique. Conçu pour les petites box Android TV.</description>
+    <description lang="en_GB">Left side menu, poster rows, one-click playback of the best vStream source, filtered live TV and automatic resume. Built for low-end Android TV boxes.</description>
     <platform>all</platform>
     <license>GPL-2.0-or-later</license>
-    <assets><icon>resources/icon.png</icon></assets>
+    <source>https://github.com/vagnondily/raptd</source>
+    <assets>
+      <icon>resources/icon.png</icon>
+      <fanart>resources/fanart.jpg</fanart>
+    </assets>
   </extension>
 </addon>
-<addon id="script.vstreamflow.setup" name="VStream Flow - Installation simple" version="1.0.3" provider-name="VStream Flow">
+<addon id="plugin.video.raketaflow" name="Raketa Flow" version="1.0.0" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
-    <import addon="skin.vstreamflow" version="0.3.1" />
   </requires>
-  <extension point="xbmc.python.script" library="default.py" />
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <provides>video executable</provides>
+  </extension>
+  <extension point="xbmc.service" library="service.py" />
   <extension point="xbmc.addon.metadata">
-    <summary lang="fr_FR">Installe le skin VStream Flow.</summary>
-    <description lang="fr_FR">Installe le skin VStream Flow. IPTV Simple, Trakt, VStream et DNSPython sont proposés séparément pour éviter qu’une extension optionnelle bloque l’installation.</description>
+    <summary lang="fr_FR">Lecture en un clic de la meilleure source, reprise automatique et TV filtrée.</summary>
+    <summary lang="en_GB">One-click playback of the best source, automatic resume and filtered live TV.</summary>
+    <description lang="fr_FR">Compagnon du skin Raketa Flow. Utilise le catalogue de vStream, choisit seul la meilleure source (multi-langue, HD, sans version filmée en salle), reprend là où tu t’étais arrêté et garde seulement les chaînes IPTV qui marchent bien (6 listes maximum).</description>
+    <description lang="en_GB">Companion of the Raketa Flow skin. Uses the vStream catalogue, picks the best source on its own (multi-language, HD, no cinema captures), resumes where you stopped and keeps only the IPTV channels that work well (up to 6 playlists).</description>
+    <disclaimer lang="fr_FR">Raketa Flow ne fournit aucun contenu ni aucune liste de chaînes : il utilise les add-ons et les listes que tu installes. Respecte les droits d’auteur de ton pays.</disclaimer>
     <platform>all</platform>
     <license>GPL-2.0-or-later</license>
-    <assets><icon>resources/icon.png</icon></assets>
+    <source>https://github.com/vagnondily/raptd</source>
+    <assets>
+      <icon>resources/icon.png</icon>
+    </assets>
+  </extension>
+</addon>
+<addon id="repository.raketaflow" name="Raketa Flow Repository" version="1.0.0" provider-name="Raketa Flow">
+  <extension point="xbmc.addon.repository" name="Raketa Flow Repository">
+    <dir>
+      <info compressed="false">https://raw.githubusercontent.com/vagnondily/raptd/main/addons.xml</info>
+      <checksum>https://raw.githubusercontent.com/vagnondily/raptd/main/addons.xml.md5</checksum>
+      <datadir zip="true">https://raw.githubusercontent.com/vagnondily/raptd/main/packages/</datadir>
+    </dir>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="fr_FR">Dépôt de Raketa Flow : le skin et son lecteur.</summary>
+    <summary lang="en_GB">Raketa Flow repository: the skin and its player.</summary>
+    <description lang="fr_FR">Installe et met à jour le skin Raketa Flow et l’extension Raketa Flow (lecture en un clic, reprise, TV filtrée).</description>
+    <description lang="en_GB">Installs and updates the Raketa Flow skin and the Raketa Flow add-on (one-click playback, resume, filtered live TV).</description>
+    <platform>all</platform>
+    <license>GPL-2.0-or-later</license>
+    <assets>
+      <icon>resources/icon.png</icon>
+    </assets>
   </extension>
 </addon>
 </addons>

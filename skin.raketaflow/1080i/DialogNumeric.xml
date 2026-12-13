@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Pavé numérique (numéro de page VStream, codes, heures). Chiffres 10-19, précédent 20, valider 21, suivant 22, effacer 23. -->
+<window>
+  <defaultcontrol always="true">21</defaultcontrol>
+  <depth>0.52</depth>
+  <controls>
+    <control type="group">
+      <left>580</left><top>170</top>
+      <include content="DialogFrame">
+        <param name="width" value="760" />
+        <param name="height" value="740" />
+      </include>
+      <control type="label" id="1">
+        <left>40</left><top>24</top><width>680</width><height>56</height>
+        <font>font20_title</font><textcolor>text</textcolor>
+      </control>
+      <control type="image">
+        <left>40</left><top>96</top><width>680</width><height>90</height>
+        <texture>white.png</texture><colordiffuse>bg</colordiffuse>
+      </control>
+      <control type="label" id="4">
+        <left>60</left><top>96</top><width>640</width><height>90</height>
+        <font>font20_title</font><align>center</align><aligny>center</aligny><textcolor>text</textcolor>
+      </control>
+      <control type="button" id="17">
+        <left>40</left><top>210</top><width>140</width><height>100</height>
+        <label>7</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <ondown>14</ondown>
+        <onright>18</onright>
+      </control>
+      <control type="button" id="18">
+        <left>194</left><top>210</top><width>140</width><height>100</height>
+        <label>8</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <ondown>15</ondown>
+        <onleft>17</onleft>
+        <onright>19</onright>
+      </control>
+      <control type="button" id="19">
+        <left>348</left><top>210</top><width>140</width><height>100</height>
+        <label>9</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <ondown>16</ondown>
+        <onleft>18</onleft>
+        <onright>21</onright>
+      </control>
+      <control type="button" id="14">
+        <left>40</left><top>324</top><width>140</width><height>100</height>
+        <label>4</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>17</onup>
+        <ondown>11</ondown>
+        <onright>15</onright>
+      </control>
+      <control type="button" id="15">
+        <left>194</left><top>324</top><width>140</width><height>100</height>
+        <label>5</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>18</onup>
+        <ondown>12</ondown>
+        <onleft>14</onleft>
+        <onright>16</onright>
+      </control>
+      <control type="button" id="16">
+        <left>348</left><top>324</top><width>140</width><height>100</height>
+        <label>6</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>19</onup>
+        <ondown>13</ondown>
+        <onleft>15</onleft>
+        <onright>23</onright>
+      </control>
+      <control type="button" id="11">
+        <left>40</left><top>438</top><width>140</width><height>100</height>
+        <label>1</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>14</onup>
+        <ondown>20</ondown>
+        <onright>12</onright>
+      </control>
+      <control type="button" id="12">
+        <left>194</left><top>438</top><width>140</width><height>100</height>
+        <label>2</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>15</onup>
+        <ondown>10</ondown>
+        <onleft>11</onleft>
+        <onright>13</onright>
+      </control>
+      <control type="button" id="13">
+        <left>348</left><top>438</top><width>140</width><height>100</height>
+        <label>3</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>16</onup>
+        <ondown>22</ondown>
+        <onleft>12</onleft>
+        <onright>23</onright>
+      </control>
+      <control type="button" id="20">
+        <left>40</left><top>552</top><width>140</width><height>100</height>
+        <label>‹</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>11</onup>
+        <onright>10</onright>
+      </control>
+      <control type="button" id="10">
+        <left>194</left><top>552</top><width>140</width><height>100</height>
+        <label>0</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>12</onup>
+        <onleft>20</onleft>
+        <onright>22</onright>
+      </control>
+      <control type="button" id="22">
+        <left>348</left><top>552</top><width>140</width><height>100</height>
+        <label>›</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>13</onup>
+        <onleft>10</onleft>
+        <onright>23</onright>
+      </control>
+      <control type="button" id="21">
+        <left>512</left><top>210</top><width>208</width><height>100</height>
+        <label>Valider</label><align>center</align><textoffsetx>0</textoffsetx>
+        <textcolor>accent</textcolor>
+        <onleft>19</onleft>
+        <onup>23</onup>
+        <ondown>23</ondown>
+      </control>
+      <control type="button" id="23">
+        <left>512</left><top>324</top><width>208</width><height>100</height>
+        <label>Effacer</label><align>center</align><textoffsetx>0</textoffsetx>
+        <onleft>16</onleft>
+        <onup>21</onup>
+        <ondown>21</ondown>
+      </control>
+    </control>
+  </controls>
+</window>

@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Clavier à l'écran (recherche VStream, adresses IPTV, identifiants). Fichier généré : ids des touches = 100 + ligne*20 + colonne. -->
+<window>
+  <defaultcontrol always="true">100</defaultcontrol>
+  <depth>0.52</depth>
+  <controls>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture>white.png</texture><colordiffuse>veil</colordiffuse>
+    </control>
+    <control type="image">
+      <left>0</left><top>520</top><width>1920</width><height>560</height>
+      <texture>white.png</texture><colordiffuse>panel</colordiffuse>
+    </control>
+    <control type="image">
+      <left>0</left><top>520</top><width>1920</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+    </control>
+    <control type="label" id="311">
+      <left>50</left><top>540</top><width>1820</width><height>56</height>
+      <font>font20_title</font><textcolor>text</textcolor>
+    </control>
+    <control type="image">
+      <left>50</left><top>610</top><width>1820</width><height>90</height>
+      <texture>white.png</texture><colordiffuse>bg</colordiffuse>
+    </control>
+    <control type="edit" id="312">
+      <left>50</left><top>610</top><width>1820</width><height>90</height>
+      <font>font20_title</font><textcolor>text</textcolor><focusedcolor>FFFFFFFF</focusedcolor>
+      <texturenofocus colordiffuse="bg">white.png</texturenofocus>
+      <texturefocus colordiffuse="line">white.png</texturefocus>
+      <ondown>100</ondown>
+    </control>
+    <control type="grouplist" id="9100">
+      <left>50</left><top>720</top><width>1430</width><height>80</height>
+      <orientation>horizontal</orientation><itemgap>8</itemgap>
+      <onright>300</onright>
+      <onleft>302</onleft>
+      <control type="button" id="100">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>312</onup>
+        <ondown>120</ondown>
+      </control>
+      <control type="button" id="101">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>312</onup>
+        <ondown>121</ondown>
+      </control>
+      <control type="button" id="102">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>312</onup>
+        <ondown>122</ondown>
+      </control>
+      <control type="button" id="103">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>312</onup>
+        <ondown>123</ondown>
+      </control>
+      <control type="button" id="104">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>312</onup>
+        <ondown>124</ondown>
+      </control>
+      <control type="button" id="105">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>312</onup>
+        <ondown>125</ondown>
+      </control>
+      <control type="button" id="106">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>312</onup>
+        <ondown>126</ondown>
+      </control>
+      <control type="button" id="107">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>312</onup>
+        <ondown>127</ondown>
+      </control>
+      <control type="button" id="108">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>312</onup>
+        <ondown>128</ondown>
+      </control>
+      <control type="button" id="109">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>312</onup>
+        <ondown>129</ondown>
+      </control>
+      <control type="button" id="110">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>312</onup>
+        <ondown>130</ondown>
+      </control>
+      <control type="button" id="111">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>312</onup>
+        <ondown>131</ondown>
+      </control>
+      <control type="button" id="112">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>312</onup>
+        <ondown>132</ondown>
+      </control>
+    </control>
+    <control type="grouplist" id="9101">
+      <left>50</left><top>808</top><width>1430</width><height>80</height>
+      <orientation>horizontal</orientation><itemgap>8</itemgap>
+      <onright>8</onright>
+      <onleft>303</onleft>
+      <control type="button" id="120">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>100</onup>
+        <ondown>140</ondown>
+      </control>
+      <control type="button" id="121">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>101</onup>
+        <ondown>141</ondown>
+      </control>
+      <control type="button" id="122">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>102</onup>
+        <ondown>142</ondown>
+      </control>
+      <control type="button" id="123">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>103</onup>
+        <ondown>143</ondown>
+      </control>
+      <control type="button" id="124">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>104</onup>
+        <ondown>144</ondown>
+      </control>
+      <control type="button" id="125">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>105</onup>
+        <ondown>145</ondown>
+      </control>
+      <control type="button" id="126">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>106</onup>
+        <ondown>146</ondown>
+      </control>
+      <control type="button" id="127">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>107</onup>
+        <ondown>147</ondown>
+      </control>
+      <control type="button" id="128">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>108</onup>
+        <ondown>148</ondown>
+      </control>
+      <control type="button" id="129">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>109</onup>
+        <ondown>149</ondown>
+      </control>
+      <control type="button" id="130">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>110</onup>
+        <ondown>150</ondown>
+      </control>
+      <control type="button" id="131">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>111</onup>
+        <ondown>151</ondown>
+      </control>
+      <control type="button" id="132">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>112</onup>
+        <ondown>152</ondown>
+      </control>
+    </control>
+    <control type="grouplist" id="9102">
+      <left>50</left><top>896</top><width>1430</width><height>80</height>
+      <orientation>horizontal</orientation><itemgap>8</itemgap>
+      <onright>32</onright>
+      <onleft>304</onleft>
+      <control type="button" id="140">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>120</onup>
+        <ondown>160</ondown>
+      </control>
+      <control type="button" id="141">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>121</onup>
+        <ondown>161</ondown>
+      </control>
+      <control type="button" id="142">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>122</onup>
+        <ondown>162</ondown>
+      </control>
+      <control type="button" id="143">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>123</onup>
+        <ondown>163</ondown>
+      </control>
+      <control type="button" id="144">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>124</onup>
+        <ondown>164</ondown>
+      </control>
+      <control type="button" id="145">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>125</onup>
+        <ondown>165</ondown>
+      </control>
+      <control type="button" id="146">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>126</onup>
+        <ondown>166</ondown>
+      </control>
+      <control type="button" id="147">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>127</onup>
+        <ondown>167</ondown>
+      </control>
+      <control type="button" id="148">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>128</onup>
+        <ondown>168</ondown>
+      </control>
+      <control type="button" id="149">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>129</onup>
+        <ondown>169</ondown>
+      </control>
+      <control type="button" id="150">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>130</onup>
+        <ondown>170</ondown>
+      </control>
+      <control type="button" id="151">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>131</onup>
+        <ondown>171</ondown>
+      </control>
+      <control type="button" id="152">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>132</onup>
+        <ondown>172</ondown>
+      </control>
+    </control>
+    <control type="grouplist" id="9103">
+      <left>50</left><top>984</top><width>1430</width><height>80</height>
+      <orientation>horizontal</orientation><itemgap>8</itemgap>
+      <onright>301</onright>
+      <onleft>309</onleft>
+      <control type="button" id="160">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>140</onup>
+      </control>
+      <control type="button" id="161">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>141</onup>
+      </control>
+      <control type="button" id="162">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>142</onup>
+      </control>
+      <control type="button" id="163">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>143</onup>
+      </control>
+      <control type="button" id="164">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>144</onup>
+      </control>
+      <control type="button" id="165">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>145</onup>
+      </control>
+      <control type="button" id="166">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>146</onup>
+      </control>
+      <control type="button" id="167">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>147</onup>
+      </control>
+      <control type="button" id="168">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>148</onup>
+      </control>
+      <control type="button" id="169">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>149</onup>
+      </control>
+      <control type="button" id="170">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>150</onup>
+      </control>
+      <control type="button" id="171">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>151</onup>
+      </control>
+      <control type="button" id="172">
+        <width>102</width><height>80</height><align>center</align><textoffsetx>0</textoffsetx>
+        <onup>152</onup>
+      </control>
+    </control>
+    <control type="button" id="300">
+      <left>1500</left><top>720</top><width>200</width><height>80</height>
+      <align>center</align><textoffsetx>8</textoffsetx>
+      <label>Valider</label>
+      <textcolor>accent</textcolor>
+      <onup>312</onup>
+      <ondown>8</ondown>
+      <onleft>9100</onleft>
+      <onright>302</onright>
+    </control>
+    <control type="button" id="8">
+      <left>1500</left><top>808</top><width>200</width><height>80</height>
+      <align>center</align><textoffsetx>8</textoffsetx>
+      <label>Effacer</label>
+      <onup>300</onup>
+      <ondown>32</ondown>
+      <onleft>9101</onleft>
+      <onright>303</onright>
+    </control>
+    <control type="button" id="32">
+      <left>1500</left><top>896</top><width>200</width><height>80</height>
+      <align>center</align><textoffsetx>8</textoffsetx>
+      <label>Espace</label>
+      <onup>8</onup>
+      <ondown>301</ondown>
+      <onleft>9102</onleft>
+      <onright>304</onright>
+    </control>
+    <control type="button" id="301">
+      <left>1500</left><top>984</top><width>200</width><height>80</height>
+      <align>center</align><textoffsetx>8</textoffsetx>
+      <label>Annuler</label>
+      <textcolor>accent</textcolor>
+      <onup>32</onup>
+      <onleft>9103</onleft>
+      <onright>309</onright>
+    </control>
+    <control type="button" id="302">
+      <left>1710</left><top>720</top><width>200</width><height>80</height>
+      <align>center</align><textoffsetx>8</textoffsetx>
+      <label>Maj</label>
+      <onup>312</onup>
+      <ondown>303</ondown>
+      <onleft>300</onleft>
+      <onright>9100</onright>
+    </control>
+    <control type="button" id="303">
+      <left>1710</left><top>808</top><width>200</width><height>80</height>
+      <align>center</align><textoffsetx>8</textoffsetx>
+      <label>Verr. maj</label>
+      <onup>302</onup>
+      <ondown>304</ondown>
+      <onleft>8</onleft>
+      <onright>9101</onright>
+    </control>
+    <control type="button" id="304">
+      <left>1710</left><top>896</top><width>200</width><height>80</height>
+      <align>center</align><textoffsetx>8</textoffsetx>
+      <label>Symboles</label>
+      <onup>303</onup>
+      <ondown>309</ondown>
+      <onleft>32</onleft>
+      <onright>9102</onright>
+    </control>
+    <control type="button" id="309">
+      <left>1710</left><top>984</top><width>200</width><height>80</height>
+      <align>center</align><textoffsetx>8</textoffsetx>
+      <onup>304</onup>
+      <onleft>301</onleft>
+      <onright>9103</onright>
+    </control>
+  </controls>
+</window>

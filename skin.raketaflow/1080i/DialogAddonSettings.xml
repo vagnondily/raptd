@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Réglages d'une extension (VStream, IPTV Simple, Trakt, Elementum…). -->
+<window>
+  <defaultcontrol>5</defaultcontrol>
+  <depth>0.52</depth>
+  <controls>
+    <control type="group">
+      <left>50</left><top>50</top>
+      <include content="DialogFrame">
+        <param name="width" value="1820" />
+        <param name="height" value="980" />
+      </include>
+      <control type="label" id="2">
+        <left>44</left><top>24</top><width>1700</width><height>60</height>
+        <font>font20_title</font><textcolor>text</textcolor>
+      </control>
+      <control type="grouplist" id="3">
+        <left>30</left><top>100</top><width>380</width><height>640</height>
+        <orientation>vertical</orientation><itemgap>8</itemgap>
+        <onleft>9000</onleft><onright>5</onright><onup>3</onup><ondown>20</ondown>
+      </control>
+      <control type="button" id="10">
+        <width>380</width><height>76</height>
+      </control>
+      <control type="button" id="20">
+        <left>30</left><top>756</top><width>380</width><height>72</height>
+        <onclick>SettingsLevelChange</onclick>
+        <font>font12</font><onup>3</onup><ondown>3</ondown><onright>5</onright>
+      </control>
+      <control type="image">
+        <left>430</left><top>100</top><width>1080</width><height>728</height>
+        <texture>white.png</texture><colordiffuse>bg</colordiffuse>
+      </control>
+      <control type="grouplist" id="5">
+        <left>440</left><top>110</top><width>1060</width><height>708</height>
+        <orientation>vertical</orientation><itemgap>6</itemgap><pagecontrol>60</pagecontrol>
+        <onleft>3</onleft><onright>9000</onright><onup>5</onup><ondown>5</ondown>
+      </control>
+      <control type="scrollbar" id="60">
+        <left>1516</left><top>110</top><width>12</width><height>708</height>
+        <texturesliderbackground colordiffuse="panel2">white.png</texturesliderbackground>
+        <texturesliderbar colordiffuse="line">white.png</texturesliderbar>
+        <texturesliderbarfocus colordiffuse="accent">white.png</texturesliderbarfocus>
+        <orientation>vertical</orientation><showonepage>false</showonepage>
+        <onleft>5</onleft><onright>9000</onright>
+      </control>
+      <control type="textbox" id="6">
+        <left>44</left><top>846</top><width>1700</width><height>96</height>
+        <font>font12</font><textcolor>dim</textcolor>
+        <autoscroll time="3000" delay="5000" repeat="5000">true</autoscroll>
+      </control>
+      <!-- Modèles recopiés par Kodi pour chaque réglage (masqués automatiquement). -->
+      <control type="button" id="7">
+        <width>1060</width><height>72</height>
+      </control>
+      <control type="radiobutton" id="8">
+        <width>1060</width><height>72</height>
+      </control>
+      <control type="spincontrolex" id="9">
+        <width>1060</width><height>72</height>
+      </control>
+      <control type="image" id="11">
+        <width>1060</width><height>2</height>
+        <texture>white.png</texture><colordiffuse>line</colordiffuse>
+      </control>
+      <control type="edit" id="12">
+        <width>1060</width><height>72</height>
+      </control>
+      <control type="sliderex" id="13">
+        <width>1060</width><height>72</height>
+      </control>
+      <control type="label" id="14">
+        <width>1060</width><height>60</height>
+        <aligny>center</aligny><textcolor>accent</textcolor><textoffsetx>28</textoffsetx>
+      </control>
+      <control type="colorbutton" id="15">
+        <width>1060</width><height>72</height>
+        <font>font13</font><textcolor>text</textcolor><focusedcolor>focustext</focusedcolor>
+        <texturenofocus border="16" colordiffuse="panel2">rounded.png</texturenofocus>
+        <texturefocus border="16" colordiffuse="focus">rounded.png</texturefocus>
+        <texturecolormask>white.png</texturecolormask>
+        <texturecolordisabledmask colordiffuse="line">white.png</texturecolordisabledmask>
+        <colorwidth>48</colorwidth><colorheight>36</colorheight><textoffsetx>28</textoffsetx><aligny>center</aligny>
+      </control>
+      <control type="grouplist" id="9000">
+        <left>1560</left><top>100</top><width>230</width><height>300</height>
+        <orientation>vertical</orientation><itemgap>12</itemgap>
+        <onleft>5</onleft><onright>3</onright>
+        <include content="DialogButton"><param name="id" value="28" /><param name="width" value="230" /></include>
+        <include content="DialogButton"><param name="id" value="29" /><param name="width" value="230" /></include>
+        <include content="DialogButton"><param name="id" value="30" /><param name="width" value="230" /></include>
+      </control>
+    </control>
+  </controls>
+</window>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Indicateur « Chargement » (aussi utilisé pour l'attente sans annulation). -->
+<window>
+  <depth>0.60</depth>
+  <controls>
+    <control type="group">
+      <left>760</left><top>470</top>
+      <control type="image">
+        <left>0</left><top>0</top><width>400</width><height>140</height>
+        <texture>white.png</texture><colordiffuse>shade</colordiffuse>
+      </control>
+      <control type="image">
+        <left>40</left><top>46</top><width>48</width><height>48</height>
+        <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+        <animation effect="rotate" end="-360" center="auto" time="1200" loop="true" reversible="false" condition="true">Conditional</animation>
+      </control>
+      <control type="label">
+        <left>120</left><top>0</top><width>260</width><height>140</height>
+        <aligny>center</aligny><label>Chargement…</label><textcolor>text</textcolor>
+      </control>
+    </control>
+  </controls>
+</window>

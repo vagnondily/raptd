@@ -1,0 +1,124 @@
+# -*- coding: utf-8 -*-
+"""Analyse de texte sans dépendance à Kodi : titres, langues, qualités, saisons."""
+import re
+import unicodedata
+
+_TAGS = re.compile(r'\[/?(?:COLOR|B|I|UPPERCASE|LOWERCASE|CAPITALIZE|LIGHT|CR)[^\]]*\]', re.I)
+
+
+def strip_tags(text):
+    """Retire les balises Kodi ([COLOR], [B]…) d'un libellé."""
+    return _TAGS.sub('', text or '').replace('[CR]', ' ').strip()
+
+
+def fold(text):
+    """Minuscules, sans accents, ponctuation remplacée par des espaces."""
+    text = unicodedata.normalize('NFKD', strip_tags(text)).encode('ascii', 'ignore').decode('ascii')
+    text = text.lower().replace('&', ' et ')
+    text = re.sub(r"[^a-z0-9]+", ' ', text)
+    return re.sub(r'\s+', ' ', text).strip()
+
+
+_NOISE = re.compile(
+    r'\b(?:saison|season|s\d{1,2}(?:e\d{1,3})?|episode|ep|e\d{1,3}|vf|vff|vfq|vostfr|vost|vo|multi|'
+    r'truefrench|french|fr|1080p|720p|480p|2160p|4k|uhd|hd|sd|hdlight|webrip|web|dl|bluray|cam|ts|'
+    r'hdcam|dvdrip|integrale|complete|streaming|film|serie|anime)\b')
+_YEAR = re.compile(r'\b(19[2-9]\d|20[0-4]\d)\b')
+
+
+def core_title(text):
+    """Titre réduit à l'essentiel, pour comparer un résultat de site à l'œuvre cherchée."""
+    text = fold(text)
+    text = _YEAR.sub(' ', text)
+    text = _NOISE.sub(' ', text)
+    text = re.sub(r'\b\d+\b$', ' ', text) if len(text.split()) > 2 else text
+    return re.sub(r'\s+', ' ', text).strip()
+
+
+def find_year(text):
+    match = _YEAR.search(strip_tags(text or ''))
+    return int(match.group(1)) if match else None
+
+
+def title_similarity(wanted, candidate):
+    """Score entre 0 et 1 : 1 = même titre, 0 = rien à voir."""
+    a, b = core_title(wanted), core_title(candidate)
+    if not a or not b:
+        return 0.0
+    if a == b:
+        return 1.0
+    ta, tb = set(a.split()), set(b.split())
+    common = len(ta & tb)
+    if not common:
+        return 0.0
+    jaccard = common / float(len(ta | tb))
+    # « Dune » contre « Dune deuxième partie » : un titre contient l'autre.
+    if (' %s ' % a) in (' %s ' % b) or (' %s ' % b) in (' %s ' % a):
+        jaccard = max(jaccard, 0.75 if len(ta) > 1 or len(tb) == 1 else 0.6)
+    return round(jaccard, 3)
+
+
+# --- Saisons et épisodes -------------------------------------------------------------
+
+_SXE = re.compile(r'\bs(\d{1,2})\s*[ex]\s*(\d{1,3})\b|\b(\d{1,2})x(\d{2,3})\b', re.I)
+_SEASON = re.compile(r'\b(?:saison|season|s)\s*(\d{1,2})\b', re.I)
+_EPISODE = re.compile(r'\b(?:episode|ep|e)\s*(\d{1,3})\b', re.I)
+
+
+def season_episode(text):
+    """Renvoie (saison, épisode) trouvés dans un libellé, None pour l'inconnu."""
+    flat = fold(text)
+    match = _SXE.search(flat)
+    if match:
+        if match.group(1):
+            return int(match.group(1)), int(match.group(2))
+        return int(match.group(3)), int(match.group(4))
+    season = _SEASON.search(flat)
+    episode = _EPISODE.search(flat)
+    return (int(season.group(1)) if season else None,
+            int(episode.group(1)) if episode else None)
+
+
+# --- Langue et qualité -------------------------------------------------------------
+
+LANGS = ('multi', 'vf', 'vostfr', 'vo')
+
+_LANG_RULES = (
+    ('multi', re.compile(r'\bmulti\b|\bdual\b|\bvf\s*(?:\+|et)\s*vo|\bvo\s*(?:\+|et)\s*vf')),
+    ('vostfr', re.compile(r'\bvostfr\b|\bvost\b|\bvosta\b|\bsub\s*fr|\bsous titre|\bvo\s*st')),
+    ('vf', re.compile(r'\bvff\b|\bvfq\b|\bvfi\b|\bvf\b|\btruefrench\b|\bfrench\b|\bversion francaise\b')),
+    ('vo', re.compile(r'\bvo\b|\bvoa\b|\benglish\b|\bvost?en\b')),
+)
+
+
+def detect_lang(text):
+    flat = fold(text)
+    for lang, rule in _LANG_RULES:
+        if rule.search(flat):
+            return lang
+    return None
+
+
+_CAM = re.compile(
+    r'\b(?:hd)?cam(?:rip)?\b|\bhq\s*cam\b|\btelesync\b|\bhd\s*ts\b|\bhdts\b|\bts\b|\bhdtc\b|\btc\b|\btelecine\b|'
+    r'\bscreener\b|\bdvdscr\b|\bscr\b|\bqualite cam\b|\bversion cine(?:ma)?\b')
+
+_QUALITY_RULES = (
+    (2160, re.compile(r'\b2160p\b|\b4k\b|\buhd\b')),
+    (1440, re.compile(r'\b1440p\b|\b2k\b')),
+    (1080, re.compile(r'\b1080[pi]\b|\bfhd\b|\bfull\s*hd\b|\bbluray\b|\bblu ray\b|\bremux\b')),
+    (720, re.compile(r'\b720p\b|\bhd\b|\bhdlight\b|\bhd light\b|\bweb\s*dl\b|\bwebrip\b|\bhdrip\b|\bhdtv\b|\bweb\b')),
+    (576, re.compile(r'\b576p\b')),
+    (480, re.compile(r'\b480p\b|\bsd\b|\bdvdrip\b|\bdvd\b|\bxvid\b|\br5\b')),
+    (360, re.compile(r'\b360p\b|\b240p\b|\bld\b')),
+)
+
+
+def detect_quality(text):
+    """Renvoie (hauteur en pixels ou None, est_une_capture_en_salle)."""
+    flat = fold(text)
+    is_cam = bool(_CAM.search(flat))
+    for height, rule in _QUALITY_RULES:
+        if rule.search(flat):
+            return height, is_cam
+    return None, is_cam

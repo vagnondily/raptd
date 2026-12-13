@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+  <depth>0.60</depth>
+  <controls>
+    <control type="group">
+      <right>40</right><top>40</top><width>520</width><height>90</height>
+      <control type="image">
+        <left>0</left><top>0</top><width>520</width><height>90</height>
+        <texture>white.png</texture><colordiffuse>F015151B</colordiffuse>
+      </control>
+      <control type="label">
+        <left>24</left><top>0</top><width>180</width><height>90</height>
+        <aligny>center</aligny><label>Volume</label><textcolor>accent</textcolor>
+      </control>
+      <control type="progress" id="29999">
+        <left>200</left><top>38</top><width>290</width><height>14</height>
+        <info>Player.Volume</info>
+      </control>
+    </control>
+  </controls>
+</window>

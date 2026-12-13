@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Réglages : tout ce qu'un utilisateur a besoin de toucher, au même endroit. -->
+<window>
+  <defaultcontrol always="true">100</defaultcontrol>
+  <include>SidebarSelectSettings</include>
+  <controls>
+    <include>Background</include>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture>background.jpg</texture><aspectratio>scale</aspectratio>
+    </control>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture>white.png</texture><colordiffuse>E00A0A0D</colordiffuse>
+    </control>
+    <control type="label">
+      <left>160</left><top>36</top><width>1200</width><height>60</height>
+      <font>font20_title</font><textcolor>text</textcolor>
+      <label>Réglages</label>
+    </control>
+    <control type="label">
+      <left>1160</left><top>46</top><width>700</width><height>44</height>
+      <font>font12</font><textcolor>mute</textcolor><align>right</align>
+      <label>Raketa Flow $INFO[System.AddonVersion(skin.raketaflow)]$INFO[System.AddonVersion(plugin.video.raketaflow),  ·  lecteur ]</label>
+    </control>
+
+    <control type="grouplist" id="100">
+      <left>150</left><top>130</top><width>1000</width><height>920</height>
+      <orientation>vertical</orientation><itemgap>10</itemgap>
+      <scrolltime>160</scrolltime>
+      <onleft>9000</onleft>
+      <control type="label">
+        <width>1000</width><height>50</height>
+        <font>font13_semi</font><textcolor>accent</textcolor><label>Lecture et TV</label>
+      </control>
+      <control type="button" id="101">
+        <width>1000</width><height>84</height>
+        <label>Langues, qualité, listes IPTV</label><label2>Ouvrir</label2>
+        <onclick>Addon.OpenSettings(plugin.video.raketaflow)</onclick>
+      </control>
+      <control type="button" id="102">
+        <width>1000</width><height>84</height>
+        <label>Analyser les chaînes TV</label><label2>Garde celles qui marchent</label2>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_scan)</onclick>
+      </control>
+      <control type="button" id="103">
+        <width>1000</width><height>84</height>
+        <label>Rapport de la dernière analyse</label>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_report)</onclick>
+      </control>
+      <control type="radiobutton" id="104">
+        <width>1000</width><height>84</height>
+        <label>Retour pendant une vidéo : arrêter</label>
+        <selected>!Skin.HasSetting(back_keeps_playing)</selected>
+        <onclick>Skin.ToggleSetting(back_keeps_playing)</onclick>
+      </control>
+      <control type="label">
+        <width>1000</width><height>60</height>
+        <font>font13_semi</font><textcolor>accent</textcolor><label>Sources</label>
+      </control>
+      <control type="button" id="105">
+        <width>1000</width><height>84</height>
+        <label>Assistant d’installation</label><label2>vStream, TV, Elementum</label2>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=setup)</onclick>
+      </control>
+      <control type="button" id="106">
+        <width>1000</width><height>84</height>
+        <label>Connecter mon compte Trakt</label><label2>via Elementum</label2>
+        <onclick>RunPlugin(plugin://plugin.video.elementum/trakt/authorize)</onclick>
+        <visible>System.HasAddon(plugin.video.elementum)</visible>
+      </control>
+      <control type="button" id="107">
+        <width>1000</width><height>84</height>
+        <label>Réglages vStream</label>
+        <onclick>Addon.OpenSettings(plugin.video.vstream)</onclick>
+        <visible>System.HasAddon(plugin.video.vstream)</visible>
+      </control>
+      <control type="button" id="108">
+        <width>1000</width><height>84</height>
+        <label>Réglages Elementum</label>
+        <onclick>Addon.OpenSettings(plugin.video.elementum)</onclick>
+        <visible>System.HasAddon(plugin.video.elementum)</visible>
+      </control>
+      <control type="button" id="109">
+        <width>1000</width><height>84</height>
+        <label>Vider le cache des listes</label><label2>Si une rangée semble figée</label2>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=clear_cache)</onclick>
+      </control>
+      <control type="label">
+        <width>1000</width><height>60</height>
+        <font>font13_semi</font><textcolor>accent</textcolor><label>Kodi</label>
+      </control>
+      <control type="button" id="110">
+        <width>1000</width><height>84</height>
+        <label>Lecteur vidéo</label>
+        <onclick>ActivateWindow(PlayerSettings)</onclick>
+      </control>
+      <control type="button" id="111">
+        <width>1000</width><height>84</height>
+        <label>Langue, région, écran de veille</label>
+        <onclick>ActivateWindow(InterfaceSettings)</onclick>
+      </control>
+      <control type="button" id="112">
+        <width>1000</width><height>84</height>
+        <label>Système et réseau</label>
+        <onclick>ActivateWindow(SystemSettings)</onclick>
+      </control>
+      <control type="button" id="113">
+        <width>1000</width><height>84</height>
+        <label>Revenir à l’apparence Estuary</label>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=estuary)</onclick>
+      </control>
+      <control type="button" id="114">
+        <width>1000</width><height>84</height>
+        <label>Quitter Kodi</label>
+        <onclick>Quit</onclick>
+      </control>
+    </control>
+
+    <!-- Aide sur l'élément sélectionné. -->
+    <control type="textbox">
+      <left>1240</left><top>150</top><width>620</width><height>700</height>
+      <font>font13</font><textcolor>dim</textcolor>
+      <label>$VAR[SettingsHelp]</label>
+    </control>
+
+    <include>SidebarSettings</include>
+  </controls>
+</window>

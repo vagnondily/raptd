@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TV en direct, façon Canal+ : la chaîne sélectionnée en grand, les groupes en pastilles, la grille des chaînes.
+     11 = groupes de chaînes (rempli par Kodi), 50 = chaînes. OK : regarder. -->
+<window>
+  <defaultcontrol always="false">50</defaultcontrol>
+  <views>50</views>
+  <include>SidebarSelectTV</include>
+  <controls>
+    <include>Background</include>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture>background.jpg</texture><aspectratio>scale</aspectratio>
+    </control>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture>white.png</texture><colordiffuse>D90A0A0D</colordiffuse>
+    </control>
+
+    <control type="label">
+      <left>160</left><top>36</top><width>900</width><height>60</height>
+      <font>font20_title</font><textcolor>text</textcolor>
+      <label>TV en direct</label>
+    </control>
+    <control type="label">
+      <left>160</left><top>92</top><width>900</width><height>36</height>
+      <font>font12</font><textcolor>mute</textcolor>
+      <label>$INFO[Container(50).NumItems,, chaînes]$INFO[Container(11).ListItem.Label,  ·  ]</label>
+      <visible>PVR.HasTVChannels</visible>
+    </control>
+    <control type="button" id="7001">
+      <left>1380</left><top>36</top><width>480</width><height>70</height>
+      <label>Reprendre la dernière chaîne</label><align>center</align><textoffsetx>10</textoffsetx>
+      <onclick>PlayPvrTV</onclick>
+      <onleft>9000</onleft><ondown>11</ondown>
+      <visible>PVR.HasTVChannels</visible>
+    </control>
+
+    <!-- Chaîne sélectionnée : programme en cours et suivant. -->
+    <control type="group">
+      <left>160</left><top>150</top>
+      <visible>PVR.HasTVChannels + !String.IsEmpty(Container(50).ListItem.ChannelName)</visible>
+      <control type="image">
+        <left>0</left><top>0</top><width>360</width><height>220</height>
+        <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+      </control>
+      <control type="image">
+        <left>40</left><top>30</top><width>280</width><height>160</height>
+        <texture background="true">$INFO[Container(50).ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+      </control>
+      <control type="textbox">
+        <left>30</left><top>20</top><width>300</width><height>180</height>
+        <font>font20_title</font><textcolor>dim</textcolor><align>center</align><aligny>center</aligny>
+        <label>$INFO[Container(50).ListItem.ChannelName]</label>
+        <visible>!String.Contains(Container(50).ListItem.Icon,%2f)</visible>
+      </control>
+      <control type="image">
+        <left>400</left><top>4</top><width>150</width><height>40</height>
+        <texture border="20">pill.png</texture><colordiffuse>accent</colordiffuse>
+      </control>
+      <control type="label">
+        <left>400</left><top>4</top><width>150</width><height>40</height>
+        <font>font10</font><textcolor>text</textcolor><align>center</align><aligny>center</aligny>
+        <label>EN DIRECT</label>
+      </control>
+      <control type="label">
+        <left>570</left><top>2</top><width>1000</width><height>44</height>
+        <font>font13_semi</font><textcolor>dim</textcolor>
+        <label>$INFO[Container(50).ListItem.ChannelNumberLabel,,  ]$INFO[Container(50).ListItem.ChannelName]</label>
+      </control>
+      <control type="label">
+        <left>400</left><top>56</top><width>1300</width><height>70</height>
+        <font>font30_title</font><textcolor>text</textcolor>
+        <label>$INFO[Container(50).ListItem.Title]</label>
+      </control>
+      <control type="progress">
+        <left>400</left><top>142</top><width>560</width><height>8</height>
+        <info>Container(50).ListItem.Progress</info>
+        <visible>!String.IsEmpty(Container(50).ListItem.StartTime)</visible>
+      </control>
+      <control type="label">
+        <left>980</left><top>126</top><width>500</width><height>40</height>
+        <font>font12</font><textcolor>dim</textcolor>
+        <label>$INFO[Container(50).ListItem.StartTime]$INFO[Container(50).ListItem.EndTime, – ]</label>
+      </control>
+      <control type="label">
+        <left>400</left><top>176</top><width>1300</width><height>40</height>
+        <font>font12</font><textcolor>mute</textcolor>
+        <label>$INFO[Container(50).ListItem.NextStartTime,Ensuite à ,  ]$INFO[Container(50).ListItem.NextTitle]</label>
+      </control>
+    </control>
+
+    <!-- Groupes : Toutes, Infos, Sport… (les groupes des listes IPTV). -->
+    <control type="list" id="11">
+      <left>150</left><top>404</top><width>1720</width><height>72</height>
+      <orientation>horizontal</orientation>
+      <scrolltime>160</scrolltime>
+      <onleft>9000</onleft><onup>7001</onup><ondown>50</ondown>
+      <visible>PVR.HasTVChannels</visible>
+      <itemlayout width="300" height="72">
+        <control type="image">
+          <left>10</left><top>6</top><width>280</width><height>60</height>
+          <texture border="30">pill.png</texture><colordiffuse>panel2</colordiffuse>
+        </control>
+        <control type="label">
+          <left>30</left><top>6</top><width>240</width><height>60</height>
+          <font>font13_semi</font><textcolor>dim</textcolor><align>center</align><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="300" height="72">
+        <control type="image">
+          <left>10</left><top>6</top><width>280</width><height>60</height>
+          <texture border="30">pill.png</texture><colordiffuse>focus</colordiffuse>
+          <visible>Control.HasFocus(11)</visible>
+        </control>
+        <control type="image">
+          <left>10</left><top>6</top><width>280</width><height>60</height>
+          <texture border="30">pill.png</texture><colordiffuse>line</colordiffuse>
+          <visible>!Control.HasFocus(11)</visible>
+        </control>
+        <control type="label">
+          <left>30</left><top>6</top><width>240</width><height>60</height>
+          <font>font13_semi</font><textcolor>focustext</textcolor><selectedcolor>focustext</selectedcolor><align>center</align><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>Control.HasFocus(11)</visible>
+        </control>
+        <control type="label">
+          <left>30</left><top>6</top><width>240</width><height>60</height>
+          <font>font13_semi</font><textcolor>text</textcolor><align>center</align><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>!Control.HasFocus(11)</visible>
+        </control>
+      </focusedlayout>
+    </control>
+
+    <!-- Grille des chaînes. -->
+    <control type="panel" id="50">
+      <left>140</left><top>496</top><width>1780</width><height>584</height>
+      <orientation>vertical</orientation>
+      <scrolltime tween="cubic" easing="out">200</scrolltime>
+      <preloaditems>1</preloaditems>
+      <onleft>9000</onleft><onup>11</onup>
+      <viewtype label="Chaînes">icon</viewtype>
+      <itemlayout width="354" height="290">
+        <include content="ChannelTile" />
+      </itemlayout>
+      <focusedlayout width="354" height="290">
+        <include content="ChannelTile"><param name="focused" value="Control.HasFocus(50)" /></include>
+      </focusedlayout>
+    </control>
+
+    <!-- Pas encore de chaînes. -->
+    <control type="group">
+      <left>160</left><top>300</top>
+      <visible>!PVR.HasTVChannels</visible>
+      <control type="textbox">
+        <left>0</left><top>0</top><width>1200</width><height>160</height>
+        <font>font13</font><textcolor>dim</textcolor>
+        <label>Aucune chaîne pour l’instant. Ajoutez jusqu’à 6 listes IPTV dans Réglages → TV, puis lancez l’analyse : Raketa Flow ne garde que les chaînes qui marchent, en bonne qualité.</label>
+      </control>
+      <control type="button" id="7002">
+        <left>0</left><top>180</top><width>520</width><height>80</height>
+        <label>Ajouter mes listes IPTV</label><align>center</align><textoffsetx>10</textoffsetx>
+        <onclick>Addon.OpenSettings(plugin.video.raketaflow)</onclick>
+        <onleft>9000</onleft><onright>7003</onright>
+      </control>
+      <control type="button" id="7003">
+        <left>550</left><top>180</top><width>520</width><height>80</height>
+        <label>Analyser les chaînes</label><align>center</align><textoffsetx>10</textoffsetx>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_scan)</onclick>
+        <onleft>7002</onleft>
+      </control>
+    </control>
+
+    <include>SidebarTV</include>
+  </controls>
+</window>

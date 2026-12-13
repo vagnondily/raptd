@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Liste de choix (hébergeurs, qualités, profils…). Liste simple 3, liste détaillée 6. -->
+<window>
+  <defaultcontrol always="true">3</defaultcontrol>
+  <depth>0.52</depth>
+  <controls>
+    <control type="group">
+      <left>340</left><top>90</top>
+      <include content="DialogFrame">
+        <param name="width" value="1240" />
+        <param name="height" value="900" />
+      </include>
+      <control type="label" id="1">
+        <left>44</left><top>26</top><width>900</width><height>60</height>
+        <font>font20_title</font><textcolor>text</textcolor>
+      </control>
+      <control type="label" id="2">
+        <left>900</left><top>34</top><width>300</width><height>50</height>
+        <font>font12</font><align>right</align><textcolor>dim</textcolor>
+      </control>
+      <control type="list" id="3">
+        <left>40</left><top>110</top><width>880</width><height>760</height>
+        <onleft>9001</onleft><onright>9001</onright><onup>3</onup><ondown>3</ondown>
+        <scrolltime>150</scrolltime>
+        <itemlayout height="76" width="880">
+          <control type="image">
+            <left>0</left><top>2</top><width>880</width><height>72</height>
+            <texture>white.png</texture><colordiffuse>panel2</colordiffuse>
+          </control>
+          <control type="image">
+            <left>0</left><top>2</top><width>10</width><height>72</height>
+            <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+            <visible>ListItem.IsSelected</visible>
+          </control>
+          <control type="label">
+            <left>28</left><top>2</top><width>830</width><height>72</height>
+            <aligny>center</aligny><label>$INFO[ListItem.Label]</label><textcolor>text</textcolor>
+          </control>
+        </itemlayout>
+        <focusedlayout height="76" width="880">
+          <control type="image">
+            <left>0</left><top>2</top><width>880</width><height>72</height>
+            <texture>white.png</texture><colordiffuse>line</colordiffuse>
+          </control>
+          <control type="image">
+            <left>0</left><top>2</top><width>880</width><height>72</height>
+            <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+            <visible>Control.HasFocus(3)</visible>
+          </control>
+          <control type="label">
+            <left>28</left><top>2</top><width>830</width><height>72</height>
+            <aligny>center</aligny><label>$INFO[ListItem.Label]</label>
+            <textcolor>text</textcolor>
+            <visible>!Control.HasFocus(3)</visible>
+          </control>
+          <control type="label">
+            <left>28</left><top>2</top><width>830</width><height>72</height>
+            <aligny>center</aligny><label>$INFO[ListItem.Label]</label><scroll>true</scroll>
+            <textcolor>focustext</textcolor><selectedcolor>focustext</selectedcolor>
+            <visible>Control.HasFocus(3)</visible>
+          </control>
+        </focusedlayout>
+      </control>
+      <control type="list" id="6">
+        <left>40</left><top>110</top><width>880</width><height>760</height>
+        <onleft>9001</onleft><onright>9001</onright><onup>6</onup><ondown>6</ondown>
+        <scrolltime>150</scrolltime>
+        <itemlayout height="110" width="880">
+          <control type="image">
+            <left>0</left><top>3</top><width>880</width><height>104</height>
+            <texture>white.png</texture><colordiffuse>panel2</colordiffuse>
+          </control>
+          <control type="image">
+            <left>12</left><top>15</top><width>80</width><height>80</height>
+            <texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          </control>
+          <control type="label">
+            <left>110</left><top>12</top><width>750</width><height>44</height>
+            <label>$INFO[ListItem.Label]</label><textcolor>text</textcolor>
+          </control>
+          <control type="label">
+            <left>110</left><top>58</top><width>750</width><height>36</height>
+            <font>font12</font><label>$INFO[ListItem.Label2]</label><textcolor>dim</textcolor>
+          </control>
+          <control type="image">
+            <left>0</left><top>3</top><width>10</width><height>104</height>
+            <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+            <visible>ListItem.IsSelected</visible>
+          </control>
+        </itemlayout>
+        <focusedlayout height="110" width="880">
+          <control type="image">
+            <left>0</left><top>3</top><width>880</width><height>104</height>
+            <texture>white.png</texture><colordiffuse>line</colordiffuse>
+          </control>
+          <control type="image">
+            <left>0</left><top>3</top><width>880</width><height>104</height>
+            <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+            <visible>Control.HasFocus(6)</visible>
+          </control>
+          <control type="image">
+            <left>12</left><top>15</top><width>80</width><height>80</height>
+            <texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          </control>
+          <control type="label">
+            <left>110</left><top>12</top><width>750</width><height>44</height>
+            <label>$INFO[ListItem.Label]</label><scroll>true</scroll>
+            <textcolor>focustext</textcolor><selectedcolor>focustext</selectedcolor>
+          </control>
+          <control type="label">
+            <left>110</left><top>58</top><width>750</width><height>36</height>
+            <font>font12</font><label>$INFO[ListItem.Label2]</label><textcolor>line</textcolor><selectedcolor>line</selectedcolor>
+          </control>
+        </focusedlayout>
+      </control>
+      <control type="grouplist" id="9001">
+        <left>950</left><top>110</top><width>260</width><height>400</height>
+        <orientation>vertical</orientation><itemgap>16</itemgap>
+        <onleft condition="Control.IsVisible(6)">6</onleft><onleft condition="!Control.IsVisible(6)">3</onleft>
+        <onright condition="Control.IsVisible(6)">6</onright><onright condition="!Control.IsVisible(6)">3</onright>
+        <include content="DialogButton"><param name="id" value="5" /><param name="width" value="260" /></include>
+        <include content="DialogButton"><param name="id" value="8" /><param name="width" value="260" /></include>
+        <include content="DialogButton"><param name="id" value="7" /><param name="width" value="260" /></include>
+      </control>
+    </control>
+  </controls>
+</window>

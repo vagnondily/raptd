@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Commandes pendant la lecture : grosses touches lisibles, la pause au centre. -->
+<window>
+  <defaultcontrol always="true">111</defaultcontrol>
+  <controls>
+    <control type="image">
+      <left>0</left><top>520</top><width>1920</width><height>560</height>
+      <texture>fade_bottom.png</texture>
+    </control>
+    <control type="group">
+      <visible>Player.HasMedia</visible>
+      <control type="label">
+        <left>120</left><top>742</top><width>1680</width><height>40</height>
+        <font>font13_semi</font><textcolor>accent</textcolor>
+        <label>$VAR[OSDKicker]</label>
+      </control>
+      <control type="label">
+        <left>120</left><top>780</top><width>1680</width><height>80</height>
+        <font>font30_title</font><textcolor>text</textcolor>
+        <label>$INFO[VideoPlayer.Title]</label>
+      </control>
+      <control type="progress">
+        <left>120</left><top>880</top><width>1680</width><height>8</height>
+        <info>Player.Progress</info>
+      </control>
+      <control type="label">
+        <left>120</left><top>896</top><width>600</width><height>40</height>
+        <font>font12</font><textcolor>dim</textcolor>
+        <label>$INFO[Player.Time]</label>
+      </control>
+      <control type="label">
+        <left>1200</left><top>896</top><width>600</width><height>40</height>
+        <font>font12</font><textcolor>dim</textcolor><align>right</align>
+        <label>$INFO[Player.TimeRemaining,- ]$INFO[Player.FinishTime,  ·  fin à ]</label>
+        <visible>!VideoPlayer.Content(livetv)</visible>
+      </control>
+    </control>
+
+    <control type="grouplist" id="100">
+      <left>120</left><top>950</top><width>1680</width><height>84</height>
+      <orientation>horizontal</orientation><align>center</align><itemgap>16</itemgap>
+      <control type="button" id="110">
+        <width>220</width><height>76</height>
+        <label>− 10 s</label><align>center</align><textoffsetx>10</textoffsetx>
+        <onclick>Seek(-10)</onclick>
+        <visible>!VideoPlayer.Content(livetv)</visible>
+      </control>
+      <control type="button" id="115">
+        <width>220</width><height>76</height>
+        <label>Chaîne −</label><align>center</align><textoffsetx>10</textoffsetx>
+        <onclick>Action(ChannelDown)</onclick>
+        <visible>VideoPlayer.Content(livetv)</visible>
+      </control>
+      <control type="button" id="111">
+        <width>260</width><height>76</height>
+        <label>$VAR[OSDPlayLabel]</label><align>center</align><textoffsetx>10</textoffsetx>
+        <onclick>PlayerControl(Play)</onclick>
+      </control>
+      <control type="button" id="112">
+        <width>220</width><height>76</height>
+        <label>+ 30 s</label><align>center</align><textoffsetx>10</textoffsetx>
+        <onclick>Seek(30)</onclick>
+        <visible>!VideoPlayer.Content(livetv)</visible>
+      </control>
+      <control type="button" id="116">
+        <width>220</width><height>76</height>
+        <label>Chaîne +</label><align>center</align><textoffsetx>10</textoffsetx>
+        <onclick>Action(ChannelUp)</onclick>
+        <visible>VideoPlayer.Content(livetv)</visible>
+      </control>
+      <control type="button" id="113">
+        <width>260</width><height>76</height>
+        <label>$INFO[VideoPlayer.AudioLanguage,Audio : ]</label><align>center</align><textoffsetx>10</textoffsetx>
+        <onclick>Action(AudioNextLanguage)</onclick>
+        <visible>Integer.IsGreater(VideoPlayer.AudioStreamCount,1)</visible>
+      </control>
+      <control type="button" id="114">
+        <width>300</width><height>76</height>
+        <label>$VAR[OSDSubtitleLabel]</label><align>center</align><textoffsetx>10</textoffsetx>
+        <onclick>Action(CycleSubtitle)</onclick>
+        <visible>VideoPlayer.HasSubtitles</visible>
+      </control>
+      <control type="button" id="117">
+        <width>300</width><height>76</height>
+        <label>Épisode suivant</label><align>center</align><textoffsetx>10</textoffsetx>
+        <onclick>PlayerControl(Next)</onclick>
+        <visible>Player.HasNext</visible>
+      </control>
+      <control type="button" id="118">
+        <width>220</width><height>76</height>
+        <label>Arrêter</label><align>center</align><textoffsetx>10</textoffsetx>
+        <onclick>PlayerControl(Stop)</onclick>
+      </control>
+    </control>
+  </controls>
+</window>

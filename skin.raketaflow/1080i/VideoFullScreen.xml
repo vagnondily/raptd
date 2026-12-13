@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lecture plein écran. Retour = arrêt net (la position est gardée pour reprendre),
+     sauf si « Retour garde la lecture » est coché dans Réglages. -->
+<window>
+  <onunload condition="!Skin.HasSetting(back_keeps_playing) + Player.HasVideo">PlayerControl(Stop)</onunload>
+  <controls>
+    <!-- Mise en mémoire (début de lecture, débit faible). -->
+    <control type="group">
+      <visible>Player.Caching</visible>
+      <control type="image">
+        <left>710</left><top>470</top><width>500</width><height>140</height>
+        <texture border="16">rounded.png</texture><colordiffuse>shade</colordiffuse>
+      </control>
+      <control type="label">
+        <left>710</left><top>470</top><width>500</width><height>140</height>
+        <align>center</align><aligny>center</aligny><font>font13_semi</font>
+        <label>Chargement $INFO[Player.CacheLevel,,%]</label><textcolor>text</textcolor>
+      </control>
+    </control>
+    <!-- Barre rapide pendant une avance / un retour, ou en pause. -->
+    <control type="group">
+      <visible>[Player.Seeking | Player.DisplayAfterSeek | Player.Paused | Player.Forwarding | Player.Rewinding] + !Window.IsVisible(VideoOSD)</visible>
+      <control type="image">
+        <left>0</left><top>760</top><width>1920</width><height>320</height>
+        <texture>fade_bottom.png</texture>
+      </control>
+      <control type="label">
+        <left>120</left><top>880</top><width>1680</width><height>70</height>
+        <font>font20_title</font><textcolor>text</textcolor>
+        <label>$INFO[VideoPlayer.Title]</label>
+      </control>
+      <control type="progress">
+        <left>120</left><top>960</top><width>1680</width><height>8</height>
+        <info>Player.Progress</info>
+      </control>
+      <control type="label">
+        <left>120</left><top>978</top><width>800</width><height>40</height>
+        <font>font12</font><textcolor>dim</textcolor>
+        <label>$INFO[Player.Time]$INFO[Player.Duration, / ]</label>
+      </control>
+      <control type="label">
+        <left>1000</left><top>978</top><width>800</width><height>40</height>
+        <font>font12</font><textcolor>accent</textcolor><align>right</align>
+        <label>Pause · OK pour reprendre</label>
+        <visible>Player.Paused</visible>
+      </control>
+    </control>
+    <!-- Infos techniques (touche « O » ou menu). -->
+    <control type="group">
+      <visible>Player.ShowCodec | Window.IsActive(playerprocessinfo)</visible>
+      <control type="image">
+        <left>60</left><top>60</top><width>1800</width><height>200</height>
+        <texture border="16">rounded.png</texture><colordiffuse>shade</colordiffuse>
+      </control>
+      <control type="label" id="10">
+        <left>90</left><top>80</top><width>1740</width><height>50</height><font>font12</font>
+      </control>
+      <control type="label" id="11">
+        <left>90</left><top>135</top><width>1740</width><height>50</height><font>font12</font>
+      </control>
+      <control type="label" id="12">
+        <left>90</left><top>190</top><width>1740</width><height>50</height><font>font12</font>
+      </control>
+    </control>
+  </controls>
+</window>

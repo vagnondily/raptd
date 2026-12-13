@@ -1,0 +1,200 @@
+# -*- coding: utf-8 -*-
+"""Recherche des sources d'une œuvre en parcourant les dossiers vStream.
+
+Le parcours ne dépend pas de Kodi : il reçoit une fonction `lister(adresse)` qui renvoie
+les éléments d'un dossier sous forme de dicts {'label', 'path', 'folder'}.
+"""
+import threading
+
+from . import sources, textmatch, vstream
+
+MIN_SIMILARITY = 0.6
+MAX_RESULTS = 6          # résultats de recherche explorés
+MAX_DEPTH = 4            # dossiers imbriqués sous un résultat
+MAX_LISTINGS = 14        # dossiers ouverts par résultat
+ENOUGH_GOOD = 4          # on s'arrête quand on a assez de bonnes sources
+
+
+class Work(object):
+    """L'œuvre à lire : un film ou un épisode."""
+
+    def __init__(self, kind, title, year=None, season=None, episode=None, tmdb=None, cat=None):
+        self.kind = kind                    # 'movie' ou 'episode'
+        self.title = title
+        self.year = int(year) if str(year or '').isdigit() else None
+        self.season = int(season) if str(season or '').isdigit() else None
+        self.episode = int(episode) if str(episode or '').isdigit() else None
+        self.tmdb = tmdb
+        self.cat = cat
+
+    @property
+    def is_episode(self):
+        return self.kind == 'episode'
+
+    def search_cats(self):
+        if self.cat:
+            return [self.cat]
+        if self.is_episode:
+            return [vstream.CAT_SERIES, vstream.CAT_ANIMES]
+        return [vstream.CAT_MOVIES]
+
+
+def _season_episode(item):
+    params = item.get('params') or {}
+    season, episode = textmatch.season_episode(item.get('label', ''))
+    if season is None and str(params.get('sSeason', '')).isdigit():
+        season = int(params['sSeason'])
+    if episode is None and str(params.get('sEpisode', '')).isdigit():
+        episode = int(params['sEpisode'])
+    return season, episode
+
+
+def pick_results(work, items):
+    """Garde les résultats de recherche qui ressemblent à l'œuvre, du plus sûr au moins sûr."""
+    picked = []
+    for order, item in enumerate(items):
+        if not item.get('folder'):
+            continue          # en-têtes de sites (« 1. Site X ») et textes
+        label = item.get('label', '')
+        if vstream.is_navigation(label):
+            continue
+        sim = textmatch.title_similarity(work.title, label)
+        if sim < MIN_SIMILARITY:
+            continue
+        year = textmatch.find_year(label) or _int(item.get('params', {}).get('sYear'))
+        if work.year and year and abs(year - work.year) > 1 and not work.is_episode:
+            continue
+        season_ok = 0
+        if work.is_episode:
+            season, _ = _season_episode(item)
+            if season is not None and work.season is not None:
+                if season != work.season:
+                    continue
+                season_ok = 1
+        year_ok = 1 if (work.year and year == work.year) else 0
+        picked.append((-season_ok, -sim, -year_ok, order, item))
+    picked.sort(key=lambda entry: entry[:4])
+    return [entry[-1] for entry in picked[:MAX_RESULTS]]
+
+
+def _int(value):
+    return int(value) if str(value or '').isdigit() else None
+
+
+class Explorer(object):
+    """Parcourt un résultat et rassemble ses liens d'hébergeurs."""
+
+    def __init__(self, work, lister, should_stop):
+        self.work = work
+        self.lister = lister
+        self.should_stop = should_stop
+        self.found = []
+        self.lock = threading.Lock()
+
+    def explore(self, result, result_rank):
+        season_known = False
+        if self.work.is_episode:
+            season, episode = _season_episode(result)
+            season_known = season == self.work.season
+        queue = [(result, 0, [result.get('label', '')], season_known, False)]
+        listings = 0
+        seen = set()
+        while queue and listings < MAX_LISTINGS and not self.should_stop():
+            folder, depth, context, season_ok, episode_ok = queue.pop(0)
+            if folder['path'] in seen:
+                continue
+            seen.add(folder['path'])
+            listings += 1
+            try:
+                children = self.lister(folder['path'])
+            except Exception:   # un site en panne ne doit pas tout arrêter
+                continue
+            for order, child in enumerate(children):
+                params = child.get('params') or vstream.params_of(child.get('path'))
+                child['params'] = params
+                label = child.get('label', '')
+                if vstream.is_hoster(params):
+                    if self.work.is_episode and not episode_ok:
+                        season, episode = _season_episode(child)
+                        if episode != self.work.episode or (season is not None and season != self.work.season):
+                            continue
+                    self._add(child, context, result_rank, depth, order)
+                    continue
+                if not child.get('folder') or depth + 1 > MAX_DEPTH or vstream.is_navigation(label):
+                    continue
+                child_season_ok, child_episode_ok = season_ok, episode_ok
+                if self.work.is_episode:
+                    season, episode = _season_episode(child)
+                    if episode is not None:
+                        if episode != self.work.episode:
+                            continue
+                        if season is not None and season != self.work.season:
+                            continue
+                        if season is None and not season_ok:
+                            continue
+                        child_episode_ok = True
+                    elif season is not None:
+                        if season != self.work.season:
+                            continue
+                        child_season_ok = True
+                entry = (child, depth + 1, context + [label], child_season_ok, child_episode_ok)
+                # Les dossiers qui ciblent l'épisode passent devant.
+                if child_episode_ok and not episode_ok:
+                    queue.insert(0, entry)
+                else:
+                    queue.append(entry)
+
+    def _add(self, child, context, result_rank, depth, order):
+        info = sources.analyse(child.get('label', ''), child['params'], ' '.join(context))
+        info.update({
+            'path': child['path'],
+            'label': textmatch.strip_tags(child.get('label', '')),
+            'site': child['params'].get('sourceName') or child['params'].get('site', ''),
+            'order': result_rank * 1000 + depth * 100 + order,
+        })
+        with self.lock:
+            if all(c['path'] != info['path'] for c in self.found):
+                self.found.append(info)
+
+
+def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda text, pct: None,
+                 parallel=3):
+    """Cherche, explore et classe les sources. Renvoie (sources triées, résultats retenus, écartées)."""
+    results = []
+    for cat in work.search_cats():
+        progress('Recherche de « %s »…' % work.title, 5)
+        try:
+            items = lister(vstream.search_url(work.title, cat))
+        except Exception:
+            items = []
+        for item in items:
+            item['params'] = item.get('params') or vstream.params_of(item.get('path'))
+        results = pick_results(work, items)
+        if results or should_stop():
+            break
+    explorer = Explorer(work, lister, should_stop)
+    done = [0]
+
+    def good_enough():
+        ranked, _ = sources.rank(explorer.found, prefs)
+        return sum(1 for c in ranked if not c['below_min']) >= ENOUGH_GOOD
+
+    def worker(queue):
+        while not should_stop() and not good_enough():
+            try:
+                rank_index, result = queue.pop(0)
+            except IndexError:
+                return
+            explorer.explore(result, rank_index)
+            done[0] += 1
+            progress('Analyse des sites : %d/%d' % (done[0], len(results)),
+                     10 + int(80 * done[0] / max(1, len(results))))
+
+    queue = list(enumerate(results))
+    threads = [threading.Thread(target=worker, args=(queue,)) for _ in range(max(1, parallel))]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    ranked, dropped = sources.rank(explorer.found, prefs)
+    return ranked, results, dropped

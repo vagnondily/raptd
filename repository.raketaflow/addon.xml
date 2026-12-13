@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="repository.raketaflow" name="Raketa Flow Repository" version="1.0.0" provider-name="Raketa Flow">
+  <extension point="xbmc.addon.repository" name="Raketa Flow Repository">
+    <dir>
+      <info compressed="false">https://raw.githubusercontent.com/vagnondily/raptd/main/addons.xml</info>
+      <checksum>https://raw.githubusercontent.com/vagnondily/raptd/main/addons.xml.md5</checksum>
+      <datadir zip="true">https://raw.githubusercontent.com/vagnondily/raptd/main/packages/</datadir>
+    </dir>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="fr_FR">Dépôt de Raketa Flow : le skin et son lecteur.</summary>
+    <summary lang="en_GB">Raketa Flow repository: the skin and its player.</summary>
+    <description lang="fr_FR">Installe et met à jour le skin Raketa Flow et l’extension Raketa Flow (lecture en un clic, reprise, TV filtrée).</description>
+    <description lang="en_GB">Installs and updates the Raketa Flow skin and the Raketa Flow add-on (one-click playback, resume, filtered live TV).</description>
+    <platform>all</platform>
+    <license>GPL-2.0-or-later</license>
+    <assets>
+      <icon>resources/icon.png</icon>
+    </assets>
+  </extension>
+</addon>

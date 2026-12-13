@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<settings>
+  <category label="32000">
+    <setting id="autoplay" type="bool" label="32001" default="true" />
+    <setting id="autoplay_folders" type="bool" label="32002" default="true" />
+    <setting id="lang_order" type="enum" label="32003" lvalues="32004|32005|32006|32007" default="0" />
+    <setting id="priority" type="enum" label="32019" lvalues="32020|32021" default="0" />
+    <setting id="min_quality" type="enum" label="32008" lvalues="32009|32010|32011|32012" default="2" />
+    <setting id="allow_lower" type="bool" label="32013" default="true" />
+    <setting id="max_quality" type="enum" label="32014" lvalues="32015|32016|32017|32018" default="0" />
+    <setting id="block_cam" type="bool" label="32022" default="true" />
+    <setting id="prefer_hosts" type="text" label="32023" default="" />
+    <setting id="avoid_hosts" type="text" label="32024" default="netu, waaw, hqq, uptobox, 1fichier, uploaded" />
+    <setting id="max_tries" type="slider" option="int" range="1,1,10" label="32025" default="5" />
+    <setting id="try_timeout" type="slider" option="int" range="10,5,60" label="32026" default="30" />
+  </category>
+  <category label="32030">
+    <setting id="resume_mode" type="enum" label="32031" lvalues="32032|32033|32034" default="0" />
+    <setting id="remember_source" type="bool" label="32035" default="true" />
+    <setting id="cache_size" type="enum" label="32036" lvalues="32037|32038|32039" default="1" />
+    <setting type="action" label="32040" action="RunPlugin(plugin://plugin.video.raketaflow/?a=cache_apply)" />
+    <setting id="cache_hours" type="slider" option="int" range="1,1,24" label="32041" default="6" />
+    <setting type="action" label="32042" action="RunPlugin(plugin://plugin.video.raketaflow/?a=clear_cache)" />
+  </category>
+  <category label="32049">
+    <setting type="lsep" label="32151" />
+    <setting id="iptv_on1" type="bool" label="32052" default="true" />
+    <setting id="iptv_name1" type="text" label="32053" default="" />
+    <setting id="iptv_url1" type="text" label="32054" default="" />
+    <setting type="lsep" label="32152" />
+    <setting id="iptv_on2" type="bool" label="32052" default="true" />
+    <setting id="iptv_name2" type="text" label="32053" default="" />
+    <setting id="iptv_url2" type="text" label="32054" default="" />
+    <setting type="lsep" label="32153" />
+    <setting id="iptv_on3" type="bool" label="32052" default="true" />
+    <setting id="iptv_name3" type="text" label="32053" default="" />
+    <setting id="iptv_url3" type="text" label="32054" default="" />
+    <setting type="lsep" label="32154" />
+    <setting id="iptv_on4" type="bool" label="32052" default="true" />
+    <setting id="iptv_name4" type="text" label="32053" default="" />
+    <setting id="iptv_url4" type="text" label="32054" default="" />
+    <setting type="lsep" label="32155" />
+    <setting id="iptv_on5" type="bool" label="32052" default="true" />
+    <setting id="iptv_name5" type="text" label="32053" default="" />
+    <setting id="iptv_url5" type="text" label="32054" default="" />
+    <setting type="lsep" label="32156" />
+    <setting id="iptv_on6" type="bool" label="32052" default="true" />
+    <setting id="iptv_name6" type="text" label="32053" default="" />
+    <setting id="iptv_url6" type="text" label="32054" default="" />
+    <setting type="lsep" label="32070" />
+    <setting id="iptv_epg" type="text" label="32055" default="" />
+    <setting id="iptv_min_quality" type="enum" label="32056" lvalues="32009|32057|32058|32059" default="0" />
+    <setting id="iptv_keep_unknown" type="bool" label="32060" default="true" />
+    <setting id="iptv_dedupe" type="bool" label="32061" default="true" />
+    <setting id="iptv_timeout" type="slider" option="int" range="3,1,20" label="32062" default="8" />
+    <setting id="iptv_workers" type="slider" option="int" range="1,1,12" label="32063" default="6" />
+    <setting id="iptv_auto" type="enum" label="32064" lvalues="32065|32066|32067" default="1" />
+    <setting type="action" label="32068" action="RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_scan)" />
+    <setting type="action" label="32069" action="RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_report)" />
+  </category>
+  <category label="32090">
+    <setting id="torrent_folder" type="folder" source="auto" option="writeable" label="32091" default="" />
+    <setting type="action" label="32092" action="RunPlugin(plugin://plugin.video.raketaflow/?a=elementum_apply)" />
+    <setting type="action" label="32093" action="RunPlugin(plugin://plugin.video.elementum/trakt/authorize)" />
+  </category>
+  <category label="32100">
+    <setting type="action" label="32101" action="RunPlugin(plugin://plugin.video.raketaflow/?a=setup)" />
+    <setting type="action" label="32102" action="RunPlugin(plugin://plugin.video.raketaflow/?a=vstream_views)" />
+    <setting id="setup_done" type="bool" label="32103" default="false" visible="false" />
+  </category>
+</settings>

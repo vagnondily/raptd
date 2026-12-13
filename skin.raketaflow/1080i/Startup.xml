@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ouvert par Kodi juste après « Garder ce skin ? » : renvoie vers la fenêtre de démarrage choisie (Accueil par défaut). -->
+<window>
+  <onload>ReplaceWindow($INFO[System.StartupWindow])</onload>
+  <controls />
+</window>

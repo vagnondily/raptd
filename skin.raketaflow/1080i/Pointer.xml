@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Pointeur souris (télécommandes « air mouse »). -->
+<window>
+  <controls>
+    <control type="image" id="1">
+      <left>0</left><top>0</top><width>18</width><height>18</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+    </control>
+    <control type="image" id="2">
+      <left>0</left><top>0</top><width>18</width><height>18</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+    </control>
+    <control type="image" id="3">
+      <left>0</left><top>0</top><width>18</width><height>18</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+    </control>
+    <control type="image" id="4">
+      <left>0</left><top>0</top><width>18</width><height>18</height>
+      <texture>white.png</texture><colordiffuse>focus</colordiffuse>
+    </control>
+  </controls>
+</window>

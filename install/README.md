@@ -1,27 +1,57 @@
-# Installation sur Kodi / Mi Box
+# Installer Raketa Flow sur Kodi / Mi Box
 
-## Installation depuis une source Kodi
+Il faut Kodi 21 (Omega). Sur la Mi Box, installe ou mets à jour Kodi depuis le Google Play Store.
 
-1. Dans Kodi, ouvre **Paramètres → Gestionnaire de fichiers → Ajouter une source → Aucun**.
-2. Entre `https://vagnondily.github.io/raptd/` et donne-lui le nom **VStream Flow**.
-3. Va dans **Extensions → Installer depuis un fichier ZIP**, choisis la source **VStream Flow**, puis `repository.vstreamflow-1.0.1.zip`. Accepte l’activation des sources inconnues si Kodi le demande.
-4. Ouvre **Installer depuis un dépôt → VStream Flow Repository → Extensions programmes → VStream Flow - Installation simple → Installer**.
-5. L’installateur installe le skin et ouvre les réglages d’interface pour activer VStream Flow.
+## 1. Autoriser les sources inconnues
 
-## VStream et DNSPython
+**Paramètres → Système → Extensions → Sources inconnues** : active-le et confirme.
 
-VStream possède un dépôt séparé. Dans **Gestionnaire de fichiers → Ajouter une source**, ajoute [`https://kodi-vstream.github.io/repo/`](https://kodi-vstream.github.io/docs/installation/). Puis ouvre **Installer depuis un fichier ZIP**, sélectionne cette source et installe `repository.vstream-x.x.x.zip`. Termine par **Installer depuis un dépôt → vStream Repository → Extensions vidéo → vStream**.
+## 2. Ajouter le dépôt Raketa Flow
 
-Après l’ajout du dépôt VStream, tu peux aussi installer **DNSPython** depuis **Accueil → Réglages faciles → Installer DNSPython**. Ce module est facultatif et ne bloque pas l’installation du skin.
+1. **Paramètres → Gestionnaire de fichiers → Ajouter une source → <Aucun>**.
+2. Tape `https://vagnondily.github.io/raptd/`, nomme la source **Raketa**, puis **OK**.
+3. **Extensions → Installer depuis un fichier zip → Raketa → `repository.raketaflow-1.0.0.zip`**.
 
-## Première configuration
+## 3. Ajouter les dépôts vStream et Elementum
 
-Depuis l’accueil, ouvre **Réglages faciles**. Les boutons ouvrent les réglages des extensions installées ou proposent leur installation depuis les dépôts Kodi configurés. Pour la TV, installe **PVR IPTV Simple Client**, puis indique l’URL ou le chemin local d’une playlist autorisée dans ses réglages. Les comptes Trakt et les identifiants IPTV restent personnels et ne sont jamais intégrés au paquet.
+L’extension tire son catalogue de vStream et lit Trakt avec Elementum + Burst. Ces extensions ont leurs propres dépôts : ajoute-les de la même façon (source, puis zip du dépôt).
 
-Elementum et Burst sont facultatifs. Leur guide officiel est disponible sur [elementumorg.github.io](https://elementumorg.github.io/). Ils ne sont pas nécessaires au skin et aucun catalogue de fournisseurs ni lien de contenu n’est inclus. Utilise uniquement des contenus et sources que tu as le droit d’utiliser.
+| Extension | Source à ajouter |
+|---|---|
+| vStream | `https://kodi-vstream.github.io/repo/` |
+| Elementum + Burst (facultatif, pour Trakt en torrent) | `https://elementum.surge.sh/` |
 
-L’extension Trakt de Kodi synchronise le suivi et la bibliothèque. Le bouton **Trakt** de VStream ouvre ses menus Trakt pour films et séries; connecte ton compte depuis VStream pour les activer.
+## 4. Installer le skin
 
-## Installation directe du skin
+**Extensions → Installer depuis un dépôt → Raketa Flow Repository → Apparences → Raketa Flow → Installer**.
 
-Le ZIP du skin est disponible dans le dépôt sous `packages/skin.vstreamflow/skin.vstreamflow-0.3.1.zip`. Il peut être installé avec **Installer depuis un fichier ZIP**. L’installateur du dépôt n’impose aucune extension IPTV ou vidéo.
+L’extension Raketa Flow s’installe en même temps. Kodi propose ensuite de passer à la nouvelle apparence : réponds **Oui**.
+
+## 5. Lancer l’assistant
+
+Au premier démarrage, l’accueil affiche **Lancer l’assistant**. Tu le retrouves aussi dans **Réglages → Assistant d’installation**. Il :
+
+1. installe vStream et IPTV Simple si leurs dépôts sont présents ;
+2. propose Elementum + Burst et les règle : lecture automatique, pas de CAM, même qualité que vStream ;
+3. installe l’extension Trakt (connecte ensuite ton compte dans ses réglages) ;
+4. règle la mémoire tampon de lecture (64 Mo conseillés sur Mi Box) ;
+5. retire l’élément « .. » en haut des dossiers ;
+6. propose d’ouvrir les réglages pour ajouter tes listes de chaînes.
+
+## 6. Ajouter tes chaînes TV (facultatif)
+
+1. **Réglages → Langues, qualité, listes IPTV → TV en direct**.
+2. Remplis jusqu’à 6 listes : un nom, et l’adresse ou le chemin du fichier M3U. Ajoute si tu veux l’adresse d’un guide des programmes (XMLTV).
+3. **Réglages → Analyser les chaînes TV**. Les chaînes qui marchent, dans la qualité choisie, apparaissent dans **TV en direct**.
+
+Utilise uniquement des listes que tu as le droit d’utiliser. Raketa Flow n’en fournit aucune, et Canal+ demande un abonnement.
+
+## Conseils pour la Mi Box
+
+- **Torrents** : branche une clé USB, puis choisis un dossier dessus dans **Réglages de l’extension → Torrents et Trakt → Dossier de cache des torrents** et appuie sur **Appliquer ces réglages à Elementum et Burst**.
+- **Rangée figée ou vide** : **Réglages → Vider le cache des listes**.
+- **Revenir à l’apparence d’origine** : **Réglages → Revenir à l’apparence Estuary**.
+
+## Installer sans le dépôt
+
+Les zips sont aussi dans `packages/`. Installe d’abord `plugin.video.raketaflow`, puis `skin.raketaflow`, avec **Installer depuis un fichier zip**. Sans le dépôt, les mises à jour ne sont pas automatiques.

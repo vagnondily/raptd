@@ -1,7 +1,9 @@
 # Paquets Kodi
 
-Les archives sont construites à partir des sources de ce dépôt. Les fichiers `addons.xml` et `addons.xml.md5` permettent à Kodi de découvrir et de mettre à jour le skin via le dépôt.
+Fichiers générés par `python3 tools/build_repo.py` à partir des dossiers des extensions. Ne pas les modifier à la main.
 
-- `repository.vstreamflow/repository.vstreamflow-1.0.1.zip` : dépôt Kodi à installer en premier.
-- `skin.vstreamflow/skin.vstreamflow-0.3.1.zip` : skin installable directement.
-- `script.vstreamflow.setup/script.vstreamflow.setup-1.0.3.zip` : installateur du skin depuis le dépôt Kodi.
+- `repository.raketaflow/repository.raketaflow-1.0.0.zip` : le dépôt Kodi, à installer en premier (une copie est aussi à la racine).
+- `plugin.video.raketaflow/plugin.video.raketaflow-1.0.0.zip` : l’extension (lecture en un clic, reprise, TV filtrée).
+- `skin.raketaflow/skin.raketaflow-1.0.0.zip` : le skin.
+
+`addons.xml` et `addons.xml.md5`, à la racine, sont l’index que Kodi lit pour trouver les extensions et leurs mises à jour.

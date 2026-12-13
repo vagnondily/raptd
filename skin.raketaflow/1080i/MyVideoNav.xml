@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Navigation dans vStream, Elementum et Raketa : même habillage que l'accueil dans tous les dossiers.
+     50 = liste (menus), 51 = affiches (films, séries, saisons), 52 = vignettes (épisodes).
+     La vue suit le type de contenu (minuteries dans Timers.xml). -->
+<window>
+  <defaultcontrol always="false">50</defaultcontrol>
+  <views>50,51,52</views>
+  <include>SidebarSelectVideos</include>
+  <controls>
+    <include>Background</include>
+    <include content="FanartBackdrop"><param name="art" value="$VAR[FocusFanart]" /></include>
+
+    <!-- En-tête : dossier courant, position, chargement. -->
+    <control type="label">
+      <left>160</left><top>36</top><width>1300</width><height>60</height>
+      <font>font20_title</font><textcolor>text</textcolor>
+      <label>$VAR[FolderTitle]</label>
+    </control>
+    <control type="label">
+      <left>1400</left><top>46</top><width>460</width><height>44</height>
+      <font>font12</font><textcolor>mute</textcolor><align>right</align>
+      <label>$INFO[Container.CurrentItem]$INFO[Container.NumItems, / ]</label>
+      <visible>!Container.IsUpdating</visible>
+    </control>
+    <control type="label">
+      <left>1400</left><top>46</top><width>460</width><height>44</height>
+      <font>font12</font><textcolor>accent</textcolor><align>right</align>
+      <label>Chargement…</label>
+      <visible>Container.IsUpdating</visible>
+    </control>
+
+    <!-- ===== Vue liste : menus vStream ===== -->
+    <control type="group">
+      <visible>Control.IsVisible(50) + !ListItem.IsParentFolder</visible>
+      <control type="image">
+        <left>1100</left><top>130</top><width>340</width><height>510</height>
+        <texture background="true">$VAR[PosterArt]</texture>
+        <aspectratio align="left" aligny="top">keep</aspectratio>
+      </control>
+      <control type="label">
+        <left>1100</left><top>660</top><width>760</width><height>56</height>
+        <font>font14_bold</font><textcolor>text</textcolor>
+        <label>$INFO[ListItem.Label]</label>
+      </control>
+      <control type="label">
+        <left>1100</left><top>716</top><width>760</width><height>40</height>
+        <font>font12</font><textcolor>dim</textcolor>
+        <label>$VAR[MetaLine]</label>
+      </control>
+      <control type="textbox">
+        <left>1100</left><top>764</top><width>760</width><height>230</height>
+        <font>font13</font><textcolor>dim</textcolor>
+        <label>$INFO[ListItem.Plot]</label>
+      </control>
+    </control>
+    <control type="list" id="50">
+      <left>150</left><top>126</top><width>900</width><height>896</height>
+      <orientation>vertical</orientation>
+      <scrolltime tween="cubic" easing="out">160</scrolltime>
+      <onleft>9000</onleft>
+      <viewtype label="Liste">list</viewtype>
+      <itemlayout width="900" height="80">
+        <control type="image">
+          <left>24</left><top>16</top><width>48</width><height>48</height>
+          <texture background="true">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+        </control>
+        <control type="label">
+          <left>94</left><top>0</top><width>640</width><height>80</height>
+          <font>font13_semi</font><textcolor>text</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <left>620</left><top>0</top><width>250</width><height>80</height>
+          <font>font12</font><textcolor>mute</textcolor><aligny>center</aligny><align>right</align>
+          <label>$INFO[ListItem.Label2]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="900" height="80">
+        <control type="image">
+          <left>8</left><top>4</top><width>884</width><height>72</height>
+          <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+          <visible>Control.HasFocus(50)</visible>
+        </control>
+        <control type="image">
+          <left>8</left><top>4</top><width>884</width><height>72</height>
+          <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+          <visible>!Control.HasFocus(50)</visible>
+        </control>
+        <control type="image">
+          <left>24</left><top>16</top><width>48</width><height>48</height>
+          <texture background="true">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+        </control>
+        <control type="label">
+          <left>94</left><top>0</top><width>640</width><height>80</height>
+          <font>font13_semi</font><textcolor>focustext</textcolor><selectedcolor>focustext</selectedcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label><scroll>true</scroll>
+          <visible>Control.HasFocus(50)</visible>
+        </control>
+        <control type="label">
+          <left>94</left><top>0</top><width>640</width><height>80</height>
+          <font>font13_semi</font><textcolor>text</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>!Control.HasFocus(50)</visible>
+        </control>
+        <control type="label">
+          <left>620</left><top>0</top><width>250</width><height>80</height>
+          <font>font12</font><textcolor>mute</textcolor><aligny>center</aligny><align>right</align>
+          <label>$INFO[ListItem.Label2]</label>
+        </control>
+      </focusedlayout>
+    </control>
+
+    <!-- ===== Vue affiches ===== -->
+    <control type="group">
+      <visible>[Control.IsVisible(51) | Control.IsVisible(52)] + !ListItem.IsParentFolder</visible>
+      <include content="HeroText"><param name="top" value="96" /><param name="plotlines" value="88" /></include>
+    </control>
+    <control type="panel" id="51">
+      <left>140</left><top>446</top><width>1780</width><height>634</height>
+      <orientation>vertical</orientation>
+      <scrolltime tween="cubic" easing="out">200</scrolltime>
+      <preloaditems>1</preloaditems>
+      <onleft>9000</onleft>
+      <viewtype label="Affiches">icon</viewtype>
+      <itemlayout width="232" height="344">
+        <include content="PosterTile" />
+      </itemlayout>
+      <focusedlayout width="232" height="344">
+        <include content="PosterTile"><param name="focused" value="Control.HasFocus(51)" /></include>
+      </focusedlayout>
+    </control>
+
+    <!-- ===== Vue vignettes ===== -->
+    <control type="panel" id="52">
+      <left>140</left><top>446</top><width>1780</width><height>634</height>
+      <orientation>vertical</orientation>
+      <scrolltime tween="cubic" easing="out">200</scrolltime>
+      <preloaditems>1</preloaditems>
+      <onleft>9000</onleft>
+      <viewtype label="Vignettes">wide</viewtype>
+      <itemlayout width="424" height="330">
+        <include content="WideTile" />
+      </itemlayout>
+      <focusedlayout width="424" height="330">
+        <include content="WideTile"><param name="focused" value="Control.HasFocus(52)" /></include>
+      </focusedlayout>
+    </control>
+
+    <control type="group">
+      <visible>Control.IsVisible(50)</visible>
+      <include content="HintBar">
+        <param name="label" value="OK : lancer ou ouvrir  ·  ← : menu  ·  Retour : dossier précédent" />
+      </include>
+    </control>
+
+    <include>SidebarVideos</include>
+  </controls>
+</window>

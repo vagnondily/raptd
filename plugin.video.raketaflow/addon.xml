@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="plugin.video.raketaflow" name="Raketa Flow" version="1.0.0" provider-name="Raketa Flow">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0" />
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <provides>video executable</provides>
+  </extension>
+  <extension point="xbmc.service" library="service.py" />
+  <extension point="xbmc.addon.metadata">
+    <summary lang="fr_FR">Lecture en un clic de la meilleure source, reprise automatique et TV filtrée.</summary>
+    <summary lang="en_GB">One-click playback of the best source, automatic resume and filtered live TV.</summary>
+    <description lang="fr_FR">Compagnon du skin Raketa Flow. Utilise le catalogue de vStream, choisit seul la meilleure source (multi-langue, HD, sans version filmée en salle), reprend là où tu t’étais arrêté et garde seulement les chaînes IPTV qui marchent bien (6 listes maximum).</description>
+    <description lang="en_GB">Companion of the Raketa Flow skin. Uses the vStream catalogue, picks the best source on its own (multi-language, HD, no cinema captures), resumes where you stopped and keeps only the IPTV channels that work well (up to 6 playlists).</description>
+    <disclaimer lang="fr_FR">Raketa Flow ne fournit aucun contenu ni aucune liste de chaînes : il utilise les add-ons et les listes que tu installes. Respecte les droits d’auteur de ton pays.</disclaimer>
+    <platform>all</platform>
+    <license>GPL-2.0-or-later</license>
+    <source>https://github.com/vagnondily/raptd</source>
+    <assets>
+      <icon>resources/icon.png</icon>
+    </assets>
+  </extension>
+</addon>

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fichier généré par tools/gen_sections.py : modifier le script, pas ce fichier. -->
+<timers>
+  <timer>
+    <name>raketa_home_focus</name>
+    <description>Focus sur la première rangée de l'accueil</description>
+    <start reset="true">Window.IsActive(Home) + String.IsEmpty(System.CurrentControlId) + !Window.IsActive(DialogBusy.xml)</start>
+    <stop>!String.IsEmpty(System.CurrentControlId) | !Window.IsActive(Home) | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_home_focus),0)</stop>
+    <onstart>SetFocus(5000)</onstart>
+  </timer>
+  <timer>
+    <name>raketa_section_jump</name>
+    <description>Première rangée après un changement de section</description>
+    <start reset="true">Window.IsActive(Home) + String.IsEqual(Window(Home).Property(raketa.jump),1)</start>
+    <stop>String.IsEmpty(Window(Home).Property(raketa.jump)) | !Window.IsActive(Home)</stop>
+    <onstart condition="!String.IsEmpty(Window(Home).Property(raketa.r1.path)) + [!String.Contains(Window(Home).Property(raketa.r1.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r1.path),pvr://) | PVR.HasTVChannels]">SetFocus(5011)</onstart>
+    <onstart condition="!String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r1.path)) + [!String.Contains(Window(Home).Property(raketa.r1.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r1.path),pvr://) | PVR.HasTVChannels]]">SetFocus(5021)</onstart>
+    <onstart condition="!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r1.path)) + [!String.Contains(Window(Home).Property(raketa.r1.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r1.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) | PVR.HasTVChannels]]">SetFocus(5031)</onstart>
+    <onstart condition="!String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r1.path)) + [!String.Contains(Window(Home).Property(raketa.r1.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r1.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]]">SetFocus(5041)</onstart>
+    <onstart condition="!String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r1.path)) + [!String.Contains(Window(Home).Property(raketa.r1.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r1.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels]]">SetFocus(5051)</onstart>
+    <onstart condition="!String.IsEmpty(Window(Home).Property(raketa.r6.path)) + [!String.Contains(Window(Home).Property(raketa.r6.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r6.path),pvr://) | PVR.HasTVChannels] + ![!String.IsEmpty(Window(Home).Property(raketa.r1.path)) + [!String.Contains(Window(Home).Property(raketa.r1.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r1.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) | PVR.HasTVChannels]] + ![!String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) | PVR.HasTVChannels]]">SetFocus(5061)</onstart>
+    <onstart>ClearProperty(raketa.jump,home)</onstart>
+  </timer>
+  <timer>
+    <name>raketa_refocus_continue_on</name>
+    <description>Recentre l'accueil sur la rangée active</description>
+    <start reset="true">Window.IsActive(Home) + Skin.HasSetting(raketa_has_continue)</start>
+    <stop>!Window.IsActive(Home) | ![Skin.HasSetting(raketa_has_continue)]</stop>
+    <onstart condition="Control.HasFocus(5011)">SetFocus(5011)</onstart>
+    <onstart condition="Control.HasFocus(5021)">SetFocus(5021)</onstart>
+    <onstart condition="Control.HasFocus(5031)">SetFocus(5031)</onstart>
+    <onstart condition="Control.HasFocus(5041)">SetFocus(5041)</onstart>
+    <onstart condition="Control.HasFocus(5051)">SetFocus(5051)</onstart>
+    <onstart condition="Control.HasFocus(5061)">SetFocus(5061)</onstart>
+  </timer>
+  <timer>
+    <name>raketa_refocus_continue_off</name>
+    <description>Recentre l'accueil sur la rangée active</description>
+    <start reset="true">Window.IsActive(Home) + !Skin.HasSetting(raketa_has_continue)</start>
+    <stop>!Window.IsActive(Home) | ![!Skin.HasSetting(raketa_has_continue)]</stop>
+    <onstart condition="Control.HasFocus(5011)">SetFocus(5011)</onstart>
+    <onstart condition="Control.HasFocus(5021)">SetFocus(5021)</onstart>
+    <onstart condition="Control.HasFocus(5031)">SetFocus(5031)</onstart>
+    <onstart condition="Control.HasFocus(5041)">SetFocus(5041)</onstart>
+    <onstart condition="Control.HasFocus(5051)">SetFocus(5051)</onstart>
+    <onstart condition="Control.HasFocus(5061)">SetFocus(5061)</onstart>
+  </timer>
+  <timer>
+    <name>raketa_refocus_tv_on</name>
+    <description>Recentre l'accueil sur la rangée active</description>
+    <start reset="true">Window.IsActive(Home) + PVR.HasTVChannels</start>
+    <stop>!Window.IsActive(Home) | ![PVR.HasTVChannels]</stop>
+    <onstart condition="Control.HasFocus(5011)">SetFocus(5011)</onstart>
+    <onstart condition="Control.HasFocus(5021)">SetFocus(5021)</onstart>
+    <onstart condition="Control.HasFocus(5031)">SetFocus(5031)</onstart>
+    <onstart condition="Control.HasFocus(5041)">SetFocus(5041)</onstart>
+    <onstart condition="Control.HasFocus(5051)">SetFocus(5051)</onstart>
+    <onstart condition="Control.HasFocus(5061)">SetFocus(5061)</onstart>
+  </timer>
+  <timer>
+    <name>raketa_refocus_tv_off</name>
+    <description>Recentre l'accueil sur la rangée active</description>
+    <start reset="true">Window.IsActive(Home) + !PVR.HasTVChannels</start>
+    <stop>!Window.IsActive(Home) | ![!PVR.HasTVChannels]</stop>
+    <onstart condition="Control.HasFocus(5011)">SetFocus(5011)</onstart>
+    <onstart condition="Control.HasFocus(5021)">SetFocus(5021)</onstart>
+    <onstart condition="Control.HasFocus(5031)">SetFocus(5031)</onstart>
+    <onstart condition="Control.HasFocus(5041)">SetFocus(5041)</onstart>
+    <onstart condition="Control.HasFocus(5051)">SetFocus(5051)</onstart>
+    <onstart condition="Control.HasFocus(5061)">SetFocus(5061)</onstart>
+  </timer>
+  <timer>
+    <name>raketa_view_posters</name>
+    <description>Vue 51 selon le contenu</description>
+    <start reset="true">Window.IsActive(Videos) + !Container.IsUpdating + [Container.Content(movies) | Container.Content(tvshows) | Container.Content(seasons)] + !Control.IsVisible(51)</start>
+    <stop>Control.IsVisible(51) | !Window.IsActive(Videos) | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_view_posters),1)</stop>
+    <onstart>Container.SetViewMode(51)</onstart>
+  </timer>
+  <timer>
+    <name>raketa_view_thumbs</name>
+    <description>Vue 52 selon le contenu</description>
+    <start reset="true">Window.IsActive(Videos) + !Container.IsUpdating + [Container.Content(episodes)] + !Control.IsVisible(52)</start>
+    <stop>Control.IsVisible(52) | !Window.IsActive(Videos) | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_view_thumbs),1)</stop>
+    <onstart>Container.SetViewMode(52)</onstart>
+  </timer>
+  <timer>
+    <name>raketa_view_list</name>
+    <description>Vue 50 selon le contenu</description>
+    <start reset="true">Window.IsActive(Videos) + !Container.IsUpdating + [![Container.Content(movies) | Container.Content(tvshows) | Container.Content(seasons) | Container.Content(episodes)]] + !Control.IsVisible(50)</start>
+    <stop>Control.IsVisible(50) | !Window.IsActive(Videos) | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_view_list),1)</stop>
+    <onstart>Container.SetViewMode(50)</onstart>
+  </timer>
+</timers>

@@ -1,0 +1,301 @@
+# Raketa Flow
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr_FR\n"
+
+msgctxt "#32000"
+msgid "Playback"
+msgstr "Lecture"
+
+msgctxt "#32001"
+msgid "Start the best source directly"
+msgstr "Lancer directement la meilleure source"
+
+msgctxt "#32002"
+msgid "In vStream folders, start the best link without asking"
+msgstr "Dans les dossiers vStream, lancer le meilleur lien sans demander"
+
+msgctxt "#32003"
+msgid "Preferred language"
+msgstr "Langue préférée"
+
+msgctxt "#32004"
+msgid "MULTI, then French, then subtitled"
+msgstr "MULTI, puis VF, puis VOSTFR"
+
+msgctxt "#32005"
+msgid "French, then MULTI, then subtitled"
+msgstr "VF, puis MULTI, puis VOSTFR"
+
+msgctxt "#32006"
+msgid "Subtitled, then MULTI, then French"
+msgstr "VOSTFR, puis MULTI, puis VF"
+
+msgctxt "#32007"
+msgid "Original, then subtitled, then MULTI"
+msgstr "VO, puis VOSTFR, puis MULTI"
+
+msgctxt "#32008"
+msgid "Wanted minimum quality"
+msgstr "Qualité minimale souhaitée"
+
+msgctxt "#32009"
+msgid "Any"
+msgstr "Toutes"
+
+msgctxt "#32010"
+msgid "480p (SD)"
+msgstr "480p (SD)"
+
+msgctxt "#32011"
+msgid "720p (HD)"
+msgstr "720p (HD)"
+
+msgctxt "#32012"
+msgid "1080p (Full HD)"
+msgstr "1080p (Full HD)"
+
+msgctxt "#32013"
+msgid "If nothing matches, accept a lower quality"
+msgstr "Si rien ne correspond, accepter une qualité plus basse"
+
+msgctxt "#32014"
+msgid "Maximum quality"
+msgstr "Qualité maximale"
+
+msgctxt "#32015"
+msgid "No limit"
+msgstr "Sans limite"
+
+msgctxt "#32016"
+msgid "4K"
+msgstr "4K"
+
+msgctxt "#32017"
+msgid "1080p"
+msgstr "1080p"
+
+msgctxt "#32018"
+msgid "720p (saves bandwidth)"
+msgstr "720p (économise la connexion)"
+
+msgctxt "#32019"
+msgid "What matters most"
+msgstr "Ce qui compte le plus"
+
+msgctxt "#32020"
+msgid "Language"
+msgstr "La langue"
+
+msgctxt "#32021"
+msgid "Picture quality"
+msgstr "La qualité d’image"
+
+msgctxt "#32022"
+msgid "Skip cinema captures (CAM, TS)"
+msgstr "Exclure les versions filmées en salle (CAM, TS)"
+
+msgctxt "#32023"
+msgid "Preferred hosts (comma separated)"
+msgstr "Hébergeurs préférés (séparés par des virgules)"
+
+msgctxt "#32024"
+msgid "Hosts to avoid"
+msgstr "Hébergeurs à éviter"
+
+msgctxt "#32025"
+msgid "Sources to try"
+msgstr "Nombre de sources essayées"
+
+msgctxt "#32026"
+msgid "Maximum wait per source (seconds)"
+msgstr "Attente maximale par source (secondes)"
+
+msgctxt "#32030"
+msgid "Resume and memory"
+msgstr "Reprise et mémoire"
+
+msgctxt "#32031"
+msgid "When I start a video again"
+msgstr "Quand je relance une vidéo"
+
+msgctxt "#32032"
+msgid "Resume where I stopped"
+msgstr "Reprendre là où je m’étais arrêté"
+
+msgctxt "#32033"
+msgid "Ask me"
+msgstr "Me demander"
+
+msgctxt "#32034"
+msgid "Always from the start"
+msgstr "Toujours depuis le début"
+
+msgctxt "#32035"
+msgid "Try the source that worked first"
+msgstr "Réessayer d’abord la source qui a marché"
+
+msgctxt "#32036"
+msgid "Playback buffer"
+msgstr "Mémoire tampon de lecture"
+
+msgctxt "#32037"
+msgid "32 MB (very small box)"
+msgstr "32 Mo (box très limitée)"
+
+msgctxt "#32038"
+msgid "64 MB (recommended for Mi Box)"
+msgstr "64 Mo (conseillé pour Mi Box)"
+
+msgctxt "#32039"
+msgid "128 MB"
+msgstr "128 Mo"
+
+msgctxt "#32040"
+msgid "Apply the buffer to Kodi"
+msgstr "Appliquer la mémoire tampon à Kodi"
+
+msgctxt "#32041"
+msgid "Keep lists cached (hours)"
+msgstr "Garder les listes en cache (heures)"
+
+msgctxt "#32042"
+msgid "Clear the list cache"
+msgstr "Vider le cache des listes"
+
+msgctxt "#32049"
+msgid "Live TV"
+msgstr "TV en direct"
+
+msgctxt "#32052"
+msgid "Use this playlist"
+msgstr "Activer cette liste"
+
+msgctxt "#32053"
+msgid "Name"
+msgstr "Nom"
+
+msgctxt "#32054"
+msgid "M3U address (link or file)"
+msgstr "Adresse M3U (lien ou fichier)"
+
+msgctxt "#32055"
+msgid "Programme guide (XMLTV address, optional)"
+msgstr "Guide des programmes (adresse XMLTV, facultatif)"
+
+msgctxt "#32056"
+msgid "Minimum channel quality"
+msgstr "Qualité minimale des chaînes"
+
+msgctxt "#32057"
+msgid "SD (480p and up)"
+msgstr "SD (480p et plus)"
+
+msgctxt "#32058"
+msgid "HD (720p and up)"
+msgstr "HD (720p et plus)"
+
+msgctxt "#32059"
+msgid "Full HD (1080p and up)"
+msgstr "Full HD (1080p et plus)"
+
+msgctxt "#32060"
+msgid "Keep channels of unknown quality"
+msgstr "Garder les chaînes dont la qualité est inconnue"
+
+msgctxt "#32061"
+msgid "One version per channel (the best)"
+msgstr "Une seule version par chaîne (la meilleure)"
+
+msgctxt "#32062"
+msgid "Test timeout per channel (seconds)"
+msgstr "Délai de test par chaîne (secondes)"
+
+msgctxt "#32063"
+msgid "Channels tested at once"
+msgstr "Chaînes testées en même temps"
+
+msgctxt "#32064"
+msgid "Automatic update"
+msgstr "Mise à jour automatique"
+
+msgctxt "#32065"
+msgid "Never"
+msgstr "Jamais"
+
+msgctxt "#32066"
+msgid "At start-up, once a day"
+msgstr "Au démarrage, une fois par jour"
+
+msgctxt "#32067"
+msgid "At start-up, once a week"
+msgstr "Au démarrage, une fois par semaine"
+
+msgctxt "#32068"
+msgid "Check the channels now"
+msgstr "Analyser les chaînes maintenant"
+
+msgctxt "#32069"
+msgid "Show the last report"
+msgstr "Voir le dernier rapport"
+
+msgctxt "#32070"
+msgid "Channel filter"
+msgstr "Filtre des chaînes"
+
+msgctxt "#32090"
+msgid "Torrents and Trakt"
+msgstr "Torrents et Trakt"
+
+msgctxt "#32091"
+msgid "Torrent cache folder (USB stick recommended)"
+msgstr "Dossier de cache des torrents (clé USB conseillée)"
+
+msgctxt "#32092"
+msgid "Apply these settings to Elementum and Burst"
+msgstr "Appliquer ces réglages à Elementum et Burst"
+
+msgctxt "#32093"
+msgid "Connect my Trakt account in Elementum"
+msgstr "Connecter mon compte Trakt dans Elementum"
+
+msgctxt "#32100"
+msgid "Setup"
+msgstr "Installation"
+
+msgctxt "#32101"
+msgid "Run the setup assistant"
+msgstr "Lancer l’assistant d’installation"
+
+msgctxt "#32102"
+msgid "Show vStream with Raketa views"
+msgstr "Afficher vStream avec les vues Raketa"
+
+msgctxt "#32103"
+msgid "Assistant done"
+msgstr "Assistant terminé"
+
+msgctxt "#32151"
+msgid "Playlist 1"
+msgstr "Liste 1"
+
+msgctxt "#32152"
+msgid "Playlist 2"
+msgstr "Liste 2"
+
+msgctxt "#32153"
+msgid "Playlist 3"
+msgstr "Liste 3"
+
+msgctxt "#32154"
+msgid "Playlist 4"
+msgstr "Liste 4"
+
+msgctxt "#32155"
+msgid "Playlist 5"
+msgstr "Liste 5"
+
+msgctxt "#32156"
+msgid "Playlist 6"
+msgstr "Liste 6"

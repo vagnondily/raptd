@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="skin.raketaflow" name="Raketa Flow" version="1.0.0" provider-name="Raketa Flow">
+  <requires>
+    <import addon="xbmc.gui" version="5.17.0" />
+    <import addon="plugin.video.raketaflow" version="1.0.0" />
+  </requires>
+  <extension point="xbmc.gui.skin" debugging="false">
+    <res width="1920" height="1080" aspect="16:9" default="true" folder="1080i" />
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="fr_FR">Un skin léger et premium, façon Netflix, pour Mi Box.</summary>
+    <summary lang="en_GB">A light, premium, Netflix-style skin for low-end Android TV boxes.</summary>
+    <description lang="fr_FR">Menu à gauche, accueil avec rangées d’affiches, lecture en un clic de la meilleure source vStream, TV en direct filtrée, reprise automatique. Conçu pour les petites box Android TV.</description>
+    <description lang="en_GB">Left side menu, poster rows, one-click playback of the best vStream source, filtered live TV and automatic resume. Built for low-end Android TV boxes.</description>
+    <platform>all</platform>
+    <license>GPL-2.0-or-later</license>
+    <source>https://github.com/vagnondily/raptd</source>
+    <assets>
+      <icon>resources/icon.png</icon>
+      <fanart>resources/fanart.jpg</fanart>
+    </assets>
+  </extension>
+</addon>

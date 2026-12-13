@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Accueil façon Netflix : grand visuel en haut, rangées en bas, menu à gauche.
+     Les rangées viennent de Includes_Sections.xml (généré par tools/gen_sections.py). -->
+<window>
+  <defaultcontrol always="false">5000</defaultcontrol>
+  <include>SidebarSelectHome</include>
+  <include>HomeDefaultSection</include>
+  <onload condition="!System.HasAddon(plugin.video.vstream)">SetFocus(7000)</onload>
+  <controls>
+    <include>Background</include>
+    <!-- Menu ouvert : on garde l'image de fond par défaut (les infos du menu n'ont pas d'image). -->
+    <control type="group">
+      <visible>!Control.HasFocus(9000)</visible>
+      <include content="FanartBackdrop"><param name="art" value="$VAR[FocusFanart]" /></include>
+    </control>
+    <control type="group">
+      <visible>Control.HasFocus(9000)</visible>
+      <include content="FanartBackdrop"><param name="art" value="background.jpg" /></include>
+    </control>
+
+    <!-- Titre de la section quand le menu a le focus. -->
+    <control type="label">
+      <left>160</left><top>200</top><width>1500</width><height>110</height>
+      <font>font_hero</font><textcolor>text</textcolor>
+      <label>$INFO[Window(Home).Property(raketa.title)]</label>
+      <visible>Control.HasFocus(9000) | Control.HasFocus(7000)</visible>
+    </control>
+
+    <control type="group">
+      <visible>!Control.HasFocus(9000) + !Control.HasFocus(7000)</visible>
+      <include content="HeroText"><param name="top" value="100" /></include>
+    </control>
+
+    <!-- Bienvenue : vStream absent (premier lancement). -->
+    <control type="group">
+      <left>160</left><top>330</top>
+      <visible>!System.HasAddon(plugin.video.vstream)</visible>
+      <control type="textbox">
+        <left>0</left><top>0</top><width>1100</width><height>120</height>
+        <font>font13</font><textcolor>dim</textcolor>
+        <label>Bienvenue dans Raketa Flow. L’assistant installe vStream (catalogue), la TV et, si vous le voulez, Elementum et Trakt. Il suffit ensuite de cliquer sur un titre : la meilleure source se lance seule.</label>
+      </control>
+      <control type="button" id="7000">
+        <left>0</left><top>140</top><width>520</width><height>80</height>
+        <label>Lancer l’assistant</label><align>center</align><textoffsetx>10</textoffsetx>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=setup)</onclick>
+        <onleft>9000</onleft><ondown>5000</ondown>
+      </control>
+    </control>
+
+    <control type="grouplist" id="5000">
+      <left>140</left><top>636</top><width>1780</width><height>400</height>
+      <orientation>vertical</orientation>
+      <itemgap>0</itemgap>
+      <scrolltime tween="cubic" easing="out">260</scrolltime>
+      <onleft>9000</onleft><onback>9000</onback>
+      <include>HomeRows</include>
+    </control>
+
+    <!-- Rangée suivante, à la place de l'aperçu partiel de Netflix. -->
+    <control type="group">
+      <left>160</left><top>1036</top>
+      <visible>[$EXP[HasNextRow]] + !Control.HasFocus(9000)</visible>
+      <control type="image">
+        <left>0</left><top>8</top><width>26</width><height>26</height>
+        <texture>icons/chevron.png</texture><colordiffuse>mute</colordiffuse>
+        <animation effect="rotate" end="-90" center="auto" condition="true">Conditional</animation>
+      </control>
+      <control type="label">
+        <left>36</left><top>0</top><width>1200</width><height>42</height>
+        <font>font12</font><textcolor>mute</textcolor>
+        <label>$VAR[NextRowLabel]</label>
+      </control>
+    </control>
+
+    <include>SidebarHome</include>
+  </controls>
+</window>

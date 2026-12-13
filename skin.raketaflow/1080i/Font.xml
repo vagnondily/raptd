@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Police Inter (licence OFL, voir fonts/LICENSE-Inter.txt), réduite aux alphabets latin, grec et cyrillique. -->
+<fonts>
+  <fontset id="Default" idloc="15109">
+    <font>
+      <name>font10</name>
+      <filename>Inter-Regular.ttf</filename>
+      <size>20</size>
+    </font>
+    <font>
+      <name>font12</name>
+      <filename>Inter-Regular.ttf</filename>
+      <size>24</size>
+    </font>
+    <font>
+      <name>font13</name>
+      <filename>Inter-Regular.ttf</filename>
+      <size>28</size>
+    </font>
+    <font>
+      <name>font13_semi</name>
+      <filename>Inter-SemiBold.ttf</filename>
+      <size>28</size>
+    </font>
+    <font>
+      <name>font14_bold</name>
+      <filename>Inter-Bold.ttf</filename>
+      <size>32</size>
+    </font>
+    <font>
+      <name>font_menu</name>
+      <filename>Inter-SemiBold.ttf</filename>
+      <size>30</size>
+    </font>
+    <font>
+      <name>font20_title</name>
+      <filename>Inter-Bold.ttf</filename>
+      <size>42</size>
+    </font>
+    <font>
+      <name>font30_title</name>
+      <filename>Inter-Bold.ttf</filename>
+      <size>58</size>
+    </font>
+    <font>
+      <name>font_hero</name>
+      <filename>Inter-Bold.ttf</filename>
+      <size>76</size>
+    </font>
+  </fontset>
+</fonts>

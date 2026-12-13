@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Texte long (journal des modifications, aide). Titre 1, texte 5. -->
+<window>
+  <defaultcontrol always="true">5</defaultcontrol>
+  <depth>0.52</depth>
+  <controls>
+    <control type="group">
+      <left>240</left><top>80</top>
+      <include content="DialogFrame">
+        <param name="width" value="1440" />
+        <param name="height" value="920" />
+      </include>
+      <control type="label" id="1">
+        <left>44</left><top>26</top><width>1352</width><height>60</height>
+        <font>font20_title</font><textcolor>text</textcolor>
+      </control>
+      <control type="textbox" id="5">
+        <left>44</left><top>110</top><width>1352</width><height>780</height>
+        <pagecontrol>60</pagecontrol>
+      </control>
+      <control type="scrollbar" id="60">
+        <left>1410</left><top>110</top><width>12</width><height>780</height>
+        <texturesliderbackground colordiffuse="panel2">white.png</texturesliderbackground>
+        <texturesliderbar colordiffuse="line">white.png</texturesliderbar>
+        <texturesliderbarfocus colordiffuse="accent">white.png</texturesliderbarfocus>
+        <orientation>vertical</orientation><showonepage>false</showonepage>
+        <onleft>5</onleft>
+      </control>
+    </control>
+  </controls>
+</window>

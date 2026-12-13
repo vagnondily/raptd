@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Notifications (toasts) : icône 400, titre 401, message 402. -->
+<window>
+  <depth>0.60</depth>
+  <controls>
+    <control type="group">
+      <right>40</right><top>40</top><width>720</width><height>150</height>
+      <animation effect="slide" start="760,0" end="0,0" time="250" tween="cubic" easing="out">WindowOpen</animation>
+      <animation effect="slide" start="0,0" end="760,0" time="250" tween="cubic" easing="in">WindowClose</animation>
+      <control type="image">
+        <left>0</left><top>0</top><width>720</width><height>150</height>
+        <texture>white.png</texture><colordiffuse>F015151B</colordiffuse>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>8</width><height>150</height>
+        <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      </control>
+      <control type="image" id="400">
+        <left>30</left><top>35</top><width>80</width><height>80</height>
+        <aspectratio>keep</aspectratio>
+      </control>
+      <control type="fadelabel" id="401">
+        <left>130</left><top>22</top><width>560</width><height>50</height>
+        <font>font13</font><textcolor>accent</textcolor>
+        <scrollout>false</scrollout><pauseatend>2000</pauseatend>
+      </control>
+      <control type="fadelabel" id="402">
+        <left>130</left><top>78</top><width>560</width><height>50</height>
+        <font>font12</font><textcolor>text</textcolor>
+        <scrollout>false</scrollout><pauseatend>2000</pauseatend>
+      </control>
+    </control>
+  </controls>
+</window>
