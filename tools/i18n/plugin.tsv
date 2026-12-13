@@ -207,7 +207,7 @@
 32624	By language (French, Malagasy…)	Par langue (français, malgache…)
 32625	By category (news, sport, kids…)	Par catégorie (info, sport, jeunesse…)
 32626	By region (Africa, Europe…)	Par région (Afrique, Europe…)
-32627	Add iptv-org playlists	Ajouter des listes iptv-org
+32627	Add channel lists	Ajouter des listes de chaînes
 32628	Choose the playlists	Choisis les listes
 32629	All 6 slots are used. Empty one in Settings → TV first.	Les 6 cases sont prises. Vide-en une dans Réglages → TV d’abord.
 32630	Added: %s.[CR]Scan the channels now?	Ajouté : %s.[CR]Analyser les chaînes maintenant ?
@@ -658,3 +658,8 @@
 33178	a TV channel was playing	lecture d’une chaîne TV
 33180	Scanning the channels: %s[CR]Live TV opens as soon as the first channels are ready, no need to restart Kodi. You can watch a film meanwhile.	Analyse des chaînes en cours : %s[CR]La TV s’ouvre dès que les premières chaînes sont prêtes, sans redémarrer Kodi. Tu peux regarder un film en attendant.
 33181	Live TV is starting…	La TV démarre…
+33182	Raketa Flow ready-made list (checked every day)	Liste Raketa Flow prête (vérifiée chaque jour)
+33183	All free channels (recommended)	Toutes les chaînes gratuites (conseillé)
+33184	Madagascar only	Madagascar seulement
+33185	Raketa Flow list	Liste Raketa Flow
+33186	Re-test the Raketa Flow list on this box	Retester la liste Raketa Flow sur cette box

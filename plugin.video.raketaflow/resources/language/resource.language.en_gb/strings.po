@@ -1109,7 +1109,7 @@ msgid "By region (Africa, Europe…)"
 msgstr ""
 
 msgctxt "#32627"
-msgid "Add iptv-org playlists"
+msgid "Add channel lists"
 msgstr ""
 
 msgctxt "#32628"
@@ -2638,4 +2638,24 @@ msgstr ""
 
 msgctxt "#33181"
 msgid "Live TV is starting…"
+msgstr ""
+
+msgctxt "#33182"
+msgid "Raketa Flow ready-made list (checked every day)"
+msgstr ""
+
+msgctxt "#33183"
+msgid "All free channels (recommended)"
+msgstr ""
+
+msgctxt "#33184"
+msgid "Madagascar only"
+msgstr ""
+
+msgctxt "#33185"
+msgid "Raketa Flow list"
+msgstr ""
+
+msgctxt "#33186"
+msgid "Re-test the Raketa Flow list on this box"
 msgstr ""

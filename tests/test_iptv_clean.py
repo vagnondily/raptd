@@ -129,3 +129,50 @@ def test_sources_file_is_valid():
         assert source['name'] and (source.get('url') or source.get('file'))
         if source.get('file'):
             assert os.path.exists(os.path.join(ROOT, source['file']))
+
+
+# --- Sur la box : liste Raketa Flow ------------------------------------------------------------
+
+def _box_modules():
+    sys.path.insert(0, HERE)
+    from test_player_features import _fake_kodi_modules
+    _fake_kodi_modules()
+    from raketa import iptvkodi
+    return iptvkodi
+
+
+def test_checked_channels_are_not_tested_again_unless_too_old():
+    now = 1797120000                                   # 13/12/2026
+    channel = {'name': 'TVM', 'url': 'http://x', 'attrs': {'raketa-checked': '2026-12-12', 'raketa-quality': 'HD'}}
+    result = iptv.checked_probe(channel, now=now)
+    assert result['ok'] and result['height'] == 720 and result['checked'] == '2026-12-12'
+    old = {'name': 'TVM', 'url': 'http://x', 'attrs': {'raketa-checked': '2026-11-20', 'raketa-quality': 'HD'}}
+    assert iptv.checked_probe(old, now=now) is None             # plus d'une semaine : retestée
+    assert iptv.checked_probe({'name': 'TVM', 'url': 'http://x', 'attrs': {}}, now=now) is None
+    assert iptv.checked_probe({'attrs': {'raketa-checked': 'n’importe quoi'}}, now=now) is None
+    unknown = {'attrs': {'raketa-checked': '2026-12-13', 'raketa-quality': '?'}}
+    assert iptv.checked_probe(unknown, now=now)['height'] is None
+
+
+def test_probe_all_skips_channels_already_checked():
+    tested = []
+    channels = [{'name': 'A', 'url': 'http://a', 'probe': {'ok': True, 'height': 720}},
+                {'name': 'B', 'url': 'http://b'}]
+    iptv.probe_all(channels, workers=2, test=lambda c, timeout=8: tested.append(c['name']) or {'ok': True})
+    assert tested == ['B']
+
+
+def test_raketa_list_goes_into_a_free_slot_once(monkeypatch):
+    iptvkodi = _box_modules()
+    settings = {'iptv_url1': 'http://perso.example/liste.m3u'}
+    monkeypatch.setattr(iptvkodi.kodi, 'setting', lambda key, default='': settings.get(key, default))
+    monkeypatch.setattr(iptvkodi.kodi, 'set_setting', lambda key, value: settings.__setitem__(key, value))
+    monkeypatch.setattr(iptvkodi, 'T', lambda key: {33185: 'Liste Raketa Flow', 33183: 'Toutes',
+                                                    33184: 'Madagascar'}.get(key, str(key)))
+    assert iptvkodi.add_raketa_list(0) == 'Liste Raketa Flow · Toutes'
+    assert settings['iptv_url2'] == 'https://raw.githubusercontent.com/vagnondily/raptd/iptv-list/raketa-clean.m3u'
+    assert settings['iptv_on2'] == 'true' and settings['iptv_url1'] == 'http://perso.example/liste.m3u'
+    assert iptvkodi.add_raketa_list(0) == ''                    # déjà là : rien d'ajouté
+    for slot in range(3, 7):
+        settings['iptv_url%d' % slot] = 'http://autre.example/%d.m3u' % slot
+    assert iptvkodi.add_raketa_list(1) is None                  # 6 cases prises

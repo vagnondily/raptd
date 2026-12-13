@@ -61,6 +61,13 @@ def setup(first=False):
     kodi.set_setting('setup_done', 'true')
     kodi.set_setting('ui_language', language)
     kodi.set_setting('setup_groups', ','.join(groups))
+    try:
+        from . import iptvkodi
+        if not iptvkodi.configured_sources():
+            # TV prête sans rien régler : la liste vérifiée chaque nuit par GitHub (modifiable dans Réglages > TV)
+            iptvkodi.add_raketa_list(0)
+    except Exception as error:
+        kodi.log('Liste TV Raketa Flow non ajoutée : %s' % error, xbmc.LOGWARNING)
     job = run_install(groups, language)
     if xbmc.getSkinDir() != 'skin.raketaflow' and kodi.has_addon('skin.raketaflow'):
         if dialog.yesno(kodi.NAME, T(32510)):

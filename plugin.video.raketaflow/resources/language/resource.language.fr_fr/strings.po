@@ -1109,8 +1109,8 @@ msgid "By region (Africa, Europe…)"
 msgstr "Par région (Afrique, Europe…)"
 
 msgctxt "#32627"
-msgid "Add iptv-org playlists"
-msgstr "Ajouter des listes iptv-org"
+msgid "Add channel lists"
+msgstr "Ajouter des listes de chaînes"
 
 msgctxt "#32628"
 msgid "Choose the playlists"
@@ -2639,3 +2639,23 @@ msgstr "Analyse des chaînes en cours : %s[CR]La TV s’ouvre dès que les premi
 msgctxt "#33181"
 msgid "Live TV is starting…"
 msgstr "La TV démarre…"
+
+msgctxt "#33182"
+msgid "Raketa Flow ready-made list (checked every day)"
+msgstr "Liste Raketa Flow prête (vérifiée chaque jour)"
+
+msgctxt "#33183"
+msgid "All free channels (recommended)"
+msgstr "Toutes les chaînes gratuites (conseillé)"
+
+msgctxt "#33184"
+msgid "Madagascar only"
+msgstr "Madagascar seulement"
+
+msgctxt "#33185"
+msgid "Raketa Flow list"
+msgstr "Liste Raketa Flow"
+
+msgctxt "#33186"
+msgid "Re-test the Raketa Flow list on this box"
+msgstr "Retester la liste Raketa Flow sur cette box"

@@ -310,6 +310,25 @@ def quality_label(height):
     return 'SD'
 
 
+QUALITY_HEIGHTS = {'4K': 2160, 'FHD': 1080, 'HD': 720, 'SD': 480}
+CHECKED_MAX_AGE = 7 * 86400     # liste Raketa Flow plus vieille : ses chaînes sont retestées
+
+
+def checked_probe(channel, now=None):
+    """Chaîne d'une liste déjà testée par GitHub (raketa-checked="AAAA-MM-JJ", raketa-quality) :
+    son résultat est repris tel quel, la box n'a pas à la retester. None si elle doit l'être."""
+    attrs = channel.get('attrs') or {}
+    day = attrs.get('raketa-checked') or ''
+    try:
+        checked = time.mktime(time.strptime(day, '%Y-%m-%d'))
+    except (ValueError, OverflowError):
+        return None
+    if (now or time.time()) - checked > CHECKED_MAX_AGE:
+        return None
+    return {'ok': True, 'height': QUALITY_HEIGHTS.get(attrs.get('raketa-quality')), 'bandwidth': 0,
+            'speed': None, 'latency': None, 'error': '', 'checked': day}
+
+
 def _better(a, b):
     """True si la chaîne a est meilleure que b."""
     def key(channel):

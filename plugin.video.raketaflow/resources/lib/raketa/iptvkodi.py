@@ -287,6 +287,11 @@ def _iptv_scan(background=False, interactive=False):
             text = iptv.load_playlist(url, timeout=25)
             guides += [g for g in iptvorg.header_epg(text) if g not in guides]
             found = iptv.parse_m3u(text, name)
+            if not kodi.setting_bool('iptv_retest_ready', False):
+                for channel in found:            # liste Raketa Flow : déjà testée par GitHub
+                    checked = iptv.checked_probe(channel)
+                    if checked:
+                        channel['probe'] = checked
             channels.extend(found)
         except Exception as error:
             errors.append('%s : %s' % (name, str(error)[:80]))
@@ -619,12 +624,15 @@ def arrange(channels):
 
 def iptv_pick():
     """Ajoute des listes publiques iptv-org (pays, langue, catégorie, région) dans les cases libres."""
-    kinds = [('countries', T(32623)), ('languages', T(32624)), ('categories', T(32625)), ('regions', T(32626))]
+    kinds = [('raketa', T(33182)), ('countries', T(32623)), ('languages', T(32624)), ('categories', T(32625)),
+             ('regions', T(32626))]
     dialog = xbmcgui.Dialog()
     kind = dialog.select(T(32627), [label for _, label in kinds])
     if kind < 0:
         return
     kind = kinds[kind][0]
+    if kind == 'raketa':
+        return pick_raketa_list(dialog)
     options = iptvorg.choices(kind)
     picked = dialog.multiselect(T(32628), [label for _, label in options])
     if not picked:
@@ -646,6 +654,42 @@ def iptv_pick():
         added.append(label)
     if added and dialog.yesno(kodi.NAME, T(32630) % ', '.join(added)):
         iptv_scan(background=True, interactive=True)     # la sélection faite, tout se fait en arrière-plan
+
+
+# Liste refaite chaque nuit par GitHub (tools/iptv_clean.py) : chaînes gratuites qui marchent,
+# sans chaîne payante, Madagascar en tête. Ses chaînes sont publiées sans être retestées.
+RAKETA_LISTS = (('raketa-clean.m3u', 33183), ('raketa-mg.m3u', 33184))
+RAKETA_LIST_BASE = 'https://raw.githubusercontent.com/vagnondily/raptd/iptv-list/'
+
+
+def add_raketa_list(which=0):
+    """Met la liste Raketa Flow dans une case libre. Renvoie le libellé ajouté, '' si déjà là,
+    None si les 6 cases sont prises."""
+    filename, label_id = RAKETA_LISTS[which]
+    address = RAKETA_LIST_BASE + filename
+    slots = range(1, SLOTS + 1)
+    if any(kodi.setting('iptv_url%d' % s).strip() == address for s in slots):
+        return ''
+    free = [s for s in slots if not kodi.setting('iptv_url%d' % s).strip()]
+    if not free:
+        return None
+    label = '%s · %s' % (T(33185), T(label_id))
+    kodi.set_setting('iptv_name%d' % free[0], label)
+    kodi.set_setting('iptv_url%d' % free[0], address)
+    kodi.set_setting('iptv_on%d' % free[0], 'true')
+    return label
+
+
+def pick_raketa_list(dialog=None):
+    dialog = dialog or xbmcgui.Dialog()
+    which = dialog.select(T(33182), [T(label_id) for _, label_id in RAKETA_LISTS])
+    if which < 0:
+        return
+    added = add_raketa_list(which)
+    if added is None:
+        dialog.ok(kodi.NAME, T(32629))
+    elif dialog.yesno(kodi.NAME, T(32630) % (added or T(33185))):
+        iptv_scan(background=True, interactive=True)
 
 
 def iptv_apply():
