@@ -493,6 +493,11 @@ class Service(object):
                     self.auto_chain = 0
                     self._play_next(auto=False)
                 return
+            if player.preparing_next():
+                # « Suivant » pressé pendant le compte à rebours : sa jauge suit la suite, la carte part.
+                dialog.close()
+                self.upnext_dialog = None
+                return
             left = int(dialog.deadline - time.time())
             dialog.tick(left)
             if left <= 0:

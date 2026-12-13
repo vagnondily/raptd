@@ -108,6 +108,7 @@ class _Flow(object):
             mp.setattr(player, name, lambda info: info)
         mp.setattr(player, '_instant_source', lambda key: None)
         mp.setattr(player, '_resume_position', lambda key, info=None: 0)
+        mp.setattr(player, '_asks_resume', lambda key: False)
         mp.setattr(player, '_playing_info', lambda: {'key': 'episode:current'})
         mp.setattr(player, 'find_ranked', self.find_ranked)
         mp.setattr(player, 'play_candidates', self.play_candidates)
@@ -230,13 +231,48 @@ def test_gauge_leaves_within_a_second_when_the_video_stops(monkeypatch):
     gauge.close()                                                         # (fermée deux fois : sans erreur)
 
 
-def test_replaced_gauge_stops_its_heartbeat(monkeypatch):
+def test_service_search_stays_alive_after_next_took_its_gauge(monkeypatch):
+    # « Suivant » suit la recherche du service : elle doit rester « en vie » même quand sa jauge a
+    # cédé la place, sinon une seconde recherche partirait au bout de 30 s sur une petite box.
     flow = _Flow(monkeypatch)
     old = player._Gauge('%s@auto1' % NEXT_KEY, 'Préparation', 'S1E6', mode='auto')
     new = player._Gauge('%s@2' % NEXT_KEY, 'Préparation', 'S1E6')         # « Suivant » pressé
-    assert not old.beat() and new.beat()
-    assert flow.home.getProperty(player.PREP_MODE) == 'play'
+    flow.home.setProperty('raketa.next.beat', '0')
+    assert old.beat() and new.beat()
+    assert float(flow.home.getProperty('raketa.next.beat')) > time.time() - 5
+    assert flow.home.getProperty(player.PREP_MODE) == 'play'              # la jauge reste celle de « Suivant »
+    old.close()
+    assert flow.home.getProperty(player.PREP) == 'S1E6'                   # (fermer l'ancienne n'efface rien)
+    assert not old.beat()
     new.close()
+
+
+def test_threads_reporting_progress_together_make_a_single_gauge(monkeypatch):
+    import threading
+    flow = _Flow(monkeypatch)
+    made = []
+    real = player._Gauge
+
+    class SlowGauge(real):
+        def __init__(self, *args, **kwargs):
+            made.append(self)
+            time.sleep(0.05)                     # (DialogProgressBG met du temps à s'ouvrir)
+            real.__init__(self, *args, **kwargs)
+    monkeypatch.setattr(player, '_Gauge', SlowGauge)
+
+    def find_ranked(work, key, progress=lambda t, p: None, should_stop=lambda: False, **kwargs):
+        workers = [threading.Thread(target=progress, args=('Analyse', 20 + n)) for n in range(4)]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join()
+        return [{'path': 'http://host/ep6.mp4'}], [], 0, False
+    monkeypatch.setattr(player, 'find_ranked', find_ranked)
+    monkeypatch.setattr(player, 'elementum_for_next', lambda *a: False)
+    player.prepare_sources({'key': 'episode:current'}, {'url': NEXT_URL, 'name': 'Mauvaise image'},
+                           sleep=lambda s: None)
+    assert len(made) == 1 and all(bar.closed for bar in _Bar.made)
+    assert not any(k.startswith('raketa.nextprep') for k in flow.home.props)
 
 
 def test_automatic_gauge_does_not_count_as_next_pressed(monkeypatch):
@@ -353,6 +389,45 @@ def test_next_that_took_a_while_asks_before_switching(monkeypatch):
     assert flow.started and flow.started[0]['stop_first']
 
 
+def test_play_now_brings_the_gauge_back_for_the_launch(monkeypatch):
+    flow = _Flow(monkeypatch)
+    _cards(monkeypatch, 'play')
+    monkeypatch.setattr(player, 'ASK_AFTER', -1)
+    seen = []
+    monkeypatch.setattr(player, '_resume_position', lambda key, info=None: seen.append(
+        (flow.home.getProperty(player.PREP_MODE), flow.home.getProperty(player.PREP_STEP))) or 0)
+    flow.run()
+    assert seen == [('play', 'Lancement…')]     # « Lancement… » visible après « Lire maintenant »
+
+
+def test_resume_question_keeps_the_next_episode_in_preparation(monkeypatch):
+    # Pendant « Reprendre ou recommencer ? », l'épisode en cours joue encore : s'il se finit, le
+    # service ne doit ni enchaîner une seconde fois ni montrer sa carte « À suivre ».
+    flow = _Flow(monkeypatch)
+    monkeypatch.setattr(player, '_asks_resume', lambda key: True)
+    during = []
+
+    def resume(key, info=None):
+        during.append((player.preparing_next(), player.preparing_next(NEXT_KEY),
+                       flow.home.getProperty(player.PREP_MODE)))
+        return 125
+    monkeypatch.setattr(player, '_resume_position', resume)
+    flow.run()
+    assert during == [(True, True, 'ask')]       # jauge cachée derrière la question, suite « en cours »
+    assert flow.started and not flow.started[0]['gauge_left']
+    assert not player.preparing_next()
+
+
+def test_no_resume_question_no_hidden_gauge(monkeypatch):
+    flow = _Flow(monkeypatch)
+    monkeypatch.setattr(player, '_asks_resume', lambda key: False)
+    seen = []
+    monkeypatch.setattr(player, '_resume_position', lambda key, info=None: seen.append(
+        flow.home.getProperty(player.PREP_MODE)) or 0)
+    flow.run()
+    assert seen == ['play']                      # pas de clignotement de la jauge
+
+
 def test_keep_watching_leaves_the_episode_and_keeps_the_next_ready(monkeypatch):
     flow = _Flow(monkeypatch)
     _cards(monkeypatch, 'cancel')
@@ -466,7 +541,19 @@ def test_no_link_keeps_the_video_and_says_so(monkeypatch):
     assert flow.started == [] and flow.video.stops == 0
     assert flow.elementum                                        # Elementum essayé (selon le réglage)
     assert flow.notes == ['Aucun lien pour Saison 1 · Épisode 6  ·  Mauvaise image']
-    assert not flow.home.getProperty('raketa.next.url')          # bouton « Suivant » grisé
+    # Bouton « Suivant » grisé, suite gardée : pas de carte « À suivre » qui ne lancerait rien au
+    # générique (le service voit l'état « none »).
+    assert flow.home.getProperty('raketa.next.url') == NEXT_URL
+    assert flow.home.getProperty('raketa.next.state') == 'none'
+
+
+def test_no_link_for_another_episode_leaves_the_next_button_alone(monkeypatch):
+    flow = _Flow(monkeypatch, ranked=[])
+    other = NEXT_URL.replace('e=6', 'e=9')                       # épisode choisi dans la liste
+    player.set_next({'url': other, 'name': 'Autre'}, 'ready')
+    flow.run()
+    assert flow.home.getProperty('raketa.next.url') == other
+    assert flow.home.getProperty('raketa.next.state') == 'ready'
 
 
 def test_another_title_asked_meanwhile_wins(monkeypatch):
@@ -534,3 +621,28 @@ def test_gauge_title_skips_generic_episode_names(monkeypatch):
     assert player._prep_label(dict(base, name='Épisode 3')) == 'Saison 1 · Épisode 3'
     assert player._prep_label(dict(base, name='Mauvaise image')) == 'Saison 1 · Épisode 3  ·  Mauvaise image'
     assert player._prep_label({'kind': 'movie', 'title': 'Dune'}) == 'Dune'
+
+
+def test_countdown_card_leaves_when_next_is_pressed(monkeypatch):
+    # Carte « À suivre » en compte à rebours, puis « Suivant » pressé : une seule chose à l'écran.
+    _Flow(monkeypatch)
+
+    class Countdown(object):
+        closed, result, deadline = False, None, time.time() + 8
+
+        def tick(self, left):
+            pass
+
+        def close(self):
+            self.closed = True
+    card = Countdown()
+    svc = service.Service.__new__(service.Service)
+    svc.upnext_dialog, svc.auto_chain = card, 0
+    started = []
+    monkeypatch.setattr(svc, '_play_next', lambda auto: started.append(auto), raising=False)
+    svc._upnext(object())
+    assert not card.closed                                     # compte à rebours normal
+    gauge = player._Gauge('%s@2' % NEXT_KEY, 'Préparation', 'S1E6')   # « Suivant » pressé
+    svc._upnext(object())
+    assert card.closed and svc.upnext_dialog is None and started == []
+    gauge.close()

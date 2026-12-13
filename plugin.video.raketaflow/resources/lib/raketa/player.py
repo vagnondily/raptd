@@ -460,6 +460,11 @@ def _entry_fields(work_info):
     return dict((k, work_info[k]) for k in keep if work_info.get(k) not in (None, ''))
 
 
+def _asks_resume(key):
+    """La question « Reprendre ou recommencer ? » sera posée pour ce titre."""
+    return bool(key) and kodi.setting_int('resume_mode', 1) == 1 and bool(resume_store().resume_point(key))
+
+
 def _resume_position(key, work_info=None):
     """Reprendre (avec l'heure) ou recommencer : au choix."""
     mode = kodi.setting_int('resume_mode', 1)    # 0 toujours reprendre, 1 demander, 2 jamais
@@ -1131,6 +1136,7 @@ def prepare_sources(info, upcoming, should_stop=lambda: False, sleep=time.sleep)
     if should_stop():
         return upcoming
     gauge = []
+    lock = threading.Lock()      # (l'avancement arrive de plusieurs fils de la recherche à la fois)
     head = T(33232) if next_info.get('kind') == 'episode' else T(33233)
     title = _prep_label(dict(next_info, name=upcoming.get('name', ''))) or upcoming.get('label') or work.title
 
@@ -1138,10 +1144,11 @@ def prepare_sources(info, upcoming, should_stop=lambda: False, sleep=time.sleep)
         _service_progress(text, pct)
         if should_stop() or preparing_next():
             return               # « Suivant » pressé entre-temps : sa jauge a pris la place
-        if not gauge:
-            # Jauge créée seulement pour une vraie recherche (liens déjà en cache : rien à montrer).
-            gauge.append(_Gauge('%s@auto%.3f' % (key, time.time()), head, title, mode='auto',
-                                should_stop=should_stop))
+        with lock:
+            if not gauge:
+                # Jauge créée seulement pour une vraie recherche (liens déjà en cache : rien à montrer).
+                gauge.append(_Gauge('%s@auto%.3f' % (key, time.time()), head, title, mode='auto',
+                                    should_stop=should_stop))
         gauge[0].update(pct * 100 // (SEARCH_SHARE + 5), text)
 
     try:
@@ -1305,9 +1312,10 @@ class _Gauge(object):
         if self.mode == 'auto':
             # Le service cherche toujours (vStream peut rester muet un moment) : « Suivant »,
             # pressé entre-temps, continue de suivre cette recherche au lieu d'en lancer une autre.
+            # (Même quand sa jauge a cédé la place à celle de « Suivant ».)
             kodi.HOME.setProperty(NEXT_PREFIX + 'beat', str(time.time()))
         self.tick()
-        return self.mine()
+        return not self.done.is_set()
 
     def tick(self):
         """Repliée à l'heure ; signe de vie même pendant une longue attente de vStream."""
@@ -1488,7 +1496,7 @@ def _play_behind(params, auto=False, player=None, sleep=None):
             return
         if not instant and not ranked:
             gauge.close()
-            clear_next()
+            _mark_next(work_info, 'none')   # bouton grisé : pas de carte « À suivre » qui ne lance rien
             if not try_elementum(-1, work_info, 0):
                 kodi.notify(T(33236) % _prep_label(work_info), ms=6000)
             return
@@ -1496,13 +1504,19 @@ def _play_behind(params, auto=False, player=None, sleep=None):
             # La suite a demandé un moment : l'épisode en cours a continué, on ne le coupe pas
             # sans demander. Prête tout de suite (liens déjà préparés) : elle part directement.
             if not _ask_switch(gauge, work_info, current, cancelled, sleep):
-                _mark_ready(work_info)
+                _mark_next(work_info, 'ready')
                 kodi.log('%s : suite prête, l’épisode en cours continue' % work.title)
                 return
+            kodi.HOME.setProperty(PREP_MODE, 'play')     # carte fermée : « Lancement… » se voit
         gauge.update(100, T(32301), expand=True)
+        if _asks_resume(key):
+            # « Reprendre ou recommencer ? » pendant que l'épisode en cours joue encore : la
+            # préparation reste « en cours » (le service n'enchaîne rien et ne montre pas sa carte
+            # si l'épisode se finit pendant la question), jauge cachée derrière la fenêtre.
+            kodi.HOME.setProperty(PREP_MODE, 'ask')
+        resume_at = _resume_position(key, work_info)
     finally:
         gauge.close()
-    resume_at = _resume_position(key, work_info)
     if resume_at is None or current.replaced():
         return
     kodi.HOME.setProperty(LAST_REQUEST, '%.3f' % time.time())
@@ -1550,11 +1564,12 @@ def _ask_switch(gauge, work_info, current, cancelled, sleep):
             card.close()
 
 
-def _mark_ready(work_info):
-    """Suite refusée pour l'instant : ses liens sont gardés, « Suivant » la lancera tout de suite."""
+def _mark_next(work_info, state):
+    """État du bouton « Suivant » quand c'est bien sa suite : 'ready' (refusée pour l'instant, ses
+    liens sont gardés et « Suivant » la lance tout de suite) ou 'none' (aucun lien : grisé)."""
     url = kodi.HOME.getProperty(NEXT_PREFIX + 'url')
     if url and _same_work(url, work_info):
-        kodi.HOME.setProperty(NEXT_PREFIX + 'state', 'ready')
+        kodi.HOME.setProperty(NEXT_PREFIX + 'state', state)
 
 
 def _instant_source(key):
