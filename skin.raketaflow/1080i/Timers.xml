@@ -178,7 +178,7 @@
     <name>raketa_startup</name>
     <description>Ouverture : accueil dès que Raketa Flow est prêt</description>
     <start reset="true">Window.IsActive(startup)</start>
-    <stop>!Window.IsActive(startup) | [!String.IsEmpty(Window(Home).Property(raketa.boot.done)) + Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),0)] | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),4)</stop>
+    <stop>!Window.IsActive(startup) | [!String.IsEmpty(Window(Home).Property(raketa.boot.done)) + Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),0)] | [String.IsEmpty(Window(Home).Property(raketa.boot)) + Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),10)] | [Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),50) + String.IsEmpty(Window(Home).Property(raketa.profile.picking))]</stop>
     <onstop condition="Window.IsActive(startup)">CancelAlarm(raketa_startup,true)</onstop>
     <onstop condition="Window.IsActive(startup)">ReplaceWindow($INFO[System.StartupWindow])</onstop>
   </timer>

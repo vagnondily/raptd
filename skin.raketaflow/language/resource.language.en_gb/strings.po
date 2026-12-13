@@ -1035,3 +1035,19 @@ msgstr ""
 msgctxt "#31276"
 msgid "French cartoons"
 msgstr ""
+
+msgctxt "#31277"
+msgid "Finding the title"
+msgstr ""
+
+msgctxt "#31278"
+msgid "Searching the sites"
+msgstr ""
+
+msgctxt "#31279"
+msgid "Checking and starting"
+msgstr ""
+
+msgctxt "#31280"
+msgid "OK: open now"
+msgstr ""

@@ -1035,3 +1035,19 @@ msgstr "Animés pour enfants"
 msgctxt "#31276"
 msgid "French cartoons"
 msgstr "Dessins animés français"
+
+msgctxt "#31277"
+msgid "Finding the title"
+msgstr "Recherche du titre"
+
+msgctxt "#31278"
+msgid "Searching the sites"
+msgstr "Analyse des sites"
+
+msgctxt "#31279"
+msgid "Checking and starting"
+msgstr "Vérification et lancement"
+
+msgctxt "#31280"
+msgid "OK: open now"
+msgstr "OK : ouvrir maintenant"

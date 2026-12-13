@@ -439,7 +439,7 @@
   </include>
 
   <!-- Vignette 16:9 (reprises, chaînes, épisodes, sites) avec titre et sous-titre. -->
-  <!-- Top 10 : grand numéro à gauche de l'affiche, comme Netflix. -->
+  <!-- Top 10 : grand numéro à gauche de l'affiche. -->
   <include name="TopTile">
     <param name="focused" default="false" />
     <definition>
@@ -614,6 +614,20 @@
     <value condition="Window.IsActive(Home) + [[Container(5011).IsUpdating + Control.IsVisible(5010)] | [Container(5021).IsUpdating + Control.IsVisible(5020)] | [Container(5031).IsUpdating + Control.IsVisible(5030)] | [Container(5041).IsUpdating + Control.IsVisible(5040)] | [Container(5051).IsUpdating + Control.IsVisible(5050)] | [Container(5061).IsUpdating + Control.IsVisible(5060)] | [Container(5071).IsUpdating + Control.IsVisible(5070)] | [Container(5081).IsUpdating + Control.IsVisible(5080)] | [Container(5091).IsUpdating + Control.IsVisible(5090)] | [Container(5101).IsUpdating + Control.IsVisible(5100)]]">$LOCALIZE[31212]</value>
     <value condition="Window.IsActive(Videos) + Container.IsUpdating">$LOCALIZE[31213]</value>
   </variable>
+  <!-- Étapes de la recherche d'un lien : ✓ faite, ● en cours, • à venir -->
+  <variable name="LoadingStep1">
+    <value condition="Integer.IsGreater(Window(Home).Property(raketa.loading.step),1)">[COLOR FFF5F7FA]✓  $LOCALIZE[31277][/COLOR]</value>
+    <value>[COLOR FF2EDEF0]●  $LOCALIZE[31277][/COLOR]</value>
+  </variable>
+  <variable name="LoadingStep2">
+    <value condition="Integer.IsGreater(Window(Home).Property(raketa.loading.step),2)">[COLOR FFF5F7FA]✓  $LOCALIZE[31278][/COLOR]</value>
+    <value condition="Integer.IsEqual(Window(Home).Property(raketa.loading.step),2)">[COLOR FF2EDEF0]●  $LOCALIZE[31278][/COLOR]</value>
+    <value>[COLOR FFA3A9BC]•  $LOCALIZE[31278][/COLOR]</value>
+  </variable>
+  <variable name="LoadingStep3">
+    <value condition="Integer.IsEqual(Window(Home).Property(raketa.loading.step),3)">[COLOR FF2EDEF0]●  $LOCALIZE[31279][/COLOR]</value>
+    <value>[COLOR FFA3A9BC]•  $LOCALIZE[31279][/COLOR]</value>
+  </variable>
   <variable name="OSDSeekHint">
     <value condition="Player.Seeking | Player.HasPerformedSeek(1)">$INFO[Player.SeekStepSize]$INFO[Player.SeekTime,  →  ]</value>
     <value>$LOCALIZE[31214]</value>
@@ -628,7 +642,8 @@
   <include name="ActivityPill">
     <control type="group">
       <right>40</right><bottom>40</bottom><width>560</width><height>56</height>
-      <visible>[!String.IsEmpty(Window(Home).Property(raketa.activity)) | [Window.IsActive(Home) + [[Container(5011).IsUpdating + Control.IsVisible(5010)] | [Container(5021).IsUpdating + Control.IsVisible(5020)] | [Container(5031).IsUpdating + Control.IsVisible(5030)] | [Container(5041).IsUpdating + Control.IsVisible(5040)] | [Container(5051).IsUpdating + Control.IsVisible(5050)] | [Container(5061).IsUpdating + Control.IsVisible(5060)] | [Container(5071).IsUpdating + Control.IsVisible(5070)] | [Container(5081).IsUpdating + Control.IsVisible(5080)] | [Container(5091).IsUpdating + Control.IsVisible(5090)] | [Container(5101).IsUpdating + Control.IsVisible(5100)]]] | [Window.IsActive(Videos) + Container.IsUpdating]] + !Player.HasVideo + !Window.IsVisible(progressdialog)</visible>
+      <!-- Cachée quand la petite barre de progression (même place, même info) est affichée. -->
+      <visible>[[!String.IsEmpty(Window(Home).Property(raketa.activity)) | [Window.IsActive(Home) + [[Container(5011).IsUpdating + Control.IsVisible(5010)] | [Container(5021).IsUpdating + Control.IsVisible(5020)] | [Container(5031).IsUpdating + Control.IsVisible(5030)] | [Container(5041).IsUpdating + Control.IsVisible(5040)] | [Container(5051).IsUpdating + Control.IsVisible(5050)] | [Container(5061).IsUpdating + Control.IsVisible(5060)] | [Container(5071).IsUpdating + Control.IsVisible(5070)] | [Container(5081).IsUpdating + Control.IsVisible(5080)] | [Container(5091).IsUpdating + Control.IsVisible(5090)] | [Container(5101).IsUpdating + Control.IsVisible(5100)]]] | [Window.IsActive(Videos) + Container.IsUpdating]] + !Player.HasVideo + !Window.IsVisible(progressdialog)] + !Window.IsVisible(extendedprogressdialog)</visible>
       <animation effect="fade" start="0" end="100" time="250" delay="600">Visible</animation>
       <animation effect="fade" start="100" end="0" time="200">Hidden</animation>
       <control type="image">

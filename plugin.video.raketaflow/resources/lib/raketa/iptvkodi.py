@@ -3,8 +3,14 @@
 import json
 import os
 import re
+import socket
 import threading
 import time
+
+try:
+    from urllib.parse import urlparse
+except ImportError:  # pragma: no cover
+    from urlparse import urlparse
 
 import xbmc
 import xbmcgui
@@ -41,6 +47,105 @@ def last_scan_age():
             return time.time() - json.load(handle).get('time', 0)
     except (IOError, OSError, ValueError):
         return None
+
+
+# --- Analyse reprise après une coupure ----------------------------------------------------------
+# L'avancement est noté sur la box pendant l'analyse. Si Kodi s'arrête (télé éteinte, box en
+# veille, Quitter), le service la relance au démarrage suivant et ne refait que ce qui manque.
+
+CHECKPOINT_MAX_AGE = 2 * 86400        # au-delà, les chaînes ont pu changer : on repart de zéro
+CHECKPOINT_EVERY = 20                 # secondes entre deux sauvegardes de l'avancement
+MAX_RESUMES = 10                      # une analyse qui ne finit jamais n'est pas relancée sans fin
+
+
+def _checkpoint_path():
+    return kodi.profile_path('iptv', 'scan_progress.json')
+
+
+def load_checkpoint(path=None, now=None):
+    try:
+        with open(path or _checkpoint_path(), 'r', encoding='utf-8') as handle:
+            data = json.load(handle)
+    except (IOError, OSError, ValueError):
+        return {}
+    if not isinstance(data, dict) or not isinstance(data.get('probes'), dict):
+        return {}
+    if (now or time.time()) - data.get('updated', 0) > CHECKPOINT_MAX_AGE:
+        return {}
+    return data
+
+
+def save_checkpoint(channels, sources, pending=True, resumes=0, path=None, now=None):
+    from .store import _write
+    probes = {c['url']: c['probe'] for c in channels if 'probe' in c and c.get('url')}
+    _write(path or _checkpoint_path(), {
+        'version': 1, 'updated': int(now or time.time()), 'pending': bool(pending), 'resumes': resumes,
+        'sources': [url for _, url in sources], 'probes': probes})
+    return len(probes)
+
+
+def clear_checkpoint(path=None):
+    try:
+        os.remove(path or _checkpoint_path())
+    except OSError:
+        pass
+
+
+def scan_pending():
+    """Une analyse a été coupée avant la fin : elle doit reprendre."""
+    data = load_checkpoint()
+    return bool(data.get('pending')) and data.get('resumes', 0) < MAX_RESUMES and bool(configured_sources())
+
+
+def restore_probes(channels, data):
+    """Remet les résultats déjà obtenus : seules les chaînes pas encore testées le seront."""
+    probes = data.get('probes') or {}
+    restored = 0
+    for channel in channels:
+        probe = probes.get(channel.get('url'))
+        if isinstance(probe, dict):
+            channel['probe'] = probe
+            restored += 1
+    return restored
+
+
+# Serveurs toujours en ligne : si le serveur d'une liste ne répond plus mais qu'eux répondent,
+# c'est ce serveur qui est en panne, pas la connexion de la box. L'analyse continue alors au lieu
+# d'attendre indéfiniment un retour qui ne viendra peut-être pas.
+REFERENCE_HOSTS = (('raw.githubusercontent.com', 443), ('www.google.com', 443))
+
+
+def network_check(sources, timeout=5, reference=REFERENCE_HOSTS):
+    """Fonction qui dit si la box est encore connectée à Internet (sans rien télécharger) :
+    d'abord les serveurs des listes TV, puis des serveurs de référence."""
+    hosts = []
+    for _, url in sources:
+        try:
+            parts = urlparse(url)
+        except ValueError:
+            continue
+        if parts.scheme in ('http', 'https') and parts.hostname:
+            target = (parts.hostname, parts.port or (443 if parts.scheme == 'https' else 80))
+            if target not in hosts:
+                hosts.append(target)
+    cache = {'at': 0.0, 'ok': True}
+
+    def online():
+        if not hosts:
+            return True                     # listes sur la box : rien à vérifier
+        if time.time() - cache['at'] < 8:
+            return cache['ok']
+        ok = False
+        for host, port in hosts[:3] + list(reference):
+            try:
+                socket.create_connection((host, port), timeout).close()
+                ok = True
+                break
+            except (OSError, socket.error):
+                continue
+        cache.update(at=time.time(), ok=ok)
+        return ok
+    return online
 
 
 class ScanScreen(object):
@@ -122,10 +227,13 @@ def _tv_playing():
     return xbmc.getCondVisibility('Player.HasVideo + VideoPlayer.Content(livetv)')
 
 
-def iptv_scan(background=False):
+def iptv_scan(background=False, interactive=False):
+    """background : l'analyse tourne sans bloquer l'écran (petite barre en bas, Kodi utilisable).
+    interactive : demandée par l'utilisateur (messages s'il n'y a rien à analyser ou si une analyse
+    tourne déjà)."""
     if _scan_running():
         # Deux analyses en même temps doublent la charge de la box : la seconde ne démarre pas.
-        if not background:
+        if not background or interactive:
             kodi.notify(T(32457))
         return False
     kodi.HOME.setProperty(SCAN_BEAT, str(time.time()))
@@ -140,19 +248,26 @@ def iptv_scan(background=False):
     beat.daemon = True
     beat.start()
     try:
-        return _iptv_scan(background)
+        return _iptv_scan(background, interactive)
     finally:
         done.set()
         kodi.HOME.clearProperty(SCAN_BEAT)
 
 
-def _iptv_scan(background=False):
+def _iptv_scan(background=False, interactive=False):
     sources = configured_sources()
     if not sources:
-        if not background and xbmcgui.Dialog().yesno(
+        if (not background or interactive) and xbmcgui.Dialog().yesno(
                 kodi.NAME, T(32601)):
             iptv_pick()
         return False
+    resume = load_checkpoint()
+    resumes = resume.get('resumes', 0) + 1 if resume.get('pending') else 0
+    if not resume.get('pending') or resumes > MAX_RESUMES:
+        resume = {}                    # analyse demandée à neuf : tout est retesté
+        resumes = 0
+    if background and interactive and not resume:
+        kodi.notify(T(33159), ms=6000)
     screen = ScanScreen(background)
     channels, errors, guides = [], [], []
     for index, (name, url) in enumerate(sources):
@@ -189,10 +304,38 @@ def _iptv_scan(background=False):
                  % (len(unique), len(skipped)))
     total = len(unique)
     done_count = [0]
+    restored = restore_probes(unique, resume) if resume else 0
+    if restored:
+        kodi.log('Analyse TV : reprise, %d chaînes déjà testées sur %d' % (restored, total))
+        kodi.notify(T(33160) % restored, ms=5000)
+    save_checkpoint(unique, sources, pending=True, resumes=resumes)   # une coupure dès maintenant reprendra
+    saved = {'at': time.time(), 'clock': time.time(), 'offline': False}
 
     def progress(done, count):
         done_count[0] = done
-        screen.set(5 + int(90 * done / max(1, count)), T(32605) % (done, count))
+        if not saved['offline']:
+            screen.set(5 + int(90 * done / max(1, count)), T(32605) % (done, count))
+
+    def offline_changed(is_offline):
+        saved['offline'] = is_offline
+        kodi.log('Analyse TV : connexion %s' % ('perdue, en attente' if is_offline else 'revenue, reprise'))
+        if is_offline:
+            screen.set(screen.pct, T(33161))
+
+    def keep_progress():
+        """Fil principal, toutes les 0,3 s : premières chaînes, sauvegarde de l'avancement, veille."""
+        now = time.time()
+        if now - saved['clock'] > 60:
+            kodi.log('Analyse TV : la box sortait de veille (%d s), les tests en cours sont refaits'
+                     % int(now - saved['clock']))
+        saved['clock'] = now
+        first_channels()
+        if now - saved['at'] >= CHECKPOINT_EVERY:
+            saved['at'] = now
+            try:
+                save_checkpoint(unique, sources, pending=True, resumes=resumes)
+            except Exception as error:
+                kodi.log('Analyse TV : avancement non sauvegardé (%s)' % error, xbmc.LOGWARNING)
 
     m3u_path, report_path = _paths()
     min_height = MIN_HEIGHTS[min(3, max(0, kodi.setting_int('iptv_min_quality', 0)))]
@@ -227,19 +370,23 @@ def _iptv_scan(background=False):
         timeout=max(3, kodi.setting_int('iptv_timeout', 8)), workers=workers, progress=progress,
         should_stop=lambda: screen.stop,
         # une vidéo démarre pendant l'analyse en arrière-plan : on lui laisse tout le débit
-        should_pause=lambda: screen.background and xbmc.Player().isPlaying()))
+        should_pause=lambda: screen.background and xbmc.Player().isPlaying(),
+        online=network_check(sources), offline_changed=offline_changed))
     worker.daemon = True
     if not screen.stop:
         worker.start()
-        screen.wait(worker, first_channels)
+        screen.wait(worker, keep_progress)
     stopped = screen.stop
     background = screen.background
-    if stopped and background:
+    if stopped and (background or screen.monitor.abortRequested()):
         # Kodi s'arrête pendant l'analyse en arrière-plan : on garde la liste d'avant plutôt
-        # qu'une liste à moitié testée (la prochaine analyse repartira de zéro).
-        kodi.log('Analyse TV : interrompue, liste précédente gardée')
+        # qu'une liste à moitié testée, et l'analyse reprendra là où elle en est au prochain démarrage.
+        tested = save_checkpoint(unique, sources, pending=True, resumes=resumes)
+        kodi.log('Analyse TV : interrompue (%d/%d testées), reprise au prochain démarrage' % (tested, total))
         screen.close()
         return False
+    if stopped:
+        clear_checkpoint()        # arrêtée par l'utilisateur : rien à reprendre
     kept = iptv.select([c for c in unique if 'probe' in c], min_height=min_height,
                        keep_unknown=kodi.setting_bool('iptv_keep_unknown', True),
                        dedupe=kodi.setting_bool('iptv_dedupe', True))
@@ -248,6 +395,7 @@ def _iptv_scan(background=False):
         if not xbmcgui.Dialog().yesno(kodi.NAME, T(32606) % (sum(1 for c in unique if 'probe' in c), total)):
             return False
     if not kept:
+        clear_checkpoint()
         screen.close()
         if background:
             kodi.notify(T(32607) % (errors[0] if errors else ''), ms=6000)
@@ -280,6 +428,7 @@ def _iptv_scan(background=False):
     }
     from .store import _write
     _write(report_path, report)
+    clear_checkpoint()            # tout est écrit : plus rien à reprendre (une coupure avant reprend ici)
     if _read_text(m3u_path) != before or not _pvr_uses(m3u_path, guide):
         # La TV redémarre pour relire la liste : jamais au milieu d'une chaîne.
         monitor = xbmc.Monitor()
@@ -465,7 +614,7 @@ def iptv_pick():
         kodi.set_setting('iptv_on%d' % slot, 'true')
         added.append(label)
     if added and dialog.yesno(kodi.NAME, T(32630) % ', '.join(added)):
-        iptv_scan()
+        iptv_scan(background=True, interactive=True)     # la sélection faite, tout se fait en arrière-plan
 
 
 def iptv_apply():
@@ -475,7 +624,7 @@ def iptv_apply():
         configure_pvr(m3u_path, prepare_guide(epg, _read_text(m3u_path)) if epg else '')
         kodi.notify(T(32631))
     else:
-        iptv_scan()
+        iptv_scan(background=True, interactive=True)
 
 
 def _instance_files(folder):

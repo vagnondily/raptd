@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Reprise façon Netflix : image du titre, progression, « Reprendre à 1:13 » / « Depuis le début ». -->
+<!-- Reprise : image du titre, progression, « Reprendre à 1:13 » / « Depuis le début ». -->
 <window>
   <defaultcontrol always="true">3301</defaultcontrol>
   <animation effect="fade" start="0" end="100" time="220">WindowOpen</animation>

@@ -2,7 +2,7 @@
 """Qualité adaptative : repérer une connexion trop lente (ou redevenue rapide) pendant la lecture.
 
 Les liens des hébergeurs sont des fichiers d'une seule qualité : Kodi ne peut pas baisser la
-qualité tout seul comme Netflix. Le service compte donc les rechargements (« mise en mémoire »)
+qualité tout seul comme un service de streaming. Le service compte donc les rechargements (« mise en mémoire »)
 et, s'il y en a trop, Raketa Flow passe à la même vidéo en qualité plus basse, au même moment.
 Après une longue période sans rechargement, il propose de revenir à la qualité d'origine.
 """

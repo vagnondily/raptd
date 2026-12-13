@@ -397,30 +397,97 @@ def write_text(path, text):
     os.replace(temp, path)
 
 
+CONTENT_ERRORS = ('liste vide', 'segment illisible', 'pas une vidéo')
+OFFLINE_STREAK = 12            # échecs réseau d'affilée avant de vérifier la connexion
+
+
+def network_failure(result):
+    """Échec qui peut venir de la connexion (délai, DNS, réseau coupé) plutôt que de la chaîne."""
+    if result.get('ok'):
+        return False
+    error = str(result.get('error') or '')
+    return not error.isdigit() and error not in CONTENT_ERRORS
+
+
 def probe_all(channels, timeout=8, workers=6, progress=lambda done, total: None, should_stop=lambda: False,
-              should_pause=lambda: False, sleep=time.sleep):
+              should_pause=lambda: False, sleep=time.sleep, online=None, clock=time.time,
+              offline_changed=lambda is_offline: None, test=None):
     """Teste toutes les chaînes en parallèle (nombre de connexions limité pour la box).
-    should_pause : les tests attendent (par exemple pendant une vidéo, pour ne pas lui voler le débit)."""
-    queue = list(enumerate(channels))
+    should_pause : les tests attendent (par exemple pendant une vidéo, pour ne pas lui voler le débit).
+    Les chaînes déjà testées (analyse reprise) sont gardées telles quelles.
+    online : si la connexion tombe (box en veille, télé éteinte, box coupée du réseau), les chaînes
+    en échec pendant la coupure sont remises dans la file et l'analyse attend le retour du réseau.
+    Un test qui a duré bien plus que prévu (la box s'est endormie pendant le test) est refait."""
+    test = test or probe
+    queue = [c for c in channels if 'probe' not in c]
     lock = threading.Lock()
-    done = [0]
+    done = [len(channels) - len(queue)]
+    streak = []
+    offline = [False]
+    checking = [False]
+    if done[0]:
+        progress(done[0], len(channels))
+
+    def wait_for_network():
+        offline_changed(True)
+        while not should_stop() and not online():
+            sleep(10)
+        offline[0] = False
+        offline_changed(False)
+
+    def check_network():
+        if online():
+            with lock:
+                del streak[:]             # de vrais échecs (une source morte) : on continue
+                checking[0] = False
+            return
+        with lock:
+            offline[0] = True
+            for channel in streak:        # échecs dus à la coupure : à refaire
+                channel.pop('probe', None)
+            queue[:0] = list(streak)
+            done[0] -= len(streak)
+            del streak[:]
+            checking[0] = False
+        wait_for_network()
 
     def worker():
         while not should_stop():
-            if should_pause():
+            if should_pause() or offline[0]:
                 sleep(2)
                 continue
             with lock:
                 if not queue:
                     return
-                _, channel = queue.pop(0)
-            channel['probe'] = probe(channel, timeout)
+                channel = queue.pop(0)
+            begin = clock()
+            result = test(channel, timeout)
+            took = clock() - begin
+            check = False
             with lock:
+                if took > timeout * 4 + 30 and channel.get('_retried', 0) < 2:
+                    # La box a dormi pendant le test : son résultat ne dit rien de la chaîne.
+                    channel['_retried'] = channel.get('_retried', 0) + 1
+                    queue.insert(0, channel)
+                    continue
+                if offline[0] and network_failure(result):
+                    queue.insert(0, channel)  # fini pendant la coupure : à refaire au retour du réseau
+                    continue
+                channel.pop('_retried', None)
+                channel['probe'] = result
                 done[0] += 1
                 count = done[0]
+                if online and network_failure(result):
+                    streak.append(channel)
+                    if len(streak) >= OFFLINE_STREAK and not checking[0]:
+                        checking[0] = check = True
+                else:
+                    del streak[:]
             progress(count, len(channels))
+            if check:
+                check_network()
 
-    threads = [threading.Thread(target=worker) for _ in range(max(1, min(workers, len(channels) or 1)))]
+    threads = [threading.Thread(target=worker) for _ in range(max(1, min(workers, len(queue) or 1)))]
     for thread in threads:
         thread.daemon = True
         thread.start()

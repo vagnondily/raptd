@@ -10,7 +10,7 @@
       <right>40</right><bottom>40</bottom><width>720</width><height>130</height>
       <control type="image">
         <left>0</left><top>0</top><width>720</width><height>130</height>
-        <texture>white.png</texture><colordiffuse>F015151B</colordiffuse>
+        <texture>white.png</texture><colordiffuse>FF15151B</colordiffuse>
       </control>
       <control type="label" id="30">
         <left>30</left><top>14</top><width>660</width><height>44</height>

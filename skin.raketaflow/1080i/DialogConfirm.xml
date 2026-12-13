@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Oui/Non, OK et barre de progression (Kodi utilise ce même fichier pour les trois).
-     Pendant la recherche d'une source par Raketa Flow : écran de chargement façon Netflix
+     Pendant la recherche d'une source par Raketa Flow : écran de chargement plein écran
      (image du titre en fond, logo ou titre, année/genre/durée/note, résumé, critères de choix,
-     affiche, source essayée et barre fine).
+     affiche, étapes, barre avec pourcentage et ce qui se fait).
      Seulement pour la barre de progression : une question Oui/Non ou un message OK
      garde toujours son aspect normal, pour qu'on voie les boutons. -->
 <window>
@@ -78,15 +78,36 @@
         <animation effect="fade" start="0" end="100" time="500" delay="150">WindowOpen</animation>
       </control>
 
-      <!-- Progression de la recherche -->
+      <!-- Progression de la recherche : les 3 étapes, la barre, le pourcentage et ce qui se fait -->
       <control type="group">
-        <left>120</left><top>890</top>
+        <left>120</left><top>840</top>
+        <control type="grouplist">
+          <left>0</left><top>0</top><width>1680</width><height>36</height>
+          <orientation>horizontal</orientation><itemgap>48</itemgap><usecontrolwidth>false</usecontrolwidth>
+          <control type="label">
+            <width min="100" max="600">auto</width><height>36</height>
+            <font>font12</font><label>$VAR[LoadingStep1]</label>
+          </control>
+          <control type="label">
+            <width min="100" max="600">auto</width><height>36</height>
+            <font>font12</font><label>$VAR[LoadingStep2]</label>
+          </control>
+          <control type="label">
+            <width min="100" max="600">auto</width><height>36</height>
+            <font>font12</font><label>$VAR[LoadingStep3]</label>
+          </control>
+        </control>
         <control type="progress">
-          <left>0</left><top>0</top><width>720</width><height>6</height>
+          <left>0</left><top>58</top><width>1000</width><height>8</height>
           <info>System.Progressbar</info>
         </control>
         <control type="label">
-          <left>0</left><top>22</top><width>1400</width><height>40</height>
+          <left>1024</left><top>40</top><width>160</width><height>44</height>
+          <font>font14_bold</font><textcolor>accent</textcolor>
+          <label>$INFO[Window(Home).Property(raketa.loading.pct)]</label>
+        </control>
+        <control type="label">
+          <left>0</left><top>86</top><width>1680</width><height>40</height>
           <font>font12</font><textcolor>text</textcolor>
           <label>$INFO[Window(Home).Property(raketa.loading.status)]</label>
         </control>

@@ -400,6 +400,10 @@ msgctxt "#32324"
 msgid "Starting the link that worked last time…"
 msgstr ""
 
+msgctxt "#32325"
+msgid "Searching %s"
+msgstr ""
+
 msgctxt "#32330"
 msgid "Intro skipped"
 msgstr ""
@@ -1621,7 +1625,7 @@ msgid "Raketa Flow installation"
 msgstr ""
 
 msgctxt "#32870"
-msgid "Your whole catalogue, Netflix-style"
+msgid "Your whole catalogue, at a glance"
 msgstr ""
 
 msgctxt "#32871"
@@ -1657,7 +1661,7 @@ msgid "Skip the intro"
 msgstr ""
 
 msgctxt "#32879"
-msgid "Like on Crunchyroll: one button to skip the opening of anime."
+msgid "One button to skip the opening of anime."
 msgstr ""
 
 msgctxt "#32880"
@@ -2474,4 +2478,100 @@ msgstr ""
 
 msgctxt "#33134"
 msgid "Not started"
+msgstr ""
+
+msgctxt "#33140"
+msgid "Sound"
+msgstr ""
+
+msgctxt "#33141"
+msgid "Adjust the sound sync (test with beep and flash)"
+msgstr ""
+
+msgctxt "#33142"
+msgid "Sound sync in ms, for every video and TV channel (positive = sound earlier)"
+msgstr ""
+
+msgctxt "#33143"
+msgid "Keep the audio output always ready (no late sound at start)"
+msgstr ""
+
+msgctxt "#33144"
+msgid "Navigation sounds (clicks of the menus)"
+msgstr ""
+
+msgctxt "#33145"
+msgid "Apply the recommended sound settings again"
+msgstr ""
+
+msgctxt "#33146"
+msgid "Sound sync"
+msgstr ""
+
+msgctxt "#33147"
+msgid "Watch someone speaking (or the white flash of the test) and adjust until the sound matches the picture. The setting is kept for every video and TV channel."
+msgstr ""
+
+msgctxt "#33148"
+msgid "Sound on time"
+msgstr ""
+
+msgctxt "#33149"
+msgid "Sound %s s earlier"
+msgstr ""
+
+msgctxt "#33150"
+msgid "Sound %s s later"
+msgstr ""
+
+msgctxt "#33151"
+msgid "←  Sound earlier"
+msgstr ""
+
+msgctxt "#33152"
+msgid "Sound later  →"
+msgstr ""
+
+msgctxt "#33153"
+msgid "Keep for every video"
+msgstr ""
+
+msgctxt "#33154"
+msgid "Reset to zero"
+msgstr ""
+
+msgctxt "#33155"
+msgid "← → adjust  ·  OK keep  ·  Back cancel"
+msgstr ""
+
+msgctxt "#33156"
+msgid "Sound sync kept: %s"
+msgstr ""
+
+msgctxt "#33157"
+msgid "The test video could not start"
+msgstr ""
+
+msgctxt "#33158"
+msgid "Recommended sound settings applied"
+msgstr ""
+
+msgctxt "#33159"
+msgid "Channel scan running in the background: you can keep using Kodi. Live TV updates itself."
+msgstr ""
+
+msgctxt "#33160"
+msgid "Resuming the channel scan (%d already tested)"
+msgstr ""
+
+msgctxt "#33161"
+msgid "Connection lost: the scan resumes when it is back"
+msgstr ""
+
+msgctxt "#33162"
+msgid "Preparing the home screen: %d/%d rows"
+msgstr ""
+
+msgctxt "#33163"
+msgid "Loading your profiles and lists…"
 msgstr ""

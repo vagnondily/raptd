@@ -336,7 +336,7 @@
 32865	Some modules are missing: check the connection, then “Retry”. Raketa Flow works without them.	Il manque des modules : vérifie la connexion puis « Réessayer ». Raketa Flow marche sans eux.
 32866	Reading the repositories…	Lecture des dépôts…
 32867	Raketa Flow installation	Installation de Raketa Flow
-32870	Your whole catalogue, Netflix-style	Tout le catalogue, comme sur Netflix
+32870	Your whole catalogue, at a glance	Tout le catalogue, d’un coup d’œil
 32871	Movies, series and anime from vStream, in rows. The menu is on the left, and so is search.	Films, séries et animés de vStream, rangés en rangées. Le menu est à gauche, la recherche aussi.
 32872	One click and it plays	Un clic, ça se lance
 32873	Raketa Flow picks the best source: French or multi-language, HD first. A dead link? It moves to the next one by itself.	Raketa Flow choisit la meilleure source : VF ou multi-langues, HD d’abord. Un lien mort ? Il passe tout seul au suivant.
@@ -345,7 +345,7 @@
 32876	Next episode, automatically	Épisode suivant automatique
 32877	The next episode is ready before the end. On the last episode, the Next button goes away.	Le prochain épisode est prêt avant la fin. Au dernier épisode, le bouton Suivant disparaît.
 32878	Skip the intro	Passer l’intro
-32879	Like on Crunchyroll: one button to skip the opening of anime.	Comme sur Crunchyroll : un bouton pour sauter le générique des animés.
+32879	One button to skip the opening of anime.	Un bouton pour sauter le générique des animés.
 32880	Languages and subtitles	Langues et sous-titres
 32881	In the player: choose the language, the subtitles, their size and their delay.	Dans le lecteur : choisissez la langue, les sous-titres, leur taille et leur décalage.
 32882	Live TV	La TV en direct
@@ -617,3 +617,28 @@
 33132	Ask “Who’s watching?” at start-up	Demander « Qui regarde ? » au démarrage
 33133	Change profile	Changer de profil
 33134	Not started	À commencer
+33140	Sound	Son
+33141	Adjust the sound sync (test with beep and flash)	Régler le calage du son (test bip + flash)
+33142	Sound sync in ms, for every video and TV channel (positive = sound earlier)	Calage du son en ms, pour toutes les vidéos et la TV (positif = son plus tôt)
+33143	Keep the audio output always ready (no late sound at start)	Garder la sortie audio toujours prête (pas de son en retard au démarrage)
+33144	Navigation sounds (clicks of the menus)	Sons de navigation (clics des menus)
+33145	Apply the recommended sound settings again	Remettre les réglages du son conseillés
+33146	Sound sync	Calage du son
+33147	Watch someone speaking (or the white flash of the test) and adjust until the sound matches the picture. The setting is kept for every video and TV channel.	Regarde quelqu’un parler (ou le flash blanc du test) et règle jusqu’à ce que le son tombe pile avec l’image. Le réglage sert ensuite pour toutes les vidéos et la TV.
+33148	Sound on time	Son à l’heure
+33149	Sound %s s earlier	Son %s s plus tôt
+33150	Sound %s s later	Son %s s plus tard
+33151	←  Sound earlier	←  Son plus tôt
+33152	Sound later  →	Son plus tard  →
+33153	Keep for every video	Garder pour toutes les vidéos
+33154	Reset to zero	Remettre à zéro
+33155	← → adjust  ·  OK keep  ·  Back cancel	← → régler  ·  OK garder  ·  Retour annuler
+33156	Sound sync kept: %s	Calage du son gardé : %s
+33157	The test video could not start	La vidéo de test n’a pas pu démarrer
+33158	Recommended sound settings applied	Réglages du son conseillés appliqués
+32325	Searching %s	Recherche sur %s
+33159	Channel scan running in the background: you can keep using Kodi. Live TV updates itself.	Analyse des chaînes lancée en arrière-plan : tu peux utiliser Kodi. La TV se met à jour toute seule.
+33160	Resuming the channel scan (%d already tested)	Reprise de l’analyse des chaînes (%d déjà testées)
+33161	Connection lost: the scan resumes when it is back	Connexion perdue : l’analyse reprend dès son retour
+33162	Preparing the home screen: %d/%d rows	Préparation de l’accueil : %d/%d rangées
+33163	Loading your profiles and lists…	Chargement de tes profils et listes…

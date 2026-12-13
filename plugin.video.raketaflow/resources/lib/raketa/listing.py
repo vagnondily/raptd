@@ -80,6 +80,16 @@ def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False):
     return entries, hosters, next_page
 
 
+def row_state(path, anime=False):
+    """Copie d'une rangée sur la box : 'fresh' (à jour), 'stale' (à mettre à jour) ou 'missing'."""
+    cached, age = cache().get_with_age('w:' + ('an:' if anime else '') + path)
+    if cached is None or not _unpack(cached)[0]:
+        return 'missing'
+    if age > cache_seconds() or (age < 10 ** 9 and time.time() - age < _epoch()):
+        return 'stale'
+    return 'fresh'
+
+
 NEWS_MIN_AGE = 1800      # rangée relue il y a moins de 30 min : pas besoin de la relire au démarrage
 
 

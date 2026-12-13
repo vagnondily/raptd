@@ -400,6 +400,10 @@ msgctxt "#32324"
 msgid "Starting the link that worked last time…"
 msgstr "Lancement du lien qui a marché la dernière fois…"
 
+msgctxt "#32325"
+msgid "Searching %s"
+msgstr "Recherche sur %s"
+
 msgctxt "#32330"
 msgid "Intro skipped"
 msgstr "Intro passée"
@@ -1621,8 +1625,8 @@ msgid "Raketa Flow installation"
 msgstr "Installation de Raketa Flow"
 
 msgctxt "#32870"
-msgid "Your whole catalogue, Netflix-style"
-msgstr "Tout le catalogue, comme sur Netflix"
+msgid "Your whole catalogue, at a glance"
+msgstr "Tout le catalogue, d’un coup d’œil"
 
 msgctxt "#32871"
 msgid "Movies, series and anime from vStream, in rows. The menu is on the left, and so is search."
@@ -1657,8 +1661,8 @@ msgid "Skip the intro"
 msgstr "Passer l’intro"
 
 msgctxt "#32879"
-msgid "Like on Crunchyroll: one button to skip the opening of anime."
-msgstr "Comme sur Crunchyroll : un bouton pour sauter le générique des animés."
+msgid "One button to skip the opening of anime."
+msgstr "Un bouton pour sauter le générique des animés."
 
 msgctxt "#32880"
 msgid "Languages and subtitles"
@@ -2475,3 +2479,99 @@ msgstr "Changer de profil"
 msgctxt "#33134"
 msgid "Not started"
 msgstr "À commencer"
+
+msgctxt "#33140"
+msgid "Sound"
+msgstr "Son"
+
+msgctxt "#33141"
+msgid "Adjust the sound sync (test with beep and flash)"
+msgstr "Régler le calage du son (test bip + flash)"
+
+msgctxt "#33142"
+msgid "Sound sync in ms, for every video and TV channel (positive = sound earlier)"
+msgstr "Calage du son en ms, pour toutes les vidéos et la TV (positif = son plus tôt)"
+
+msgctxt "#33143"
+msgid "Keep the audio output always ready (no late sound at start)"
+msgstr "Garder la sortie audio toujours prête (pas de son en retard au démarrage)"
+
+msgctxt "#33144"
+msgid "Navigation sounds (clicks of the menus)"
+msgstr "Sons de navigation (clics des menus)"
+
+msgctxt "#33145"
+msgid "Apply the recommended sound settings again"
+msgstr "Remettre les réglages du son conseillés"
+
+msgctxt "#33146"
+msgid "Sound sync"
+msgstr "Calage du son"
+
+msgctxt "#33147"
+msgid "Watch someone speaking (or the white flash of the test) and adjust until the sound matches the picture. The setting is kept for every video and TV channel."
+msgstr "Regarde quelqu’un parler (ou le flash blanc du test) et règle jusqu’à ce que le son tombe pile avec l’image. Le réglage sert ensuite pour toutes les vidéos et la TV."
+
+msgctxt "#33148"
+msgid "Sound on time"
+msgstr "Son à l’heure"
+
+msgctxt "#33149"
+msgid "Sound %s s earlier"
+msgstr "Son %s s plus tôt"
+
+msgctxt "#33150"
+msgid "Sound %s s later"
+msgstr "Son %s s plus tard"
+
+msgctxt "#33151"
+msgid "←  Sound earlier"
+msgstr "←  Son plus tôt"
+
+msgctxt "#33152"
+msgid "Sound later  →"
+msgstr "Son plus tard  →"
+
+msgctxt "#33153"
+msgid "Keep for every video"
+msgstr "Garder pour toutes les vidéos"
+
+msgctxt "#33154"
+msgid "Reset to zero"
+msgstr "Remettre à zéro"
+
+msgctxt "#33155"
+msgid "← → adjust  ·  OK keep  ·  Back cancel"
+msgstr "← → régler  ·  OK garder  ·  Retour annuler"
+
+msgctxt "#33156"
+msgid "Sound sync kept: %s"
+msgstr "Calage du son gardé : %s"
+
+msgctxt "#33157"
+msgid "The test video could not start"
+msgstr "La vidéo de test n’a pas pu démarrer"
+
+msgctxt "#33158"
+msgid "Recommended sound settings applied"
+msgstr "Réglages du son conseillés appliqués"
+
+msgctxt "#33159"
+msgid "Channel scan running in the background: you can keep using Kodi. Live TV updates itself."
+msgstr "Analyse des chaînes lancée en arrière-plan : tu peux utiliser Kodi. La TV se met à jour toute seule."
+
+msgctxt "#33160"
+msgid "Resuming the channel scan (%d already tested)"
+msgstr "Reprise de l’analyse des chaînes (%d déjà testées)"
+
+msgctxt "#33161"
+msgid "Connection lost: the scan resumes when it is back"
+msgstr "Connexion perdue : l’analyse reprend dès son retour"
+
+msgctxt "#33162"
+msgid "Preparing the home screen: %d/%d rows"
+msgstr "Préparation de l’accueil : %d/%d rangées"
+
+msgctxt "#33163"
+msgid "Loading your profiles and lists…"
+msgstr "Chargement de tes profils et listes…"

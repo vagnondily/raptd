@@ -42,6 +42,15 @@
     <setting id="subs_subdl_key" type="text" label="32733" default="" />
     <setting id="subs_subsource_key" type="text" label="32734" default="" />
     <setting type="action" label="32735" action="Addon.OpenSettings(service.subtitles.a4ksubtitles)" />
+    <setting type="lsep" label="33140" />
+    <setting type="action" label="33141" action="RunPlugin(plugin://plugin.video.raketaflow/?a=audiocal)" />
+    <setting id="audio_offset_ms" type="slider" option="int" range="-2000,25,2000" label="33142" default="0" />
+    <setting id="audio_keepalive" type="bool" label="33143" default="true" />
+    <setting id="nav_sounds" type="bool" label="33144" default="false" />
+    <setting type="action" label="33145" action="RunPlugin(plugin://plugin.video.raketaflow/?a=audiotune)" />
+    <setting id="audio_tuned" type="text" label="" default="" visible="false" />
+    <setting id="nav_sounds_applied" type="text" label="" default="" visible="false" />
+    <setting id="nav_soundskin" type="text" label="" default="" visible="false" />
   </category>
   <category label="32030">
     <setting id="resume_mode" type="enum" label="32031" lvalues="32032|32033|32034" default="1" />

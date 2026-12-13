@@ -337,7 +337,7 @@ def timers():
            ' | [Control.HasFocus(7000) + System.HasAddon(plugin.video.vstream)]]">SetFocus(9000)</onstop>',
            '  </timer>',
            # Changement de section : une image plus tard (rangées affichées/masquées à jour),
-           # on va sur la première rangée visible, en haut comme sur Netflix.
+           # on va sur la première rangée visible, en haut de l'écran.
            '  <timer>',
            '    <name>raketa_section_jump</name>',
            '    <description>Première rangée après un changement de section</description>',
@@ -402,7 +402,7 @@ def timers():
                    % (view, view, prop('scrollpos')))
     out += ['    <onstart>ClearProperty(raketa.scrollpos,home)</onstart>',
             '  </timer>']
-    # Commandes du lecteur : elles s'effacent seules, comme sur Netflix (5 s en lecture, 15 s en
+    # Commandes du lecteur : elles s'effacent seules (5 s en lecture, 15 s en
     # pause), sauf si un menu (audio, sous-titres, source…) est ouvert par-dessus.
     out += ['  <timer>',
             '    <name>raketa_osd_autoclose</name>',
@@ -424,8 +424,9 @@ def timers():
             '    <onstart>ClearProperty(raketa.backstop,home)</onstart>',
             '    <onstart condition="Player.HasVideo">PlayerControl(Stop)</onstart>',
             '  </timer>']
-    # Écran d'ouverture : on part vers l'accueil dès que le service a fini ses vérifications
-    # (au moins 1 s pour voir le logo, au plus 5 s : l'accueil montre ensuite sa propre pastille).
+    # Écran d'ouverture : l'accueil s'ouvre quand le service a préparé ses rangées (barre et
+    # pourcentage à l'écran). Filets : sans aucun signe du service après 10 s, ou au bout de 50 s,
+    # l'accueil s'ouvre quand même ; OK sur la télécommande l'ouvre tout de suite.
     out += ['  <timer>',
             '    <name>raketa_startup</name>',
             '    <description>Ouverture : accueil dès que Raketa Flow est prêt</description>',
@@ -433,7 +434,10 @@ def timers():
             '    <stop>!Window.IsActive(startup)'
             ' | [!String.IsEmpty(Window(Home).Property(raketa.boot.done))'
             ' + Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),0)]'
-            ' | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),4)</stop>',
+            ' | [String.IsEmpty(Window(Home).Property(raketa.boot))'
+            ' + Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),10)]'
+            ' | [Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),50)'
+            ' + String.IsEmpty(Window(Home).Property(raketa.profile.picking))]</stop>',
             '    <onstop condition="Window.IsActive(startup)">CancelAlarm(raketa_startup,true)</onstop>',
             '    <onstop condition="Window.IsActive(startup)">ReplaceWindow($INFO[System.StartupWindow])</onstop>',
             '  </timer>']

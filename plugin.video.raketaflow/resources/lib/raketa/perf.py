@@ -9,6 +9,7 @@
 - cache des listes vidé quand vStream change de version (ses adresses peuvent changer).
 """
 import os
+import threading
 import time
 
 try:
@@ -360,6 +361,80 @@ def clean_now():
 
 # --- Catalogue préparé à l'avance --------------------------------------------------------------
 
+BOOT_BUDGET = 20          # secondes au plus d'écran d'ouverture pour préparer l'accueil
+BOOT_BUDGET_LIGHT = 35    # petite box : vStream y est plus lent
+
+
+def kids_rows_wanted():
+    try:
+        from . import profiles
+        return any(p.get('kids') for p in profiles.store().all())
+    except Exception:
+        return False
+
+
+def boot_warm(report=lambda text, pct: None, should_stop=lambda: False, budget=None, clock=time.time,
+              sleep=time.sleep, fetch=None, state=None, places=None, kids=None):
+    """Pendant l'écran d'ouverture : les rangées de l'accueil absentes de la box d'abord, puis les
+    périmées, quelques-unes à la fois. L'accueil s'ouvre quand tout est prêt ou au bout du temps
+    prévu ; ce qui n'est pas fini continue en arrière-plan. Renvoie (rangées prêtes, rangées)."""
+    from . import catalog, gate, listing
+    from .router import ANIME_ROWS
+    if fetch is None and (not kodi.has_addon(VSTREAM) or not kodi.setting_bool('setup_done', False)):
+        return 0, 0                            # premier lancement : l'assistant s'en occupe
+    fetch = fetch or (lambda path, anime, force: listing.fetch(path, True, anime, force=force)[0])
+    state = state or listing.row_state
+    if kids is None:
+        try:
+            from . import profiles
+            kids = profiles.is_kids()
+        except Exception:
+            kids = False
+    rows = [r for r in (catalog.KIDS_HOME_ROWS if kids else catalog.HOME_ROWS) if r in catalog.ROWS]
+    todo = []
+    for row_id in rows:
+        current = state(catalog.ROWS[row_id], row_id in ANIME_ROWS)
+        if current != 'fresh':
+            todo.append((current == 'stale', row_id))
+    todo.sort()                                # absentes d'abord : sans elles l'accueil serait vide
+    total = len(rows)
+    ready = [total - len(todo)]
+    report(T(33162) % (ready[0], total), 30 + int(65 * ready[0] / max(1, total)))
+    if not todo:
+        return ready[0], total
+    queue = list(todo)
+    lock = threading.Lock()
+
+    def worker():
+        while not should_stop():
+            with lock:
+                if not queue:
+                    return
+                stale, row_id = queue.pop(0)
+            try:
+                fetch(catalog.ROWS[row_id], row_id in ANIME_ROWS, stale)
+            except Exception as error:         # un site en panne ne bloque pas l'ouverture
+                kodi.log('Accueil, rangée %s : %s' % (row_id, error), xbmc.LOGWARNING)
+            with lock:
+                ready[0] += 1
+                count = ready[0]
+            report(T(33162) % (count, total), 30 + int(65 * count / max(1, total)))
+
+    threads = [threading.Thread(target=worker) for _ in range(max(1, min(places or gate.places(), len(todo))))]
+    for thread in threads:
+        thread.daemon = True                   # au-delà du temps prévu, elles finissent en arrière-plan
+        thread.start()
+    budget = budget or (BOOT_BUDGET_LIGHT if light_mode() else BOOT_BUDGET)
+    begin = clock()
+    while any(t.is_alive() for t in threads) and not should_stop():
+        if clock() - begin > budget:
+            kodi.log('Accueil : ouvert après %d s, %d/%d rangées prêtes (le reste suit en arrière-plan)'
+                     % (budget, ready[0], total))
+            break
+        sleep(0.2)
+    return ready[0], total
+
+
 def warm_catalog(should_stop=lambda: False, force=False, on_row=None):
     """Charge chaque rangée de l'accueil une fois, l'une après l'autre : l'accueil s'ouvre ensuite
     tout de suite. Renvoie le nombre de rangées prêtes."""
@@ -367,7 +442,7 @@ def warm_catalog(should_stop=lambda: False, force=False, on_row=None):
     from .router import ANIME_ROWS
     if not kodi.has_addon(VSTREAM):
         return 0
-    rows = sorted(catalog.ROWS.items())
+    rows = [(r, catalog.ROWS[r]) for r in catalog.warm_order(with_kids_rows=kids_rows_wanted())]
     ready = 0
     completed = True
     for number, (row_id, path) in enumerate(rows, 1):
@@ -400,7 +475,9 @@ def check_news(should_stop=lambda: False):
     from .router import ANIME_ROWS
     if not kodi.has_addon(VSTREAM):
         return True
-    rows = sorted(catalog.ROWS.items())
+    if 'rows_order' not in _NEWS:          # accueil, puis Films, Séries, Animés… (ordre du menu)
+        _NEWS['rows_order'] = [(r, catalog.ROWS[r]) for r in catalog.warm_order(with_kids_rows=kids_rows_wanted())]
+    rows = _NEWS['rows_order']
     while _NEWS['index'] < len(rows):
         if should_stop():
             kodi.set_activity('')

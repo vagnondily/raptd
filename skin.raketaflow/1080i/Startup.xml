@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Écran d'ouverture Raketa Flow (après l'écran de démarrage de Kodi) : le logo, « powered by Kodi »
      et une vraie barre de progression avec l'étape en cours, écrite par le service
-     (Window(Home).Property(raketa.boot) / raketa.boot.done). Le timer raketa_startup (Timers.xml)
-     ouvre l'accueil dès que tout est prêt ; l'alarme n'est qu'un filet de sécurité. -->
+     (Window(Home).Property(raketa.boot), .pct et .done). Le service y prépare les rangées de
+     l'accueil ; le timer raketa_startup (Timers.xml) ouvre l'accueil dès que tout est prêt.
+     OK l'ouvre tout de suite ; l'alarme n'est qu'un filet de sécurité. -->
 <window>
-  <onload>AlarmClock(raketa_startup,ReplaceWindow($INFO[System.StartupWindow]),00:08,silent)</onload>
+  <onload>AlarmClock(raketa_startup,ReplaceWindow($INFO[System.StartupWindow]),02:00,silent)</onload>
+  <defaultcontrol always="true">9001</defaultcontrol>
   <controls>
     <control type="image">
       <left>0</left><top>0</top><width>1920</width><height>1080</height>
@@ -15,32 +17,280 @@
       <texture background="false">splash.jpg</texture><aspectratio>scale</aspectratio>
       <animation effect="fade" start="0" end="100" time="400">WindowOpen</animation>
     </control>
-    <!-- Barre : 3 étapes (interface, service, prêt) -->
+    <!-- Barre de progression : 30 segments allumés selon le pourcentage écrit par le service
+         (Window(Home).Property(raketa.boot.pct)), et le pourcentage à droite. -->
     <control type="image">
-      <left>810</left><top>918</top><width>300</width><height>6</height>
+      <left>760</left><top>918</top><width>400</width><height>6</height>
       <texture>pill.png</texture><colordiffuse>line</colordiffuse>
     </control>
     <control type="image">
-      <left>810</left><top>918</top><width>90</width><height>6</height>
+      <left>760</left><top>918</top><width>10</width><height>6</height>
       <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
-      <animation effect="zoom" start="0,100" end="100,100" center="810,921" time="500" tween="cubic" easing="out">WindowOpen</animation>
+      <visible>String.IsEmpty(Window(Home).Property(raketa.boot.pct)) | Integer.IsGreater(Window(Home).Property(raketa.boot.pct),0)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
     </control>
     <control type="image">
-      <left>810</left><top>918</top><width>200</width><height>6</height>
-      <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
-      <visible>!String.IsEmpty(Window(Home).Property(raketa.boot))</visible>
-      <animation effect="zoom" start="45,100" end="100,100" center="810,921" time="400" tween="cubic" easing="out">Visible</animation>
+      <left>770</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>String.IsEmpty(Window(Home).Property(raketa.boot.pct)) | Integer.IsGreater(Window(Home).Property(raketa.boot.pct),2)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
     </control>
     <control type="image">
-      <left>810</left><top>918</top><width>300</width><height>6</height>
-      <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
-      <visible>!String.IsEmpty(Window(Home).Property(raketa.boot.done))</visible>
-      <animation effect="zoom" start="66,100" end="100,100" center="810,921" time="400" tween="cubic" easing="out">Visible</animation>
+      <left>780</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),5)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
     </control>
+    <control type="image">
+      <left>790</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),7)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>800</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),10)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>810</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),12)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>820</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),15)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>830</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),17)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>840</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),20)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>850</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),22)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>860</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),25)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>870</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),27)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>880</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),30)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>890</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),32)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>900</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),35)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>910</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),37)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>920</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),40)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>930</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),42)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>940</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),45)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>950</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),47)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>960</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),50)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>970</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),52)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>980</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),55)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>990</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),57)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>1000</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),60)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>1010</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),62)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>1020</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),65)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>1030</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),67)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>1040</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),70)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>1050</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),72)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>1060</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),75)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>1070</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),77)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>1080</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),80)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>1090</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),82)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>1100</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),85)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>1110</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),87)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>1120</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),90)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>1130</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),92)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>1140</left><top>918</top><width>10</width><height>6</height>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),95)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="image">
+      <left>1150</left><top>918</top><width>10</width><height>6</height>
+      <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
+      <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),97)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+    <control type="label">
+      <left>1176</left><top>904</top><width>120</width><height>34</height>
+      <aligny>center</aligny><font>font12</font><textcolor>accent</textcolor>
+      <label>$INFO[Window(Home).Property(raketa.boot.pct),, %]</label>
+    </control>
+
     <control type="label">
       <left>560</left><top>940</top><width>800</width><height>40</height>
       <align>center</align><aligny>center</aligny><font>font12</font><textcolor>mute</textcolor>
       <label>$VAR[RaketaBootStep]</label>
+    </control>
+    <!-- OK (ou Retour) : ouvrir l'accueil tout de suite ; la préparation continue en arrière-plan. -->
+    <control type="button" id="9001">
+      <left>0</left><top>0</top><width>1</width><height>1</height>
+      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <onclick>SetProperty(raketa.boot.skip,1,home)</onclick>
+      <onclick>CancelAlarm(raketa_startup,true)</onclick>
+      <onclick>ReplaceWindow($INFO[System.StartupWindow])</onclick>
+      <onback>SetProperty(raketa.boot.skip,1,home)</onback>
+      <onback>CancelAlarm(raketa_startup,true)</onback>
+      <onback>ReplaceWindow($INFO[System.StartupWindow])</onback>
+    </control>
+    <control type="label">
+      <left>980</left><top>1030</top><width>900</width><height>30</height>
+      <align>right</align><font>font10</font><textcolor>88FFFFFF</textcolor>
+      <label>$LOCALIZE[31280]</label>
+      <visible>Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),5) + String.IsEmpty(Window(Home).Property(raketa.boot.done))</visible>
+      <animation effect="fade" start="0" end="100" time="400">Visible</animation>
     </control>
     <!-- Pour les développeurs : versions en bas à gauche -->
     <control type="label">

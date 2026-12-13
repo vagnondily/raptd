@@ -24,7 +24,8 @@ from .kodi import T
 PLAYING_PROPERTY = 'raketa.playing'
 NEXT_PREFIX = 'raketa.next.'
 NEXT_KEYS = ('url', 'name', 'label', 'thumb', 'fanart', 'plot', 'state', 'queue')
-LOADING_KEYS = ('title', 'sub', 'fanart', 'poster', 'logo', 'meta', 'plot', 'criteria', 'status')
+LOADING_KEYS = ('title', 'sub', 'fanart', 'poster', 'logo', 'meta', 'plot', 'criteria', 'status', 'pct', 'step')
+SEARCH_SHARE = 75      # la recherche des sites remplit les 3/4 de la barre, les essais de liens le reste
 SOURCES_MAX_AGE = 3 * 3600
 CHECK_TOP = 8           # sources vérifiées avant lecture
 ELEMENTUM_ID = 'plugin.video.elementum'
@@ -95,7 +96,7 @@ def clear_next():
 
 
 def set_loading(work_info, status=''):
-    """Écran de chargement façon Netflix : image du titre, résumé et infos pendant la recherche."""
+    """Écran de chargement plein écran : image du titre, résumé et infos pendant la recherche."""
     art = work_info.get('art') or {}
     sub = work_info.get('subtitle', '')
     if work_info.get('kind') == 'episode' and work_info.get('name'):
@@ -107,6 +108,20 @@ def set_loading(work_info, status=''):
               'criteria': criteria_text(), 'status': status}
     for key in LOADING_KEYS:
         kodi.HOME.setProperty('raketa.loading.' + key, values.get(key) or '')
+
+
+def step_of(pct):
+    """Étape affichée : 1 recherche du titre, 2 analyse des sites, 3 vérification et lancement."""
+    return 1 if pct < 8 else 2 if pct <= SEARCH_SHARE else 3
+
+
+def set_progress(text, pct, step=None):
+    """Ce qui se passe, en clair, avec le pourcentage : on voit que ça avance."""
+    pct = max(0, min(100, int(pct)))
+    kodi.HOME.setProperty('raketa.loading.status', text)
+    kodi.HOME.setProperty('raketa.loading.pct', '%d %%' % pct)
+    kodi.HOME.setProperty('raketa.loading.step', str(step or step_of(pct)))
+    return pct
 
 
 def clear_loading():
@@ -379,8 +394,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
 
     def on_try(index, cand):
         text = T(32302) % (index + 1, total, sources.describe(cand))
-        state['pct'] = int(100 * index / max(1, total))
-        kodi.HOME.setProperty('raketa.loading.status', text)
+        state['pct'] = set_progress(text, SEARCH_SHARE + 5 + int((95 - SEARCH_SHARE) * index / max(1, total)), 3)
         dialog.update(state['pct'], text)
 
     def dialog_pct():
@@ -434,7 +448,7 @@ def _entry_fields(work_info):
 
 
 def _resume_position(key, work_info=None):
-    """Reprendre (avec l'heure) ou recommencer : au choix, comme sur Netflix."""
+    """Reprendre (avec l'heure) ou recommencer : au choix."""
     mode = kodi.setting_int('resume_mode', 1)    # 0 toujours reprendre, 1 demander, 2 jamais
     position = resume_store().resume_point(key) if key else 0
     if not position or mode == 2:
@@ -499,11 +513,15 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
     if cached and cached.get('ranked'):
         kodi.log('%s : %d sources en cache' % (work.title, len(cached['ranked'])))
         return cached['ranked'], cached.get('results', []), cached.get('dropped', 0), True
+    def search_progress(text, pct):
+        # La recherche (5 à 90 %) occupe le début de la barre ; la vérification et les essais, la fin.
+        progress(text, min(SEARCH_SHARE, int(pct * SEARCH_SHARE / 90.0)))
+
     ranked, results, dropped = crawler.find_sources(work, kodi.list_directory, prefs_from_settings(),
-                                                    should_stop=should_stop, progress=progress,
-                                                    texts=(T(32322), T(32323), T(32935)))
+                                                    should_stop=should_stop, progress=search_progress,
+                                                    texts=(T(32322), T(32323), T(32935), T(32325)))
     if check and ranked and kodi.setting_bool('check_links', True) and not should_stop():
-        progress(T(32306), 92)
+        progress(T(32306), SEARCH_SHARE + 3)
         linkcheck.check_all(ranked[:CHECK_TOP], budget=5.0)
         ranked, dead = linkcheck.reorder(ranked)
         kodi.log('%s : %d liens morts repoussés' % (work.title, dead))
@@ -715,7 +733,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
         if bg.get('closed'):
             return                     # recherche rendue : plus rien à afficher
         stopped()                      # Retour pressé : arrière-plan tout de suite
-        kodi.HOME.setProperty('raketa.loading.status', text)
+        pct = set_progress(text, pct)
         bar = bg['bar']
         if bg['on'] and bar:
             bar.update(pct, kodi.NAME, T(32444) % work_info['title'])

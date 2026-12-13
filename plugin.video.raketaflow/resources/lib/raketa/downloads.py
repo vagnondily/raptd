@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Téléchargements hors connexion (comme l'offre premium de Netflix).
+"""Téléchargements hors connexion.
 
 « Télécharger » sur un film ou un épisode : la meilleure source (mêmes règles que la lecture)
 est enregistrée sur la box ou sur la clé USB, en arrière-plan, une à la fois.

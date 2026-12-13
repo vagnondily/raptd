@@ -166,7 +166,15 @@ class Explorer(object):
                 self.found.append(info)
 
 
-TEXTS = ('Recherche de « %s »…', 'Analyse des sites : %d/%d', '%d sources prêtes')
+TEXTS = ('Recherche de « %s »…', 'Analyse des sites : %d/%d', '%d sources prêtes', 'Recherche sur %s')
+
+
+def site_label(item):
+    """« Coflix », « French Stream »… : le site d'un résultat vStream, lisible."""
+    params = item.get('params') or {}
+    name = params.get('sourceName') or params.get('site') or ''
+    name = ' '.join(w for w in name.replace('_', ' ').replace('-', ' ').split() if w.lower() not in ('com', 'net', 'org'))
+    return name.title() if name.islower() else name
 
 
 def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda text, pct: None,
@@ -192,6 +200,25 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
 
     explorer = Explorer(work, lister, over)
     done = [0]
+    active = []                       # sites interrogés en ce moment (affichés à l'écran)
+    active_lock = threading.Lock()
+
+    def status(ranked_count):
+        with active_lock:
+            names = []
+            for name in active:
+                if name and name not in names:
+                    names.append(name)
+        parts = []
+        if names and len(texts) > 3:
+            parts.append(texts[3] % ', '.join(names[:3]))
+        parts.append(texts[1] % (done[0], len(results)))
+        if ranked_count and len(texts) > 2:
+            parts.append(texts[2] % ranked_count)
+        return '  ·  '.join(parts)
+
+    def pct():
+        return 10 + int(80 * done[0] / max(1, len(results)))
 
     def good_enough():
         ranked, _ = sources.rank(explorer.found, prefs)
@@ -203,12 +230,18 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
                 rank_index, result = queue.pop(0)
             except IndexError:
                 return
-            explorer.explore(result, rank_index)
+            name = site_label(result)
+            with active_lock:
+                active.append(name)
+            try:
+                explorer.explore(result, rank_index)
+            finally:
+                with active_lock:
+                    active.remove(name)
             done[0] += 1
             if over():
                 return                # (pas de progression affichée après coup)
-            progress(texts[1] % (done[0], len(results)),
-                     10 + int(80 * done[0] / max(1, len(results))))
+            progress(status(len(sources.rank(list(explorer.found), prefs)[0])), pct())
 
     queue = list(enumerate(results))
     threads = [threading.Thread(target=worker, args=(queue,)) for _ in range(max(1, parallel))]
@@ -222,9 +255,8 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
         waited = clock() - begin
         if (waited > soft_budget and good) or (waited > hard_budget and ranked):
             break                     # assez attendu : on lance avec ce qu'on a
-        if len(texts) > 2 and ranked:
-            progress(texts[1] % (done[0], len(results)) + '  ·  ' + texts[2] % len(ranked),
-                     10 + int(80 * done[0] / max(1, len(results))))
+        if results:
+            progress(status(len(ranked)), pct())      # sites en cours, sources trouvées, pourcentage
         sleep(0.5)
     finished.set()
     ranked, dropped = sources.rank(list(explorer.found), prefs)

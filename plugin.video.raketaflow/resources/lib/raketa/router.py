@@ -550,10 +550,16 @@ def run(argv):
     elif action == 'tracks':
         from . import tracks
         tracks.open_panel(params.get('f') or 'audio')
-    elif action == 'audiosync':
-        # Calage son / image : le curseur de décalage audio de Kodi (en secondes, ±0,025 s par appui).
+    elif action in ('audiosync', 'audiocal'):
+        # Calage son / image, gardé pour toutes les vidéos et la TV (vidéo de test s'il n'y a rien à l'écran).
+        from . import audiosync
+        xbmc.executebuiltin('Dialog.Close(videoosd)')
         xbmc.sleep(300)
-        kodi.jsonrpc('Input.ExecuteAction', {'action': 'audiodelay'})
+        audiosync.calibrate(test=True if action == 'audiocal' else None)
+    elif action == 'audiotune':
+        from . import audiosync, perf
+        audiosync.tune_output(light=perf.light_mode(), force=True)
+        kodi.notify(T(33158), ms=3000)
     elif action == 'skipintro':
         skip_forward(int(params.get('s') or 85))
     elif action == 'remove':
@@ -563,7 +569,10 @@ def run(argv):
     elif action == 'clear_cache':
         count = listing.cache().clear() + player.source_cache().clear()
         kodi.notify(T(32367) % count)
-    elif action in ('iptv_scan', 'iptv_report', 'iptv_apply', 'iptv_pick'):
+    elif action == 'iptv_scan':
+        from . import iptvkodi
+        iptvkodi.iptv_scan(background=True, interactive=True)   # jamais d'écran bloquant : Kodi reste utilisable
+    elif action in ('iptv_report', 'iptv_apply', 'iptv_pick'):
         from . import iptvkodi
         getattr(iptvkodi, action)()
     elif action in ('custom_rows', 'custom_add_path'):

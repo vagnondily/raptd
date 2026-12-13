@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Propositions pendant la saisie d'une recherche (comme Netflix) : affiches des titres qui
+"""Propositions pendant la saisie d'une recherche : affiches des titres qui
 correspondent aux lettres tapées, et dernières recherches tant qu'il y a moins de 2 lettres.
 
 La clé TMDb est celle que vStream utilise déjà (lue dans ses réglages, jamais recopiée ici).

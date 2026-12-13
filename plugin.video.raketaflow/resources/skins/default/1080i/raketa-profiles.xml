@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- « Qui regarde ? » (comme Netflix) : un avatar par profil, OK pour entrer, « Gérer les profils » dessous.
+<!-- « Qui regarde ? » : un avatar par profil, OK pour entrer, « Gérer les profils » dessous.
      La liste est centrée par l'extension (position et largeur selon le nombre de profils). -->
 <window>
   <!-- 201 au départ : la liste 100 est vide tant que l’extension ne l’a pas remplie (onInit lui donne alors le focus). -->

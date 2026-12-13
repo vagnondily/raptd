@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Accueil façon Netflix : grand visuel en haut, rangées en bas, menu à gauche.
+<!-- Accueil : grand visuel en haut, rangées en bas, menu à gauche.
      Les rangées viennent de Includes_Sections.xml (généré par tools/gen_sections.py). -->
 <window>
   <defaultcontrol always="false">5000</defaultcontrol>
@@ -57,7 +57,7 @@
       <include>HomeRows</include>
     </control>
 
-    <!-- Rangée suivante, à la place de l'aperçu partiel de Netflix. -->
+    <!-- Rangée suivante, en aperçu sous la rangée sélectionnée. -->
     <control type="group">
       <left>160</left><top>1036</top>
       <visible>[$EXP[HasNextRow]] + !Control.HasFocus(9000)</visible>

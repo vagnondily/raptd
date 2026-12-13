@@ -1,6 +1,6 @@
 # Raketa Flow
 
-Un skin Kodi léger, façon Netflix et Crunchyroll, pour les petites box Android TV comme la Mi Box. Son extension lance la meilleure source en un clic, enchaîne les épisodes, passe les intros, reprend là où tu t’étais arrêté et ne garde que les chaînes TV qui marchent. Elle utilise aussi tes comptes premium (Real-Debrid…) et Elementum quand vStream ne trouve rien.
+Un skin Kodi léger et premium, pensé pour la télécommande, pour les petites box Android TV comme la Mi Box. Son extension lance la meilleure source en un clic, enchaîne les épisodes, passe les intros, reprend là où tu t’étais arrêté et ne garde que les chaînes TV qui marchent. Elle utilise aussi tes comptes premium (Real-Debrid…) et Elementum quand vStream ne trouve rien.
 
 - **Skin** `skin.raketaflow` : l’apparence (menu à gauche, rangées d’affiches, lecteur, TV, guide).
 - **Extension** `plugin.video.raketaflow` : lecture en un clic, épisode suivant, reprise, catalogue vStream, TV IPTV, assistant d’installation.
@@ -26,13 +26,15 @@ Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream 
 | ![Installation](docs/captures/16-installation.jpg) Écran d’installation : chaque fonction montrée avec les vrais films et séries du moment (ici le film libre Big Buck Bunny, la machine de test n’ayant pas accès à TMDb) | ![Qui regarde ?](docs/captures/17-qui-regarde.jpg) « Qui regarde ? » : un profil par personne |
 | ![Profil Enfants](docs/captures/18-profil-enfants.jpg) Profil Enfants : menu réduit, rangées pour enfants | ![Code PIN](docs/captures/19-code-pin.jpg) Code à 4 chiffres pour protéger un profil |
 | ![Téléchargements](docs/captures/20-telechargements.jpg) Téléchargements hors connexion | ![Prêt](docs/captures/21-pret-et-telecharge.jpg) Badges « Prêt » et « Téléchargé » sur « Continuer » |
-| ![Réglages premium](docs/captures/22-reglages-premium.jpg) Réglages → Premium | |
+| ![Réglages premium](docs/captures/22-reglages-premium.jpg) Réglages → Premium | ![Ouverture](docs/captures/23-ouverture-accueil.jpg) Accueil préparé pendant l’écran d’ouverture |
+| ![Recherche des liens](docs/captures/24-recherche-des-liens.jpg) Recherche des liens : étapes et pourcentage | ![Calage du son](docs/captures/25-calage-du-son.jpg) Calage du son avec la vidéo de test |
+| ![Reprise des chaînes](docs/captures/26-chaines-reprise.jpg) Analyse des chaînes reprise après une coupure | |
 
 ## Ce que fait Raketa Flow
 
 ### Un écran simple
 
-- **Menu à gauche**, comme sur Netflix et Crunchyroll : Rechercher, Accueil, Films, Séries, Animés, Mes listes, Documentaires, Replay, vStream, Mes extensions, TV en direct, Guide TV, Ma liste (Trakt, quand Elementum est relié à ton compte Trakt), **Réglages** et **Quitter**. Fermé, il ne montre que les icônes ; il s’ouvre avec ←. Il tient sur l’écran en entier : Réglages et Quitter sont toujours visibles.
+- **Menu à gauche** : Rechercher, Accueil, Films, Séries, Animés, Mes listes, Documentaires, Replay, vStream, Mes extensions, TV en direct, Guide TV, Ma liste (Trakt, quand Elementum est relié à ton compte Trakt), **Réglages** et **Quitter**. Fermé, il ne montre que les icônes ; il s’ouvre avec ←. Il tient sur l’écran en entier : Réglages et Quitter sont toujours visibles.
 - **Accueil en rangées** : la grande image et le résumé du titre sélectionné, puis Continuer à regarder, À suivre, « Parce que tu as regardé… », « La saga … », Top 10 du jour (avec les grands chiffres), Films tendance et Séries tendance (Trakt), Chaînes TV (tes favoris en premier), Films à l’affiche et Animés tendance.
 - **16 rangées par rubrique**, chargées au fur et à mesure :
   - **Films** : à l’affiche, Top 10, tendances, populaires et box-office Trakt, puis par genre (action, comédie, horreur, science-fiction, thriller, famille, romance) et films français ;
@@ -47,7 +49,8 @@ Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream 
 - **Mes listes** : tes listes de lecture (6 au plus) et la file **À suivre**. Le menu contextuel d’un titre propose **Lire ensuite** et **Ajouter à une liste**.
 - **Même habillage partout** : dans les dossiers de vStream, d’Elementum ou d’autres extensions, le menu et le design restent. Films, séries et saisons s’affichent en affiches, les épisodes en vignettes, les menus en liste.
 - **Défilement continu** : vStream découpe ses listes en pages. Raketa Flow les met bout à bout, et la suite se charge seule quand on approche de la fin, sans élément « Page 2 > ».
-- **Écran de démarrage Raketa Flow** dès le lancement de Kodi (« powered by Kodi »), puis un écran d’ouverture avec une vraie barre de progression et l’étape en cours. L’accueil s’ouvre dès que tout est prêt.
+- **Écran de démarrage Raketa Flow** dès le lancement de Kodi (« powered by Kodi »), puis un écran d’ouverture avec une vraie barre de progression, son pourcentage et l’étape en cours.
+- **Accueil préparé avant de s’ouvrir** : pendant l’écran d’ouverture, Raketa Flow charge les rangées de l’accueil qui manquent ou sont périmées (deux à la fois, celles qui manquent d’abord). L’accueil s’ouvre quand elles sont prêtes, au plus 20 s après (35 s sur une petite box) ; **OK** l’ouvre tout de suite. Avec plusieurs profils, « Qui regarde ? » passe d’abord et l’accueil est préparé pour le profil choisi. Ensuite, Films, Séries, Animés, Documentaires… se mettent à jour en arrière-plan, dans l’ordre du menu, quand la box ne fait rien.
 - **Recherche avec suggestions** : pendant la frappe, des affiches de films et de séries (TMDB) apparaissent au-dessus du clavier, avec tes recherches récentes. **↑** pour y aller, **OK** pour lancer la recherche.
 - **Pastille d’activité** en bas à droite : elle dit ce qui se passe en arrière-plan (chargement du catalogue, ouverture d’un dossier, réveil d’Elementum…) pour que l’écran ne paraisse jamais figé.
 
@@ -71,7 +74,7 @@ Ensuite :
 - **Qualité adaptative** : si la vidéo cale plusieurs fois, Raketa Flow passe à la source plus légère au même endroit. Quand la connexion redevient rapide pendant 10 minutes, il propose de revenir à la qualité d’origine. Désactivable dans les réglages.
 - Le lien qui a marché est retenu pour la fois suivante. Pour choisir toi-même : menu contextuel du titre (touche Menu ou appui long sur OK), puis **Choisir une source**.
 
-### Un lecteur complet, comme sur Crunchyroll
+### Un lecteur complet
 
 - **Barre de progression qu’on fait défiler** : **↑** depuis les boutons, puis **← →** pour avancer ou reculer. Chaque appui ajoute un pas (10 s, 30 s, 1 min…), la position visée s’affiche, et la vidéo y saute une seule fois.
 - **Commandes centrées qui se cachent seules** : après 5 s sans toucher la télécommande (15 s en pause). Elles restent si un menu Audio ou Sous-titres est ouvert.
@@ -85,7 +88,16 @@ Ensuite :
 - **Fin de film** : des titres proches de celui que tu viens de voir (recommandations TMDB) sont proposés.
 - **Sous-titres** : a4kSubtitles les télécharge automatiquement dans la langue de l’interface quand l’audio est dans une autre langue.
 - **Audio, Sous-titres et Décalage** : choix de la piste audio, des sous-titres, de leur taille et de leur décalage (avance ou retard) sans quitter la vidéo.
-- **Synchro son** : si le son est en avance ou en retard sur l’image, le bouton ouvre un curseur (**← →**, par pas de 25 ms) pour les recaler.
+
+### Son calé sur l’image
+
+Sur certaines installations (barre de son, enceinte Bluetooth, son de la TV), le son arrive toujours un peu après l’image, dans toutes les vidéos et toute la TV. Raketa Flow le règle une fois pour tout Kodi :
+
+- **Réglages → Lecteur → Son → Régler le calage du son (test bip + flash)** : une vidéo fait un flash blanc et un bip chaque seconde. **←** avance le son, **→** le retarde, par pas de 25 ms, jusqu’à ce que le bip tombe pile sur le flash. **OK** garde le réglage.
+- Le même panneau s’ouvre **pendant une vidéo** (bouton **Synchro son** du lecteur, ou **Décalage audio** dans le panneau Audio), pour régler sur quelqu’un qui parle. **Retour** annule.
+- Le réglage gardé s’applique à **chaque lecture** : films, séries, TV en direct et Elementum, même si Kodi avait mémorisé un autre décalage pour un fichier.
+- **Son qui démarre et s’arrête avec l’image** : Raketa Flow garde la sortie audio de Kodi éveillée en continu. Sinon, la barre de son ou la TV se rendort entre deux sons, et le début de chaque son est coupé ou en retard. Les **sons de navigation** (clics des menus) sont coupés par défaut ; ils se remettent dans les réglages.
+- Si un peu de son continue après l’arrêt d’une vidéo, il vient de la mémoire de l’enceinte ou de la barre de son (surtout en Bluetooth) : un câble HDMI ou optique le supprime.
 
 ### Reprise et touche Retour
 
@@ -98,7 +110,10 @@ Ensuite :
 
 - **Mémoire de lecture** réglée par l’assistant : 64 Mo conseillés sur Mi Box (32 ou 128 Mo au choix), remplie 10 fois plus vite que la lecture. La vidéo prend de l’avance en arrière-plan et ne cale pas.
 - **Torrents** : le cache d’Elementum peut aller sur une **clé USB**.
-- **Écran de chargement** pendant la recherche de la source : l’image du titre, son logo, l’année, le genre, la durée, la note, le résumé, tes critères (langues, qualité minimale, compte premium) et l’avancement (« Analyse des sites : 3/5 · 4 sources prêtes »). Quand vStream ne donne pas d’image ni de résumé, Raketa Flow va les chercher sur TMDB ; en attendant, un fond Raketa Flow remplace l’écran noir.
+- **Écran de chargement** pendant la recherche de la source : l’image du titre, son logo, l’année, le genre, la durée, la note, le résumé, tes critères (langues, qualité minimale, compte premium) et l’avancement en clair, pour qu’on ne croie jamais que l’outil a planté :
+  - les **3 étapes** (✓ faite, ● en cours) : Recherche du titre, Analyse des sites, Vérification et lancement ;
+  - un **pourcentage** à côté de la barre, qui ne fait qu’avancer ;
+  - ce qui se fait en ce moment : « Recherche sur Coflix, French Stream · Analyse des sites : 3/5 · 4 sources prêtes », puis « Source 1/3 : uqload · 1080p · MULTI ». Quand vStream ne donne pas d’image ni de résumé, Raketa Flow va les chercher sur TMDB ; en attendant, un fond Raketa Flow remplace l’écran noir.
 
 ### TV en direct et guide des programmes
 
@@ -111,7 +126,8 @@ Ensuite :
   - le résultat est branché sur IPTV Simple.
 
   Le **rapport** dit ce qui a été gardé et pourquoi le reste a été écarté. L’analyse peut se refaire seule chaque jour ou chaque semaine.
-- **Analyse en arrière-plan** : appuie sur Retour pendant l’analyse et choisis **En arrière-plan**. Une petite barre continue en bas de l’écran et tu peux naviguer. Elle se met en pause pendant une vidéo ou une chaîne, se cache en plein écran, et IPTV Simple n’est relancé que si la liste a changé. Une seule analyse tourne à la fois.
+- **Analyse toujours en arrière-plan** : une fois tes listes choisies, l’analyse démarre sans bloquer l’écran. Une petite barre en bas à droite montre l’avancement et tu peux utiliser Kodi. Elle se met en pause pendant une vidéo ou une chaîne, se cache en plein écran, et IPTV Simple n’est relancé que si la liste a changé. Une seule analyse tourne à la fois.
+- **Reprise après une coupure** : l’avancement est noté sur la box toutes les 20 s. Si la télé s’éteint, si la box se met en veille ou si Kodi est fermé, l’analyse **reprend toute seule** au démarrage suivant de Kodi (environ 40 s après), là où elle s’était arrêtée, sans retester les chaînes déjà faites. Si la connexion tombe pendant l’analyse, elle attend son retour, et les chaînes testées pendant la coupure sont retestées au lieu d’être jugées mortes. Si seul le serveur d’une liste est en panne alors qu’Internet marche, ses chaînes sont jugées mortes et l’analyse continue.
 - **Grandes listes** (plus de 10 000 chaînes) : les chaînes de tes pays favoris passent en premier, puis les pays voisins (France, Belgique, Suisse, Canada, Afrique francophone… pour une interface en français), puis le reste. **1 200 chaînes testées au plus** (800 sur une petite box, réglable). Dès que les premières chaînes de tes pays sont prêtes, la TV marche déjà, sans attendre la fin.
 - **Favoris TV** : sur une chaîne, le menu contextuel (touche Menu ou appui long sur OK) propose **Favori TV (ajouter / retirer)**. Les favoris ont une ★, passent en tête de la rangée « Chaînes TV » de l’accueil et de la recherche, et forment le groupe **⭐ Favoris** en premier dans la TV en direct.
 - **Guide allégé** : Raketa Flow ne garde du fichier XMLTV que tes chaînes et les 3 prochains jours, et le rafraîchit une fois par jour. Sur une box à 2 Go, Kodi garde aussi moins de jours de guide et ne le met plus à jour pendant que tu regardes la TV.
@@ -211,7 +227,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 136 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 159 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
@@ -224,6 +240,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - les réglages : Retour enregistre, aucune écriture avec une copie périmée, un fournisseur de sous-titres coupé reste coupé ;
   - le pack premium : titres à préparer, badge « Prêt », file des téléchargements, reprise d’un téléchargement coupé (serveur local), vidéos HLS assemblées, pause, repérage HDR / 5.1, filtre et profils Enfants.
   - l’audit 2.5.1 (`tests/test_audit.py`) : écritures simultanées des fichiers, reprise HLS sans morceau en double, changement de source pendant un téléchargement, disque plein, listes pleines, virgules et en-têtes des listes M3U, flux non-http, chaînes de deux pays, favoris testés en premier, guide renommé et interruptible, jeton Real-Debrid, verrou de vStream, titres à numéro (« Dune » / « Dune 2 »), langue lue dans le nom du lien et arrêt réel de la recherche de sources.
+  - la 2.6.0 (`tests/test_sound_and_startup.py`) : calage du son (limites, application à chaque lecture, nouvel essai quand Kodi refuse, réglages audio conseillés, sons de navigation), pourcentage de la recherche des liens qui ne recule jamais avec le nom des sites, reprise de l’analyse des chaînes (point de reprise gardé, périmé après 2 jours, coupure réseau, veille de la box, vraie chaîne morte, serveur d’une liste en panne alors qu’Internet marche), préparation de l’accueil au démarrage (rangées manquantes d’abord, temps limite, rien à faire si tout est frais).
 - **Kodi 21.2 (Omega)** sur PC, interface en français, avec un vStream simulé. Ont été vérifiés :
   - la navigation et le défilement continu ;
   - la lecture en un clic, avec passage au lien suivant ;
@@ -237,12 +254,15 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - en 2.4.1 : un réglage changé puis Retour (depuis la liste ou depuis les onglets) est gardé après réouverture ; Annuler l’oublie.
   - en 2.5.0 : « Qui regarde ? » au démarrage, le passage d’un profil à l’autre (l’accueil se recharge avec les bonnes rangées), le profil Enfants et son menu, le code PIN (un mauvais code redemande, le bon ouvre le profil), un téléchargement complet puis lu depuis le fichier, sa mise en pause pendant une vidéo puis sa reprise au bon endroit, la page et la rangée Téléchargements, les badges « Prêt » et « Téléchargé ».
   - en 2.5.1 : l’épisode suivant lancé seul à la fin du générique, l’épisode fini marqué vu et « Continuer » qui propose le suivant ; une liste de lecture créée puis remplie sans décaler les autres rangées ; la TV en direct et le guide ; les 12 tuiles du hub Réglages ; le profil Enfants (menu, rangées, recherche qui ne garde que l’animation) ; le badge de chargement qui disparaît ; la rubrique vStream avec le **vrai vStream 4.3.3** (ses 8 rangées remplies : Coflix, ADKami, French Stream…).
+  - en 2.6.0 : le calage du son avec la vidéo de test (← ← donne 50 ms, OK garde le réglage), appliqué ensuite à d’autres vidéos ; le réglage en direct pendant une vidéo, annulé par Retour ; l’écran de chargement avec ses 3 étapes et son pourcentage ; l’accueil préparé pendant l’écran d’ouverture (barre et pourcentage, puis accueil rempli), **OK** qui ouvre tout de suite, « Qui regarde ? » avant la préparation ; l’analyse des chaînes coupée en plein milieu en fermant Kodi, puis reprise toute seule au démarrage suivant (14 chaînes déjà faites sur 32, seules les 18 restantes retestées).
 
 Le détail de l’audit 2.5.1 (ce qui a été vérifié, chaque défaut trouvé et sa correction) est dans [`docs/AUDIT-2.5.1.md`](docs/AUDIT-2.5.1.md).
 
 ## Limites connues
 
 - Rien n’a encore été essayé sur une **vraie Mi Box**, ni avec les vrais sites de vStream.
+- Le calage du son corrige un retard **constant**. Un son qui part en retard par moments (Bluetooth instable) ou qui continue un peu après l’arrêt vient de l’enceinte ou de la TV ; un câble HDMI ou optique, ou le mode « jeu » / « faible latence » de la TV, l’améliore.
+- La pause de l’analyse des chaînes quand la connexion tombe n’a été essayée que par les tests automatiques ; la reprise après la fermeture de Kodi, elle, a été essayée dans Kodi.
 - Le choix automatique repose sur ce que les sites écrivent dans le nom des liens (VF, MULTI, 1080p, CAM…). Un lien sans indication passe après les autres.
 - Pas encore essayés en vrai : les comptes premium, Elementum lancé à la demande, les suggestions TMDB pendant la recherche, la qualité adaptative sur une vraie connexion lente et l’appui long sur Retour avec une vraie télécommande.
 - Les rangées Trakt, les sagas et les images TMDB de l’écran de recherche n’ont pas pu être essayées avec les vrais services : Trakt et TMDB ne sont pas joignables depuis la machine de test.

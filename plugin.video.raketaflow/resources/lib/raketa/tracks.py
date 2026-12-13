@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Panneau « Audio et sous-titres » du lecteur, façon Netflix.
+"""Panneau « Audio et sous-titres » du lecteur.
 
 Trois colonnes : la langue audio, les sous-titres (dont « Désactivés » et « Chercher en ligne »),
 puis les réglages (décalages audio et sous-titres, taille des sous-titres, image, infos techniques).
@@ -36,7 +36,7 @@ CODECS = {'eac3': 'Dolby Digital+', 'ac3': 'Dolby Digital', 'dca': 'DTS', 'dts':
 
 # Réglages de la 3e colonne : (clé, texte, commande Kodi lancée une fois le panneau fermé).
 SETTINGS = [
-    ('audiodelay', 32810, 'action:audiodelay'),
+    ('audiodelay', 32810, 'raketa:audiosync'),
     ('subdelay', 32811, 'action:subtitledelay'),
     ('substyle', 32813, 'raketa:substyle'),
     ('submore', 32835, 'ActivateWindow(OSDSubtitleSettings)'),
@@ -210,6 +210,9 @@ def open_panel(focus='audio'):
         xbmc.sleep(400)
         if command == 'raketa:substyle':
             subtitle_style()
+        elif command == 'raketa:audiosync':
+            from . import audiosync
+            audiosync.calibrate(test=False)
         elif command == 'raketa:subauto':
             from . import subs
             subs.AUTO_SUBS.search(tell=True)
@@ -253,7 +256,7 @@ def _label(options, value, numeric=True):
 
 
 def subtitle_style():
-    """Menu façon Netflix : Taille / Couleur / Fond. Retour revient à la vidéo."""
+    """Menu : Taille / Couleur / Fond. Retour revient à la vidéo."""
     import xbmcgui
     dialog = xbmcgui.Dialog()
     while True:

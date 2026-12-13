@@ -156,7 +156,7 @@ class EndScreen(_Base):
 
 
 class ResumeDialog(_Base):
-    """Reprise façon Netflix : « Reprendre à 1:13 » (avec la progression) ou « Depuis le début »."""
+    """Reprise : « Reprendre à 1:13 » (avec la progression) ou « Depuis le début »."""
     xml = 'raketa-resume.xml'
 
     title = sub = resume_label = restart_label = left = ''
@@ -183,7 +183,7 @@ class ResumeDialog(_Base):
 
 
 class TracksPanel(_Base):
-    """Audio et sous-titres façon Netflix : trois colonnes, le choix s'applique tout de suite."""
+    """Audio et sous-titres : trois colonnes, le choix s'applique tout de suite."""
     xml = 'raketa-tracks.xml'
 
     start = 'audio'
@@ -381,3 +381,49 @@ class InstallScreen(_Base):
             self.finish('done' if self.job and self.job.done else 'background')
         elif control_id == 5302:
             self.finish('retry')
+
+
+class AudioSyncDialog(_Base):
+    """Calage du son par-dessus la vidéo : ◀ ▶ changent le décalage tout de suite (on entend le
+    résultat), OK le garde pour toutes les vidéos, Retour remet l'ancien."""
+    xml = 'raketa-audiosync.xml'
+
+    value = 0
+    EARLIER, LATER = 1, 2            # flèches gauche / droite de la télécommande
+
+    def onInit(self):
+        self.show_value()
+        self.setFocusId(3201)
+
+    def show_value(self):
+        from . import audiosync
+        self.setProperty('value', audiosync.describe(self.value))
+
+    def step(self, delta):
+        from . import audiosync
+        wanted = audiosync.clamp(self.value + delta)
+        if wanted != self.value:
+            self.value = wanted
+            audiosync.set_live(wanted)
+            self.show_value()
+
+    def onAction(self, action):
+        from . import audiosync
+        action_id = action.getId()
+        if action_id == self.EARLIER:
+            self.step(audiosync.STEP_MS)
+        elif action_id == self.LATER:
+            self.step(-audiosync.STEP_MS)
+        elif action_id in ACTION_BACK:
+            self.finish('cancel')
+
+    def onClick(self, control_id):
+        from . import audiosync
+        if control_id == 3201:
+            self.finish('keep')
+        elif control_id == 3202:
+            self.step(-self.value)
+        elif control_id == 3203:
+            self.step(audiosync.STEP_MS)
+        elif control_id == 3204:
+            self.step(-audiosync.STEP_MS)

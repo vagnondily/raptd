@@ -112,6 +112,32 @@ KIDS_ROWS = ('kids_movies', 'kids_animation', 'kids_top', 'kids_series', 'kids_f
 TRAKT_PAGES = 3          # vStream donne 10 titres Trakt par page : 3 pages pour une rangée bien remplie
 
 
+# Rangées de l'accueil (comme dans tools/gen_sections.py, vérifié par les tests) : préparées
+# pendant l'écran d'ouverture, avant que l'accueil s'affiche.
+HOME_ROWS = ('movies_trending', 'trakt_movies_trending', 'trakt_shows_trending', 'movies_now',
+             'trakt_anime_trending')
+KIDS_HOME_ROWS = ('kids_movies', 'kids_series', 'kids_animation', 'kids_anime', 'kids_family_series',
+                  'kids_top', 'kids_french')
+# Ensuite, en arrière-plan, les rubriques dans l'ordre du menu : Films, Séries, Animés…
+SECTION_ORDER = ('movies_', 'trakt_movies', 'series_', 'trakt_shows', 'anime_', 'trakt_anime', 'docs_',
+                 'trakt_docs', 'replay_', 'tv_', 'vs_')
+
+
+def warm_order(kids=False, with_kids_rows=False):
+    """Toutes les rangées, l'accueil du profil d'abord puis les rubriques dans l'ordre du menu.
+    Les rangées Enfants ne sont préparées que s'il existe un profil Enfants."""
+    first = list(KIDS_HOME_ROWS if kids else HOME_ROWS)
+    rest = [r for r in ROWS if r not in first and (with_kids_rows or kids or not r.startswith('kids_'))]
+
+    def rank(row_id):
+        for index, prefix in enumerate(SECTION_ORDER):
+            if row_id.startswith(prefix):
+                return index
+        return len(SECTION_ORDER)
+    rest.sort(key=lambda r: (rank(r), r))
+    return [r for r in first if r in ROWS] + rest
+
+
 def plugin_url(**params):
     """Adresse de l'add-on avec des paramètres dans un ordre stable (utile pour la reprise)."""
     order = ['a', 'k', 'id', 't', 'y', 's', 'e', 'an', 'u', 'w']

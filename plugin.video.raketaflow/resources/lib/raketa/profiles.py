@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Profils « Qui regarde ? » (comme Netflix) et profil Enfants.
+"""Profils « Qui regarde ? » et profil Enfants.
 
 Chaque profil a sa propre reprise (« Continuer à regarder »), ses listes, sa file « À suivre »
 et son historique de recherche. Le premier profil garde les fichiers d'origine.
@@ -193,6 +193,10 @@ def switch(pid, startup=False):
     publish()
     kodi.log('Profil actif : %s%s' % (profile['name'], ' (enfants)' if profile.get('kids') else ''))
     refresh_rows()
+    if startup and xbmc.getCondVisibility('Window.IsActive(startup)'):
+        # Au démarrage, l'accueil s'ouvre une fois ses rangées préparées pour ce profil
+        # (écran d'ouverture) : rien à recharger ici.
+        return True
     # L'accueil reprend ses rangées (celles du profil Enfants si besoin) : le skin a un bouton
     # caché (9099) dont le focus fait la même chose qu'« Accueil » dans le menu.
     xbmc.executebuiltin('ActivateWindow(Home)')
@@ -225,8 +229,21 @@ def refresh_rows():
     threading.Thread(target=later).start()
 
 
+PICKING = 'raketa.profile.picking'      # « Qui regarde ? » ouvert : l'accueil attend le choix
+
+
 def choose(startup=False):
     """Fenêtre « Qui regarde ? »."""
+    from . import kodi
+    if startup:
+        kodi.HOME.setProperty(PICKING, '1')
+    try:
+        _choose(startup)
+    finally:
+        kodi.HOME.clearProperty(PICKING)
+
+
+def _choose(startup=False):
     from . import windows
     profiles = store().all()
     if startup and len(profiles) < 2:
@@ -320,7 +337,7 @@ def manage():
         profile = profiles[picked]
         if active().get('kids') and not _ask_pin(store().get(MAIN) or {}):
             return                  # depuis le profil Enfants : code du profil principal demandé
-        # Un profil protégé ne se modifie (ni ne se supprime) qu'avec son code, comme sur Netflix.
+        # Un profil protégé ne se modifie (ni ne se supprime) qu'avec son code.
         unlocked = not profile.get('pin') or profile['id'] == active_id()
         if not unlocked:
             if not _ask_pin(profile):

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Sous-titres automatiques, comme sur Netflix : rien à régler, rien à chercher.
+"""Sous-titres automatiques : rien à régler, rien à chercher.
 
 Au début de chaque vidéo (lancée par Raketa Flow ou par une autre extension) :
 

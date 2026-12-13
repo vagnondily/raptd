@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Service : suit chaque lecture Raketa Flow comme Netflix ou Crunchyroll.
+"""Service : suit chaque lecture Raketa Flow.
 
 - mémorise la position (reprise, « Continuer à regarder ») ;
 - prépare l'épisode suivant pendant la lecture (sources trouvées et vérifiées à l'avance) ;
@@ -90,6 +90,11 @@ class Service(object):
     # --- Début et fin de lecture ------------------------------------------------------------
 
     def started(self):
+        try:
+            from . import audiosync
+            audiosync.apply_soon()                   # même calage du son pour tout (vidéo, TV, Elementum)
+        except Exception as error:
+            kodi.log('Calage du son : %s' % error, xbmc.LOGWARNING)
         raw = kodi.HOME.getProperty(player.PLAYING_PROPERTY)
         with self.lock:
             if self.session:
@@ -409,7 +414,7 @@ class Service(object):
 
     def _housekeeping(self):
         """Fil de fond : ne travaille que si rien ne joue et que la télécommande est posée."""
-        from . import listing, perf, subs
+        from . import audiosync, listing, perf, subs
         monitor = self.monitor
 
         def busy():
@@ -417,7 +422,7 @@ class Service(object):
                     or xbmc.getGlobalIdleTime() < IDLE_FOR_WORK)
 
         for job in (perf.ensure_keymap, perf.ensure_splash, perf.auto_updates, perf.check_vstream_update, perf.apply_images,
-                    perf.apply_tv, perf.pvr_gate, perf.clean_if_due, subs.configure_a4k):
+                    perf.apply_tv, perf.pvr_gate, perf.clean_if_due, subs.configure_a4k, audiosync.maintain):
             if monitor.abortRequested():
                 return
             try:
@@ -432,6 +437,10 @@ class Service(object):
         while not monitor.waitForAbort(15):
             if to_reload and not self.session:
                 to_reload = perf.reload_rows(to_reload)
+            try:
+                audiosync.apply_nav_sounds()         # réglage « Sons de navigation » changé
+            except Exception as error:
+                kodi.log('Sons de navigation : %s' % error, xbmc.LOGWARNING)
             from . import setup
             if busy() or not kodi.setting_bool('setup_done', False) or setup.installing():
                 continue
@@ -470,17 +479,21 @@ class Service(object):
     def run(self):
         started = time.time()
         kodi.log('Service démarré')
-        _boot(T(32938), started)
+        kodi.HOME.clearProperty('raketa.boot.done')
+        kodi.HOME.clearProperty('raketa.boot.skip')
+        _boot(T(32938), started, 5)
         kodi.set_activity(T(32938))
         player.publish_continue_flag()
         player.clear_next()
         player.clear_loading()
-        _boot(T(32966), started)
+        _boot(T(33163), started, 15)
         try:
             from . import profiles
             profiles.publish()                    # profil actif (accueil Enfants, rangées perso)
             if len(profiles.store().all()) > 1 and kodi.setting_bool('profile_ask', True):
+                kodi.HOME.setProperty(profiles.PICKING, '1')
                 xbmc.executebuiltin('RunPlugin(plugin://plugin.video.raketaflow/?a=profiles&startup=1)')
+                _wait_for_profile(self.monitor)   # l'accueil est préparé pour le profil choisi
         except Exception as error:
             kodi.log('Profils : %s' % error, xbmc.LOGWARNING)
         try:
@@ -491,10 +504,32 @@ class Service(object):
             threading.Thread(target=_publish_rows).start()
         except Exception as error:
             kodi.log('Rangées personnelles : %s' % error, xbmc.LOGWARNING)
+        _boot(T(32966), started, 30)
+        try:
+            # L'accueil s'ouvre avec ses rangées déjà là : préparées pendant l'écran d'ouverture
+            # (temps limité ; OK sur la télécommande ouvre l'accueil tout de suite).
+            from . import perf
+            ready, total = perf.boot_warm(
+                report=lambda text, pct: _boot(text, started, pct),
+                should_stop=lambda: (self.monitor.abortRequested() or xbmc.getCondVisibility(
+                    'Window.IsActive(home) | !String.IsEmpty(Window(Home).Property(raketa.boot.skip))')))
+            if total:
+                kodi.log('Accueil préparé : %d/%d rangées' % (ready, total))
+        except Exception as error:
+            kodi.log('Préparation de l’accueil : %s' % error, xbmc.LOGWARNING)
+        _boot(T(32966), started, 100)
         kodi.HOME.setProperty('raketa.boot.done', '1')
+        kodi.set_activity('')
         kodi.log('Démarrage : prêt en %.1f s' % (time.time() - started))
         waited = 0.0
         next_scan = 90.0          # analyse TV : vérifiée toutes les heures (Kodi peut tourner des jours)
+        try:
+            from . import iptvkodi
+            tv_resume = iptvkodi.scan_pending()  # analyse coupée (télé éteinte, Quitter) : reprise tôt
+        except Exception:
+            tv_resume = False
+        if tv_resume:
+            next_scan = 40.0
         next_trakt = 300.0
         next_debrid = 20.0
         while not self.monitor.abortRequested():
@@ -511,9 +546,10 @@ class Service(object):
                 loader = threading.Thread(target=downloads.Worker(self.monitor).run)
                 loader.daemon = True
                 loader.start()
-            if (waited >= next_scan and not self.session
-                    and not xbmc.Player().isPlaying() and xbmc.getGlobalIdleTime() >= 30):
+            if (waited >= next_scan and not self.session and not xbmc.Player().isPlaying()
+                    and (tv_resume or xbmc.getGlobalIdleTime() >= 30)):
                 next_scan = waited + 3600    # dans son propre fil : le service continue de suivre la lecture
+                tv_resume = False
                 scan = threading.Thread(target=_maybe_scan_tv)
                 scan.daemon = True
                 scan.start()
@@ -600,10 +636,23 @@ def run():
     Service().run()
 
 
-def _boot(text, started):
-    """Étape affichée sous la barre de l'écran d'ouverture, et notée dans le journal."""
+def _boot(text, started, pct=None):
+    """Étape affichée sous la barre de l'écran d'ouverture (avec son pourcentage), et notée dans
+    le journal."""
     kodi.HOME.setProperty('raketa.boot', text)
+    if pct is not None:
+        kodi.HOME.setProperty('raketa.boot.pct', str(max(0, min(100, int(pct)))))
     kodi.log('Démarrage (%.1f s) : %s' % (time.time() - started, text))
+
+
+def _wait_for_profile(monitor, limit=300):
+    """« Qui regarde ? » est ouvert : on attend le choix (au plus 5 min) avant de préparer l'accueil."""
+    from . import profiles
+    begin = time.time()
+    while (kodi.HOME.getProperty(profiles.PICKING) and not monitor.abortRequested()
+           and time.time() - begin < limit):
+        monitor.waitForAbort(0.3)
+    kodi.HOME.clearProperty(profiles.PICKING)
 
 
 def _maybe_scan_tv():
@@ -611,8 +660,19 @@ def _maybe_scan_tv():
     En arrière-plan, avec moins de connexions, en pause pendant une vidéo, et la TV ne redémarre
     que si la liste des chaînes a changé."""
     from . import iptvkodi
+    if xbmc.Player().isPlaying():
+        return
+    if iptvkodi.scan_pending():
+        # Coupée avant la fin (télé éteinte, box en veille, Kodi fermé) : elle reprend là où elle en était.
+        kodi.log('Analyse TV : reprise de l’analyse interrompue')
+        try:
+            iptvkodi.iptv_scan(background=True)
+        except Exception as error:
+            kodi.log('Analyse TV reprise : %s' % error, xbmc.LOGWARNING)
+            kodi.set_activity('')
+        return
     max_age = SCAN_AGES[min(2, max(0, kodi.setting_int('iptv_auto', 1)))]
-    if not max_age or not iptvkodi.configured_sources() or xbmc.Player().isPlaying():
+    if not max_age or not iptvkodi.configured_sources():
         return
     age = iptvkodi.last_scan_age()
     if age is None or age > max_age:

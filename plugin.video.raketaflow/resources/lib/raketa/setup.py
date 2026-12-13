@@ -318,7 +318,7 @@ def configure(language):
     subtitles()
     apply_cache()
     report.append(T(32522) % MEMORY_SIZES[min(2, kodi.setting_int('cache_size', 1))])
-    # Pas d'élément « .. » dans les dossiers : la touche Retour suffit, comme sur Netflix.
+    # Pas d'élément « .. » dans les dossiers : la touche Retour suffit.
     _set('filelists.showparentdiritems', False)
     if splash():
         report.append(T(32523))
