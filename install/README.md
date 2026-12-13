@@ -69,6 +69,9 @@ Utilise uniquement des listes que tu as le droit d’utiliser. Raketa Flow n’e
 - **Réglages de Kodi** (ajouter des extensions, interface, lecteur…) : entrée **Réglages** du menu de gauche. Les réglages de Raketa Flow sont les deux premières cases.
 - **Liste de chaînes énorme** (plus de 10 000) : règle tes pays dans **Réglages Raketa Flow → TV en direct → Pays en premier** (`mg` pour Madagascar) ; ils sont testés d’abord, et l’analyse s’arrête à 1 200 chaînes (réglable).
 - **Revenir à l’apparence d’origine** : **Réglages → Revenir à l’apparence Estuary**.
+- **Téléchargements sur clé USB** : la mémoire de la Mi Box est petite. Branche une clé, puis choisis un dossier dessus dans **Réglages Raketa Flow → Premium → Dossier des téléchargements**. Garde la qualité à 720p : un film fait alors environ 1 à 2 Go.
+- **Profils** : **Réglages Raketa Flow → Premium → Gérer les profils** pour en ajouter (Enfants ou non), les renommer, changer leur couleur ou poser un code. Un profil protégé ne se modifie qu’avec son code.
+- **Code oublié** : dans Kodi, **Réglages → Gestionnaire de fichiers → Dossier du profil → addon_data → plugin.video.raketaflow**, supprime le fichier `profiles.json`. Les profils et leurs codes disparaissent ; ce que tu regardais sur le profil principal reste.
 
 ## En cas de problème
 

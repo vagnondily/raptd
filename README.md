@@ -23,7 +23,10 @@ Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream 
 | ![Fin de film](docs/captures/10-fin-de-film.jpg) Suggestions en fin de film | ![TV en direct](docs/captures/11-tv-direct.jpg) TV en direct |
 | ![Guide TV](docs/captures/12-guide-tv.jpg) Guide des programmes | ![Extensions](docs/captures/13-extensions.jpg) Mes extensions |
 | ![Réglages](docs/captures/14-reglages.jpg) Réglages | ![Réglages du lecteur](docs/captures/15-reglages-lecteur.jpg) Réglages du lecteur |
-| ![Installation](docs/captures/16-installation.jpg) Écran d’installation : chaque fonction montrée avec les vrais films et séries du moment (ici le film libre Big Buck Bunny, la machine de test n’ayant pas accès à TMDb) | |
+| ![Installation](docs/captures/16-installation.jpg) Écran d’installation : chaque fonction montrée avec les vrais films et séries du moment (ici le film libre Big Buck Bunny, la machine de test n’ayant pas accès à TMDb) | ![Qui regarde ?](docs/captures/17-qui-regarde.jpg) « Qui regarde ? » : un profil par personne |
+| ![Profil Enfants](docs/captures/18-profil-enfants.jpg) Profil Enfants : menu réduit, rangées pour enfants | ![Code PIN](docs/captures/19-code-pin.jpg) Code à 4 chiffres pour protéger un profil |
+| ![Téléchargements](docs/captures/20-telechargements.jpg) Téléchargements hors connexion | ![Prêt](docs/captures/21-pret-et-telecharge.jpg) Badges « Prêt » et « Téléchargé » sur « Continuer » |
+| ![Réglages premium](docs/captures/22-reglages-premium.jpg) Réglages → Premium | |
 
 ## Ce que fait Raketa Flow
 
@@ -130,6 +133,17 @@ Raketa Flow ne fournit **aucune liste de chaînes privée** :
 - Avec un compte, les liens des hébergeurs pris en charge sont débridés et passent en tête (désactivable), même ceux d’un hébergeur que tu évites d’habitude.
 - Les comptes Real-Debrid, AllDebrid et Debrid-Link sont aussi transmis à vStream.
 
+### Options premium
+
+Ce qu’offrent les abonnements « Premium » des grandes plateformes, réglable dans **Réglages → Premium** :
+
+- **Profils « Qui regarde ? »** (jusqu’à 5) : chaque personne a sa reprise (« Continuer à regarder »), ses listes, sa file « À suivre » et son historique de recherche. Le choix s’affiche au démarrage quand il y a plusieurs profils (désactivable) ; on change aussi de profil depuis le menu (icône personne). Le premier profil garde les données d’avant : rien ne se perd avec la mise à jour. Les favoris TV restent communs à la maison.
+- **Profil Enfants** : menu réduit (Rechercher, Accueil, Films, Séries, Animés, Mes listes), rangées pour enfants (films tous publics, animation, séries pour enfants, animés…), recherche et suggestions filtrées. Pas de TV, de replay, de sites vStream, de réglages ni de téléchargement. Un titre sans genre connu est écarté.
+- **Code à 4 chiffres** : protège un profil. Depuis le profil Enfants, on ne peut pas y entrer sans le code. Après la création d’un profil Enfants, Raketa Flow propose de protéger le profil principal.
+- **Lecture instantanée** : quand la box est au repos, les premiers titres de « Continuer » et de la file « À suivre » (3 par défaut, 2 en mode économe) sont préparés : le lien qui a marché est revérifié, sinon les sources sont cherchées et gardées. Au clic, la vidéo part sans recherche. Ces tuiles portent le badge **⚡ Prêt**.
+- **Téléchargements hors connexion** : menu contextuel d’un film ou d’un épisode → **Télécharger**. Raketa Flow choisit la meilleure source selon tes règles, jusqu’à la qualité choisie (720p par défaut : 1080p, 720p ou 480p), et la garde dans le dossier choisi (une clé USB par exemple). Un titre téléchargé se lit depuis le fichier, même sans Internet, et porte le badge **Téléchargé**. Le téléchargement se met en pause pendant une vidéo, reprend là où il était après une coupure, et vérifie qu’il reste au moins 800 Mo libres. La rangée **Téléchargements** de l’accueil et de « Mes listes » montre l’avancement ; le menu d’un téléchargement permet de le mettre en pause, le relancer ou le supprimer.
+- **Image et son premium** : 4K, HDR / Dolby Vision et 5.1 / Atmos sont repérés dans le nom des liens et affichés sur l’écran de recherche. Deux réglages (coupés par défaut, à activer seulement avec une TV HDR ou un ampli) les font passer devant à qualité égale. Les comptes premium (Real-Debrid…) passent déjà en tête.
+
 ### Trakt, Elementum, Burst et TMDb Helper
 
 - **Rangées Trakt** (tendances, populaires, box-office, animés, documentaires) : listes publiques, sans compte.
@@ -187,7 +201,7 @@ L’interface existe en **français** et en **anglais**, au choix dans **Réglag
 
 **Réglages** (en bas du menu) ouvre tous les réglages de Kodi, avec en tête **Apparence Raketa** et **Lecture et sources** (les réglages de Raketa Flow), puis Extensions, Interface, Lecteur, Médias, Enregistreur / TV, Services, Système, Fichiers, Infos sur le système et Évènements. Les réglages de Raketa Flow regroupent :
 
-- les réglages de l’extension, en 8 onglets : Lecture, Lecteur, Reprise et mémoire, TV en direct, Torrents et Trakt, Comptes premium, Box et performances, Installation ;
+- les réglages de l’extension, en 9 onglets : Lecture, Lecteur, Reprise et mémoire, TV en direct, Torrents et Trakt, Comptes premium, Premium, Box et performances, Installation ;
 - pour la TV : les listes iptv-org, l’analyse des chaînes, son rapport et le guide ;
 - l’assistant, les extensions intégrées, Trakt, vStream, Elementum et le vidage du cache ;
 - la langue, le clavier, les réglages de Kodi et **Revenir à l’apparence Estuary** ;
@@ -197,7 +211,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 89 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 108 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
@@ -207,7 +221,8 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - le guide allégé, la pause de l’analyse des chaînes, le repérage des nouveautés et l’installation d’une mise à jour ;
   - la recherche par catégories, les sagas, les listes de lecture, les rangées Trakt et l’ordre de test des grandes listes de chaînes ;
   - les favoris TV (ajout, retrait, ordre, groupe dans la liste M3U) ;
-  - les réglages : Retour enregistre, aucune écriture avec une copie périmée, un fournisseur de sous-titres coupé reste coupé.
+  - les réglages : Retour enregistre, aucune écriture avec une copie périmée, un fournisseur de sous-titres coupé reste coupé ;
+  - le pack premium : titres à préparer, badge « Prêt », file des téléchargements, reprise d’un téléchargement coupé (serveur local), vidéos HLS assemblées, pause, repérage HDR / 5.1, filtre et profils Enfants.
 - **Kodi 21.2 (Omega)** sur PC, interface en français, avec un vStream simulé. Ont été vérifiés :
   - la navigation et le défilement continu ;
   - la lecture en un clic, avec passage au lien suivant ;
@@ -219,6 +234,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - en 2.3.0 : Retour après une vidéo et après une chaîne (plus d’écran noir), l’analyse passée en arrière-plan, le guide allégé, les erreurs vStream masquées et la mise à jour de 2.1.0 vers 2.2.0 avec le bouton ;
   - en 2.4.0 : chaque rubrique, le menu avec Réglages et Quitter, les réglages de Kodi, la rubrique vStream et le clic sur Séries **avec le vrai vStream 4.3.3** (menus seulement : ses sites ne sont pas joignables depuis la machine de test), la recherche en arrière-plan avec « lire après », la synchro son, les favoris TV jusqu’au groupe ⭐ Favoris d’IPTV Simple, le menu contextuel centré, les alertes « Aucun élément » masquées et la fenêtre « Aucune source ».
   - en 2.4.1 : un réglage changé puis Retour (depuis la liste ou depuis les onglets) est gardé après réouverture ; Annuler l’oublie.
+  - en 2.5.0 : « Qui regarde ? » au démarrage, le passage d’un profil à l’autre (l’accueil se recharge avec les bonnes rangées), le profil Enfants et son menu, le code PIN (un mauvais code redemande, le bon ouvre le profil), un téléchargement complet puis lu depuis le fichier, sa mise en pause pendant une vidéo puis sa reprise au bon endroit, la page et la rangée Téléchargements, les badges « Prêt » et « Téléchargé ».
 
 ## Limites connues
 
@@ -226,6 +242,8 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 - Le choix automatique repose sur ce que les sites écrivent dans le nom des liens (VF, MULTI, 1080p, CAM…). Un lien sans indication passe après les autres.
 - Pas encore essayés en vrai : les comptes premium, Elementum lancé à la demande, les suggestions TMDB pendant la recherche, la qualité adaptative sur une vraie connexion lente et l’appui long sur Retour avec une vraie télécommande.
 - Les rangées Trakt, les sagas et les images TMDB de l’écran de recherche n’ont pas pu être essayées avec les vrais services : Trakt et TMDB ne sont pas joignables depuis la machine de test.
+- **Téléchargements** : les vidéos HLS chiffrées sont ignorées (Raketa Flow passe à la source suivante), et l’avancement affiché dans une liste se met à jour quand on y revient, pas en direct. Les liens vStream sont ouverts quand la box est au repos, car vStream ne sait pas travailler pendant une vidéo.
+- **Profil Enfants** : le tri repose sur les genres et la classification fournis par TMDB. Un titre mal classé chez TMDB peut passer ; un titre sans genre est écarté.
 - **AniSkip** et les recommandations demandent Internet. Sans réponse, le bouton Intro et l’apprentissage restent disponibles.
 - Le **guide TV** n’affiche que ce que fournit le fichier XMLTV, et beaucoup de listes n’en ont pas.
 - Le dépôt Kodi et la liste des extensions conseillées sont lus sur la branche `main` de ce dépôt GitHub.

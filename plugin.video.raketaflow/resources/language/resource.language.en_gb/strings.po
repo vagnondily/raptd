@@ -2175,3 +2175,299 @@ msgstr ""
 msgctxt "#33034"
 msgid "7 s"
 msgstr ""
+
+msgctxt "#33040"
+msgid "Preparing “%s”"
+msgstr ""
+
+msgctxt "#33041"
+msgid "Instant playback"
+msgstr ""
+
+msgctxt "#33042"
+msgid "Prepare “Continue watching” titles in advance"
+msgstr ""
+
+msgctxt "#33043"
+msgid "Titles prepared"
+msgstr ""
+
+msgctxt "#33050"
+msgid "Premium"
+msgstr ""
+
+msgctxt "#33060"
+msgid "Download"
+msgstr ""
+
+msgctxt "#33061"
+msgid "“%s” added to downloads"
+msgstr ""
+
+msgctxt "#33062"
+msgid "“%s” is already in your downloads"
+msgstr ""
+
+msgctxt "#33063"
+msgid "Delete the download of “%s”?"
+msgstr ""
+
+msgctxt "#33064"
+msgid "Not enough space to download. Pick a USB drive in Settings → Premium."
+msgstr ""
+
+msgctxt "#33065"
+msgid "No downloadable source"
+msgstr ""
+
+msgctxt "#33066"
+msgid "“%s” is downloaded: watch it even without internet"
+msgstr ""
+
+msgctxt "#33067"
+msgid "Playing the downloaded file…"
+msgstr ""
+
+msgctxt "#33068"
+msgid "Downloaded"
+msgstr ""
+
+msgctxt "#33069"
+msgid "%.1f GB"
+msgstr ""
+
+msgctxt "#33070"
+msgid "%d MB"
+msgstr ""
+
+msgctxt "#33071"
+msgid "Manage the download"
+msgstr ""
+
+msgctxt "#33072"
+msgid "Waiting"
+msgstr ""
+
+msgctxt "#33073"
+msgid "Downloading… %d %%"
+msgstr ""
+
+msgctxt "#33074"
+msgid "Paused · %d %%"
+msgstr ""
+
+msgctxt "#33075"
+msgid "Failed: %s"
+msgstr ""
+
+msgctxt "#33076"
+msgid "Play"
+msgstr ""
+
+msgctxt "#33077"
+msgid "Pause"
+msgstr ""
+
+msgctxt "#33078"
+msgid "Resume"
+msgstr ""
+
+msgctxt "#33079"
+msgid "Try again"
+msgstr ""
+
+msgctxt "#33080"
+msgid "Delete"
+msgstr ""
+
+msgctxt "#33081"
+msgid "Downloads (%d/%d ready)"
+msgstr ""
+
+msgctxt "#33082"
+msgid "Offline downloads"
+msgstr ""
+
+msgctxt "#33083"
+msgid "Offer “Download” on movies and episodes"
+msgstr ""
+
+msgctxt "#33084"
+msgid "Download folder (USB drive…)"
+msgstr ""
+
+msgctxt "#33085"
+msgid "Download quality"
+msgstr ""
+
+msgctxt "#33086"
+msgid "1080p (large file)"
+msgstr ""
+
+msgctxt "#33087"
+msgid "720p (recommended)"
+msgstr ""
+
+msgctxt "#33088"
+msgid "480p (small file)"
+msgstr ""
+
+msgctxt "#33089"
+msgid "Pause downloads while a video plays"
+msgstr ""
+
+msgctxt "#33090"
+msgid "Open my downloads"
+msgstr ""
+
+msgctxt "#33091"
+msgid "My downloads"
+msgstr ""
+
+msgctxt "#33092"
+msgid "Premium picture and sound"
+msgstr ""
+
+msgctxt "#33093"
+msgid "Prefer HDR / Dolby Vision (HDR TV only)"
+msgstr ""
+
+msgctxt "#33094"
+msgid "Prefer 5.1 / Atmos sound (sound bar, amplifier)"
+msgstr ""
+
+msgctxt "#33095"
+msgid "Premium accounts (Real-Debrid, AllDebrid…): links first"
+msgstr ""
+
+msgctxt "#33096"
+msgid "%s first"
+msgstr ""
+
+msgctxt "#33100"
+msgid "Me"
+msgstr ""
+
+msgctxt "#33101"
+msgid "Profiles"
+msgstr ""
+
+msgctxt "#33102"
+msgid "Code for %s"
+msgstr ""
+
+msgctxt "#33103"
+msgid "Wrong code"
+msgstr ""
+
+msgctxt "#33104"
+msgid "%d profiles at most"
+msgstr ""
+
+msgctxt "#33105"
+msgid "Profile name"
+msgstr ""
+
+msgctxt "#33106"
+msgid "Is “%s” a Kids profile? (only children’s films, series and anime, no TV or settings)"
+msgstr ""
+
+msgctxt "#33107"
+msgid "No"
+msgstr ""
+
+msgctxt "#33108"
+msgid "Kids"
+msgstr ""
+
+msgctxt "#33109"
+msgid "Protect “%s” with a 4-digit code so children cannot leave their profile?"
+msgstr ""
+
+msgctxt "#33110"
+msgid "Choose a 4-digit code"
+msgstr ""
+
+msgctxt "#33111"
+msgid "The code must have 4 digits"
+msgstr ""
+
+msgctxt "#33112"
+msgid "Type the code again"
+msgstr ""
+
+msgctxt "#33113"
+msgid "The two codes differ"
+msgstr ""
+
+msgctxt "#33114"
+msgid "Code saved"
+msgstr ""
+
+msgctxt "#33115"
+msgid "Kids"
+msgstr ""
+
+msgctxt "#33116"
+msgid "Code"
+msgstr ""
+
+msgctxt "#33117"
+msgid "Add a profile"
+msgstr ""
+
+msgctxt "#33118"
+msgid "Manage profiles"
+msgstr ""
+
+msgctxt "#33119"
+msgid "Rename"
+msgstr ""
+
+msgctxt "#33120"
+msgid "Make it a Kids profile"
+msgstr ""
+
+msgctxt "#33121"
+msgid "No longer a Kids profile"
+msgstr ""
+
+msgctxt "#33122"
+msgid "Add a code"
+msgstr ""
+
+msgctxt "#33123"
+msgid "Remove the code"
+msgstr ""
+
+msgctxt "#33124"
+msgid "Change colour"
+msgstr ""
+
+msgctxt "#33125"
+msgid "Delete this profile"
+msgstr ""
+
+msgctxt "#33126"
+msgid "Code removed"
+msgstr ""
+
+msgctxt "#33127"
+msgid "Delete “%s” and its history, lists and searches?"
+msgstr ""
+
+msgctxt "#33130"
+msgid "Who’s watching?"
+msgstr ""
+
+msgctxt "#33131"
+msgid "“Who’s watching?” profiles"
+msgstr ""
+
+msgctxt "#33132"
+msgid "Ask “Who’s watching?” at start-up"
+msgstr ""
+
+msgctxt "#33133"
+msgid "Change profile"
+msgstr ""

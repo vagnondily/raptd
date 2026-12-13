@@ -7,13 +7,14 @@
        (Réglages > Box et performances > Journal), et Réglages > « Afficher les erreurs techniques »
        les montre de nouveau.
      - « Aucun élément » (une liste vStream vide, souvent une rangée chargée en fond, titre = nom du
-       site, par ex. « The Movie Database ») ne s'affiche pas non plus : la rangée vide est masquée. -->
+       site, par ex. « The Movie Database ») ne s'affiche pas non plus : la rangée vide est masquée.
+     - Pendant qu'un téléchargement prépare son lien (raketa.dl.resolving), vStream ne montre rien. -->
 <window>
   <depth>0.60</depth>
   <controls>
     <control type="group">
       <right>40</right><top>40</top><width>720</width><height>150</height>
-      <visible>Skin.HasSetting(raketa_show_errors) | [[!String.IsEqual(Control.GetLabel(401),vStream) | ![String.Contains(Control.GetLabel(402),Erreur) | String.Contains(Control.GetLabel(402),http) | String.Contains(Control.GetLabel(402),timeout) | String.Contains(Control.GetLabel(402),Errno) | String.Contains(Control.GetLabel(402),Traceback)]] + !String.Contains(Control.GetLabel(402),No item) + !String.Contains(Control.GetLabel(402),Aucun élément)]</visible>
+      <visible>Skin.HasSetting(raketa_show_errors) | [[!String.IsEqual(Control.GetLabel(401),vStream) | ![String.Contains(Control.GetLabel(402),Erreur) | String.Contains(Control.GetLabel(402),http) | String.Contains(Control.GetLabel(402),timeout) | String.Contains(Control.GetLabel(402),Errno) | String.Contains(Control.GetLabel(402),Traceback)]] + !String.Contains(Control.GetLabel(402),No item) + !String.Contains(Control.GetLabel(402),Aucun élément)] + [String.IsEmpty(Window(Home).Property(raketa.dl.resolving)) | !String.IsEqual(Control.GetLabel(401),vStream)]</visible>
       <animation effect="slide" start="760,0" end="0,0" time="250" tween="cubic" easing="out">WindowOpen</animation>
       <animation effect="slide" start="0,0" end="760,0" time="250" tween="cubic" easing="in">WindowClose</animation>
       <control type="image">

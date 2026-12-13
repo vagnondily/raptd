@@ -177,7 +177,7 @@ def as_upcoming(entry, url, labels):
 
 def lists():
     from . import kodi
-    return Lists(kodi.profile_path('lists.json'))
+    return Lists(kodi.user_path('lists.json'))
 
 
 def last_episode(tmdb):

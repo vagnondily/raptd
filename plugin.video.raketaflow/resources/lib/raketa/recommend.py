@@ -19,6 +19,9 @@ def similar(info, limit=10):
     watched = textmatch.fold(info.get('show') or info.get('title') or '')
     keep = [e for e in entries if e.get('kind') in ('movie', 'show') and str(e.get('tmdb')) != str(tmdb)
             and (not watched or textmatch.fold(e.get('title') or '') != watched)]
+    from . import profiles
+    if profiles.is_kids():
+        keep = profiles.kid_filter(keep)          # profil Enfants : suggestions pour enfants seulement
     return keep[:limit]
 
 

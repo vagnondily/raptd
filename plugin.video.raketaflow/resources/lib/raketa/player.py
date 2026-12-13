@@ -43,11 +43,13 @@ def prefs_from_settings():
         avoid_hosts=kodi.setting('avoid_hosts'),
         debrid_names=debrid.supported_names(),
         debrid_first=kodi.setting_bool('debrid_first', True),
+        prefer_hdr=kodi.setting_bool('prefer_hdr', False),
+        prefer_surround=kodi.setting_bool('prefer_surround', False),
     )
 
 
 def resume_store():
-    return store.ResumeStore(kodi.profile_path('resume.json'))
+    return store.ResumeStore(kodi.user_path('resume.json'))
 
 
 def intro_memory():
@@ -125,6 +127,10 @@ def criteria_text():
     line = details.criteria_line(prefs.langs, prefs.min_height, prefs.max_height, prefs.block_cam,
                                  premium, texts={'min': T(32933), 'max': T(32934), 'nocam': T(32936),
                                                  'premium': T(32937)})
+    extras = [label for key, label in (('prefer_hdr', 'HDR'), ('prefer_surround', '5.1'))
+              if kodi.setting_bool(key, False)]
+    if extras:
+        line = u'%s  ·  %s' % (line, T(33096) % ' / '.join(extras)) if line else T(33096) % ' / '.join(extras)
     return T(32932) % line if line else ''
 
 
@@ -407,9 +413,9 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
         dialog.close()
         clear_loading()
     if winner:
-        if work_info.get('key') and not work_info.get('downgraded_from'):
+        if work_info.get('key') and not work_info.get('downgraded_from') and not winner.get('offline'):
             # (une baisse de qualité passagère ne devient pas la source préférée du titre)
-            info = dict((k, winner[k]) for k in ('host', 'lang', 'height', 'site') if winner.get(k))
+            info = dict((k, winner[k]) for k in ('host', 'lang', 'height', 'site', 'hdr', 'audio') if winner.get(k))
             resume_store().update(work_info['key'], last_source=winner['path'], last_source_info=info,
                                   **_entry_fields(work_info))
         if resume_at:
@@ -483,10 +489,13 @@ def work_from_params(params):
     return work, info
 
 
-def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: False, check=True):
-    """Sources classées d'une œuvre : cache (préparé à l'avance) ou recherche dans vStream."""
+def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: False, check=True,
+                fresh=False):
+    """Sources classées d'une œuvre : cache (préparé à l'avance) ou recherche dans vStream.
+
+    fresh : refaire la recherche même si le cache est encore valable (lecture instantanée)."""
     cache = source_cache()
-    cached = cache.get(key, SOURCES_MAX_AGE) if key else None
+    cached = cache.get(key, SOURCES_MAX_AGE) if key and not fresh else None
     if cached and cached.get('ranked'):
         kodi.log('%s : %d sources en cache' % (work.title, len(cached['ranked'])))
         return cached['ranked'], cached.get('results', []), cached.get('dropped', 0), True
@@ -612,6 +621,20 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
     if resume_at is None:
         _fail(handle, None)
         return
+
+    if not manual:
+        from . import downloads
+        local = downloads.local_file(key)
+        if local:
+            # Titre téléchargé : lecture depuis le fichier (box ou clé USB), même sans internet.
+            set_loading(work_info, T(33067))
+            cand = {'path': local, 'host': T(33068), 'offline': True}
+            if play_candidates(handle, [cand], work_info, resume_at, stop_first=handle is None or handle < 0):
+                return
+            kodi.log('%s : fichier téléchargé illisible, recherche en ligne' % work.title)
+            if handle is not None and handle >= 0:
+                _hide_kodi_failure()
+                handle = -1
 
     saved = resume_store().get(key) or {}
     remembered = saved.get('last_source')

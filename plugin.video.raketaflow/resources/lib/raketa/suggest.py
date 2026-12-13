@@ -153,7 +153,7 @@ def imdb_for(kind, tmdb):
 
 def _history_store():
     from . import kodi, store
-    return store.JsonDict(kodi.profile_path('search_history.json'))
+    return store.JsonDict(kodi.user_path('search_history.json'))
 
 
 def save_search(query):

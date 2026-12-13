@@ -37,8 +37,9 @@ def custom(k):
 
 # section -> (titre affiché, icône, [(titre de rangée, adresse, style poster|wide|top)])
 # Rangées spéciales, remplies par l'extension (propriétés raketa.<nom>.label / .path) :
-# « @because » Parce que tu as regardé X, « @saga » La saga X, « @queue » À suivre.
-SPECIAL = {'@because': 'because', '@saga': 'saga', '@queue': 'queue'}
+# « @because » Parce que tu as regardé X, « @saga » La saga X, « @queue » À suivre,
+# « @downloads » Téléchargements (hors connexion).
+SPECIAL = {'@because': 'because', '@saga': 'saga', '@queue': 'queue', '@downloads': 'downloads'}
 LISTS = 6                 # rangées « Mes listes » (une par liste de lecture)
 
 
@@ -51,6 +52,7 @@ def listrow(k):
 SECTIONS = [
     ('home', L(31100), 'home', [
         (L(31120), P + 'a=continue&w=1', 'wide'),
+        ('@downloads', '@downloads', 'wide'),
         ('@queue', '@queue', 'poster'),
         ('@because', '@because', 'poster'),
         ('@saga', '@saga', 'poster'),
@@ -108,7 +110,8 @@ SECTIONS = [
         (L(31129), row('anime_top'), 'poster'),
     ]),
     ('lists', L(31225), 'list',
-     [('@queue', '@queue', 'poster')] + [listrow(k) for k in range(1, LISTS + 1)]
+     [('@downloads', '@downloads', 'wide'), ('@queue', '@queue', 'poster')]
+     + [listrow(k) for k in range(1, LISTS + 1)]
      + [(L(31226), P + 'a=lists_row&w=1', 'wide')]),
     ('docs', L(31104), 'docs', [
         (L(31244), row('trakt_docs'), 'poster'),
@@ -145,20 +148,63 @@ SECTIONS = [
     ]),
 ]
 
+# Profil Enfants (raketa.kids) : mêmes entrées du menu, rangées pour enfants à la place.
+KIDS = 'String.IsEqual(%s,1)' % 'Window(Home).Property(raketa.kids)'
+NOT_KIDS = 'String.IsEmpty(%s)' % 'Window(Home).Property(raketa.kids)'
+KIDS_SECTIONS = {
+    'home': [(L(31120), P + 'a=continue&w=1', 'wide'),
+             ('@queue', '@queue', 'poster'),
+             ('@because', '@because', 'poster'),
+             (L(31270), row('kids_movies'), 'poster'),
+             (L(31273), row('kids_series'), 'poster'),
+             (L(31271), row('kids_animation'), 'poster'),
+             (L(31275), row('kids_anime'), 'poster'),
+             (L(31274), row('kids_family_series'), 'poster'),
+             (L(31129), row('kids_top'), 'poster'),
+             (L(31276), row('kids_french'), 'poster')],
+    'movies': [(L(31270), row('kids_movies'), 'poster'),
+               (L(31271), row('kids_animation'), 'poster'),
+               (L(31129), row('kids_top'), 'poster')],
+    'series': [(L(31273), row('kids_series'), 'poster'),
+               (L(31274), row('kids_family_series'), 'poster'),
+               (L(31276), row('kids_french'), 'poster')],
+    'anime': [(L(31275), row('kids_anime'), 'poster'),
+              (L(31271), row('kids_animation'), 'poster'),
+              (L(31273), row('kids_series'), 'poster')],
+}
+# Entrées cachées au profil Enfants (placées après Accueil, Films, Séries, Animés et Mes listes :
+# les numéros d'élément utilisés pour replacer la sélection du menu ne bougent pas).
+ADULT_ONLY = ('docs', 'replay', 'vstream', 'extensions', 'livetv', 'guide', 'mylist', 'settings')
+
 SEARCH = ('search', L(31107), 'search', ['RunPlugin(%sa=search)' % P])
 LIVETV = ('livetv', L(31016), 'livetv', ['ActivateWindow(TVChannels)'])
 GUIDE = ('guide', L(31078), 'guide', ['ActivateWindow(TVGuide)'])
 SETTINGS = ('settings', L(31027), 'settings', ['ActivateWindow(Settings)'])
 POWER = ('power', L(31204), 'power', ['ActivateWindow(ShutdownMenu)'])
+PROFILE = ('profile', '$INFO[Window(Home).Property(raketa.profile.label),,]', 'person',
+           ['RunPlugin(%sa=profiles)' % P])
 
 
 def prop(name):
     return 'Window(Home).Property(raketa.%s)' % name
 
 
+def leading_personal(rows):
+    """Rangées perso en tête (Continuer, Téléchargements, À suivre, Parce que…, Saga) : souvent
+    vides, elles ne comptent pas dans les paliers de chargement, sinon les rangées suivantes
+    attendraient un palier que personne n'atteint (une rangée vide ne prend pas le focus)."""
+    count = 0
+    for _label, path, _style in rows:
+        if path in SPECIAL or 'a=continue' in path:
+            count += 1
+        else:
+            break
+    return count
+
+
 def section_actions(key, title, rows, go_home=True):
     actions = ['SetProperty(raketa.title,"%s",home)' % title,
-               'SetProperty(raketa.depth,1,home)']
+               'SetProperty(raketa.depth,%d,home)' % (1 + leading_personal(rows))]
     if any(r[1].startswith(E) for r in rows):
         # Elementum dort sur une petite box : on le réveille, ses rangées se rechargent ensuite.
         actions.append('RunPlugin(%sa=elementum_wake)' % P)
@@ -437,18 +483,61 @@ def row_content_vars():
 def default_section():
     key, title, _icon, rows = SECTIONS[0]
     out = ['  <include name="HomeDefaultSection">']
-    for action in section_actions(key, title, rows, go_home=False):
-        out.append('    <onload condition="String.IsEmpty(%s)">%s</onload>' % (prop('section'), escape(action)))
+    for cond, section_rows in ((NOT_KIDS, rows), (KIDS, KIDS_SECTIONS[key])):
+        for action in section_actions(key, title, section_rows, go_home=False):
+            out.append('    <onload condition="String.IsEmpty(%s) + %s">%s</onload>'
+                       % (prop('section'), cond, escape(action)))
     out.append('  </include>')
     return out
 
 
+def onclick_lines(actions, indent='          ', tag='onclick'):
+    """actions : textes, ou (condition, texte) pour une action réservée à un profil."""
+    lines = []
+    for action in actions:
+        if isinstance(action, tuple):
+            lines.append('%s<%s condition="%s">%s</%s>' % (indent, tag, escape(action[0]), escape(action[1]), tag))
+        else:
+            lines.append('%s<%s>%s</%s>' % (indent, tag, escape(action), tag))
+    return lines
+
+
+def section_include(key):
+    return 'RaketaSection_%s' % key
+
+
+def section_includes():
+    """Actions d'une rubrique, écrites une seule fois (les 5 menus de gauche y renvoient) :
+    le fichier reste léger pour la box."""
+    out = []
+    for key, title, _icon, rows in SECTIONS:
+        actions = section_actions(key, title, rows)
+        if key in KIDS_SECTIONS:
+            actions = ([(NOT_KIDS, a) for a in actions]
+                       + [(KIDS, a) for a in section_actions(key, title, KIDS_SECTIONS[key])])
+        out.append('  <include name="%s">' % section_include(key))
+        out += onclick_lines(actions, '    ')
+        out.append('  </include>')
+        if key == 'home':
+            # Bouton caché de l'accueil (9099) : l'extension lui donne le focus après un changement
+            # de profil, ce qui recharge les rangées (SendClick n'exécute pas les actions d'un bouton).
+            out.append('  <include name="%sOnFocus">' % section_include(key))
+            out += onclick_lines([a for a in actions if (a[1] if isinstance(a, tuple) else a) != 'ActivateWindow(Home)'],
+                                 '    ', 'onfocus')
+            out.append('  </include>')
+    return out
+
+
 def sidebar_item(key, label, icon, actions, visible=None):
+    """actions : textes, (condition, texte), ou le nom d'un include d'actions (rubrique)."""
     lines = ['        <item>',
              '          <label>%s</label>' % escape(label),
              '          <icon>icons/%s.png</icon>' % icon,
              '          <property name="section">%s</property>' % key]
-    lines += ['          <onclick>%s</onclick>' % escape(a) for a in actions]
+    if isinstance(actions, str):
+        lines.append('          <include>%s</include>' % actions)
+    else:
+        lines += onclick_lines(actions)
     if visible:
         lines.append('          <visible>%s</visible>' % visible)
     lines.append('        </item>')
@@ -469,11 +558,14 @@ def sidebar(name, onright):
     out += sidebar_item(*SEARCH)
     for key, title, icon, rows in SECTIONS:
         if key == 'mylist':
-            out += sidebar_item(*LIVETV)
-            out += sidebar_item(*GUIDE)
+            out += sidebar_item(*(LIVETV + (NOT_KIDS,)))
+            out += sidebar_item(*(GUIDE + (NOT_KIDS,)))
         visible = '!String.IsEmpty(%s)' % prop('trakt.elementum') if key == 'mylist' else None
-        out += sidebar_item(key, title, icon, section_actions(key, title, rows), visible)
-    out += sidebar_item(*SETTINGS)
+        if key in ADULT_ONLY:
+            visible = NOT_KIDS + (' + ' + visible if visible else '')
+        out += sidebar_item(key, title, icon, section_include(key), visible)
+    out += sidebar_item(*(SETTINGS + (NOT_KIDS,)))
+    out += sidebar_item(*PROFILE)
     out += sidebar_item(*POWER)
     out += ['        </content>',
             '      </control>',
@@ -526,6 +618,7 @@ def main():
            '<!-- Fichier généré par tools/gen_sections.py : modifier le script, pas ce fichier. -->',
            '<includes>']
     out += default_section()
+    out += section_includes()
     out += sidebar_select()
     out += row_content_vars()
     out += home_rows()

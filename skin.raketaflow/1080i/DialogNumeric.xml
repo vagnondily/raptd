@@ -24,34 +24,34 @@
       </control>
       <control type="button" id="17">
         <left>40</left><top>210</top><width>140</width><height>100</height>
-        <label>7</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <label>$NUMBER[7]</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
         <ondown>14</ondown>
         <onright>18</onright>
       </control>
       <control type="button" id="18">
         <left>194</left><top>210</top><width>140</width><height>100</height>
-        <label>8</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <label>$NUMBER[8]</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
         <ondown>15</ondown>
         <onleft>17</onleft>
         <onright>19</onright>
       </control>
       <control type="button" id="19">
         <left>348</left><top>210</top><width>140</width><height>100</height>
-        <label>9</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <label>$NUMBER[9]</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
         <ondown>16</ondown>
         <onleft>18</onleft>
         <onright>21</onright>
       </control>
       <control type="button" id="14">
         <left>40</left><top>324</top><width>140</width><height>100</height>
-        <label>4</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <label>$NUMBER[4]</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
         <onup>17</onup>
         <ondown>11</ondown>
         <onright>15</onright>
       </control>
       <control type="button" id="15">
         <left>194</left><top>324</top><width>140</width><height>100</height>
-        <label>5</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <label>$NUMBER[5]</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
         <onup>18</onup>
         <ondown>12</ondown>
         <onleft>14</onleft>
@@ -59,7 +59,7 @@
       </control>
       <control type="button" id="16">
         <left>348</left><top>324</top><width>140</width><height>100</height>
-        <label>6</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <label>$NUMBER[6]</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
         <onup>19</onup>
         <ondown>13</ondown>
         <onleft>15</onleft>
@@ -67,14 +67,14 @@
       </control>
       <control type="button" id="11">
         <left>40</left><top>438</top><width>140</width><height>100</height>
-        <label>1</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <label>$NUMBER[1]</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
         <onup>14</onup>
         <ondown>20</ondown>
         <onright>12</onright>
       </control>
       <control type="button" id="12">
         <left>194</left><top>438</top><width>140</width><height>100</height>
-        <label>2</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <label>$NUMBER[2]</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
         <onup>15</onup>
         <ondown>10</ondown>
         <onleft>11</onleft>
@@ -82,7 +82,7 @@
       </control>
       <control type="button" id="13">
         <left>348</left><top>438</top><width>140</width><height>100</height>
-        <label>3</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <label>$NUMBER[3]</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
         <onup>16</onup>
         <ondown>22</ondown>
         <onleft>12</onleft>
@@ -96,7 +96,7 @@
       </control>
       <control type="button" id="10">
         <left>194</left><top>552</top><width>140</width><height>100</height>
-        <label>0</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
+        <label>$NUMBER[0]</label><font>font20_title</font><align>center</align><textoffsetx>0</textoffsetx>
         <onup>12</onup>
         <onleft>20</onleft>
         <onright>22</onright>

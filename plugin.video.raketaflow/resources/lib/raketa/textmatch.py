@@ -114,6 +114,21 @@ _QUALITY_RULES = (
 )
 
 
+_DOLBY_VISION = re.compile(r'\bdolby ?vision\b|\bdovi\b|\bdv\b')
+_HDR = re.compile(r'\bhdr(?: ?10(?: ?plus)?)?\b|\bhdr10p\b|\bhlg\b')
+_ATMOS = re.compile(r'\batmos\b')
+_SURROUND = re.compile(r'\b[57] 1\b|\bddp? ?[57] ?1\b|\bddp\b|\be ?ac ?3\b|\bdts(?: ?hd)?(?: ?ma)?\b|\btruehd\b|'
+                       r'\bdolby digital(?: plus)?\b|\bac3\b')
+
+
+def detect_premium(text):
+    """Image et son « premium » annoncés : ('dv' | 'hdr' | None, 'atmos' | '5.1' | None)."""
+    flat = fold(text)
+    video = 'dv' if _DOLBY_VISION.search(flat) else ('hdr' if _HDR.search(flat) else None)
+    audio = 'atmos' if _ATMOS.search(flat) else ('5.1' if _SURROUND.search(flat) else None)
+    return video, audio
+
+
 def detect_quality(text):
     """Renvoie (hauteur en pixels ou None, est_une_capture_en_salle)."""
     flat = fold(text)

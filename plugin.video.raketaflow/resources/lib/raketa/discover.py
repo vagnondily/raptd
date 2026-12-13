@@ -127,10 +127,15 @@ def results(query, cat):
     """Éléments d'une rangée de recherche (les listes vStream viennent du cache)."""
     _, _, _, listing = _kodi()
     paths = search_paths(query)
+    from . import profiles
+    kids = profiles.is_kids()
+    if kids and cat not in ('movies', 'shows', 'anime'):
+        return []                                  # profil Enfants : ni chaînes, ni sites, ni sagas
     if cat in ('movies', 'shows', 'anime'):
         movies = listing.fetch(paths['movies'], True)[0] if cat != 'shows' else []
         shows = listing.fetch(paths['shows'], True)[0] if cat != 'movies' else []
-        return split(movies, shows)[cat]
+        found = split(movies, shows)[cat]
+        return profiles.kid_filter(found) if kids else found
     if cat == 'sagas':
         return sagas_only(listing.fetch(paths['sagas'], True)[0])
     if cat == 'tv':
@@ -183,6 +188,12 @@ def search(query):
     labels = {'movies': T(32377), 'shows': T(32378), 'anime': T(32379), 'sagas': T(32380),
               'tv': T(32381), 'sites': T(32382)}
     plan = row_plan(counts, labels)
+    from . import profiles
+    if profiles.is_kids():
+        plan = [row for row in plan if row[0] != 'sites']      # profil Enfants : pas de sites vStream
+        if not plan:
+            kodi.notify(T(32371) % query, ms=4000)
+            return
     if len(plan) == 1:
         kodi.notify(T(32371) % query, ms=4000)
     show_rows(T(32372) % query, 'search', plan,

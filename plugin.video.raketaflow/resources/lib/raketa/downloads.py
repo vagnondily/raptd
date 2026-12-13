@@ -1,0 +1,602 @@
+# -*- coding: utf-8 -*-
+"""Téléchargements hors connexion (comme l'offre premium de Netflix).
+
+« Télécharger » sur un film ou un épisode : la meilleure source (mêmes règles que la lecture)
+est enregistrée sur la box ou sur la clé USB, en arrière-plan, une à la fois.
+- fichier direct (MP4, MKV…) : reprise là où ça s'est arrêté après une coupure (en-tête Range) ;
+- flux HLS (m3u8) non chiffré : les morceaux sont mis bout à bout dans un .ts, reprise au morceau ;
+- flux chiffré ou source qui ne répond pas : la source suivante est essayée.
+Pendant une vidéo, le téléchargement se met en pause (la lecture reste fluide sur une petite box).
+Un titre téléchargé se lance depuis le fichier, même sans internet, avec la même reprise.
+"""
+import json
+import os
+import re
+import threading
+import time
+
+try:
+    from urllib.parse import parse_qsl, unquote, urljoin
+    from urllib.request import Request, urlopen
+    from urllib.error import HTTPError
+except ImportError:  # pragma: no cover
+    from urllib import unquote
+    from urlparse import parse_qsl, urljoin
+    from urllib2 import HTTPError, Request, urlopen
+
+QUEUED, RUNNING, PAUSED, DONE, FAILED = 'queued', 'running', 'paused', 'done', 'failed'
+CHUNK = 256 * 1024
+SAVE_EVERY = 4.0            # secondes entre deux enregistrements de l'avancement
+MAX_SOURCES = 5             # sources essayées avant d'abandonner un titre
+MIN_FREE = 800 * 1024 * 1024
+USER_AGENT = ('Mozilla/5.0 (Linux; Android 11; MIBOX4) AppleWebKit/537.36 (KHTML, like Gecko) '
+              'Chrome/120.0 Safari/537.36')
+HEIGHTS = {0: 1080, 1: 720, 2: 480}      # réglage « qualité des téléchargements »
+IDLE_BEFORE_RESOLVE = 8                  # secondes sans toucher la télécommande
+
+
+class Unsupported(Exception):
+    """Source impossible à enregistrer (flux chiffré, playlist vide…) : on essaie la suivante."""
+
+
+# --- Outils sans Kodi (testés) -------------------------------------------------------------------
+
+def split_kodi_url(url):
+    """« adresse|User-Agent=…&Referer=… » (format Kodi) -> (adresse, en-têtes)."""
+    if '|' not in (url or ''):
+        return url or '', {}
+    address, raw = url.split('|', 1)
+    headers = dict((k, unquote(v)) for k, v in parse_qsl(raw, keep_blank_values=True))
+    return address, headers
+
+
+def safe_name(entry):
+    """Nom de fichier lisible : « Dune (2021) » ou « Arcane - S01E03 »."""
+    if entry.get('kind') == 'episode' and entry.get('season') and entry.get('episode'):
+        base = '%s - S%02dE%02d' % (entry.get('show') or entry.get('title', ''), int(entry['season']),
+                                    int(entry['episode']))
+    else:
+        year = str(entry.get('year') or '')
+        base = '%s (%s)' % (entry.get('title', ''), year) if year else entry.get('title', '')
+    base = re.sub(r'[\\/:*?"<>|]+', ' ', base)
+    base = re.sub(r'\s+', ' ', base).strip(' .') or 'video'
+    return base[:120]
+
+
+def is_playlist(content_type, first_bytes):
+    content_type = (content_type or '').lower()
+    return 'mpegurl' in content_type or (first_bytes or b'').lstrip().startswith(b'#EXTM3U')
+
+
+def pick_variant(text, base, max_height=1080):
+    """Variante d'une playlist HLS maîtresse : la plus haute qualité sous la limite."""
+    best, fallback = None, None
+    lines = [line.strip() for line in text.splitlines()]
+    for index, line in enumerate(lines):
+        if not line.startswith('#EXT-X-STREAM-INF'):
+            continue
+        uri = next((l for l in lines[index + 1:] if l and not l.startswith('#')), '')
+        if not uri:
+            continue
+        height = 0
+        match = re.search(r'RESOLUTION=\d+x(\d+)', line)
+        if match:
+            height = int(match.group(1))
+        bandwidth = int((re.search(r'BANDWIDTH=(\d+)', line) or re.search('()', '0')).group(1) or 0)
+        score = (height, bandwidth)
+        if height <= max_height and (best is None or score > best[0]):
+            best = (score, urljoin(base, uri))
+        if fallback is None or score < fallback[0]:
+            fallback = (score, urljoin(base, uri))
+    chosen = best or fallback
+    return chosen[1] if chosen else ''
+
+
+def parse_media(text, base):
+    """Playlist HLS de morceaux -> (adresse d'initialisation ou '', [adresses des morceaux]).
+
+    Lève Unsupported pour un flux chiffré ou découpé en plages d'octets."""
+    init, segments = '', []
+    for line in (l.strip() for l in text.splitlines()):
+        if not line:
+            continue
+        if line.startswith('#EXT-X-KEY'):
+            method = (re.search(r'METHOD=([A-Z0-9-]+)', line) or re.search('()', '')).group(1)
+            if method and method != 'NONE':
+                raise Unsupported('flux chiffré (%s)' % method)
+        elif line.startswith('#EXT-X-BYTERANGE'):
+            raise Unsupported('morceaux en plages d’octets')
+        elif line.startswith('#EXT-X-MAP'):
+            match = re.search(r'URI="([^"]+)"', line)
+            if match:
+                init = urljoin(base, match.group(1))
+        elif not line.startswith('#'):
+            segments.append(urljoin(base, line))
+    if not segments:
+        raise Unsupported('playlist vide')
+    return init, segments
+
+
+def percent(entry):
+    total = entry.get('total') or 0
+    if entry.get('state') == DONE:
+        return 100
+    if not total:
+        return 0
+    return max(0, min(99, int(100 * (entry.get('got') or 0) / total)))
+
+
+class Store(object):
+    """Liste des téléchargements (fichier JSON partagé par tous les profils)."""
+
+    def __init__(self, path):
+        self.path = path
+        self.lock = threading.Lock()
+
+    def _load(self):
+        try:
+            with open(self.path, 'r') as handle:
+                data = json.load(handle)
+            return data if isinstance(data, list) else []
+        except (IOError, OSError, ValueError):
+            return []
+
+    def _save(self, items):
+        tmp = self.path + '.tmp'
+        with open(tmp, 'w') as handle:
+            json.dump(items, handle)
+        os.replace(tmp, self.path) if hasattr(os, 'replace') else os.rename(tmp, self.path)
+
+    def all(self):
+        return self._load()
+
+    def get(self, key):
+        return next((e for e in self._load() if e.get('key') == key), None)
+
+    def add(self, entry):
+        with self.lock:
+            items = self._load()
+            if any(e.get('key') == entry['key'] and e.get('state') != FAILED for e in items):
+                return False
+            items = [e for e in items if e.get('key') != entry['key']]
+            entry.setdefault('state', QUEUED)
+            entry.setdefault('added', int(time.time()))
+            items.append(entry)
+            self._save(items)
+            return True
+
+    def update(self, key, **fields):
+        with self.lock:
+            items = self._load()
+            for entry in items:
+                if entry.get('key') == key:
+                    entry.update(fields)
+            self._save(items)
+
+    def remove(self, key):
+        with self.lock:
+            items = self._load()
+            gone = [e for e in items if e.get('key') == key]
+            self._save([e for e in items if e.get('key') != key])
+            return gone[0] if gone else None
+
+    def next_job(self):
+        """Prochain titre à télécharger : celui en cours d'abord, puis le plus ancien en attente."""
+        items = self._load()
+        for state in (RUNNING, QUEUED):
+            waiting = sorted((e for e in items if e.get('state') == state), key=lambda e: e.get('added', 0))
+            if waiting:
+                return waiting[0]
+        return None
+
+
+# --- Réseau --------------------------------------------------------------------------------------
+
+def _open(url, headers, start=0, timeout=20):
+    merged = {'User-Agent': USER_AGENT, 'Accept': '*/*'}
+    merged.update(headers or {})
+    if start:
+        merged['Range'] = 'bytes=%d-' % start
+    return urlopen(Request(url, headers=merged), timeout=timeout)
+
+
+def _read_text(url, headers):
+    response = _open(url, headers)
+    try:
+        return response.read(4 * 1024 * 1024).decode('utf-8', 'replace'), response.geturl()
+    finally:
+        response.close()
+
+
+class Fetcher(object):
+    """Enregistre une adresse résolue dans un fichier ; reprend après une coupure."""
+
+    def __init__(self, store, key, should_pause, max_height=1080, on_progress=None):
+        self.store, self.key = store, key
+        self.should_pause = should_pause
+        self.max_height = max_height
+        self.on_progress = on_progress or (lambda entry: None)
+        self.saved_at = 0.0
+
+    def _progress(self, **fields):
+        now = time.time()
+        if now - self.saved_at >= SAVE_EVERY or fields.get('state'):
+            self.saved_at = now
+            self.store.update(self.key, **fields)
+            entry = self.store.get(self.key) or {}
+            self.on_progress(entry)
+
+    def fetch(self, url, folder, name):
+        """Télécharge ; renvoie le chemin du fichier. Lève Unsupported, IOError ou InterruptedError."""
+        address, headers = split_kodi_url(url)
+        response = _open(address, headers)
+        content_type = response.headers.get('Content-Type', '')
+        head = response.read(2048)
+        if is_playlist(content_type, head):
+            text = (head + response.read(4 * 1024 * 1024)).decode('utf-8', 'replace')
+            final = response.geturl()
+            response.close()
+            return self._hls(text, final, headers, folder, name)
+        response.close()
+        extension = os.path.splitext(address.split('?')[0])[1].lower()
+        if extension not in ('.mp4', '.mkv', '.avi', '.webm', '.mov', '.m4v', '.ts'):
+            extension = '.mkv' if 'matroska' in content_type else '.mp4'
+        return self._file(address, headers, os.path.join(folder, name + extension))
+
+    def _file(self, address, headers, path):
+        part = path + '.part'
+        got = os.path.getsize(part) if os.path.exists(part) else 0
+        response = _open(address, headers, start=got)
+        status = getattr(response, 'status', None) or response.getcode()
+        if got and status != 206:
+            got = 0                                # le serveur ne sait pas reprendre : on repart à zéro
+        length = int(response.headers.get('Content-Length') or 0)
+        total = got + length if length else 0
+        self._progress(file=path, total=total, got=got, mode='file')
+        try:
+            with open(part, 'ab' if got else 'wb') as handle:
+                while True:
+                    if self.should_pause():
+                        raise InterruptedError('pause')
+                    data = response.read(CHUNK)
+                    if not data:
+                        break
+                    handle.write(data)
+                    got += len(data)
+                    self._progress(got=got)
+        finally:
+            response.close()
+        if total and got < total:
+            raise IOError('téléchargement incomplet (%d/%d)' % (got, total))
+        os.rename(part, path)
+        return path
+
+    def _hls(self, text, base, headers, folder, name):
+        if '#EXT-X-STREAM-INF' in text:
+            variant = pick_variant(text, base, self.max_height)
+            if not variant:
+                raise Unsupported('aucune variante')
+            text, base = _read_text(variant, headers)
+        init, segments = parse_media(text, base)
+        path = os.path.join(folder, name + ('.mp4' if init else '.ts'))
+        part = path + '.part'
+        entry = self.store.get(self.key) or {}
+        done = entry.get('segment', 0) if os.path.exists(part) and entry.get('mode') == 'hls' else 0
+        self._progress(file=path, total=len(segments), got=done, segment=done, mode='hls')
+        with open(part, 'ab' if done else 'wb') as handle:
+            if init and not done:
+                handle.write(self._segment(init, headers))
+            for index in range(done, len(segments)):
+                if self.should_pause():
+                    raise InterruptedError('pause')
+                handle.write(self._segment(segments[index], headers))
+                handle.flush()
+                self._progress(got=index + 1, segment=index + 1)
+        os.rename(part, path)
+        return path
+
+    def _segment(self, url, headers, tries=3):
+        for attempt in range(tries):
+            try:
+                response = _open(url, headers)
+                try:
+                    return response.read()
+                finally:
+                    response.close()
+            except (IOError, OSError, HTTPError):
+                if attempt == tries - 1:
+                    raise
+                time.sleep(2 * (attempt + 1))
+        return b''
+
+
+# --- Côté Kodi -----------------------------------------------------------------------------------
+
+def store():
+    from . import kodi
+    return Store(kodi.profile_path('downloads.json'))
+
+
+def folder():
+    """Dossier choisi (clé USB…), sinon le dossier de l'extension."""
+    import xbmcvfs
+    from . import kodi
+    chosen = kodi.setting('dl_folder', '')
+    path = xbmcvfs.translatePath(chosen) if chosen else os.path.dirname(kodi.profile_path('downloads', 'x'))
+    if not os.path.isdir(path):
+        os.makedirs(path)
+    return path
+
+
+def free_space(path):
+    try:
+        import shutil
+        return shutil.disk_usage(path).free
+    except Exception:
+        return None
+
+
+def local_file(key):
+    """Fichier téléchargé d'un titre (lecture hors ligne), ou ''."""
+    entry = store().get(key) if key else None
+    if entry and entry.get('state') == DONE and entry.get('file') and os.path.exists(entry['file']):
+        return entry['file']
+    return ''
+
+
+def add_from_params(params):
+    """« Télécharger » sur un film ou un épisode."""
+    from . import kodi, player
+    from .kodi import T
+    work, info = player.work_from_params(params)
+    player._gather_details(info)
+    entry = {'key': info['key'], 'title': info.get('title', ''), 'kind': info.get('kind', 'movie'),
+             'show': info.get('show') or info.get('tvshowtitle') or '', 'season': info.get('season'),
+             'episode': info.get('episode'), 'year': info.get('year'), 'tmdb': info.get('tmdb', ''),
+             'art': info.get('art') or {}, 'play_url': info.get('play_url', ''), 'params': params}
+    if store().add(entry):
+        kodi.notify(T(33061) % entry['title'], ms=3000)
+        kodi.HOME.setProperty('raketa.dl.wake', str(time.time()))
+        publish()
+    else:
+        kodi.notify(T(33062) % entry['title'], ms=3000)
+
+
+def remove(key, ask=True):
+    import xbmcgui
+    from . import kodi
+    from .kodi import T
+    entry = store().get(key)
+    if not entry:
+        return
+    if ask and not xbmcgui.Dialog().yesno(kodi.NAME, T(33063) % entry.get('title', '')):
+        return
+    store().remove(key)
+    for path in (entry.get('file'), (entry.get('file') or '') + '.part'):
+        if path and os.path.exists(path):
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+    publish()
+    _refresh()
+
+
+def toggle_pause(key):
+    entry = store().get(key)
+    if not entry:
+        return
+    state = entry.get('state')
+    store().update(key, state=QUEUED if state in (PAUSED, FAILED) else PAUSED, error='')
+    from . import kodi
+    kodi.HOME.setProperty('raketa.dl.wake', str(time.time()))
+    publish()
+    _refresh()
+
+
+def _refresh():
+    import xbmc
+    from . import kodi
+    kodi.HOME.setProperty('raketa.rev', str(int(time.time())))
+    xbmc.executebuiltin('Container.Refresh')
+
+
+def state_label(entry):
+    from .kodi import T
+    state = entry.get('state')
+    if state == RUNNING:
+        return T(33073) % percent(entry)
+    if state == PAUSED:
+        return T(33074) % percent(entry)
+    if state == FAILED:
+        return T(33075) % (entry.get('error') or '?')
+    if state == QUEUED:
+        return T(33072)
+    return ''
+
+
+def publish():
+    """Rangée « Téléchargements » du skin, seulement si elle a quelque chose (adresse changée à
+    chaque modification pour que Kodi la relise)."""
+    from . import catalog, kodi
+    from .kodi import T
+    from . import profiles
+    home = kodi.HOME
+    items = store().all()
+    if not items or profiles.is_kids():          # (les téléchargements de la maison, pas pour les enfants)
+        for name in ('label', 'path'):
+            home.clearProperty('raketa.downloads.' + name)
+        return
+    done = sum(1 for e in items if e.get('state') == DONE)
+    home.setProperty('raketa.downloads.label', T(33081) % (done, len(items)))
+    home.setProperty('raketa.downloads.path',
+                     catalog.plugin_url(a='dl_row', w=1, v=str(int(time.time() * 10) % 100000)))
+
+
+def manage(key):
+    """Clic sur un téléchargement : lire, mettre en pause, reprendre, réessayer ou supprimer."""
+    import xbmcgui
+    from . import kodi
+    from .kodi import T
+    entry = store().get(key)
+    if not entry:
+        return
+    state = entry.get('state')
+    choices = []
+    if state == DONE:
+        choices.append(('play', T(33076)))
+    elif state in (RUNNING, QUEUED):
+        choices.append(('pause', T(33077)))
+    elif state == PAUSED:
+        choices.append(('pause', T(33078)))
+    elif state == FAILED:
+        choices.append(('pause', T(33079)))
+    choices.append(('remove', T(33080)))
+    heading = entry.get('title', '')
+    line = state_label(entry)
+    if line:
+        heading = '%s · %s' % (heading, line)
+    picked = xbmcgui.Dialog().contextmenu([label for _, label in choices]) if len(choices) > 1 else 0
+    if picked is None or picked < 0:
+        return
+    action = choices[picked][0]
+    kodi.log('Téléchargement %s : %s (%s)' % (entry.get('title'), action, heading))
+    if action == 'play' and entry.get('play_url'):
+        import xbmc
+        xbmc.executebuiltin('PlayMedia(%s)' % entry['play_url'])
+    elif action == 'pause':
+        toggle_pause(key)
+    elif action == 'remove':
+        remove(key)
+
+
+def needs_vstream(cand):
+    from . import vstream
+    path = cand.get('path', '')
+    return vstream.is_vstream(path) and 'function=play' in path
+
+
+def resolve(cand, wait=25.0):
+    """Adresse finale d'une source (sans la lire) : compte premium, sinon vStream la calcule."""
+    import xbmc
+    from . import debrid, kodi
+    if cand.get('debrid'):
+        link = debrid.unrestrict(cand)
+        if link:
+            return link
+    path = cand.get('path', '')
+    if not needs_vstream(cand):
+        return path if path.startswith('http') else ''
+    playlist = xbmc.PlayList(xbmc.PLAYLIST_VIDEO)
+    playlist.clear()
+    kodi.HOME.setProperty('raketa.dl.resolving', '1')     # cache la notification « Liste de lecture »
+    try:
+        xbmc.executebuiltin('RunPlugin(%s)' % path.replace('function=play', 'function=addToPlaylist', 1))
+        monitor = xbmc.Monitor()
+        deadline = time.time() + wait
+        while time.time() < deadline and not monitor.abortRequested():
+            if playlist.size():
+                url = playlist[0].getPath()
+                playlist.clear()
+                return url
+            monitor.waitForAbort(0.5)
+    finally:
+        kodi.HOME.clearProperty('raketa.dl.resolving')
+    return ''
+
+
+class Worker(object):
+    """Fil du service : un téléchargement à la fois, en pause pendant les vidéos."""
+
+    def __init__(self, monitor):
+        self.monitor = monitor
+
+    def _paused(self):
+        import xbmc
+        from . import kodi
+        if self.monitor.abortRequested() or not kodi.setting_bool('dl_enabled', True):
+            return True
+        if kodi.setting_bool('dl_pause_playing', True) and xbmc.Player().isPlaying():
+            return True
+        return False
+
+    @staticmethod
+    def _idle():
+        import xbmc
+        return not xbmc.Player().isPlaying() and xbmc.getGlobalIdleTime() >= IDLE_BEFORE_RESOLVE
+
+    def run(self):
+        import xbmc
+        from . import kodi
+        publish()
+        while not self.monitor.waitForAbort(10):
+            if self._paused():
+                continue
+            job = store().next_job()
+            if not job:
+                continue
+            try:
+                self.download(job)
+            except Exception as error:     # un titre raté ne doit pas arrêter le service
+                kodi.log('Téléchargement %s : %s' % (job.get('title'), error), xbmc.LOGWARNING)
+                store().update(job['key'], state=FAILED, error=str(error)[:120])
+            kodi.HOME.clearProperty('raketa.dl.now')
+            publish()
+
+    def download(self, job):
+        import xbmc
+        from . import kodi, player
+        from .kodi import T
+        key = job['key']
+        target = folder()
+        free = free_space(target)
+        if free is not None and free < MIN_FREE:
+            store().update(key, state=PAUSED, error=T(33064))
+            kodi.notify(T(33064), ms=6000)
+            return
+        store().update(key, state=RUNNING, error='')
+        work, info = player.work_from_params(job.get('params') or {})
+        ranked = player.find_ranked(work, key)[0]
+        if not ranked:
+            store().update(key, state=FAILED, error=T(33065))
+            return
+        max_height = HEIGHTS.get(kodi.setting_int('dl_quality', 1), 720)
+        # Sources sous la qualité choisie d'abord (fichier plus léger), les autres en secours.
+        allowed = sorted(ranked, key=lambda c: 1 if (c.get('height') or 0) > max_height else 0)
+        name = safe_name(job)
+
+        def progress(entry):
+            kodi.HOME.setProperty('raketa.dl.now', '%s · %d %%' % (entry.get('title', ''), percent(entry)))
+
+        fetcher = Fetcher(store(), key, self._paused, max_height, progress)
+        last_error = ''
+        for cand in allowed[:MAX_SOURCES]:
+            if self._paused() or (needs_vstream(cand) and not self._idle()):
+                # vStream passe par la liste de lecture de Kodi : jamais pendant une vidéo, et
+                # seulement quand la télécommande est au repos (rien ne s'affiche par-dessus).
+                store().update(key, state=QUEUED)
+                return
+            url = resolve(cand)
+            if not url:
+                last_error = 'lien non résolu'
+                continue
+            try:
+                path = fetcher.fetch(url, target, name)
+            except InterruptedError:
+                store().update(key, state=QUEUED)       # reprendra après la vidéo
+                return
+            except Unsupported as error:
+                last_error = str(error)
+                kodi.log('Téléchargement %s : source écartée (%s)' % (job.get('title'), error))
+                continue
+            except (IOError, OSError, HTTPError) as error:
+                last_error = str(error)
+                kodi.log('Téléchargement %s : %s' % (job.get('title'), error), xbmc.LOGWARNING)
+                continue
+            size = os.path.getsize(path) if os.path.exists(path) else 0
+            store().update(key, state=DONE, file=path, size=size, source=cand.get('host', ''),
+                           finished=int(time.time()))
+            kodi.notify(T(33066) % job.get('title', ''), ms=5000)
+            kodi.log('Téléchargé : %s (%d Mo)' % (path, size // (1024 * 1024)))
+            return
+        store().update(key, state=FAILED, error=last_error[:120] or T(33065))

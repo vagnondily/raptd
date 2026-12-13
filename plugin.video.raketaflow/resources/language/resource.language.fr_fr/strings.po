@@ -2175,3 +2175,299 @@ msgstr "Maintenant"
 msgctxt "#33034"
 msgid "7 s"
 msgstr "7 s"
+
+msgctxt "#33040"
+msgid "Preparing “%s”"
+msgstr "Préparation de « %s »"
+
+msgctxt "#33041"
+msgid "Instant playback"
+msgstr "Lecture instantanée"
+
+msgctxt "#33042"
+msgid "Prepare “Continue watching” titles in advance"
+msgstr "Préparer à l’avance les titres de « Continuer »"
+
+msgctxt "#33043"
+msgid "Titles prepared"
+msgstr "Titres préparés"
+
+msgctxt "#33050"
+msgid "Premium"
+msgstr "Premium"
+
+msgctxt "#33060"
+msgid "Download"
+msgstr "Télécharger"
+
+msgctxt "#33061"
+msgid "“%s” added to downloads"
+msgstr "« %s » ajouté aux téléchargements"
+
+msgctxt "#33062"
+msgid "“%s” is already in your downloads"
+msgstr "« %s » est déjà dans les téléchargements"
+
+msgctxt "#33063"
+msgid "Delete the download of “%s”?"
+msgstr "Supprimer le téléchargement de « %s » ?"
+
+msgctxt "#33064"
+msgid "Not enough space to download. Pick a USB drive in Settings → Premium."
+msgstr "Plus assez de place pour télécharger. Choisis une clé USB dans Réglages → Premium."
+
+msgctxt "#33065"
+msgid "No downloadable source"
+msgstr "Aucune source téléchargeable"
+
+msgctxt "#33066"
+msgid "“%s” is downloaded: watch it even without internet"
+msgstr "« %s » est téléchargé : il se regarde même sans internet"
+
+msgctxt "#33067"
+msgid "Playing the downloaded file…"
+msgstr "Lecture du fichier téléchargé…"
+
+msgctxt "#33068"
+msgid "Downloaded"
+msgstr "Téléchargé"
+
+msgctxt "#33069"
+msgid "%.1f GB"
+msgstr "%.1f Go"
+
+msgctxt "#33070"
+msgid "%d MB"
+msgstr "%d Mo"
+
+msgctxt "#33071"
+msgid "Manage the download"
+msgstr "Gérer le téléchargement"
+
+msgctxt "#33072"
+msgid "Waiting"
+msgstr "En attente"
+
+msgctxt "#33073"
+msgid "Downloading… %d %%"
+msgstr "Téléchargement… %d %%"
+
+msgctxt "#33074"
+msgid "Paused · %d %%"
+msgstr "En pause · %d %%"
+
+msgctxt "#33075"
+msgid "Failed: %s"
+msgstr "Échec : %s"
+
+msgctxt "#33076"
+msgid "Play"
+msgstr "Lire"
+
+msgctxt "#33077"
+msgid "Pause"
+msgstr "Mettre en pause"
+
+msgctxt "#33078"
+msgid "Resume"
+msgstr "Reprendre"
+
+msgctxt "#33079"
+msgid "Try again"
+msgstr "Réessayer"
+
+msgctxt "#33080"
+msgid "Delete"
+msgstr "Supprimer"
+
+msgctxt "#33081"
+msgid "Downloads (%d/%d ready)"
+msgstr "Téléchargements (%d/%d prêts)"
+
+msgctxt "#33082"
+msgid "Offline downloads"
+msgstr "Téléchargements hors connexion"
+
+msgctxt "#33083"
+msgid "Offer “Download” on movies and episodes"
+msgstr "Proposer « Télécharger » sur les films et épisodes"
+
+msgctxt "#33084"
+msgid "Download folder (USB drive…)"
+msgstr "Dossier des téléchargements (clé USB…)"
+
+msgctxt "#33085"
+msgid "Download quality"
+msgstr "Qualité des téléchargements"
+
+msgctxt "#33086"
+msgid "1080p (large file)"
+msgstr "1080p (gros fichier)"
+
+msgctxt "#33087"
+msgid "720p (recommended)"
+msgstr "720p (conseillé)"
+
+msgctxt "#33088"
+msgid "480p (small file)"
+msgstr "480p (petit fichier)"
+
+msgctxt "#33089"
+msgid "Pause downloads while a video plays"
+msgstr "Mettre en pause pendant une vidéo"
+
+msgctxt "#33090"
+msgid "Open my downloads"
+msgstr "Ouvrir mes téléchargements"
+
+msgctxt "#33091"
+msgid "My downloads"
+msgstr "Mes téléchargements"
+
+msgctxt "#33092"
+msgid "Premium picture and sound"
+msgstr "Image et son premium"
+
+msgctxt "#33093"
+msgid "Prefer HDR / Dolby Vision (HDR TV only)"
+msgstr "Préférer HDR / Dolby Vision (TV HDR seulement)"
+
+msgctxt "#33094"
+msgid "Prefer 5.1 / Atmos sound (sound bar, amplifier)"
+msgstr "Préférer le son 5.1 / Atmos (barre de son, ampli)"
+
+msgctxt "#33095"
+msgid "Premium accounts (Real-Debrid, AllDebrid…): links first"
+msgstr "Comptes premium (Real-Debrid, AllDebrid…) : leurs liens d’abord"
+
+msgctxt "#33096"
+msgid "%s first"
+msgstr "%s d’abord"
+
+msgctxt "#33100"
+msgid "Me"
+msgstr "Moi"
+
+msgctxt "#33101"
+msgid "Profiles"
+msgstr "Profils"
+
+msgctxt "#33102"
+msgid "Code for %s"
+msgstr "Code de %s"
+
+msgctxt "#33103"
+msgid "Wrong code"
+msgstr "Code incorrect"
+
+msgctxt "#33104"
+msgid "%d profiles at most"
+msgstr "%d profils au maximum"
+
+msgctxt "#33105"
+msgid "Profile name"
+msgstr "Nom du profil"
+
+msgctxt "#33106"
+msgid "Is “%s” a Kids profile? (only children’s films, series and anime, no TV or settings)"
+msgstr "« %s » est-il un profil Enfants ? (films, séries et animés pour enfants seulement, sans TV ni réglages)"
+
+msgctxt "#33107"
+msgid "No"
+msgstr "Non"
+
+msgctxt "#33108"
+msgid "Kids"
+msgstr "Enfants"
+
+msgctxt "#33109"
+msgid "Protect “%s” with a 4-digit code so children cannot leave their profile?"
+msgstr "Protéger « %s » par un code à 4 chiffres pour que les enfants ne sortent pas de leur profil ?"
+
+msgctxt "#33110"
+msgid "Choose a 4-digit code"
+msgstr "Choisis un code à 4 chiffres"
+
+msgctxt "#33111"
+msgid "The code must have 4 digits"
+msgstr "Le code doit avoir 4 chiffres"
+
+msgctxt "#33112"
+msgid "Type the code again"
+msgstr "Retape le code"
+
+msgctxt "#33113"
+msgid "The two codes differ"
+msgstr "Les deux codes sont différents"
+
+msgctxt "#33114"
+msgid "Code saved"
+msgstr "Code enregistré"
+
+msgctxt "#33115"
+msgid "Kids"
+msgstr "Enfants"
+
+msgctxt "#33116"
+msgid "Code"
+msgstr "Code"
+
+msgctxt "#33117"
+msgid "Add a profile"
+msgstr "Ajouter un profil"
+
+msgctxt "#33118"
+msgid "Manage profiles"
+msgstr "Gérer les profils"
+
+msgctxt "#33119"
+msgid "Rename"
+msgstr "Renommer"
+
+msgctxt "#33120"
+msgid "Make it a Kids profile"
+msgstr "En faire un profil Enfants"
+
+msgctxt "#33121"
+msgid "No longer a Kids profile"
+msgstr "Ne plus être un profil Enfants"
+
+msgctxt "#33122"
+msgid "Add a code"
+msgstr "Ajouter un code"
+
+msgctxt "#33123"
+msgid "Remove the code"
+msgstr "Retirer le code"
+
+msgctxt "#33124"
+msgid "Change colour"
+msgstr "Changer de couleur"
+
+msgctxt "#33125"
+msgid "Delete this profile"
+msgstr "Supprimer ce profil"
+
+msgctxt "#33126"
+msgid "Code removed"
+msgstr "Code retiré"
+
+msgctxt "#33127"
+msgid "Delete “%s” and its history, lists and searches?"
+msgstr "Supprimer « %s » avec son historique, ses listes et ses recherches ?"
+
+msgctxt "#33130"
+msgid "Who’s watching?"
+msgstr "Qui regarde ?"
+
+msgctxt "#33131"
+msgid "“Who’s watching?” profiles"
+msgstr "Profils « Qui regarde ? »"
+
+msgctxt "#33132"
+msgid "Ask “Who’s watching?” at start-up"
+msgstr "Demander « Qui regarde ? » au démarrage"
+
+msgctxt "#33133"
+msgid "Change profile"
+msgstr "Changer de profil"

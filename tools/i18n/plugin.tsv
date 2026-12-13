@@ -542,3 +542,77 @@
 33031	Movie	Film
 33033	Now	Maintenant
 33034	7 s	7 s
+33040	Preparing “%s”	Préparation de « %s »
+33041	Instant playback	Lecture instantanée
+33042	Prepare “Continue watching” titles in advance	Préparer à l’avance les titres de « Continuer »
+33043	Titles prepared	Titres préparés
+33050	Premium	Premium
+33060	Download	Télécharger
+33061	“%s” added to downloads	« %s » ajouté aux téléchargements
+33062	“%s” is already in your downloads	« %s » est déjà dans les téléchargements
+33063	Delete the download of “%s”?	Supprimer le téléchargement de « %s » ?
+33064	Not enough space to download. Pick a USB drive in Settings → Premium.	Plus assez de place pour télécharger. Choisis une clé USB dans Réglages → Premium.
+33065	No downloadable source	Aucune source téléchargeable
+33066	“%s” is downloaded: watch it even without internet	« %s » est téléchargé : il se regarde même sans internet
+33067	Playing the downloaded file…	Lecture du fichier téléchargé…
+33068	Downloaded	Téléchargé
+33069	%.1f GB	%.1f Go
+33070	%d MB	%d Mo
+33071	Manage the download	Gérer le téléchargement
+33072	Waiting	En attente
+33073	Downloading… %d %%	Téléchargement… %d %%
+33074	Paused · %d %%	En pause · %d %%
+33075	Failed: %s	Échec : %s
+33076	Play	Lire
+33077	Pause	Mettre en pause
+33078	Resume	Reprendre
+33079	Try again	Réessayer
+33080	Delete	Supprimer
+33081	Downloads (%d/%d ready)	Téléchargements (%d/%d prêts)
+33082	Offline downloads	Téléchargements hors connexion
+33083	Offer “Download” on movies and episodes	Proposer « Télécharger » sur les films et épisodes
+33084	Download folder (USB drive…)	Dossier des téléchargements (clé USB…)
+33085	Download quality	Qualité des téléchargements
+33086	1080p (large file)	1080p (gros fichier)
+33087	720p (recommended)	720p (conseillé)
+33088	480p (small file)	480p (petit fichier)
+33089	Pause downloads while a video plays	Mettre en pause pendant une vidéo
+33090	Open my downloads	Ouvrir mes téléchargements
+33091	My downloads	Mes téléchargements
+33092	Premium picture and sound	Image et son premium
+33093	Prefer HDR / Dolby Vision (HDR TV only)	Préférer HDR / Dolby Vision (TV HDR seulement)
+33094	Prefer 5.1 / Atmos sound (sound bar, amplifier)	Préférer le son 5.1 / Atmos (barre de son, ampli)
+33095	Premium accounts (Real-Debrid, AllDebrid…): links first	Comptes premium (Real-Debrid, AllDebrid…) : leurs liens d’abord
+33096	%s first	%s d’abord
+33100	Me	Moi
+33101	Profiles	Profils
+33102	Code for %s	Code de %s
+33103	Wrong code	Code incorrect
+33104	%d profiles at most	%d profils au maximum
+33105	Profile name	Nom du profil
+33106	Is “%s” a Kids profile? (only children’s films, series and anime, no TV or settings)	« %s » est-il un profil Enfants ? (films, séries et animés pour enfants seulement, sans TV ni réglages)
+33107	No	Non
+33108	Kids	Enfants
+33109	Protect “%s” with a 4-digit code so children cannot leave their profile?	Protéger « %s » par un code à 4 chiffres pour que les enfants ne sortent pas de leur profil ?
+33110	Choose a 4-digit code	Choisis un code à 4 chiffres
+33111	The code must have 4 digits	Le code doit avoir 4 chiffres
+33112	Type the code again	Retape le code
+33113	The two codes differ	Les deux codes sont différents
+33114	Code saved	Code enregistré
+33115	Kids	Enfants
+33116	Code	Code
+33117	Add a profile	Ajouter un profil
+33118	Manage profiles	Gérer les profils
+33119	Rename	Renommer
+33120	Make it a Kids profile	En faire un profil Enfants
+33121	No longer a Kids profile	Ne plus être un profil Enfants
+33122	Add a code	Ajouter un code
+33123	Remove the code	Retirer le code
+33124	Change colour	Changer de couleur
+33125	Delete this profile	Supprimer ce profil
+33126	Code removed	Code retiré
+33127	Delete “%s” and its history, lists and searches?	Supprimer « %s » avec son historique, ses listes et ses recherches ?
+33130	Who’s watching?	Qui regarde ?
+33131	“Who’s watching?” profiles	Profils « Qui regarde ? »
+33132	Ask “Who’s watching?” at start-up	Demander « Qui regarde ? » au démarrage
+33133	Change profile	Changer de profil

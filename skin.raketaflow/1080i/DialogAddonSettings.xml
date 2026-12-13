@@ -18,12 +18,13 @@
       </control>
       <control type="grouplist" id="3">
         <left>30</left><top>100</top><width>380</width><height>640</height>
-        <orientation>vertical</orientation><itemgap>8</itemgap>
+        <orientation>vertical</orientation><itemgap>6</itemgap>
         <onleft>9000</onleft><onright>5</onright><onup>3</onup><ondown>20</ondown>
       </control>
       <control type="button" id="10">
         <onback>SendClick(28)</onback>
-        <width>380</width><height>76</height>
+        <!-- 64 px : les 9 rubriques de Raketa Flow tiennent sans défiler. -->
+        <width>380</width><height>64</height>
       </control>
       <control type="button" id="20">
         <onback>SendClick(28)</onback>

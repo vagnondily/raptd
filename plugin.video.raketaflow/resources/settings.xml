@@ -121,6 +121,26 @@
     <setting id="dl_user" type="text" label="32900" default="" visible="false" />
     <setting id="dl_pushed" type="text" label="32900" default="" visible="false" />
   </category>
+  <category label="33050">
+    <setting type="lsep" label="33131" />
+    <setting label="33118" type="action" action="RunPlugin(plugin://plugin.video.raketaflow/?a=profiles_manage)" />
+    <setting label="33133" type="action" action="RunPlugin(plugin://plugin.video.raketaflow/?a=profiles)" />
+    <setting id="profile_ask" type="bool" label="33132" default="true" />
+    <setting id="profile_id" type="text" label="33131" default="main" visible="false" />
+    <setting type="lsep" label="33041" />
+    <setting id="instant_play" type="bool" label="33042" default="true" />
+    <setting id="instant_count" type="slider" label="33043" default="3" range="1,1,6" option="int" visible="eq(-1,true)" />
+    <setting type="lsep" label="33092" />
+    <setting id="prefer_hdr" type="bool" label="33093" default="false" />
+    <setting id="prefer_surround" type="bool" label="33094" default="false" />
+    <setting label="33095" type="action" action="RunPlugin(plugin://plugin.video.raketaflow/?a=debrid)" />
+    <setting type="lsep" label="33082" />
+    <setting id="dl_enabled" type="bool" label="33083" default="true" />
+    <setting id="dl_folder" type="folder" label="33084" default="" option="writeable" visible="eq(-1,true)" />
+    <setting id="dl_quality" type="enum" label="33085" lvalues="33086|33087|33088" default="1" visible="eq(-2,true)" />
+    <setting id="dl_pause_playing" type="bool" label="33089" default="true" visible="eq(-3,true)" />
+    <setting label="33090" type="action" action="RunPlugin(plugin://plugin.video.raketaflow/?a=dl_open)" visible="eq(-4,true)" />
+  </category>
   <category label="32950">
     <setting id="light_mode" type="enum" label="32951" lvalues="32952|32953|32954" default="0" />
     <setting id="powerful_box" type="bool" label="32955" default="false" />

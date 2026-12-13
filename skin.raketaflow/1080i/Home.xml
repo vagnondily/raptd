@@ -73,6 +73,14 @@
       </control>
     </control>
 
+    <!-- Bouton hors écran : l'extension lui donne le focus après un changement de profil pour
+         recharger l'accueil (rangées Enfants ou rangées du profil choisi), puis le menu reprend la main. -->
+    <control type="button" id="9099">
+      <left>-3000</left><top>0</top><width>10</width><height>10</height>
+      <texturefocus /><texturenofocus />
+      <include>RaketaSection_homeOnFocus</include>
+      <onfocus>SetFocus(9000,1,absolute)</onfocus>
+    </control>
     <include>SidebarHome</include>
     <include>ActivityPill</include>
   </controls>

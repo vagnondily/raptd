@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <addons>
-<addon id="skin.raketaflow" name="Raketa Flow" version="2.4.1" provider-name="Raketa Flow">
+<addon id="skin.raketaflow" name="Raketa Flow" version="2.5.0" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
-    <import addon="plugin.video.raketaflow" version="2.4.1" />
+    <import addon="plugin.video.raketaflow" version="2.5.0" />
   </requires>
   <extension point="xbmc.gui.skin" debugging="false">
     <res width="1920" height="1080" aspect="16:9" default="true" folder="1080i" />
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.4.1 : les réglages sont gardés quand on les quitte avec Retour (seul Annuler oublie les changements), y compris ceux de vStream, Elementum et des autres extensions ; le service de fond ne remet plus d’anciennes valeurs par-dessus tes choix ; un fournisseur de sous-titres que tu coupes reste coupé. 2.4.0 : rangées Trakt (tendances, populaires, box-office, animés) et 16 rangées par rubrique avec genres, K-dramas et films français ; rubrique vStream avec tout son catalogue ; sagas (Dune 1 → Dune 2) ; recherche rangée par catégories ; listes de lecture et file « À suivre » ; Retour pendant la recherche la laisse continuer en fond ; favoris TV (★ en tête de la TV et de l’accueil) ; « Synchro son » dans le lecteur ; Réglages et Quitter toujours visibles dans le menu ; écran de recherche avec image et résumé ; barre de fond cachée pendant la vidéo ; analyse des chaînes : pays favoris d’abord, 1 200 au plus, une seule à la fois ; alertes « Aucun élément » de vStream masquées ; quand rien n’est trouvé, choix clair au lieu d’une nouvelle recherche vStream ; menu contextuel centré. 2.3.0 : plus d’écran noir après Retour ; bouton « Installer la mise à jour » ; analyse des chaînes en arrière-plan ; erreurs techniques de vStream masquées.</news>
+    <news>2.5.0 : options premium — profils « Qui regarde ? » (jusqu’à 5, chacun sa reprise, ses listes et ses recherches), profil Enfants (menu réduit, rangées et recherche pour enfants) et code à 4 chiffres ; lecture instantanée (les titres de « Continuer » et « À suivre » sont prêts à l’avance, badge ⚡ Prêt) ; téléchargements hors connexion (clé USB possible, pause pendant une vidéo, reprise après coupure) ; 4K, HDR / Dolby Vision et 5.1 / Atmos repérés et préférés si tu le veux ; installateur illustré avec les vrais titres du moment ; pavé numérique qui affiche bien les chiffres ; les 9 onglets des réglages tiennent à l’écran. 2.4.1 : les réglages restent après Retour. 2.4.0 : rangées Trakt, rubrique vStream, sagas, listes de lecture, favoris TV, synchro son.</news>
     <summary lang="fr_FR">Un skin léger et premium, façon Netflix, pour Mi Box.</summary>
     <summary lang="en_GB">A light, premium, Netflix-style skin for low-end Android TV boxes.</summary>
     <description lang="fr_FR">Menu à gauche, accueil avec rangées d’affiches et Top 10, défilement continu, lecture en un clic de la meilleure source vStream, lecteur façon Crunchyroll (passer l’intro, épisode suivant, vitesse, sous-titres), TV en direct rangée comme un bouquet avec guide des programmes, interface en français ou en anglais. Conçu pour les petites box Android TV.</description>
@@ -23,7 +23,7 @@
     </assets>
   </extension>
 </addon>
-<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.4.1" provider-name="Raketa Flow">
+<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.5.0" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
   </requires>
@@ -44,7 +44,7 @@
     </menu>
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.4.1 : les réglages sont gardés quand on les quitte avec Retour (seul Annuler oublie les changements), y compris ceux de vStream, Elementum et des autres extensions ; le service de fond ne remet plus d’anciennes valeurs par-dessus tes choix ; un fournisseur de sous-titres que tu coupes reste coupé. 2.4.0 : rangées Trakt (tendances, populaires, box-office, animés) et 16 rangées par rubrique avec genres, K-dramas et films français ; rubrique vStream avec tout son catalogue ; sagas (Dune 1 → Dune 2) ; recherche rangée par catégories ; listes de lecture et file « À suivre » ; Retour pendant la recherche la laisse continuer en fond ; favoris TV (★ en tête de la TV et de l’accueil) ; « Synchro son » dans le lecteur ; Réglages et Quitter toujours visibles dans le menu ; écran de recherche avec image et résumé ; barre de fond cachée pendant la vidéo ; analyse des chaînes : pays favoris d’abord, 1 200 au plus, une seule à la fois ; alertes « Aucun élément » de vStream masquées ; quand rien n’est trouvé, choix clair au lieu d’une nouvelle recherche vStream ; menu contextuel centré. 2.3.0 : plus d’écran noir après Retour ; bouton « Installer la mise à jour » ; analyse des chaînes en arrière-plan ; erreurs techniques de vStream masquées.</news>
+    <news>2.5.0 : options premium — profils « Qui regarde ? » (jusqu’à 5, chacun sa reprise, ses listes et ses recherches), profil Enfants (menu réduit, rangées et recherche pour enfants) et code à 4 chiffres ; lecture instantanée (les titres de « Continuer » et « À suivre » sont prêts à l’avance, badge ⚡ Prêt) ; téléchargements hors connexion (clé USB possible, pause pendant une vidéo, reprise après coupure) ; 4K, HDR / Dolby Vision et 5.1 / Atmos repérés et préférés si tu le veux ; installateur illustré avec les vrais titres du moment ; pavé numérique qui affiche bien les chiffres ; les 9 onglets des réglages tiennent à l’écran. 2.4.1 : les réglages restent après Retour. 2.4.0 : rangées Trakt, rubrique vStream, sagas, listes de lecture, favoris TV, synchro son.</news>
     <summary lang="fr_FR">Lecture en un clic de la meilleure source, épisode suivant, passer l’intro, reprise au choix et TV rangée avec guide.</summary>
     <summary lang="en_GB">One-click playback of the best source, next episode, skip intro, resume or restart, and organised live TV with a guide.</summary>
     <description lang="fr_FR">Compagnon du skin Raketa Flow. Utilise le catalogue de vStream, choisit seul la meilleure source (multi-langue, HD, sans version filmée en salle), reprend là où tu t’étais arrêté et garde seulement les chaînes IPTV qui marchent bien (6 listes maximum).</description>

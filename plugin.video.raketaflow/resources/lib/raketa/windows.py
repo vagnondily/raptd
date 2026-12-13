@@ -80,6 +80,50 @@ class UpNextDialog(_Base):
             self.finish('cancel')
 
 
+class ProfilesScreen(_Base):
+    """« Qui regarde ? » : un avatar par profil (couleur, initiale, Enfants, code), puis « Ajouter »."""
+    xml = 'raketa-profiles.xml'
+
+    profiles = ()
+    current = ''
+    TILE = 260
+
+    def onInit(self):
+        from . import profiles as prof
+        items, selected = [], 0
+        for index, profile in enumerate(self.profiles):
+            item = xbmcgui.ListItem(profile['name'])
+            item.setProperty('id', profile['id'])
+            item.setProperty('initial', prof.initial(profile['name']))
+            item.setProperty('color', prof.COLORS[profile.get('color', 0) % len(prof.COLORS)])
+            item.setProperty('kids', 'true' if profile.get('kids') else 'false')
+            item.setProperty('lock', 'true' if profile.get('pin') else 'false')
+            items.append(item)
+            if profile['id'] == self.current:
+                selected = index
+        if len(self.profiles) < prof.MAX_PROFILES:
+            item = xbmcgui.ListItem(T(33117))
+            item.setProperty('add', 'true')
+            item.setProperty('color', 'FF1A1F30')
+            items.append(item)
+        listing = self.getControl(100)
+        width = self.TILE * len(items)
+        listing.setPosition(max(0, (1920 - width) // 2), 380)
+        listing.setWidth(min(1920, width))
+        listing.reset()
+        listing.addItems(items)
+        listing.selectItem(selected)
+        self.setFocusId(100)
+
+    def onClick(self, control_id):
+        if control_id == 100:
+            item = self.getControl(100).getSelectedItem()
+            if item:
+                self.finish('add' if item.getProperty('add') else item.getProperty('id'))
+        elif control_id == 201:
+            self.finish('manage')
+
+
 class EndScreen(_Base):
     """Fin d'un film : « Ça pourrait te plaire », jusqu'à 10 titres proches."""
     xml = 'raketa-endscreen.xml'

@@ -22,7 +22,7 @@ class Prefs(object):
 
     def __init__(self, lang_order=0, min_quality=2, max_quality=0, allow_lower=True, block_cam=True,
                  quality_first=False, prefer_hosts='', avoid_hosts='', unknown_lang='vf', debrid_names=None,
-                 debrid_first=True):
+                 debrid_first=True, prefer_hdr=False, prefer_surround=False):
         self.langs = LANG_ORDERS[lang_order] if 0 <= lang_order < len(LANG_ORDERS) else LANG_ORDERS[0]
         self.min_height = MIN_HEIGHTS[min_quality] if 0 <= min_quality < len(MIN_HEIGHTS) else 720
         self.max_height = MAX_HEIGHTS[max_quality] if 0 <= max_quality < len(MAX_HEIGHTS) else 0
@@ -34,6 +34,8 @@ class Prefs(object):
         self.unknown_lang = unknown_lang
         self.debrid_names = debrid_names or {}     # hébergeurs débridés par un compte premium
         self.debrid_first = debrid_first
+        self.prefer_hdr = prefer_hdr               # TV HDR : HDR10 / Dolby Vision d'abord, à qualité égale
+        self.prefer_surround = prefer_surround     # barre de son / ampli : 5.1 / Atmos d'abord
 
 
 def _host_list(text):
@@ -44,7 +46,11 @@ def describe(candidate):
     """Texte court pour l'utilisateur : « Uqload · 1080p · MULTI »."""
     parts = [candidate.get('host') or candidate.get('site') or 'Source']
     if candidate.get('height'):
-        parts.append('%dp' % candidate['height'])
+        parts.append('4K' if candidate['height'] >= 2160 else '%dp' % candidate['height'])
+    if candidate.get('hdr'):
+        parts.append('Dolby Vision' if candidate['hdr'] == 'dv' else 'HDR')
+    if candidate.get('audio'):
+        parts.append('Atmos' if candidate['audio'] == 'atmos' else '5.1')
     if candidate.get('lang'):
         parts.append(candidate['lang'].upper())
     if candidate.get('debrid'):
@@ -62,11 +68,12 @@ def analyse(label, params=None, context=''):
     params = params or {}
     text = ' '.join([label or '', params.get('sLang', ''), params.get('sRes', ''), context or ''])
     height, cam = textmatch.detect_quality(text)
+    hdr, audio = textmatch.detect_premium(text)
     lang = textmatch.detect_lang(' '.join([params.get('sLang', ''), label or '', context or '']))
     host = (params.get('realHoster') or params.get('sHosterIdentifier') or '').lower()
     if host.startswith('www.'):
         host = host[4:]
-    return {'height': height, 'cam': cam, 'lang': lang, 'host': host}
+    return {'height': height, 'cam': cam, 'lang': lang, 'host': host, 'hdr': hdr, 'audio': audio}
 
 
 def _host_matches(host, names):
@@ -103,11 +110,14 @@ def rank(candidates, prefs):
             host_rank = 0                        # compte premium : lien direct, rapide, sans pub
         else:
             host_rank = 1 if _host_matches(cand.get('host', ''), prefs.prefer_hosts) else 2
+        # Bonus premium (réglages) : départage deux sources de même langue et même définition.
+        extra = (2 if prefs.prefer_hdr and cand.get('hdr') == 'dv' else 1 if prefs.prefer_hdr and cand.get('hdr') else 0) \
+            + (1 if prefs.prefer_surround and cand.get('audio') else 0)
         # Toujours d'abord « respecte la qualité minimale », puis langue/qualité selon le réglage.
         if prefs.quality_first:
-            key = (below, -height, lang_rank, host_rank, cand.get('order', 0))
+            key = (below, -height, -extra, lang_rank, host_rank, cand.get('order', 0))
         else:
-            key = (below, lang_rank, -height, host_rank, cand.get('order', 0))
+            key = (below, lang_rank, -height, -extra, host_rank, cand.get('order', 0))
         cand = dict(cand)
         cand['score_key'] = key
         cand['below_min'] = below

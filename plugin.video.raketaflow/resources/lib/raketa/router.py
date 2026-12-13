@@ -22,7 +22,7 @@ MORE_PAGES = 2            # pages ajoutées à chaque fin de liste atteinte
 NEAR_END = 12             # éléments « presque à la fin » qui déclenchent la suite
 SKIN_ROWS = 16            # emplacements de rangées du skin (comme discover.ROWS)
 ANIME_ROWS = ('anime_popular', 'anime_news', 'anime_top', 'trakt_anime_trending', 'trakt_anime_popular',
-              'trakt_anime_movies', 'anime_action', 'anime_films')
+              'trakt_anime_movies', 'anime_action', 'anime_films', 'kids_anime')
 SPEEDS = (0.8, 0.9, 1.0, 1.1, 1.25, 1.5)
 
 
@@ -40,6 +40,11 @@ def _title_menu(entry):
             (T(32437), 'RunPlugin(%s)' % plugin_url(a='list_add', **common))]
     if kind == 'movie' and str(entry.get('tmdb') or '').isdigit():
         menu.append((T(32373), 'RunPlugin(%s)' % plugin_url(a='saga', id=entry['tmdb'], t=common['t'])))
+    from . import profiles
+    if profiles.is_kids():
+        return menu[:1]                     # profil Enfants : « À regarder après » seulement
+    if kind in ('movie', 'episode') and kodi.setting_bool('dl_enabled', True):
+        menu.append((T(33060), 'RunPlugin(%s)' % plugin_url(a='dl_add', u=entry['path'])))
     return menu
 
 
@@ -157,7 +162,10 @@ def list_row(handle, row_id, widget, limit=''):
 
 
 def list_continue(handle, widget):
+    from . import downloads, instant
     entries = []
+    cache = player.source_cache()
+    offline = set(e['key'] for e in downloads.store().all() if e.get('state') == downloads.DONE)
     for entry in player.resume_store().in_progress():
         url = entry.get('play_url')
         if not url:
@@ -169,11 +177,53 @@ def list_continue(handle, widget):
         listing_entry = {'label': label, 'title': label, 'art': art, 'path': url,
                          'kind': entry.get('kind'), 'key': entry['key'], 'year': entry.get('year'),
                          'mediatype': 'episode' if entry.get('kind') == 'episode' else 'movie'}
-        xbmcplugin.addDirectoryItem(handle, url, _listitem(listing_entry, (entry.get('position', 0),
-                                                                           entry.get('total', 0))), False)
+        item = _listitem(listing_entry, (entry.get('position', 0), entry.get('total', 0)))
+        if entry['key'] in offline and downloads.local_file(entry['key']):
+            item.setProperty('raketa.offline', 'true')    # badge « Téléchargé » : sur la box, même sans internet
+        elif instant.is_ready(entry, cache.stamp(entry['key'])):
+            item.setProperty('raketa.ready', 'true')      # badge « Prêt » : la lecture part tout de suite
+        xbmcplugin.addDirectoryItem(handle, url, item, False)
         entries.append(listing_entry)
     player.publish_continue_flag(bool(entries))
     _end(handle, 'movies' if not widget else 'videos', widget)
+
+
+def list_downloads(handle, widget):
+    """Rangée « Téléchargements » : prêts d'abord, puis en cours, en attente, en pause, ratés."""
+    from . import downloads
+    order = {downloads.DONE: 0, downloads.RUNNING: 1, downloads.QUEUED: 2, downloads.PAUSED: 3,
+             downloads.FAILED: 4}
+    items = sorted(downloads.store().all(), key=lambda e: (order.get(e.get('state'), 5), -e.get('added', 0)))
+    resume = player.resume_store()
+    if handle >= 0 and not widget:
+        xbmcplugin.setPluginCategory(handle, T(33091))       # titre de l'en-tête du skin
+    for entry in items:
+        state = entry.get('state')
+        url = entry.get('play_url') or ''
+        listing_entry = {'label': entry.get('title', ''), 'title': entry.get('title', ''),
+                         'art': entry.get('art') or {}, 'path': url, 'kind': entry.get('kind'),
+                         'key': entry['key'], 'year': entry.get('year'),
+                         'mediatype': 'episode' if entry.get('kind') == 'episode' else 'movie'}
+        saved = resume.get(entry['key']) or {}
+        position, total = saved.get('position', 0), saved.get('total', 0)
+        item = _listitem(listing_entry, (position, total) if position and total else None, list_name='')
+        manage = 'RunPlugin(%s)' % plugin_url(a='dl_manage', key=entry['key'])
+        if state == downloads.DONE:
+            item.setProperty('raketa.offline', 'true')
+            size = entry.get('size') or 0
+            if not position:
+                item.setLabel2(T(33069) % (size / 1073741824.0) if size >= 1073741824 else
+                               T(33070) % (size // 1048576))
+            target = url
+        else:
+            item.setProperty('raketa.dl.state', state or '')
+            item.setProperty('raketa.progress', str(downloads.percent(entry)))
+            item.setLabel2(downloads.state_label(entry))
+            item.setProperty('IsPlayable', 'false')
+            target = plugin_url(a='dl_manage', key=entry['key'])
+        item.addContextMenuItems([(T(33071), manage)])
+        xbmcplugin.addDirectoryItem(handle, target, item, False)
+    _end(handle, 'episodes' if not widget else 'videos', widget)     # vignettes larges, avec les badges
 
 
 def _repair_art(entry):
@@ -453,6 +503,29 @@ def run(argv):
             lists.remove(params.get('n', ''), params.get('key', ''))
         else:
             lists.move_top(params.get('n', ''), params.get('key', ''))
+    elif action in ('profiles', 'profiles_manage', 'profile'):
+        from . import profiles
+        if action == 'profiles':
+            profiles.choose(startup=params.get('startup') == '1')
+        elif action == 'profiles_manage':
+            profiles.manage()
+        else:
+            profiles.switch(params.get('id', ''))
+    elif action in ('dl_add', 'dl_remove', 'dl_pause', 'dl_row', 'dl_manage', 'dl_open'):
+        from . import downloads
+        if action == 'dl_open':
+            xbmc.executebuiltin('ActivateWindow(Videos,%s,return)' % plugin_url(a='dl_row'))
+        elif action == 'dl_add':
+            query = params.get('u', '').split('?', 1)[-1]
+            downloads.add_from_params(dict(parse_qsl(query)))
+        elif action == 'dl_remove':
+            downloads.remove(params.get('key', ''))
+        elif action == 'dl_pause':
+            downloads.toggle_pause(params.get('key', ''))
+        elif action == 'dl_manage':
+            downloads.manage(params.get('key', ''))
+        else:
+            list_downloads(handle, widget)
     elif action == 'search':
         search(handle, params.get('q', ''))
     elif action == 'trakt':

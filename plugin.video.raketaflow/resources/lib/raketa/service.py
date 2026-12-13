@@ -426,6 +426,9 @@ class Service(object):
                     iptvkodi.refresh_guide_if_due()
                 if listing.refresh_one():
                     kodi.set_activity('')
+                    continue
+                from . import instant
+                instant.warm(busy)                   # lecture instantanée : liens préparés
                 perf.elementum_sleep_if_idle()
             except Exception as error:
                 kodi.log('Travail de fond : %s' % error, xbmc.LOGWARNING)
@@ -440,6 +443,13 @@ class Service(object):
         player.clear_next()
         player.clear_loading()
         _boot(T(32966), started)
+        try:
+            from . import profiles
+            profiles.publish()                    # profil actif (accueil Enfants, rangées perso)
+            if len(profiles.store().all()) > 1 and kodi.setting_bool('profile_ask', True):
+                xbmc.executebuiltin('RunPlugin(plugin://plugin.video.raketaflow/?a=profiles&startup=1)')
+        except Exception as error:
+            kodi.log('Profils : %s' % error, xbmc.LOGWARNING)
         try:
             from . import extensions, lists
             lists.publish()
@@ -463,6 +473,10 @@ class Service(object):
                 worker = threading.Thread(target=self._housekeeping)
                 worker.daemon = True
                 worker.start()
+                from . import downloads       # téléchargements hors connexion, un à la fois
+                loader = threading.Thread(target=downloads.Worker(self.monitor).run)
+                loader.daemon = True
+                loader.start()
             if (not scan_checked and waited >= 90 and not self.session
                     and not xbmc.Player().isPlaying() and xbmc.getGlobalIdleTime() >= 30):
                 scan_checked = True          # dans son propre fil : le service continue de suivre la lecture

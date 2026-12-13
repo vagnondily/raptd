@@ -1003,3 +1003,35 @@ msgstr ""
 msgctxt "#31264"
 msgid "Back saves your changes. Cancel discards them."
 msgstr ""
+
+msgctxt "#31265"
+msgid "Ready"
+msgstr ""
+
+msgctxt "#31266"
+msgid "Downloaded"
+msgstr ""
+
+msgctxt "#31270"
+msgid "Family films"
+msgstr ""
+
+msgctxt "#31271"
+msgid "Animated films"
+msgstr ""
+
+msgctxt "#31273"
+msgid "Kids’ series"
+msgstr ""
+
+msgctxt "#31274"
+msgid "Family series"
+msgstr ""
+
+msgctxt "#31275"
+msgid "Kids’ anime"
+msgstr ""
+
+msgctxt "#31276"
+msgid "French cartoons"
+msgstr ""

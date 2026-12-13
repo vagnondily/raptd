@@ -126,7 +126,7 @@ def mark_m3u(text, names, group):
 
 def favourites():
     from . import kodi
-    return Favourites(kodi.profile_path('tv_favourites.json'))
+    return Favourites(kodi.profile_path('tv_favourites.json'))   # chaînes communes à la maison
 
 
 def group_label():

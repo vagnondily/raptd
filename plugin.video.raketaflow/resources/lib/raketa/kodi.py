@@ -90,6 +90,16 @@ def profile_path(*parts):
     return path
 
 
+def user_path(name):
+    """Fichier propre au profil actif (« Qui regarde ? ») : reprises, listes, recherches, favoris TV.
+
+    Le premier profil garde les fichiers d'origine : rien ne change pour qui n'a qu'un profil."""
+    active = HOME.getProperty('raketa.profile.id') or setting('profile_id', '') or 'main'
+    if active == 'main' or not active.replace('_', '').isalnum():
+        return profile_path(name)
+    return profile_path('profiles', active, name)
+
+
 def jsonrpc(method, params=None):
     request = {'jsonrpc': '2.0', 'id': 1, 'method': method}
     if params is not None:

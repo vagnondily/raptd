@@ -87,6 +87,28 @@ ROWS['anime_action'] = vstream.tmdb_url('showSeries', siteUrl=_TV,
                                         term=_popular(20, with_original_language='ja', with_genres='16,10759'))
 ROWS['anime_films'] = vstream.tmdb_url('showMovies', siteUrl=_MOVIES,
                                        term=_popular(20, with_original_language='ja', with_genres=16))
+# Profil Enfants : films classés tous publics (US « G » ou « PG ») et séries du genre TMDB Enfants.
+_KIDS_MOVIES = dict(certification_country='US', **{'certification.lte': 'PG'})
+_NOT_FOR_KIDS_TV = '80,18,9648,10768'          # crime, drame, mystère, guerre & politique
+ROWS['kids_movies'] = vstream.tmdb_url('showMovies', siteUrl=_MOVIES,
+                                       term=_popular(50, with_genres=10751, **_KIDS_MOVIES))
+ROWS['kids_animation'] = vstream.tmdb_url('showMovies', siteUrl=_MOVIES,
+                                          term=_popular(50, with_genres=16, **_KIDS_MOVIES))
+ROWS['kids_top'] = vstream.tmdb_url('showMovies', siteUrl=_MOVIES,
+                                    term='&'.join(['with_genres=10751', 'certification_country=US',
+                                                   'certification.lte=PG', 'sort_by=vote_average.desc',
+                                                   'vote_count.gte=1500']))
+ROWS['kids_series'] = vstream.tmdb_url('showSeries', siteUrl=_TV,
+                                       term=_popular(10, with_genres=10762, without_genres=_NOT_FOR_KIDS_TV))
+ROWS['kids_family_series'] = vstream.tmdb_url('showSeries', siteUrl=_TV,
+                                              term=_popular(20, with_genres=10751, without_genres=_NOT_FOR_KIDS_TV))
+ROWS['kids_anime'] = vstream.tmdb_url('showSeries', siteUrl=_TV,
+                                      term=_popular(5, with_original_language='ja', with_genres='16,10762',
+                                                    without_genres=_NOT_FOR_KIDS_TV))
+ROWS['kids_french'] = vstream.tmdb_url('showSeries', siteUrl=_TV,
+                                       term=_popular(5, with_original_language='fr', with_genres=10762))
+KIDS_ROWS = ('kids_movies', 'kids_animation', 'kids_top', 'kids_series', 'kids_family_series', 'kids_anime',
+             'kids_french')
 TRAKT_PAGES = 3          # vStream donne 10 titres Trakt par page : 3 pages pour une rangée bien remplie
 
 

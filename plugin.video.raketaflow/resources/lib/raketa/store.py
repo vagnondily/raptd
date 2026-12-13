@@ -124,6 +124,11 @@ class Cache(object):
             return None, None
         return entry.get('data'), time.time() - entry.get('time', 0)
 
+    def stamp(self, key):
+        """Heure d'enregistrement d'une entrée (0 si absente)."""
+        entry = _read(self._path(key), None)
+        return entry.get('time', 0) if entry else 0
+
     def put(self, key, data):
         _write(self._path(key), {'time': int(time.time()), 'data': data})
 

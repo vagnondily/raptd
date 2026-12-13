@@ -1003,3 +1003,35 @@ msgstr "Synchro son"
 msgctxt "#31264"
 msgid "Back saves your changes. Cancel discards them."
 msgstr "Retour enregistre tes changements. Annuler les oublie."
+
+msgctxt "#31265"
+msgid "Ready"
+msgstr "Prêt"
+
+msgctxt "#31266"
+msgid "Downloaded"
+msgstr "Téléchargé"
+
+msgctxt "#31270"
+msgid "Family films"
+msgstr "Films pour toute la famille"
+
+msgctxt "#31271"
+msgid "Animated films"
+msgstr "Films d’animation"
+
+msgctxt "#31273"
+msgid "Kids’ series"
+msgstr "Séries pour enfants"
+
+msgctxt "#31274"
+msgid "Family series"
+msgstr "Séries en famille"
+
+msgctxt "#31275"
+msgid "Kids’ anime"
+msgstr "Animés pour enfants"
+
+msgctxt "#31276"
+msgid "French cartoons"
+msgstr "Dessins animés français"

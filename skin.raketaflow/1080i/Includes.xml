@@ -461,6 +461,17 @@
       </control>
     </definition>
   </include>
+  <variable name="TileBadgeLabel">
+    <value condition="String.IsEqual(ListItem.Property(raketa.offline),true)">$LOCALIZE[31266]</value>
+    <value condition="!String.IsEmpty(ListItem.Property(raketa.dl.state))">$INFO[ListItem.Property(raketa.progress),, %]</value>
+    <value>$LOCALIZE[31265]</value>
+  </variable>
+  <variable name="TileBadgeIcon">
+    <value condition="String.IsEqual(ListItem.Property(raketa.offline),true)">icons/download.png</value>
+    <value condition="!String.IsEmpty(ListItem.Property(raketa.dl.state))">icons/downloading.png</value>
+    <value>icons/bolt.png</value>
+  </variable>
+
   <include name="WideTile">
     <param name="focused" default="false" />
     <definition>
@@ -495,6 +506,26 @@
         <left>36</left><top>212</top><width>352</width><height>6</height>
         <info>ListItem.PercentPlayed</info>
         <visible>String.IsEmpty(ListItem.ChannelName) + Integer.IsGreater(ListItem.PercentPlayed,0)</visible>
+      </control>
+      <!-- Badges : « Prêt » (lien préparé, la lecture part tout de suite), « Téléchargé » (hors ligne),
+           « 42 % » (téléchargement en cours ou en attente). -->
+      <control type="group">
+        <left>32</left><top>26</top>
+        <visible>String.IsEqual(ListItem.Property(raketa.ready),true) | String.IsEqual(ListItem.Property(raketa.offline),true) | !String.IsEmpty(ListItem.Property(raketa.dl.state))</visible>
+        <control type="image">
+          <left>0</left><top>0</top><width>164</width><height>34</height>
+          <texture border="12">rounded.png</texture><colordiffuse>focus</colordiffuse>
+        </control>
+        <control type="image">
+          <left>8</left><top>5</top><width>24</width><height>24</height>
+          <texture colordiffuse="FF080B16">$VAR[TileBadgeIcon]</texture>
+        </control>
+        <control type="label">
+          <left>36</left><top>0</top><width>122</width><height>34</height>
+          <font>font10</font><textcolor>FF080B16</textcolor><aligny>center</aligny>
+          <label>$VAR[TileBadgeLabel]</label>
+          <scroll>false</scroll>
+        </control>
       </control>
       <control type="image">
         <left>11</left><top>5</top><width>402</width><height>234</height>
