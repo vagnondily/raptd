@@ -43,6 +43,14 @@ http://tv.example/viva.m3u8
 http://tv.example/dead.m3u8
 #EXTINF:-1 tvg-id="TVM.mg@SD",TVM HD
 http://tv.example/tvm.m3u8
+#EXTINF:-1 group-title="Undefined",TVM
+https://stream.tvm.co.mz/hls/tvm/playlist.m3u8
+#EXTINF:-1 group-title="Actualités",Africa Info Direct
+http://tv.example/africa-info.m3u8
+#EXTINF:-1 group-title="Religious | Gospel",Lumière
+http://tv.example/lumiere.m3u8
+#EXTINF:-1 tvg-country="BE" group-title="Undefined",Télé Bruxelles
+http://tv.example/bx1.m3u8
 '''
 
 CONFIG = {'favourite_countries': ['mg'], 'lang': 'fr', 'max_test': 100, 'sources': [
@@ -99,7 +107,7 @@ def test_working_channels_kept_once_madagascar_first(tmp_path):
     mg = iptv.parse_m3u(io.open(os.path.join(out, 'raketa-mg.m3u'), encoding='utf-8').read())
     assert [c['name'] for c in mg] == ['Kolo TV', 'TVM HD', 'Viva Madagascar']
     head = io.open(os.path.join(out, 'raketa-clean.m3u'), encoding='utf-8').readline()
-    assert 'https://example.org/guide.xml.gz' in head       # guide repris de la liste source
+    assert 'example.org' not in head          # guide d'une source pas repris (souvent d'un autre pays)
 
 
 def test_report_lists_madagascar_found_missing_and_pay(tmp_path):
@@ -109,7 +117,8 @@ def test_report_lists_madagascar_found_missing_and_pay(tmp_path):
     assert 'RTA' in mg['missing']
     assert {'GSTV', 'Novegasy'} <= set(mg['pay_excluded'])
     saved = json.load(io.open(os.path.join(out, 'report.json'), encoding='utf-8'))
-    assert saved['stats']['kept'] == report['stats']['kept'] == 5     # Kolo, TVM, Viva, Canal Algérie, France 24
+    # Kolo, TVM HD, Viva, Canal Algérie, France 24, et les 4 chaînes ajoutées pour les groupes
+    assert saved['stats']['kept'] == report['stats']['kept'] == 9
     down = [s for s in saved['sources'] if s['name'] == 'En panne'][0]
     assert down['error'] == 'HTTP Error 503' and down['added'] == 0
     readme = io.open(os.path.join(out, 'README.md'), encoding='utf-8').read()
@@ -176,3 +185,32 @@ def test_raketa_list_goes_into_a_free_slot_once(monkeypatch):
     for slot in range(3, 7):
         settings['iptv_url%d' % slot] = 'http://autre.example/%d.m3u' % slot
     assert iptvkodi.add_raketa_list(1) is None                  # 6 cases prises
+
+
+def test_same_name_in_another_country_is_not_malagasy(tmp_path):
+    report, out = _build(tmp_path)
+    channels = iptv.parse_m3u(io.open(os.path.join(out, 'raketa-clean.m3u'), encoding='utf-8').read())
+    mozambique = [c for c in channels if 'tvm.co.mz' in c['url']][0]
+    assert mozambique['attrs'].get('tvg-country') == 'MZ'          # TVM du Mozambique (domaine .mz)
+    assert mozambique['attrs']['group-title'] != 'Madagascar'
+    mg = iptv.parse_m3u(io.open(os.path.join(out, 'raketa-mg.m3u'), encoding='utf-8').read())
+    assert all('tvm.co.mz' not in c['url'] for c in mg)
+
+
+def test_unknown_groups_are_guessed_or_sorted_by_country(tmp_path):
+    report, out = _build(tmp_path)
+    channels = iptv.parse_m3u(io.open(os.path.join(out, 'raketa-clean.m3u'), encoding='utf-8').read())
+    group = dict((c['name'], c['attrs']['group-title']) for c in channels)
+    assert group['Africa Info Direct'] == 'Info'          # « Actualités »
+    assert group['Lumière'] == 'Religion'                 # « Religious | Gospel »
+    assert group['Télé Bruxelles'] == 'Autres · Belgique'  # rien à deviner : rangée par pays
+
+
+def test_epg_only_from_config(tmp_path):
+    patterns = iptv_clean.load_blocklist(os.path.join(ROOT, 'iptv', 'blocklist.txt'))
+    config = dict(CONFIG, epg='https://guide.example/fr.xml.gz')
+    out = str(tmp_path / 'out')
+    iptv_clean.build(config, patterns, [], out, workers=2, today='2026-12-13',
+                     read=fake_read, test=fake_test, log=lambda *a: None)
+    head = io.open(os.path.join(out, 'raketa-clean.m3u'), encoding='utf-8').readline()
+    assert 'https://guide.example/fr.xml.gz' in head

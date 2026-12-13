@@ -2707,3 +2707,7 @@ msgstr "Coche au moins un pays."
 msgctxt "#33201"
 msgid "No channel found for “%s”."
 msgstr "Aucune chaîne trouvée pour « %s »."
+
+msgctxt "#33210"
+msgid "Touch mode on: tap to choose, swipe to scroll. You can change it in Settings."
+msgstr "Mode tactile activé : touche pour choisir, glisse pour faire défiler. Modifiable dans Réglages."

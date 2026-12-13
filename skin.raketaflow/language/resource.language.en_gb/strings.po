@@ -1187,3 +1187,23 @@ msgstr ""
 msgctxt "#31329"
 msgid "My channels"
 msgstr ""
+
+msgctxt "#31330"
+msgid "Touch mode (phone, tablet)"
+msgstr ""
+
+msgctxt "#31331"
+msgid "Back"
+msgstr ""
+
+msgctxt "#31332"
+msgid "OK: play or open  ·  ←: menu  ·  Back: previous folder"
+msgstr ""
+
+msgctxt "#31333"
+msgid "Tap: open  ·  Long press: options  ·  ← at the top: back"
+msgstr ""
+
+msgctxt "#31334"
+msgid "Tap: open  ·  Long press: options  ·  Phone’s Back gesture: back"
+msgstr ""

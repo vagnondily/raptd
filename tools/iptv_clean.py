@@ -88,6 +88,29 @@ def read_source(source, root=ROOT, load=iptv.load_playlist):
     return '', '', error or 'aucune adresse'
 
 
+# Domaines en .tv, .io… : utilisés partout, ils ne disent rien du pays.
+_GENERIC_TLDS = {'tv', 'io', 'me', 'fm', 'ly', 'to', 'cc', 'ws', 'gg', 'la', 'ai', 'sh', 'su', 'co', 'am', 'nu',
+                 'is', 'eu', 'us'}
+
+
+def url_country(url):
+    """Pays du serveur d'après son domaine (« stream.tvm.co.mz » -> « mz »), sinon ''."""
+    host = re.sub(r'^[a-z]+://', '', (url or '').lower()).split('/')[0].split(':')[0]
+    last = host.rsplit('.', 1)[-1] if '.' in host else ''
+    return last if len(last) == 2 and last.isalpha() and last not in _GENERIC_TLDS else ''
+
+
+def is_madagascar(channel, mg_keys):
+    """Même nom qu'une chaîne du CSV et rien qui désigne un autre pays (TVM du Mozambique…)."""
+    if iptv.channel_key(channel['name']) not in mg_keys:
+        return False
+    country = iptvorg.country_of(channel)
+    if country and country != 'mg':
+        return False
+    where = url_country(channel.get('url'))
+    return not where or where == 'mg'
+
+
 def collect(config, patterns, reference, read=read_source):
     """Chaînes de toutes les sources, sans adresse en double ni chaîne payante."""
     mg_keys = dict((iptv.channel_key(r['name']), r['name']) for r in reference)
@@ -105,9 +128,10 @@ def collect(config, patterns, reference, read=read_source):
                 removed.append(channel['name'])
                 continue
             attrs = channel.setdefault('attrs', {})
-            if not iptv.channel_country(channel):
-                key = iptv.channel_key(channel['name'])
-                country = 'mg' if key in mg_keys else source.get('country', '')
+            if is_madagascar(channel, mg_keys):
+                attrs['tvg-country'] = 'MG'
+            elif not iptv.channel_country(channel):
+                country = url_country(channel.get('url')) or source.get('country', '')
                 if country:
                     attrs['tvg-country'] = country.upper()
             channels.append(channel)
@@ -120,7 +144,7 @@ def collect(config, patterns, reference, read=read_source):
 
 def madagascar_status(kept, reference, patterns):
     """Chaînes du CSV : trouvées dans la liste, absentes, ou payantes (jamais ajoutées)."""
-    keys = set(iptv.channel_key(c['name']) for c in kept)
+    keys = set(iptv.channel_key(c['name']) for c in kept if iptvorg.country_of(c) == 'mg')
     found, missing, pay = [], [], []
     for row in reference:
         if blocked({'name': row['name']}, patterns) or 'canal+' in plain(row['network']):
@@ -207,7 +231,9 @@ def build(config, patterns, reference, out, workers=48, timeout=10, limit=None, 
     for channel in kept:
         channel['attrs']['raketa-checked'] = today
         channel['attrs'].pop('m3upp-share', None)
-    epg = guides[0] if guides else ''
+    # Guide TV : seulement celui choisi dans sources.json. Celui d'une source peut être celui d'un
+    # autre pays (guide américain de 100 Mo) : trop lourd et inutile sur une petite box.
+    epg = config.get('epg', '')
     os.makedirs(out, exist_ok=True)
     iptv.write_m3u(kept, os.path.join(out, 'raketa-clean.m3u'), epg)
     mg = [c for c in kept if iptvorg.country_of(c) == 'mg']

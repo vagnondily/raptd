@@ -2112,6 +2112,7 @@
       <include>SidebarBackdrop</include>
       <control type="list" id="9000">
         <left>0</left><top>140</top><width>480</width><height>920</height>
+        <hitrect x="0" y="140" w="150" h="920" />          <!-- toucher/souris : seulement la colonne des icônes -->
         <orientation>vertical</orientation>
         <scrolltime>120</scrolltime>
         <onright>5000</onright>
@@ -2232,6 +2233,7 @@
       <include>SidebarBackdrop</include>
       <control type="list" id="9000">
         <left>0</left><top>140</top><width>480</width><height>920</height>
+        <hitrect x="0" y="140" w="150" h="920" />          <!-- toucher/souris : seulement la colonne des icônes -->
         <orientation>vertical</orientation>
         <scrolltime>120</scrolltime>
         <onright condition="Control.IsVisible(50)">50</onright>
@@ -2354,6 +2356,7 @@
       <include>SidebarBackdrop</include>
       <control type="list" id="9000">
         <left>0</left><top>140</top><width>480</width><height>920</height>
+        <hitrect x="0" y="140" w="150" h="920" />          <!-- toucher/souris : seulement la colonne des icônes -->
         <orientation>vertical</orientation>
         <scrolltime>120</scrolltime>
         <onright>50</onright>
@@ -2474,6 +2477,7 @@
       <include>SidebarBackdrop</include>
       <control type="list" id="9000">
         <left>0</left><top>140</top><width>480</width><height>920</height>
+        <hitrect x="0" y="140" w="150" h="920" />          <!-- toucher/souris : seulement la colonne des icônes -->
         <orientation>vertical</orientation>
         <scrolltime>120</scrolltime>
         <onright>100</onright>
@@ -2594,6 +2598,7 @@
       <include>SidebarBackdrop</include>
       <control type="list" id="9000">
         <left>0</left><top>140</top><width>480</width><height>920</height>
+        <hitrect x="0" y="140" w="150" h="920" />          <!-- toucher/souris : seulement la colonne des icônes -->
         <orientation>vertical</orientation>
         <scrolltime>120</scrolltime>
         <onright>50</onright>

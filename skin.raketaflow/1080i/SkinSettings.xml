@@ -62,6 +62,13 @@
         <selected>Skin.HasSetting(raketa_show_errors)</selected>
         <onclick>Skin.ToggleSetting(raketa_show_errors)</onclick>
       </control>
+      <control type="radiobutton" id="137">
+        <width>1000</width><height>84</height>
+        <label>$LOCALIZE[31330]</label>
+        <selected>Skin.HasSetting(raketa_touch)</selected>
+        <onclick>Skin.ToggleSetting(raketa_touch)</onclick>
+        <onclick>Skin.SetBool(raketa_touch_checked)</onclick>
+      </control>
       <control type="label">
         <width>1000</width><height>60</height>
         <font>font13_semi</font><textcolor>accent</textcolor><label>$LOCALIZE[31155]</label>

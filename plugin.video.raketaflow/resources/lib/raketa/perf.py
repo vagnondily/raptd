@@ -231,8 +231,19 @@ def reload_elementum_rows():
 
 KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
 <!-- Raketa Flow : appui long sur Retour depuis l'accueil = menu Quitter / Redémarrer.
-     (Le bouton Home d'Android ne peut pas être intercepté par Kodi.) -->
+     (Le bouton Home d'Android ne peut pas être intercepté par Kodi.)
+     Écran tactile : un appui long sur la vidéo ouvre les commandes au lieu de quitter la vidéo. -->
 <keymap>
+  <FullscreenVideo>
+    <touch>
+      <longpress>OSD</longpress>
+    </touch>
+  </FullscreenVideo>
+  <FullscreenLiveTV>
+    <touch>
+      <longpress>OSD</longpress>
+    </touch>
+  </FullscreenLiveTV>
   <home>
     <keyboard>
       <backspace mod="longpress">ActivateWindow(shutdownmenu)</backspace>
@@ -263,6 +274,43 @@ def ensure_keymap():
         handle.write(KEYMAP)
     xbmc.executebuiltin('Action(reloadkeymaps)')
     return True
+
+
+# --- Écran tactile ------------------------------------------------------------------------------
+
+TOUCH_SETTING = 'raketa_touch'
+TOUCH_CHECKED = 'raketa_touch_checked'
+
+
+def looks_like_phone(width, height, android=True):
+    """Téléphone ou tablette : Android sur un écran qui n'est pas en 16:9 (box et TV le sont toutes).
+    20:9, 19.5:9 pour les téléphones, 16:10 ou 4:3 pour les tablettes."""
+    try:
+        width, height = int(width), int(height)
+    except (TypeError, ValueError):
+        return False
+    if not android or width <= 0 or height <= 0:
+        return False
+    return abs(float(width) / height - 16.0 / 9) > 0.06
+
+
+def detect_touch():
+    """Une seule fois : allume le mode tactile sur un téléphone ou une tablette Android.
+    Le réglage reste modifiable dans Réglages (Raketa Flow) ; on ne le retouche plus ensuite."""
+    if xbmc.getCondVisibility('Skin.HasSetting(%s)' % TOUCH_CHECKED):
+        return False
+    android = xbmc.getCondVisibility('System.Platform.Android')
+    width = xbmc.getInfoLabel('System.ScreenWidth')
+    height = xbmc.getInfoLabel('System.ScreenHeight')
+    if not width or not height:
+        return False                      # écran pas encore connu : on réessaiera
+    xbmc.executebuiltin('Skin.SetBool(%s)' % TOUCH_CHECKED)
+    if looks_like_phone(width, height, android):
+        xbmc.executebuiltin('Skin.SetBool(%s)' % TOUCH_SETTING)
+        kodi.log('Mode tactile allumé (écran %sx%s)' % (width, height))
+        kodi.notify(T(33210))
+        return True
+    return False
 
 
 # --- Démarrage ----------------------------------------------------------------------------------

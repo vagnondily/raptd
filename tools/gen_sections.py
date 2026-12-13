@@ -558,6 +558,7 @@ def sidebar(name, onright):
            '      <include>SidebarBackdrop</include>',
            '      <control type="list" id="9000">',
            '        <left>0</left><top>140</top><width>480</width><height>920</height>',
+           '        <hitrect x="0" y="140" w="150" h="920" />          <!-- toucher/souris : seulement la colonne des icônes -->',
            '        <orientation>vertical</orientation>',
            '        <scrolltime>120</scrolltime>']
     out += ['        <onright%s>%s</onright>' % (' condition="%s"' % escape(c) if c else '', a) for c, a in onright]

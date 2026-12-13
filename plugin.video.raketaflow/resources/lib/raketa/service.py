@@ -596,6 +596,11 @@ class Service(object):
             kodi.log('Suivi des arrêts : %s' % error, xbmc.LOGWARNING)
         kodi.HOME.clearProperty('raketa.boot.done')
         kodi.HOME.clearProperty('raketa.boot.skip')
+        try:
+            from . import perf
+            perf.detect_touch()            # téléphone ou tablette : commandes tactiles dès le début
+        except Exception as error:
+            kodi.log('Écran tactile : %s' % error, xbmc.LOGWARNING)
         _boot(T(32938), started, 5)
         kodi.set_activity(T(32938))
         player.publish_continue_flag()

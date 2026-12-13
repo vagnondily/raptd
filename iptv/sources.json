@@ -2,7 +2,8 @@
   "comment": "Listes publiques lues chaque jour par tools/iptv_clean.py. « file » : copie locale utilisée si l'adresse ne donne pas une liste M3U. « country » : pays donné aux chaînes de la liste qui n'en ont pas.",
   "favourite_countries": ["mg"],
   "lang": "fr",
-  "max_test": 4000,
+  "max_test": 6000,
+  "epg": "",
   "sources": [
     {"name": "iptv-org · Madagascar", "url": "https://iptv-org.github.io/iptv/countries/mg.m3u", "country": "mg"},
     {"name": "iptv-org · France", "url": "https://iptv-org.github.io/iptv/countries/fr.m3u", "country": "fr"},

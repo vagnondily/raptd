@@ -319,7 +319,22 @@
     <control type="image">
       <left>40</left><top>44</top><width>64</width><height>64</height>
       <texture>logo_mark.png</texture>
-      <visible>!Control.HasFocus(9000)</visible>
+      <visible>!Control.HasFocus(9000) + [!Skin.HasSetting(raketa_touch) | Window.IsActive(home)]</visible>
+    </control>
+    <!-- Mode tactile : bouton Retour à la place du logo (dossiers, TV, réglages). -->
+    <control type="button" id="9096">
+      <left>28</left><top>32</top><width>88</width><height>88</height>
+      <label />
+      <texturenofocus border="16" colordiffuse="CC1A1F30">rounded.png</texturenofocus>
+      <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+      <onclick>Back</onclick>
+      <onright>noop</onright><onleft>noop</onleft><onup>noop</onup><ondown>noop</ondown>
+      <visible>Skin.HasSetting(raketa_touch) + !Window.IsActive(home) + !Control.HasFocus(9000)</visible>
+    </control>
+    <control type="image">
+      <left>50</left><top>54</top><width>44</width><height>44</height>
+      <texture colordiffuse="text">icons/back.png</texture>
+      <visible>Skin.HasSetting(raketa_touch) + !Window.IsActive(home) + !Control.HasFocus(9000)</visible>
     </control>
     <control type="image">
       <left>40</left><top>50</top><width>330</width><height>56</height>
@@ -691,11 +706,20 @@
   <!-- Barre d'aide en bas d'écran. -->
   <include name="HintBar">
     <param name="label" default="" />
+    <param name="touch" default="$LOCALIZE[31333]" />
     <definition>
       <control type="label">
         <left>160</left><top>1030</top><width>1700</width><height>40</height>
         <font>font12</font><textcolor>mute</textcolor>
         <label>$PARAM[label]</label>
+        <visible>!Skin.HasSetting(raketa_touch)</visible>
+      </control>
+      <!-- Mode tactile : les gestes à la place des touches de la télécommande. -->
+      <control type="label">
+        <left>160</left><top>1030</top><width>1700</width><height>40</height>
+        <font>font12</font><textcolor>mute</textcolor>
+        <label>$PARAM[touch]</label>
+        <visible>Skin.HasSetting(raketa_touch)</visible>
       </control>
     </definition>
   </include>

@@ -2707,3 +2707,7 @@ msgstr ""
 msgctxt "#33201"
 msgid "No channel found for “%s”."
 msgstr ""
+
+msgctxt "#33210"
+msgid "Touch mode on: tap to choose, swipe to scroll. You can change it in Settings."
+msgstr ""

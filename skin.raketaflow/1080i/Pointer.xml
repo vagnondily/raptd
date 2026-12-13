@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Pointeur souris (télécommandes « air mouse »). -->
+<!-- Pointeur souris (télécommandes « air mouse », PC). Sur écran tactile, Kodi ne l'affiche pas. -->
 <window>
   <controls>
     <control type="image" id="1">
-      <left>0</left><top>0</top><width>18</width><height>18</height>
-      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <left>0</left><top>0</top><width>36</width><height>36</height>
+      <texture>pointer.png</texture>
     </control>
     <control type="image" id="2">
-      <left>0</left><top>0</top><width>18</width><height>18</height>
-      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <left>0</left><top>0</top><width>36</width><height>36</height>
+      <texture colordiffuse="accent">pointer.png</texture>
     </control>
     <control type="image" id="3">
-      <left>0</left><top>0</top><width>18</width><height>18</height>
-      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+      <left>0</left><top>0</top><width>36</width><height>36</height>
+      <texture>pointer.png</texture>
     </control>
     <control type="image" id="4">
-      <left>0</left><top>0</top><width>18</width><height>18</height>
-      <texture>white.png</texture><colordiffuse>focus</colordiffuse>
+      <left>0</left><top>0</top><width>36</width><height>36</height>
+      <texture colordiffuse="accent">pointer.png</texture>
     </control>
   </controls>
 </window>

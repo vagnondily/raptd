@@ -85,8 +85,59 @@ def country_of(channel):
     return match.group(1).lower() if match else (channel.get('country') or '')
 
 
+# Mots des groupes d'autres listes (« Actualités », « Movies HD », « Religious | Gospel »…) -> catégorie.
+_GROUP_WORDS = [
+    ('news', r'news|infos?|information|actualites?|noticias|nachrichten|journal'),
+    ('sports', r'sports?|deportes|football|soccer|fight|racing|esports?'),
+    ('movies', r'movies?|films?|cinemas?|cine|peliculas'),
+    ('series', r'series|tv shows?|feuilletons?|telenovelas?'),
+    ('kids', r'kids?|children|enfants?|jeunesse|cartoons?|junior|infantil'),
+    ('animation', r'animation|animes?|dessins? animes?'),
+    ('music', r'music|musique|musica|clips?|hits'),
+    ('religious', r'religio\w*|church|eglise|islam\w*|christian\w*|gospel|catholi\w*|evangel\w*|quran|coran|'
+                  r'bible|faith|spiritual\w*'),
+    ('documentary', r'docs?|documentar\w*'),
+    ('entertainment', r'entertainment|divertissement|variety|varietes|reality'),
+    ('culture', r'culture|arts?'),
+    ('education', r'education|educational|learning|school|ecole'),
+    ('comedy', r'comedy|humou?r|comedie'),
+    ('lifestyle', r'lifestyle|fashion'),
+    ('cooking', r'cooking|cuisine|food|recettes?'),
+    ('travel', r'travel|voyages?|tourism'),
+    ('outdoor', r'outdoor|nature|animals?|animaux|wildlife|hunting|chasse|fishing|peche'),
+    ('auto', r'auto|cars?|motors?|motorsports?'),
+    ('business', r'business|economy|economie|finance|bourse'),
+    ('weather', r'weather|meteo'),
+    ('legislative', r'legislative|parliament|parlement|government|gouvernement|senat'),
+    ('shop', r'shopping|teleachat|shop'),
+    ('general', r'general|generalistes?'),
+]
+# Dans le nom de la chaîne, seulement des mots sans ambiguïté (« France Info », « Gospel TV »…).
+_NAME_WORDS = [
+    ('news', r'news|info|infos'), ('sports', r'sports?'), ('kids', r'kids|junior|cartoons?'),
+    ('music', r'music|musique|hits'), ('religious', r'gospel|church|eglise|islam|quran|coran|bible'),
+    ('movies', r'movies|cinema'), ('weather', r'weather|meteo'), ('cooking', r'cuisine|cooking'),
+    ('documentary', r'docu\w*'),
+]
+
+
+def _plain(text):
+    import unicodedata
+    text = unicodedata.normalize('NFKD', text or '')
+    return ''.join(c for c in text if not unicodedata.combining(c)).lower()
+
+
+def _guess(text, table):
+    text = _plain(text)
+    for code, words in table:
+        if re.search(r'(?<![a-z0-9])(?:%s)(?![a-z0-9])' % words, text):
+            return code
+    return None
+
+
 def categories_of(channel):
-    """Catégories iptv-org d'une chaîne (group-title « News;General »), en codes."""
+    """Catégories iptv-org d'une chaîne (group-title « News;General »), en codes.
+    Groupe inconnu : on devine avec les mots du groupe, puis du nom ; sinon « Autres »."""
     raw = (channel.get('attrs') or {}).get('group-title', '')
     known = dict((fr.lower(), code) for code, fr, _ in CATEGORIES)
     known.update((en.lower(), code) for code, _, en in CATEGORIES)
@@ -94,8 +145,12 @@ def categories_of(channel):
     out = []
     for part in re.split(r'[;|,/]', raw):
         code = known.get(part.strip().lower())
-        if code and code not in out:
+        if code and code not in out and code != OTHER:
             out.append(code)
+    if not out:
+        guess = _guess(raw, _GROUP_WORDS) or _guess(channel.get('name', ''), _NAME_WORDS)
+        if guess:
+            out.append(guess)
     return out or [OTHER]
 
 
@@ -139,10 +194,14 @@ def organize(channels, mode='category', favourite_countries=('mg',), lang='fr', 
             key = (1, 0 if country else 1, group.lower(), _category_rank(category))
         elif mode == 'source':
             group = channel.get('source') or 'TV'
-            key = (1, source_order.index(channel.get('source')), 0)
+            key = (1, source_order.index(channel.get('source')), '')
+        elif category == OTHER and country:
+            # Sans catégorie connue : rangée par pays (« Autres · France ») plutôt qu'un seul grand groupe.
+            group = '%s · %s' % (category_label(OTHER, lang), names.get(country, country.upper()))
+            key = (1, _category_rank(OTHER), group.lower())
         else:
             group = category_label(category, lang)
-            key = (1, _category_rank(category), 0)
+            key = (1, _category_rank(category), '')
         out = dict(channel)
         out['group'] = group
         ranked.append((key, (channel.get('name') or '').lower(), index, out))

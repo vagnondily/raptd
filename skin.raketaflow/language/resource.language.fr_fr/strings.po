@@ -1187,3 +1187,23 @@ msgstr "Supprimer le groupe"
 msgctxt "#31329"
 msgid "My channels"
 msgstr "Mes chaînes"
+
+msgctxt "#31330"
+msgid "Touch mode (phone, tablet)"
+msgstr "Mode tactile (téléphone, tablette)"
+
+msgctxt "#31331"
+msgid "Back"
+msgstr "Retour"
+
+msgctxt "#31332"
+msgid "OK: play or open  ·  ←: menu  ·  Back: previous folder"
+msgstr "OK : lancer ou ouvrir  ·  ← : menu  ·  Retour : dossier précédent"
+
+msgctxt "#31333"
+msgid "Tap: open  ·  Long press: options  ·  ← at the top: back"
+msgstr "Toucher : ouvrir  ·  Appui long : options  ·  ← en haut : retour"
+
+msgctxt "#31334"
+msgid "Tap: open  ·  Long press: options  ·  Phone’s Back gesture: back"
+msgstr "Toucher : ouvrir  ·  Appui long : options  ·  Geste Retour du téléphone : retour"

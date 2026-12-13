@@ -149,7 +149,7 @@
     <control type="group">
       <visible>Control.IsVisible(50)</visible>
       <include content="HintBar">
-        <param name="label" value="OK : lancer ou ouvrir  ·  ← : menu  ·  Retour : dossier précédent" />
+        <param name="label" value="$LOCALIZE[31332]" />
       </include>
     </control>
 
