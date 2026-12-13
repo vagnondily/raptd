@@ -619,12 +619,12 @@
 33134	Not started	À commencer
 33140	Sound	Son
 33141	Adjust the sound sync (test with beep and flash)	Régler le calage du son (test bip + flash)
-33142	Sound sync in ms, for every video and TV channel (positive = sound earlier)	Calage du son en ms, pour toutes les vidéos et la TV (positif = son plus tôt)
+33142	Sound sync in ms on this box, for every video and TV channel (positive = sound earlier)	Calage du son en ms sur cette box, pour toutes les vidéos et la TV (positif = son plus tôt)
 33143	Keep the audio output always ready (no late sound at start)	Garder la sortie audio toujours prête (pas de son en retard au démarrage)
 33144	Navigation sounds (clicks of the menus)	Sons de navigation (clics des menus)
 33145	Apply the recommended sound settings again	Remettre les réglages du son conseillés
 33146	Sound sync	Calage du son
-33147	Watch someone speaking (or the white flash of the test) and adjust until the sound matches the picture. The setting is kept for every video and TV channel.	Regarde quelqu’un parler (ou le flash blanc du test) et règle jusqu’à ce que le son tombe pile avec l’image. Le réglage sert ensuite pour toutes les vidéos et la TV.
+33147	Watch someone speaking (or the white flash of the test) and adjust until the sound matches the picture. Kept for every video and TV channel on this box (each box is set on its own).	Regarde quelqu’un parler (ou le flash blanc du test) et règle jusqu’à ce que le son tombe pile avec l’image. Vaut pour toutes les vidéos et la TV de cette box (chaque box se règle à part).
 33148	Sound on time	Son à l’heure
 33149	Sound %s s earlier	Son %s s plus tôt
 33150	Sound %s s later	Son %s s plus tard
@@ -642,3 +642,8 @@
 33161	Connection lost: the scan resumes when it is back	Connexion perdue : l’analyse reprend dès son retour
 33162	Preparing the home screen: %d/%d rows	Préparation de l’accueil : %d/%d rangées
 33163	Loading your profiles and lists…	Chargement de tes profils et listes…
+33164	Connection lost. Playback will start again by itself when it is back.	Connexion perdue. La lecture repartira toute seule à son retour.
+33165	Connection lost · playback resumes when it is back	Connexion perdue · reprise dès son retour
+33166	Still no connection: find the video in “Continue watching”.	Toujours pas de connexion : retrouve la vidéo dans « Continuer ».
+33167	Connection is back: resuming at %s	Connexion revenue : reprise à %s
+33168	Start again by itself after a network cut (same place)	Reprendre tout seul après une coupure du réseau (au même endroit)

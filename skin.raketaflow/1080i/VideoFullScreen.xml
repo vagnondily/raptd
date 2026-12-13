@@ -7,19 +7,6 @@
 <window>
   <onunload condition="!Skin.HasSetting(back_keeps_playing) + Player.HasVideo">SetProperty(raketa.backstop,1,home)</onunload>
   <controls>
-    <!-- Mise en mémoire (début de lecture, débit faible). -->
-    <control type="group">
-      <visible>Player.Caching</visible>
-      <control type="image">
-        <left>710</left><top>470</top><width>500</width><height>140</height>
-        <texture border="16">rounded.png</texture><colordiffuse>shade</colordiffuse>
-      </control>
-      <control type="label">
-        <left>710</left><top>470</top><width>500</width><height>140</height>
-        <align>center</align><aligny>center</aligny><font>font13_semi</font>
-        <label>$LOCALIZE[31046] $INFO[Player.CacheLevel,,%]</label><textcolor>text</textcolor>
-      </control>
-    </control>
     <!-- Barre rapide pendant une avance / un retour, ou en pause. -->
     <control type="group">
       <visible>[Player.Seeking | Player.DisplayAfterSeek | Player.Paused | Player.Forwarding | Player.Rewinding] + !Window.IsVisible(VideoOSD)</visible>

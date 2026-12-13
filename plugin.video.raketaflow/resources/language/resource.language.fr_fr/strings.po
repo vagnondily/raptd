@@ -2489,8 +2489,8 @@ msgid "Adjust the sound sync (test with beep and flash)"
 msgstr "Régler le calage du son (test bip + flash)"
 
 msgctxt "#33142"
-msgid "Sound sync in ms, for every video and TV channel (positive = sound earlier)"
-msgstr "Calage du son en ms, pour toutes les vidéos et la TV (positif = son plus tôt)"
+msgid "Sound sync in ms on this box, for every video and TV channel (positive = sound earlier)"
+msgstr "Calage du son en ms sur cette box, pour toutes les vidéos et la TV (positif = son plus tôt)"
 
 msgctxt "#33143"
 msgid "Keep the audio output always ready (no late sound at start)"
@@ -2509,8 +2509,8 @@ msgid "Sound sync"
 msgstr "Calage du son"
 
 msgctxt "#33147"
-msgid "Watch someone speaking (or the white flash of the test) and adjust until the sound matches the picture. The setting is kept for every video and TV channel."
-msgstr "Regarde quelqu’un parler (ou le flash blanc du test) et règle jusqu’à ce que le son tombe pile avec l’image. Le réglage sert ensuite pour toutes les vidéos et la TV."
+msgid "Watch someone speaking (or the white flash of the test) and adjust until the sound matches the picture. Kept for every video and TV channel on this box (each box is set on its own)."
+msgstr "Regarde quelqu’un parler (ou le flash blanc du test) et règle jusqu’à ce que le son tombe pile avec l’image. Vaut pour toutes les vidéos et la TV de cette box (chaque box se règle à part)."
 
 msgctxt "#33148"
 msgid "Sound on time"
@@ -2575,3 +2575,23 @@ msgstr "Préparation de l’accueil : %d/%d rangées"
 msgctxt "#33163"
 msgid "Loading your profiles and lists…"
 msgstr "Chargement de tes profils et listes…"
+
+msgctxt "#33164"
+msgid "Connection lost. Playback will start again by itself when it is back."
+msgstr "Connexion perdue. La lecture repartira toute seule à son retour."
+
+msgctxt "#33165"
+msgid "Connection lost · playback resumes when it is back"
+msgstr "Connexion perdue · reprise dès son retour"
+
+msgctxt "#33166"
+msgid "Still no connection: find the video in “Continue watching”."
+msgstr "Toujours pas de connexion : retrouve la vidéo dans « Continuer »."
+
+msgctxt "#33167"
+msgid "Connection is back: resuming at %s"
+msgstr "Connexion revenue : reprise à %s"
+
+msgctxt "#33168"
+msgid "Start again by itself after a network cut (same place)"
+msgstr "Reprendre tout seul après une coupure du réseau (au même endroit)"

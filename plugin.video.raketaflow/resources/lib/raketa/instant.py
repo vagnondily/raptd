@@ -67,6 +67,12 @@ def warm(busy, now=time.time):
     if now() - last < INTERVAL:
         return False
     kodi.HOME.setProperty('raketa.instant.last', str(now()))
+    from . import stall
+    if not stall.online():
+        # Box hors ligne (Wi-Fi coupé, box en veille) : tous les liens sembleraient morts et seraient
+        # oubliés à tort. On attend la prochaine tournée.
+        kodi.log('Lecture instantanée : pas de connexion, tournée remise à plus tard')
+        return False
     store, cache = player.resume_store(), player.source_cache()
     try:
         queue = lists.lists().queue()

@@ -1051,3 +1051,15 @@ msgstr "Vérification et lancement"
 msgctxt "#31280"
 msgid "OK: open now"
 msgstr "OK : ouvrir maintenant"
+
+msgctxt "#31281"
+msgid "Loading…"
+msgstr "Chargement…"
+
+msgctxt "#31282"
+msgid "Connection lost"
+msgstr "Connexion perdue"
+
+msgctxt "#31283"
+msgid "The video starts again by itself when the network is back · Back to stop"
+msgstr "La vidéo repart toute seule au retour du réseau · Retour pour arrêter"

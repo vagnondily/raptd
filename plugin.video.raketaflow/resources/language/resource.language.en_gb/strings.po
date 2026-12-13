@@ -2489,7 +2489,7 @@ msgid "Adjust the sound sync (test with beep and flash)"
 msgstr ""
 
 msgctxt "#33142"
-msgid "Sound sync in ms, for every video and TV channel (positive = sound earlier)"
+msgid "Sound sync in ms on this box, for every video and TV channel (positive = sound earlier)"
 msgstr ""
 
 msgctxt "#33143"
@@ -2509,7 +2509,7 @@ msgid "Sound sync"
 msgstr ""
 
 msgctxt "#33147"
-msgid "Watch someone speaking (or the white flash of the test) and adjust until the sound matches the picture. The setting is kept for every video and TV channel."
+msgid "Watch someone speaking (or the white flash of the test) and adjust until the sound matches the picture. Kept for every video and TV channel on this box (each box is set on its own)."
 msgstr ""
 
 msgctxt "#33148"
@@ -2574,4 +2574,24 @@ msgstr ""
 
 msgctxt "#33163"
 msgid "Loading your profiles and lists…"
+msgstr ""
+
+msgctxt "#33164"
+msgid "Connection lost. Playback will start again by itself when it is back."
+msgstr ""
+
+msgctxt "#33165"
+msgid "Connection lost · playback resumes when it is back"
+msgstr ""
+
+msgctxt "#33166"
+msgid "Still no connection: find the video in “Continue watching”."
+msgstr ""
+
+msgctxt "#33167"
+msgid "Connection is back: resuming at %s"
+msgstr ""
+
+msgctxt "#33168"
+msgid "Start again by itself after a network cut (same place)"
 msgstr ""

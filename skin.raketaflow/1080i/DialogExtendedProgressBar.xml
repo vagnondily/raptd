@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Progression en arrière-plan (installation d'extensions, téléchargements, chaînes testées).
-     Cachée pendant une vidéo en plein écran : elle ne doit pas gâcher l'image. -->
+     Cachée pendant une vidéo en plein écran : elle ne doit pas gâcher l'image.
+     Cachée aussi pour le démarrage de la TV de Kodi (« PVR manager is starting up », chaîne 19235) :
+     Kodi la montre à chaque lancement et peut la laisser 30 s sans bouger sur une petite box. -->
 <window>
   <depth>0.60</depth>
   <controls>
     <control type="group">
       <visible>!Window.IsActive(fullscreenvideo) + !Window.IsActive(videoosd) + !Window.IsActive(seekbar)</visible>
+      <visible>!String.IsEqual(Control.GetLabel(30),$LOCALIZE[19235])</visible>
       <animation effect="fade" time="200">VisibleChange</animation>
       <right>40</right><bottom>40</bottom><width>720</width><height>130</height>
       <control type="image">

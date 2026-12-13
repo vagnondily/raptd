@@ -1094,6 +1094,23 @@ def switch_quality(info, direction):
     return play_candidates(None, [chosen] + backups, work_info, position if position > 10 else 0)
 
 
+def reconnect(info, position):
+    """Lecture coupée par le réseau, qui est revenu : même titre au même endroit, sans question.
+    La source qui jouait d'abord (lien redemandé à vStream), puis les autres de la même recherche."""
+    key = info.get('key')
+    ranked = ((source_cache().get(key, 24 * 3600) or {}).get('ranked') or []) if key else []
+    current = info.get('source')
+    first = [c for c in ranked if c.get('path') == current] or ([{'path': current}] if current else [])
+    others = [c for c in ranked if c.get('path') != current]
+    if not first + others:
+        return False
+    work_info = dict((k, v) for k, v in info.items() if k not in ('source', 'source_lang'))
+    position = int(position or 0)
+    kodi.notify(T(33167) % fmt_time(position), ms=4000)
+    kodi.log('Reprise après coupure du réseau : %s à %ds' % (info.get('title', ''), position))
+    return play_candidates(None, first + others, work_info, position if position > 10 else 0)
+
+
 def change_source():
     """« Changer de source » pendant la lecture : la liste complète, la source en cours marquée."""
     info = _playing_info()

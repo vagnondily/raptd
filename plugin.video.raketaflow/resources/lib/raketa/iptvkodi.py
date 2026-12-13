@@ -109,10 +109,10 @@ def restore_probes(channels, data):
     return restored
 
 
-# Serveurs toujours en ligne : si le serveur d'une liste ne répond plus mais qu'eux répondent,
-# c'est ce serveur qui est en panne, pas la connexion de la box. L'analyse continue alors au lieu
-# d'attendre indéfiniment un retour qui ne viendra peut-être pas.
-REFERENCE_HOSTS = (('raw.githubusercontent.com', 443), ('www.google.com', 443))
+# Serveurs toujours en ligne (stall.REFERENCE_HOSTS) : si le serveur d'une liste ne répond plus
+# mais qu'eux répondent, c'est ce serveur qui est en panne, pas la connexion de la box. L'analyse
+# continue alors au lieu d'attendre indéfiniment un retour qui ne viendra peut-être pas.
+from .stall import REFERENCE_HOSTS  # noqa: E402
 
 
 def network_check(sources, timeout=5, reference=REFERENCE_HOSTS):

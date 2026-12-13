@@ -28,7 +28,8 @@ Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream 
 | ![Téléchargements](docs/captures/20-telechargements.jpg) Téléchargements hors connexion | ![Prêt](docs/captures/21-pret-et-telecharge.jpg) Badges « Prêt » et « Téléchargé » sur « Continuer » |
 | ![Réglages premium](docs/captures/22-reglages-premium.jpg) Réglages → Premium | ![Ouverture](docs/captures/23-ouverture-accueil.jpg) Accueil préparé pendant l’écran d’ouverture |
 | ![Recherche des liens](docs/captures/24-recherche-des-liens.jpg) Recherche des liens : étapes et pourcentage | ![Calage du son](docs/captures/25-calage-du-son.jpg) Calage du son avec la vidéo de test |
-| ![Reprise des chaînes](docs/captures/26-chaines-reprise.jpg) Analyse des chaînes reprise après une coupure | |
+| ![Reprise des chaînes](docs/captures/26-chaines-reprise.jpg) Analyse des chaînes reprise après une coupure | ![Chargement](docs/captures/27-chargement-pendant-la-video.jpg) « Chargement… » quand la vidéo se fige |
+| ![Connexion perdue](docs/captures/28-connexion-perdue.jpg) « Connexion perdue » : la vidéo repart toute seule | ![Reprise au retour du réseau](docs/captures/29-reprise-au-retour-du-reseau.jpg) Position gardée, reprise dès le retour du réseau |
 
 ## Ce que fait Raketa Flow
 
@@ -97,6 +98,7 @@ Sur certaines installations (barre de son, enceinte Bluetooth, son de la TV), le
 - Le même panneau s’ouvre **pendant une vidéo** (bouton **Synchro son** du lecteur, ou **Décalage audio** dans le panneau Audio), pour régler sur quelqu’un qui parle. **Retour** annule.
 - Le réglage gardé s’applique à **chaque lecture** : films, séries, TV en direct et Elementum, même si Kodi avait mémorisé un autre décalage pour un fichier.
 - **Son qui démarre et s’arrête avec l’image** : Raketa Flow garde la sortie audio de Kodi éveillée en continu. Sinon, la barre de son ou la TV se rendort entre deux sons, et le début de chaque son est coupé ou en retard. Les **sons de navigation** (clics des menus) sont coupés par défaut ; ils se remettent dans les réglages.
+- **Un réglage par box** : le calage est gardé dans la box où il a été fait. Si une seule box a le son en retard (par exemple une Mi Box 2 en bas, alors que la Mi Box S en haut est bonne), règle-le sur celle-là seulement ; l’autre reste à 0. Le retard dépend de la box, de sa version d’Android et de la TV ou de la barre de son branchée dessus.
 - Si un peu de son continue après l’arrêt d’une vidéo, il vient de la mémoire de l’enceinte ou de la barre de son (surtout en Bluetooth) : un câble HDMI ou optique le supprime.
 
 ### Reprise et touche Retour
@@ -105,6 +107,15 @@ Sur certaines installations (barre de son, enceinte Bluetooth, son de la TV), le
 - **Reprendre ou recommencer** : relancer un titre commencé ouvre une fenêtre avec l’image, la progression, **Reprendre à 1:13** et **Reprendre depuis le début**. Tu peux aussi choisir de toujours reprendre, ou de toujours repartir du début.
 - **Quitter Kodi proprement** : bouton **Quitter** dans le menu (fermer ou redémarrer Kodi, redémarrer ou éteindre la box), ou **appui long sur Retour** depuis l’accueil. Android ne laisse pas une application intercepter la touche Accueil de la télécommande.
 - **Continuer à regarder** montre ce qui est en cours. Un titre vu à plus de 92 % est considéré comme terminé, et une position n’est enregistrée qu’après 60 s de lecture.
+
+### Coupure du réseau pendant une vidéo
+
+- Si l’image se fige parce que la connexion ralentit, un écran **« Chargement… »** s’affiche par-dessus la vidéo au bout de quelques secondes, au lieu d’une image figée sans explication.
+- Si rien ne revient au bout de 15 s, il devient **« Connexion perdue »** : la vidéo repartira toute seule au retour du réseau, et **Retour** arrête.
+- Quand Kodi abandonne la vidéo, la position est gardée (elle reste dans **Continuer à regarder**) et une pastille « Connexion perdue · reprise dès son retour » reste affichée. Dès que le réseau revient, la vidéo **repart toute seule au même endroit**, sur le même lien puis sur les autres liens déjà trouvés, sans nouvelle recherche. Une chaîne TV coupée est relancée de la même façon.
+- Raketa Flow attend le retour du réseau jusqu’à 15 minutes et fait 3 essais. Sans succès, il le dit, et le titre reste dans **Continuer à regarder**. Si tu lances autre chose entre-temps, il n’y touche pas.
+- Désactivable dans les réglages de Raketa Flow, onglet **Lecture** : « Reprendre tout seul après une coupure du réseau ».
+- La barre « PVR manager starting up » que Kodi affichait à chaque démarrage est masquée : la TV se prépare en silence et la pastille d’activité dit ce qui se passe.
 
 ### Chargement rapide
 
@@ -227,7 +238,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 159 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 177 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
@@ -241,6 +252,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - le pack premium : titres à préparer, badge « Prêt », file des téléchargements, reprise d’un téléchargement coupé (serveur local), vidéos HLS assemblées, pause, repérage HDR / 5.1, filtre et profils Enfants.
   - l’audit 2.5.1 (`tests/test_audit.py`) : écritures simultanées des fichiers, reprise HLS sans morceau en double, changement de source pendant un téléchargement, disque plein, listes pleines, virgules et en-têtes des listes M3U, flux non-http, chaînes de deux pays, favoris testés en premier, guide renommé et interruptible, jeton Real-Debrid, verrou de vStream, titres à numéro (« Dune » / « Dune 2 »), langue lue dans le nom du lien et arrêt réel de la recherche de sources.
   - la 2.6.0 (`tests/test_sound_and_startup.py`) : calage du son (limites, application à chaque lecture, nouvel essai quand Kodi refuse, réglages audio conseillés, sons de navigation), pourcentage de la recherche des liens qui ne recule jamais avec le nom des sites, reprise de l’analyse des chaînes (point de reprise gardé, périmé après 2 jours, coupure réseau, veille de la box, vraie chaîne morte, serveur d’une liste en panne alors qu’Internet marche), préparation de l’accueil au démarrage (rangées manquantes d’abord, temps limite, rien à faire si tout est frais).
+  - la 2.6.1 (`tests/test_stall.py`) : image figée vue « lente » puis « perdue », pause et démarrage qui ne comptent pas, coupure distinguée d’une vraie fin ou de Retour, position gardée sans épisode suivant, relance au même endroit au retour du réseau (une seule fois, nouvel essai si elle échoue, rien si autre chose joue), chaîne TV relancée, ordre des liens repris, lecture instantanée qui ne jette pas ses liens hors connexion.
 - **Kodi 21.2 (Omega)** sur PC, interface en français, avec un vStream simulé. Ont été vérifiés :
   - la navigation et le défilement continu ;
   - la lecture en un clic, avec passage au lien suivant ;
@@ -255,6 +267,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - en 2.5.0 : « Qui regarde ? » au démarrage, le passage d’un profil à l’autre (l’accueil se recharge avec les bonnes rangées), le profil Enfants et son menu, le code PIN (un mauvais code redemande, le bon ouvre le profil), un téléchargement complet puis lu depuis le fichier, sa mise en pause pendant une vidéo puis sa reprise au bon endroit, la page et la rangée Téléchargements, les badges « Prêt » et « Téléchargé ».
   - en 2.5.1 : l’épisode suivant lancé seul à la fin du générique, l’épisode fini marqué vu et « Continuer » qui propose le suivant ; une liste de lecture créée puis remplie sans décaler les autres rangées ; la TV en direct et le guide ; les 12 tuiles du hub Réglages ; le profil Enfants (menu, rangées, recherche qui ne garde que l’animation) ; le badge de chargement qui disparaît ; la rubrique vStream avec le **vrai vStream 4.3.3** (ses 8 rangées remplies : Coflix, ADKami, French Stream…).
   - en 2.6.0 : le calage du son avec la vidéo de test (← ← donne 50 ms, OK garde le réglage), appliqué ensuite à d’autres vidéos ; le réglage en direct pendant une vidéo, annulé par Retour ; l’écran de chargement avec ses 3 étapes et son pourcentage ; l’accueil préparé pendant l’écran d’ouverture (barre et pourcentage, puis accueil rempli), **OK** qui ouvre tout de suite, « Qui regarde ? » avant la préparation ; l’analyse des chaînes coupée en plein milieu en fermant Kodi, puis reprise toute seule au démarrage suivant (14 chaînes déjà faites sur 32, seules les 18 restantes retestées).
+  - en 2.6.1 : une vraie coupure du réseau pendant un film (serveur qui ne répond plus) : « Chargement… » par-dessus la vidéo, Kodi qui abandonne, position gardée, pastille sur l’accueil, puis reprise toute seule au même endroit dès le retour du réseau ; l’écran « Connexion perdue » ; la barre de démarrage du PVR masquée alors qu’une autre barre de progression reste visible.
 
 Le détail de l’audit 2.5.1 (ce qui a été vérifié, chaque défaut trouvé et sa correction) est dans [`docs/AUDIT-2.5.1.md`](docs/AUDIT-2.5.1.md).
 
@@ -262,6 +275,7 @@ Le détail de l’audit 2.5.1 (ce qui a été vérifié, chaque défaut trouvé 
 
 - Rien n’a encore été essayé sur une **vraie Mi Box**, ni avec les vrais sites de vStream.
 - Le calage du son corrige un retard **constant**. Un son qui part en retard par moments (Bluetooth instable) ou qui continue un peu après l’arrêt vient de l’enceinte ou de la TV ; un câble HDMI ou optique, ou le mode « jeu » / « faible latence » de la TV, l’améliore.
+- **Coupure du réseau** : Kodi donne l’heure de lecture avec un peu de retard, donc « Chargement… » peut apparaître quelques secondes après que l’image s’est figée. Selon la box, Kodi abandonne la vidéo au bout de 25 s à 1 min de coupure ; la reprise se fait ensuite au retour du réseau. Sur un vrai site, un lien qui a expiré pendant la coupure est remplacé par le suivant.
 - La pause de l’analyse des chaînes quand la connexion tombe n’a été essayée que par les tests automatiques ; la reprise après la fermeture de Kodi, elle, a été essayée dans Kodi.
 - Le choix automatique repose sur ce que les sites écrivent dans le nom des liens (VF, MULTI, 1080p, CAM…). Un lien sans indication passe après les autres.
 - Pas encore essayés en vrai : les comptes premium, Elementum lancé à la demande, les suggestions TMDB pendant la recherche, la qualité adaptative sur une vraie connexion lente et l’appui long sur Retour avec une vraie télécommande.
