@@ -69,7 +69,7 @@ def filter_m3u(text, hidden=(), countries=(), keep=()):
 
 def country_counts(channels, lang='fr'):
     """[(code, libellé, nombre)] : les pays présents, Madagascar et les plus fournis d'abord."""
-    names = dict(iptvorg.COUNTRIES)
+    names = dict(iptvorg.COUNTRY_NAMES)
     counts = {}
     for channel in channels:
         counts[channel['country']] = counts.get(channel['country'], 0) + 1

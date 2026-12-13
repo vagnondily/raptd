@@ -25,6 +25,48 @@ COUNTRIES = [
     ('us', 'États-Unis'), ('gb', 'Royaume-Uni'), ('es', 'Espagne'), ('it', 'Italie'), ('de', 'Allemagne'),
     ('pt', 'Portugal'), ('in', 'Inde'), ('cn', 'Chine'), ('jp', 'Japon'), ('int', 'International'),
 ]
+# Noms des autres pays (groupes « Autres · … » et filtres de la TV) ; COUNTRIES reste la liste courte
+# proposée pour ajouter des listes iptv-org.
+COUNTRY_NAMES = dict(COUNTRIES + [
+    ('ad', 'Andorre'), ('ae', 'Émirats arabes unis'), ('af', 'Afghanistan'), ('ag', 'Antigua-et-Barbuda'),
+    ('ai', 'Anguilla'), ('al', 'Albanie'), ('am', 'Arménie'), ('ao', 'Angola'), ('ar', 'Argentine'),
+    ('as', 'Samoa américaines'), ('at', 'Autriche'), ('au', 'Australie'), ('aw', 'Aruba'), ('az', 'Azerbaïdjan'),
+    ('ba', 'Bosnie-Herzégovine'), ('bb', 'Barbade'), ('bd', 'Bangladesh'), ('bg', 'Bulgarie'), ('bh', 'Bahreïn'),
+    ('bi', 'Burundi'), ('bm', 'Bermudes'), ('bn', 'Brunei'), ('bo', 'Bolivie'), ('bq', 'Pays-Bas caribéens'),
+    ('br', 'Brésil'), ('bs', 'Bahamas'), ('bt', 'Bhoutan'), ('bw', 'Botswana'), ('by', 'Biélorussie'),
+    ('bz', 'Belize'), ('cf', 'Centrafrique'), ('cl', 'Chili'), ('co', 'Colombie'), ('cr', 'Costa Rica'),
+    ('cu', 'Cuba'), ('cv', 'Cap-Vert'), ('cw', 'Curaçao'), ('cy', 'Chypre'), ('cz', 'Tchéquie'),
+    ('dj', 'Djibouti'), ('dk', 'Danemark'), ('dm', 'Dominique'), ('do', 'République dominicaine'),
+    ('ec', 'Équateur'), ('ee', 'Estonie'), ('eg', 'Égypte'), ('eh', 'Sahara occidental'), ('er', 'Érythrée'),
+    ('et', 'Éthiopie'), ('fi', 'Finlande'), ('fj', 'Fidji'), ('fo', 'Îles Féroé'), ('gd', 'Grenade'),
+    ('ge', 'Géorgie'), ('gf', 'Guyane'), ('gh', 'Ghana'), ('gi', 'Gibraltar'), ('gl', 'Groenland'),
+    ('gm', 'Gambie'), ('gp', 'Guadeloupe'), ('gq', 'Guinée équatoriale'), ('gr', 'Grèce'), ('gt', 'Guatemala'),
+    ('gu', 'Guam'), ('gw', 'Guinée-Bissau'), ('gy', 'Guyana'), ('hk', 'Hong Kong'), ('hn', 'Honduras'),
+    ('hr', 'Croatie'), ('hu', 'Hongrie'), ('id', 'Indonésie'), ('ie', 'Irlande'), ('il', 'Israël'), ('iq', 'Irak'),
+    ('ir', 'Iran'), ('is', 'Islande'), ('jm', 'Jamaïque'), ('jo', 'Jordanie'), ('kg', 'Kirghizistan'),
+    ('kh', 'Cambodge'), ('kn', 'Saint-Kitts-et-Nevis'), ('kp', 'Corée du Nord'), ('kr', 'Corée du Sud'),
+    ('kw', 'Koweït'), ('ky', 'Îles Caïmans'), ('kz', 'Kazakhstan'), ('la', 'Laos'), ('lb', 'Liban'),
+    ('lc', 'Sainte-Lucie'), ('li', 'Liechtenstein'), ('lk', 'Sri Lanka'), ('lr', 'Liberia'), ('ls', 'Lesotho'),
+    ('lt', 'Lituanie'), ('lv', 'Lettonie'), ('ly', 'Libye'), ('md', 'Moldavie'), ('me', 'Monténégro'),
+    ('mk', 'Macédoine du Nord'), ('mm', 'Birmanie'), ('mn', 'Mongolie'), ('mo', 'Macao'), ('mq', 'Martinique'),
+    ('mr', 'Mauritanie'), ('ms', 'Montserrat'), ('mt', 'Malte'), ('mv', 'Maldives'), ('mw', 'Malawi'),
+    ('mx', 'Mexique'), ('my', 'Malaisie'), ('mz', 'Mozambique'), ('na', 'Namibie'), ('nc', 'Nouvelle-Calédonie'),
+    ('ni', 'Nicaragua'), ('nl', 'Pays-Bas'), ('no', 'Norvège'), ('np', 'Népal'), ('nz', 'Nouvelle-Zélande'),
+    ('om', 'Oman'), ('pa', 'Panama'), ('pe', 'Pérou'), ('pf', 'Polynésie française'),
+    ('pg', 'Papouasie-Nouvelle-Guinée'), ('ph', 'Philippines'), ('pk', 'Pakistan'), ('pl', 'Pologne'),
+    ('pm', 'Saint-Pierre-et-Miquelon'), ('pr', 'Porto Rico'), ('ps', 'Palestine'), ('py', 'Paraguay'),
+    ('qa', 'Qatar'), ('ro', 'Roumanie'), ('rs', 'Serbie'), ('ru', 'Russie'), ('rw', 'Rwanda'),
+    ('sa', 'Arabie saoudite'), ('sd', 'Soudan'), ('se', 'Suède'), ('sg', 'Singapour'), ('si', 'Slovénie'),
+    ('sk', 'Slovaquie'), ('sl', 'Sierra Leone'), ('sm', 'Saint-Marin'), ('so', 'Somalie'), ('sr', 'Suriname'),
+    ('ss', 'Soudan du Sud'), ('st', 'Sao Tomé-et-Principe'), ('sv', 'Salvador'), ('sx', 'Saint-Martin'),
+    ('sy', 'Syrie'), ('sz', 'Eswatini'), ('td', 'Tchad'), ('th', 'Thaïlande'), ('tj', 'Tadjikistan'),
+    ('tl', 'Timor oriental'), ('tm', 'Turkménistan'), ('to', 'Tonga'), ('tr', 'Turquie'),
+    ('tt', 'Trinité-et-Tobago'), ('tw', 'Taïwan'), ('tz', 'Tanzanie'), ('ua', 'Ukraine'), ('ug', 'Ouganda'),
+    ('uk', 'Royaume-Uni'), ('uy', 'Uruguay'), ('uz', 'Ouzbékistan'), ('va', 'Vatican'),
+    ('vc', 'Saint-Vincent-et-les-Grenadines'), ('ve', 'Venezuela'), ('vg', 'Îles Vierges britanniques'),
+    ('vi', 'Îles Vierges des États-Unis'), ('vn', 'Viêt Nam'), ('ws', 'Samoa'), ('xk', 'Kosovo'), ('ye', 'Yémen'),
+    ('zm', 'Zambie'), ('zw', 'Zimbabwe'),
+])
 LANGUAGES = [
     ('fra', 'Français'), ('mlg', 'Malgache'), ('eng', 'Anglais'), ('ara', 'Arabe'), ('spa', 'Espagnol'),
     ('por', 'Portugais'), ('deu', 'Allemand'), ('ita', 'Italien'), ('swa', 'Swahili'), ('hin', 'Hindi'),
@@ -176,7 +218,7 @@ def organize(channels, mode='category', favourite_countries=('mg',), lang='fr', 
     favourite_countries : leurs chaînes forment un groupe à part, en tête (ex. Madagascar).
     Renvoie une nouvelle liste ordonnée ; chaque chaîne reçoit 'group' et 'number'.
     """
-    names = dict(COUNTRIES)
+    names = dict(COUNTRY_NAMES)
     names.update(country_names or {})
     favourites = [c.strip().lower() for c in favourite_countries if c and c.strip()]
     source_order = []
