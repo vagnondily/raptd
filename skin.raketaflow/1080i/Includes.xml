@@ -8,7 +8,7 @@
        enregistrement il recrée alors le même rappel, qui revient sans fin. -->
   <expression name="RaketaReminderCancel">Window.IsVisible(progressdialog) + String.IsEqual(Control.GetLabel(11),$LOCALIZE[222])</expression>
   <!-- Bande-annonce qui joue pendant la recherche des liens (cadre à droite du résumé). -->
-  <expression name="RaketaTrailerOn">!String.IsEmpty(Window(Home).Property(raketa.trailer)) + Player.HasVideo</expression>
+  <expression name="RaketaTrailerOn">!String.IsEmpty(Window(Home).Property(raketa.trailer.shown)) + !String.IsEmpty(Window(Home).Property(raketa.trailer)) + Player.HasVideo</expression>
   <expression name="RaketaLoadingScreen">!String.IsEmpty(Window(Home).Property(raketa.loading.title)) + Window.IsVisible(progressdialog) + !Window.IsTopmost(yesnodialog) + !Window.IsVisible(okdialog) + !String.IsEqual(Control.GetLabel(1),$LOCALIZE[19312])</expression>
   <include file="Includes_Sections.xml" />
 

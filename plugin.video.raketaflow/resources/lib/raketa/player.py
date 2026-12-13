@@ -683,11 +683,27 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
     set_loading(work_info, T(32309))
     dialog = xbmcgui.DialogProgress()
     dialog.create(kodi.NAME, T(32310) % work_info['title'])
-    preview = trailer.Trailer(work_info)       # bande-annonce à droite du résumé pendant la recherche
-    preview.start()
     bg = {'on': False, 'bar': None, 'handle': handle, 'token': '%s@%.3f' % (key, time.time())}
     bg_lock = threading.Lock()
     searching = threading.Event()
+
+    def release_kodi():
+        """Avant la bande-annonce : Kodi attend encore notre réponse pour le film. Une lecture lancée
+        pendant cette attente s'imbrique dans la sienne (et Kodi peut planter) : on lui répond
+        « rien pour l'instant », puis Raketa Flow lance lui-même le film. False : plus de bande-annonce."""
+        with bg_lock:
+            if bg['on'] or bg.get('closed'):
+                return False
+            released = bg['handle'] is not None and bg['handle'] >= 0
+            if released:
+                xbmcplugin.setResolvedUrl(bg['handle'], False, xbmcgui.ListItem())
+                bg['handle'] = -1
+        if released:
+            _settle_kodi_failure()
+        return not bg['on'] and not bg.get('closed')
+
+    preview = trailer.Trailer(work_info, before_play=release_kodi)   # à droite du résumé pendant la recherche
+    preview.start()
 
     def to_background():
         """Retour pendant la recherche : la fenêtre se ferme, la recherche continue.
@@ -697,7 +713,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
         with bg_lock:
             if bg['on'] or bg.get('closed'):
                 return
-            preview.stop()
+            preview.stop(wait=False)   # Retour répond tout de suite ; arrêtée avant toute vraie lecture
             dialog.close()
             clear_loading()
             if bg['handle'] is not None and bg['handle'] >= 0:
@@ -979,6 +995,24 @@ def _fail(handle, message):
         _hide_kodi_failure()
     if message:
         kodi.notify(message, ms=5000)
+
+
+def _settle_kodi_failure(seconds=3):
+    """Comme _hide_kodi_failure, mais attend que le message de Kodi soit passé (refermé) avant de
+    continuer : rien ne doit démarrer pendant que Kodi termine la lecture qu'il abandonne."""
+    monitor = xbmc.Monitor()
+    end = time.time() + seconds
+    while time.time() < end:
+        if xbmc.getCondVisibility('Window.IsVisible(okdialog)'):
+            xbmc.executebuiltin('Dialog.Close(okdialog,true)')
+            for _ in range(20):
+                if not xbmc.getCondVisibility('Window.IsVisible(okdialog)'):
+                    break
+                monitor.waitForAbort(0.1)
+            return True
+        if monitor.waitForAbort(0.1):
+            return False
+    return False
 
 
 def _hide_kodi_failure(seconds=4):

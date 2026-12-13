@@ -784,6 +784,10 @@ class Service(object):
         except Exception as error:
             kodi.log('État de la TV : %s' % error, xbmc.LOGWARNING)
         while not self.monitor.abortRequested():
+            try:
+                trailer.cleanup_stale()       # bande-annonce laissée par une recherche coupée net
+            except Exception as error:
+                kodi.log('Bande-annonce : %s' % error, xbmc.LOGWARNING)
             self._watch_freeze()
             self.tick()
             if waited == 6.0:

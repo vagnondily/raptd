@@ -79,9 +79,23 @@ def test_playing_is_false_once_a_real_video_started(monkeypatch):
     monkeypatch.setattr(kodi, 'HOME', home)
     assert not trailer.playing()
     home.setProperty(trailer.PROPERTY, 'http://x/t.mp4')
+    home.setProperty(trailer.BEAT, str(time.time()))
     assert trailer.playing()
     home.setProperty(trailer.PLAYING_PROPERTY, '{"key": "movie:1"}')
     assert not trailer.playing()                                           # le service suit la vraie vidéo
+
+
+def test_a_trailer_whose_search_vanished_is_not_playing(monkeypatch):
+    # Recherche coupée net (Kodi a arrêté l'extension) : plus de signe de vie, ce n'est plus une
+    # bande-annonce (sinon le service ignorerait toute vraie lecture : plus de reprise, plus de suite).
+    home = _Home()
+    monkeypatch.setattr(kodi, 'HOME', home)
+    home.setProperty(trailer.PROPERTY, 'http://x/t.mp4')
+    assert not trailer.playing()                                           # jamais de signe de vie
+    home.setProperty(trailer.BEAT, str(time.time() - trailer.STALE - 1))
+    assert not trailer.playing()
+    home.setProperty(trailer.BEAT, 'abc')
+    assert not trailer.playing()
 
 
 # --- Démarrer, arrêter ---------------------------------------------------------------------------
@@ -89,22 +103,39 @@ def test_playing_is_false_once_a_real_video_started(monkeypatch):
 class _Events(object):
     made = []
 
-    def __init__(self):
+    def __init__(self, player=None):
         self.started = threading.Event()
+        self.shown = threading.Event()
         self.over = threading.Event()
         self.played = []
         _Events.made.append(self)
 
     def play(self, url, item, windowed):
         self.played.append((url, windowed))
-        self.started.set()
+        if not _Events.fail:
+            self.started.set()
+            self.shown.set()
+
+    def stop(self):
+        _Player.stops.append(True)
+        self.over.set()
+
+    def poll(self):
+        pass
+
+
+_Events.fail = False
 
 
 class _Player(object):
     stops = []
+    playing = ''
 
     def isPlaying(self):
-        return False
+        return bool(_Player.playing)
+
+    def getPlayingFile(self):
+        return _Player.playing
 
     def stop(self):
         _Player.stops.append(True)
@@ -114,7 +145,7 @@ class _Player(object):
 
 def _flow(monkeypatch):
     home = _Home()
-    _Events.made, _Player.stops = [], []
+    _Events.made, _Player.stops, _Player.playing, _Events.fail = [], [], '', False
     monkeypatch.setattr(kodi, 'HOME', home)
     monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
     monkeypatch.setattr(kodi, 'has_addon', lambda addon_id: False)
@@ -122,6 +153,7 @@ def _flow(monkeypatch):
     monkeypatch.setattr(trailer.xbmc, 'Player', _Player)
     monkeypatch.setattr(trailer, 'mode', lambda: trailer.SOUND)
     monkeypatch.setattr(trailer, 'restore_sound', lambda: None)
+    monkeypatch.setattr(trailer, '_close_failure', lambda: False)
     return home
 
 
@@ -177,3 +209,196 @@ def test_no_trailer_when_turned_off_or_nothing_to_show(monkeypatch):
     monkeypatch.setattr(trailer, 'mode', lambda: trailer.SOUND)
     assert not trailer.Trailer({'title': 'Sans fiche'}).wanted()
     assert trailer.Trailer({'tmdb': '42'}).wanted()
+
+
+# --- 2.10.1 : jamais de lecture pendant que Kodi attend la réponse du film ----------------------
+
+def test_kodi_gets_its_answer_before_the_trailer_plays(monkeypatch):
+    # Le titre est « jouable » : Kodi attend la réponse de Raketa Flow. Une bande-annonce lancée
+    # pendant cette attente s'imbrique dans la lecture de Kodi, qui peut planter (vu sur Kodi 21).
+    _flow(monkeypatch)
+    order = []
+
+    def release():
+        order.append('kodi answered')
+        return True
+    original = _Events.play
+
+    def play(self, url, item, windowed):
+        order.append('trailer')
+        original(self, url, item, windowed)
+    monkeypatch.setattr(_Events, 'play', play)
+    preview = trailer.Trailer({'trailer': 'http://x/t.mp4', 'tmdb': '1'}, before_play=release)
+    preview.start()
+    assert _wait(lambda: 'trailer' in order)
+    preview.stop()
+    assert order == ['kodi answered', 'trailer']
+
+
+def test_no_trailer_when_kodi_could_not_be_answered(monkeypatch):
+    home = _flow(monkeypatch)
+    preview = trailer.Trailer({'trailer': 'http://x/t.mp4', 'tmdb': '1'}, before_play=lambda: False)
+    preview.start()
+    time.sleep(0.3)
+    preview.stop()
+    assert _Events.made == [] and trailer.PROPERTY not in home.props
+
+
+def test_frame_appears_only_with_the_first_picture(monkeypatch):
+    home = _flow(monkeypatch)
+    _Events.fail = True                              # YouTube prépare encore : rien à l'écran
+    preview = trailer.Trailer({'trailer': 'http://x/t.mp4', 'tmdb': '1'})
+    preview.start()
+    assert _wait(lambda: _Events.made and _Events.made[0].played)
+    time.sleep(0.3)
+    assert trailer.SHOWN not in home.props           # pas de cadre noir
+    _Events.made[0].started.set()
+    _Events.made[0].shown.set()
+    assert _wait(lambda: home.props.get(trailer.SHOWN) == '1')
+    preview.stop()
+    assert trailer.SHOWN not in home.props and trailer.BEAT not in home.props
+
+
+def test_a_trailer_that_never_starts_does_not_hold_the_film(monkeypatch):
+    home = _flow(monkeypatch)
+    monkeypatch.setattr(trailer, 'START_WAIT', 0.5)
+    _Events.fail = True
+    preview = trailer.Trailer({'trailer': 'http://x/t.mp4', 'tmdb': '1'})
+    preview.start()
+    assert _wait(lambda: _Events.made and _Events.made[0].over.is_set())   # abandonnée
+    begin = time.time()
+    preview.stop()
+    assert time.time() - begin < 1 and _Player.stops == [] and trailer.PROPERTY not in home.props
+    # Kodi ne dit pas quand YouTube échoue : on ne le fait pas attendre à chaque film.
+    assert not trailer.Trailer({'trailer': 'http://x/t.mp4', 'tmdb': '1'}).wanted()
+    home.setProperty(trailer.OFF_UNTIL, str(time.time() - 1))           # 6 h plus tard
+    assert trailer.Trailer({'trailer': 'http://x/t.mp4', 'tmdb': '1'}).wanted()
+
+
+def test_kodi_failure_message_is_closed_and_the_film_goes_on(monkeypatch):
+    _flow(monkeypatch)
+    closed = []
+    monkeypatch.setattr(trailer, '_close_failure', lambda: (closed.append(1), True)[1])
+    _Events.fail = True
+    preview = trailer.Trailer({'trailer': 'http://x/t.mp4', 'tmdb': '1'})
+    preview.start()
+    assert _wait(lambda: _Events.made and _Events.made[0].over.is_set())
+    preview.stop()
+    assert closed and _Player.stops == []
+
+
+def test_back_returns_at_once_and_a_late_trailer_is_stopped(monkeypatch):
+    home = _flow(monkeypatch)
+    _Events.fail = True                              # YouTube encore en préparation
+    preview = trailer.Trailer({'trailer': 'http://x/t.mp4', 'tmdb': '1'})
+    preview.start()
+    assert _wait(lambda: _Events.made and _Events.made[0].played)
+    begin = time.time()
+    preview.stop(wait=False)                         # Retour : la recherche passe en arrière-plan
+    assert time.time() - begin < 0.2
+    events = _Events.made[0]
+    events.started.set()                             # la bande-annonce part quand même, en retard
+    assert _wait(lambda: events.over.is_set())       # … et elle est arrêtée aussitôt
+    assert _Player.stops == [True]
+    preview.stop()
+    assert trailer.PROPERTY not in home.props
+
+
+def test_service_cleans_a_trailer_left_behind(monkeypatch):
+    home = _flow(monkeypatch)
+    home.setProperty(trailer.PROPERTY, 'http://x/t.mp4')
+    home.setProperty(trailer.SHOWN, '1')
+    home.setProperty(trailer.BEAT, str(time.time()))
+    assert not trailer.cleanup_stale(_Player())      # recherche vivante : on n'y touche pas
+    home.setProperty(trailer.BEAT, str(time.time() - trailer.STALE - 1))
+    _Player.playing = 'http://x/t.mp4'
+    assert trailer.cleanup_stale(_Player())
+    assert _Player.stops == [True]
+    assert not {trailer.PROPERTY, trailer.SHOWN, trailer.BEAT} & set(home.props)
+    assert not trailer.cleanup_stale(_Player())      # rien de plus à faire
+
+
+def test_service_cleanup_never_stops_a_real_video(monkeypatch):
+    home = _flow(monkeypatch)
+    home.setProperty(trailer.PROPERTY, 'http://x/t.mp4')
+    _Player.playing = 'http://host/film.mkv'         # autre chose joue : pas la bande-annonce
+    assert trailer.cleanup_stale(_Player())
+    assert _Player.stops == []
+    home.setProperty(trailer.PROPERTY, 'http://x/t.mp4')
+    home.setProperty(trailer.PLAYING_PROPERTY, '{"key": "movie:1"}')
+    _Player.playing = 'http://x/t.mp4'
+    trailer.cleanup_stale(_Player())
+    assert _Player.stops == []
+
+
+def test_trailer_follows_kodi_without_a_player_object(monkeypatch):
+    # Un xbmc.Player (ou xbmc.Monitor) créé dans le fil de la bande-annonce reçoit encore des
+    # événements de Kodi après la fin du fil : Kodi 21 plantait au lancement du film.
+    state = {'media': False, 'video': False, 'caching': False, 'time': ''}
+    sent = []
+
+    def cond(text):
+        if text == 'Player.HasMedia':
+            return state['media']
+        if text == 'Player.HasVideo + !Player.Caching':
+            return state['video'] and not state['caching']
+        return False
+    monkeypatch.setattr(trailer.xbmc, 'getCondVisibility', cond, raising=False)
+    monkeypatch.setattr(trailer.xbmc, 'getInfoLabel', lambda label: state['time'], raising=False)
+
+    class Player(object):
+        def play(self, url, item, windowed):
+            sent.append(('play', url, windowed))
+
+        def stop(self):
+            sent.append('stop')
+    events = trailer._Events(Player())
+    events.play('plugin://plugin.video.youtube/play/?video_id=AbCdEfGhIjK', None, True)
+    assert sent == [('play', 'plugin://plugin.video.youtube/play/?video_id=AbCdEfGhIjK', True)]
+    events.poll()
+    assert not events.started.is_set() and not events.over.is_set()     # YouTube prépare encore
+    state.update(media=True, video=True, caching=True, time='00:00')
+    events.poll()
+    assert events.started.is_set() and not events.shown.is_set()        # ouverte, pas encore d'image
+    state.update(caching=False, time='00:01')
+    events.poll()
+    assert events.shown.is_set() and not events.over.is_set()
+    events.stop()
+    assert sent[-1] == 'stop'
+    state.update(media=False)
+    events.poll()
+    assert events.over.is_set()
+
+
+def test_trailer_thread_creates_no_kodi_player_or_monitor(monkeypatch):
+    home = _flow(monkeypatch)
+    monkeypatch.setattr(trailer, '_Events', trailer._Events)            # la vraie, cette fois
+    main = threading.current_thread()
+    made = []
+
+    state = {'media': False}
+
+    class Watch(object):
+        def __init__(self):
+            made.append(threading.current_thread() is main)
+
+        def abortRequested(self):
+            return False
+
+        def play(self, url, item, windowed):
+            state['media'] = True
+
+        def stop(self):
+            state['media'] = False
+    monkeypatch.setattr(trailer.xbmc, 'Player', Watch)
+    monkeypatch.setattr(trailer.xbmc, 'Monitor', Watch)
+    monkeypatch.setattr(trailer.xbmc, 'getCondVisibility', lambda text: state['media'] if 'HasMedia' in text else False, raising=False)
+    monkeypatch.setattr(trailer.xbmc, 'getInfoLabel', lambda label: '', raising=False)
+    monkeypatch.setattr(trailer.xbmc, 'executebuiltin', lambda text: None, raising=False)
+    preview = trailer.Trailer({'trailer': 'http://x/t.mp4', 'tmdb': '1'})
+    preview.start()
+    assert _wait(lambda: home.props.get(trailer.PROPERTY))
+    time.sleep(0.3)
+    preview.stop()
+    assert made and all(made)                        # seulement dans le fil de l'extension
+    assert not state['media']                        # arrêtée

@@ -8,6 +8,10 @@ par l'extension YouTube de Kodi) ou de l'élément lui-même s'il en donne une.
 Elle s'arrête avant que la vraie vidéo ne parte. Tant qu'elle joue, la propriété PROPERTY porte son
 adresse : le service de Raketa Flow ignore alors cette lecture (pas de reprise, pas d'épisode
 suivant, pas de sous-titres, pas d'écran « Chargement… »).
+
+Jamais pendant que Kodi attend encore la réponse de Raketa Flow pour le film (before_play lui
+répond d'abord) : une lecture lancée pendant cette attente s'imbrique dans celle du film, et Kodi
+peut planter. Le film ne part qu'une fois la bande-annonce partie ou abandonnée.
 """
 
 import threading
@@ -24,7 +28,12 @@ YOUTUBE = 'plugin.video.youtube'
 YOUTUBE_PLAY = 'plugin://plugin.video.youtube/play/?video_id=%s'
 
 SOUND, SILENT, OFF = 0, 1, 2
+BEAT = 'raketa.trailer.beat'            # heure du dernier signe de vie de la recherche qui la montre
+SHOWN = 'raketa.trailer.shown'          # l'image avance : le cadre s'affiche (jamais un cadre noir)
 START_WAIT = 12        # secondes : bande-annonce demandée mais pas encore partie (YouTube la prépare)
+PAUSE_AFTER_FAILURE = 6 * 3600   # YouTube n'a rien donné : plus de bande-annonce pendant 6 h
+OFF_UNTIL = 'raketa.trailer.off_until'  # Kodi ne dit pas quand YouTube échoue : on ne l'attend qu'une fois
+STALE = 15             # secondes sans signe de vie : la recherche a disparu, la bande-annonce aussi
 PLAYING_PROPERTY = 'raketa.playing'      # même nom que player.PLAYING_PROPERTY (vraie lecture)
 
 
@@ -50,9 +59,47 @@ def address(value, has_youtube=True):
     return ''
 
 
+def _alive(now=None):
+    try:
+        return (now or time.time()) - float(kodi.HOME.getProperty(BEAT) or 0) < STALE
+    except ValueError:
+        return False
+
+
 def playing():
-    """Une bande-annonce joue (ou va jouer) et aucune vraie vidéo n'a été lancée depuis."""
-    return bool(kodi.HOME.getProperty(PROPERTY)) and not kodi.HOME.getProperty(PLAYING_PROPERTY)
+    """Une bande-annonce joue (ou va jouer), sa recherche est toujours là, et aucune vraie vidéo n'a
+    été lancée depuis."""
+    return (bool(kodi.HOME.getProperty(PROPERTY)) and not kodi.HOME.getProperty(PLAYING_PROPERTY)
+            and _alive())
+
+
+def cleanup_stale(player=None):
+    """Service : une recherche arrêtée net (Kodi a coupé l'extension) laisse sa bande-annonce derrière
+    elle. Sans nettoyage, le service prendrait toute lecture pour une bande-annonce (plus de reprise,
+    plus d'épisode suivant…). Renvoie True si quelque chose a été nettoyé."""
+    url = kodi.HOME.getProperty(PROPERTY)
+    if not url or _alive():
+        return False
+    for name in (PROPERTY, BEAT, SHOWN):
+        kodi.HOME.clearProperty(name)
+    player = player or xbmc.Player()
+    try:
+        if not kodi.HOME.getProperty(PLAYING_PROPERTY) and player.isPlaying() and player.getPlayingFile() == url:
+            player.stop()
+    except RuntimeError:
+        pass
+    restore_sound()
+    kodi.log('Bande-annonce laissée par une recherche interrompue : nettoyée')
+    return True
+
+
+def _close_failure():
+    """L'extension YouTube n'a rien donné : Kodi affiche « Échec de la lecture » par-dessus l'écran
+    de recherche. On le referme. True s'il était là."""
+    if xbmc.getCondVisibility('Window.IsVisible(okdialog)'):
+        xbmc.executebuiltin('Dialog.Close(okdialog,true)')
+        return True
+    return False
 
 
 def _set_mute(on):
@@ -84,44 +131,63 @@ def _quiet_youtube():
         kodi.log('YouTube : %s' % error, xbmc.LOGDEBUG)
 
 
-class _Events(xbmc.Player):
-    """Sait si la bande-annonce a démarré, échoué ou fini."""
+_NO_TIME = ('', '00:00', '0:00', '00:00:00', '0:00:00')
 
-    def __init__(self):
-        xbmc.Player.__init__(self)
+
+class _Events(object):
+    """Sait si la bande-annonce a démarré, montré sa première image, échoué ou fini.
+
+    Aucun objet de Kodi n'est créé dans le fil de la bande-annonce : Kodi envoie les événements
+    d'un xbmc.Player (ou d'un xbmc.Monitor) au fil qui l'a créé, même une fois ce fil terminé, et
+    finit par planter (vu sur Kodi 21 : bande-annonce, puis plantage au lancement du film). Le
+    lecteur vient du fil de l'extension, qui vit jusqu'au bout ; l'état se lit sans s'y abonner."""
+
+    def __init__(self, player):
+        self.player = player
         self.started = threading.Event()
+        self.shown = threading.Event()
         self.over = threading.Event()
 
-    def onAVStarted(self):
-        self.started.set()
+    def play(self, url, item, windowed):
+        self.player.play(url, item, windowed)
 
-    def onPlayBackStarted(self):
-        self.started.set()
+    def stop(self):
+        self.player.stop()
 
-    def onPlayBackError(self):
-        self.over.set()
-
-    def onPlayBackEnded(self):
-        self.over.set()
-
-    def onPlayBackStopped(self):
-        self.over.set()
+    def poll(self):
+        if self.over.is_set():
+            return
+        if xbmc.getCondVisibility('Player.HasMedia'):
+            self.started.set()
+            if (not self.shown.is_set() and xbmc.getCondVisibility('Player.HasVideo + !Player.Caching')
+                    and xbmc.getInfoLabel('Player.Time') not in _NO_TIME):
+                self.shown.set()                 # l'image avance : le cadre peut s'afficher
+        elif self.started.is_set():
+            self.over.set()                      # finie, arrêtée ou en échec
 
 
 class Trailer(object):
     """Une bande-annonce pour une recherche : start() au début, stop() avant la vraie lecture."""
 
-    def __init__(self, work_info, finder=None):
+    def __init__(self, work_info, finder=None, before_play=None):
         self.work_info = work_info
         self.finder = finder or _from_tmdb
+        self.before_play = before_play         # répond à Kodi pour le film avant la bande-annonce
         self.cancelled = threading.Event()
         self.done = threading.Event()          # stop() fini : le fil de la bande-annonce s'en va
         self.lock = threading.Lock()
         self.events = None
         self.url = ''
+        self.monitor = xbmc.Monitor()          # créés ici, dans le fil de l'extension (voir _Events)
+        self.player = xbmc.Player()
 
     def wanted(self):
-        return mode() != OFF and bool(self.work_info.get('trailer') or self.work_info.get('tmdb'))
+        if mode() == OFF or not (self.work_info.get('trailer') or self.work_info.get('tmdb')):
+            return False
+        try:
+            return time.time() >= float(kodi.HOME.getProperty(OFF_UNTIL) or 0)
+        except ValueError:
+            return True
 
     def start(self):
         if not self.wanted():
@@ -137,55 +203,87 @@ class Trailer(object):
             url = address(self.finder(self.work_info), has_youtube)
         if not url or self.cancelled.is_set():
             return
-        if xbmc.Player().isPlaying():
+        if xbmc.getCondVisibility('Player.HasMedia'):
             return                      # autre chose joue encore (épisode précédent, TV) : on n'y touche pas
         if url.startswith('plugin://' + YOUTUBE):
             _quiet_youtube()
+        if self.cancelled.is_set():
+            return
+        if self.before_play is not None and not self.before_play():
+            return                      # Kodi n'a pas pu être libéré (recherche passée en arrière-plan)
         with self.lock:
             if self.cancelled.is_set():
                 return
             self.url = url
+            kodi.HOME.setProperty(BEAT, str(time.time()))
             kodi.HOME.setProperty(PROPERTY, url)
             if mode() == SILENT and not xbmc.getCondVisibility('Player.Muted'):
                 kodi.HOME.setProperty(MUTED, '1')
                 _set_mute(True)
-            self.events = _Events()
+            self.events = _Events(self.player)
             item = xbmcgui.ListItem(self.work_info.get('title', ''), path=url)
-            item.setProperty(PROPERTY, '1')
             kodi.log('Bande-annonce pendant la recherche : %s' % url)
             self.events.play(url, item, True)        # dans le cadre de l'écran, pas en plein écran
-        # Kodi ne transmet « démarrée / finie » qu'au fil qui a créé l'objet du lecteur : ce fil reste
-        # là, à l'écoute, jusqu'à ce que stop() ait fini (au plus une heure).
-        monitor = xbmc.Monitor()
-        limit = time.time() + 3600
+        # Ce fil suit la bande-annonce jusqu'à ce que stop() ait fini (au plus une heure).
+        begin = time.time()
+        limit = begin + 3600
+        events = self.events
+        stopped = False
+        shown = False
         while not self.done.is_set() and time.time() < limit:
-            if monitor.waitForAbort(0.1):
+            kodi.HOME.setProperty(BEAT, str(time.time()))
+            if events is not None:
+                events.poll()
+            if events is not None and not shown and getattr(events, 'shown', events.started).is_set():
+                shown = True
+                if not self.cancelled.is_set():
+                    kodi.HOME.setProperty(SHOWN, '1')
+            if (events is not None and self.cancelled.is_set() and not stopped and events.started.is_set()
+                    and not events.over.is_set() and not kodi.HOME.getProperty(PLAYING_PROPERTY)):
+                stopped = True              # partie après la fin de la recherche (Retour) : arrêtée aussitôt
+                events.stop()
+            if events is not None and not events.started.is_set() and not events.over.is_set():
+                # YouTube n'a rien donné (vidéo bloquée, extension en panne) : pas de message
+                # d'erreur par-dessus la recherche, et le film n'attend plus.
+                if _close_failure() or time.time() - begin > START_WAIT:
+                    kodi.log('Bande-annonce : pas de vidéo, abandonnée (plus de bande-annonce pendant 6 h)')
+                    kodi.HOME.setProperty(OFF_UNTIL, str(time.time() + PAUSE_AFTER_FAILURE))
+                    events.over.set()
+            if self.monitor.abortRequested():
                 break
+            time.sleep(0.1)
 
-    def stop(self):
-        """Arrête la bande-annonce (ou empêche qu'elle parte). Ne touche jamais une vraie vidéo."""
+    def stop(self, wait=True):
+        """Arrête la bande-annonce (ou empêche qu'elle parte). Ne touche jamais une vraie vidéo.
+        wait=False (Retour pendant la recherche) : rend la main tout de suite ; la bande-annonce est
+        arrêtée dès qu'elle part, et un stop() normal suit avant toute vraie lecture."""
         self.cancelled.set()
+        if not wait:
+            return
         with self.lock:
             events, self.events = self.events, None
             if events is None:
                 self.done.set()
                 return
             try:
-                monitor = xbmc.Monitor()
                 # Demandée mais pas encore partie : on attend qu'elle parte (ou échoue) pour l'arrêter,
-                # sinon elle partirait après la vraie vidéo et la remplacerait.
-                deadline = time.time() + START_WAIT
+                # sinon elle partirait après la vraie vidéo et la remplacerait (et Kodi, qui
+                # préparerait les deux à la fois, peut planter).
+                deadline = time.time() + START_WAIT + 2
                 while not events.started.is_set() and not events.over.is_set() and time.time() < deadline:
-                    if monitor.abortRequested():
+                    if self.monitor.abortRequested():
                         break
+                    if _close_failure():
+                        kodi.HOME.setProperty(OFF_UNTIL, str(time.time() + PAUSE_AFTER_FAILURE))
+                        events.over.set()
                     events.started.wait(0.1)
-                player = xbmc.Player()
                 if events.started.is_set() and not events.over.is_set() and not kodi.HOME.getProperty(PLAYING_PROPERTY):
-                    player.stop()
+                    events.stop()
                     events.over.wait(4)
             finally:
                 self.done.set()
-                kodi.HOME.clearProperty(PROPERTY)
+                for name in (PROPERTY, BEAT, SHOWN):
+                    kodi.HOME.clearProperty(name)
                 restore_sound()
 
 
