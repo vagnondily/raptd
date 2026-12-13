@@ -90,9 +90,9 @@ def warm(busy, now=time.time):
             state = linkcheck.check(media) if media else linkcheck.UNKNOWN
             if state == linkcheck.DEAD:
                 kodi.log('Lecture instantanée : lien mémorisé mort pour %s' % info['title'])
-                store.update(key, last_source='', last_source_info={}, instant=0)
+                store.update(key, touch=False, last_source='', last_source_info={}, instant=0)
             else:
-                store.update(key, instant=int(now()))
+                store.update(key, touch=False, instant=int(now()))
                 continue
         stamp = cache.stamp(key)
         if stamp and now() - stamp < FRESH:

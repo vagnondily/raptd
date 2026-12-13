@@ -849,8 +849,8 @@ msgid "Channels tested at most (big lists, favourite countries first)"
 msgstr "Chaînes testées au maximum (grandes listes, pays favoris d'abord)"
 
 msgctxt "#32459"
-msgid "⭐ Favourites"
-msgstr "⭐ Favoris"
+msgid "★ Favourites"
+msgstr "★ Favoris"
 
 msgctxt "#32460"
 msgid "Added to TV favourites: %s"
@@ -2471,3 +2471,7 @@ msgstr "Demander « Qui regarde ? » au démarrage"
 msgctxt "#33133"
 msgid "Change profile"
 msgstr "Changer de profil"
+
+msgctxt "#33134"
+msgid "Not started"
+msgstr "À commencer"

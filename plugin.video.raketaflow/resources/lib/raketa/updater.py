@@ -127,7 +127,7 @@ def place_zip(data, addon_id, addons_dir, temp_dir):
     coup (jamais de dossier à moitié copié si la box s'éteint pendant l'opération)."""
     work = os.path.join(temp_dir, 'raketa_update_%s' % addon_id)
     shutil.rmtree(work, ignore_errors=True)
-    os.makedirs(work)
+    os.makedirs(work, exist_ok=True)
     archive = os.path.join(work, 'package.zip')
     with open(archive, 'wb') as handle:
         handle.write(data)

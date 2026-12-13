@@ -161,17 +161,23 @@ NEAR = {
 }
 
 
-def test_order(channels, favourite_countries=('mg',), lang='fr', limit=0):
-    """Chaînes à tester, dans l'ordre : pays favoris (Madagascar…), pays voisins, puis le reste.
+def test_order(channels, favourite_countries=('mg',), lang='fr', limit=0, favourite_names=()):
+    """Chaînes à tester, dans l'ordre : chaînes favorites (★), pays favoris (Madagascar…), pays
+    voisins, puis le reste.
 
     Une liste mondiale (11 000 chaînes) ne se teste pas en entier sur une petite box : au-delà de
     `limit`, les chaînes ne sont pas testées. Renvoie (à tester, laissées de côté)."""
     favourites = [c.strip().lower() for c in favourite_countries if c and c.strip()]
     near = NEAR.get(lang, ())
+    from . import iptv
+    starred = dict((iptv.channel_key(n.lstrip(u'\u2605 ')), i) for i, n in enumerate(favourite_names or ()))
     ranked = []
     for index, channel in enumerate(channels):
         country = country_of(channel)
-        if country in favourites:
+        star = starred.get(iptv.channel_key(channel.get('name', '')))
+        if star is not None:
+            rank = (-1, star)      # jamais laissées de côté par le plafond
+        elif country in favourites:
             rank = (0, favourites.index(country))
         elif country in near:
             rank = (1, near.index(country))

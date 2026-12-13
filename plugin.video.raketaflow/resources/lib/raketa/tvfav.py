@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Chaînes TV favorites : en tête de la TV (groupe « ⭐ Favoris »), de l'accueil et de la recherche.
+"""Chaînes TV favorites : en tête de la TV (groupe « ★ Favoris »), de l'accueil et de la recherche.
 
 On les marque par le menu contextuel d'une chaîne (« Favori TV »). La liste M3U de Raketa Flow est
 réécrite tout de suite (favoris en tête, groupe à part) ; la TV la relit un peu plus tard, quand
@@ -19,8 +19,10 @@ _GROUP = re.compile(r'group-title="([^"]*)"')
 
 
 def key(name):
-    """Nom comparable d'une chaîne (« TF1 HD », « tf1 hd » et « ★ TF1 HD » sont la même)."""
-    return textmatch.fold((name or '').lstrip(u'\u2605 ')).strip()
+    """Nom comparable d'une chaîne (« TF1 HD », « TF1 (720p) » et « ★ TF1 HD » sont la même) : une
+    autre version de la chaîne gardée par l'analyse reste favorite ; les noms non latins aussi."""
+    from . import iptv
+    return iptv.channel_key((name or '').lstrip(u'\u2605 ').strip())
 
 
 class Favourites(object):
@@ -38,11 +40,8 @@ class Favourites(object):
             return []
 
     def _save(self, items):
-        folder = os.path.dirname(self.path)
-        if folder and not os.path.isdir(folder):
-            os.makedirs(folder)
-        with open(self.path, 'w', encoding='utf-8') as handle:
-            json.dump(items, handle, ensure_ascii=False)
+        from .store import _write
+        _write(self.path, items)
 
     def items(self):
         return self._load()
@@ -74,6 +73,10 @@ def favourites_first(channels, names, label=lambda c: c.get('label', '')):
     return first + [c for c in channels if key(label(c)) not in rank]
 
 
+# Ancien nom du groupe (l'emoji ⭐ n'existe pas dans la police du skin : carré vide à l'écran).
+OLD_GROUPS = ('\u2b50 Favoris', '\u2b50 Favourites')
+
+
 def mark_m3u(text, names, group):
     """Liste M3U réécrite : les favoris en tête et dans le groupe `group` (en plus de leur groupe).
 
@@ -93,22 +96,25 @@ def mark_m3u(text, names, group):
                 current = None                      # adresse de la chaîne : bloc complet
     rank = dict((key(n), i) for i, n in enumerate(names))
 
+    from .iptv import split_extinf
+
     def name_of(block):
-        return block[0].rsplit(',', 1)[-1].strip()
+        return split_extinf(block[0])[1].strip()
 
     def with_group(block, favourite):
         head = block[0]
-        found = _GROUP.search(head.rsplit(',', 1)[0])
-        groups = [g for g in (found.group(1).split(';') if found else []) if g and g != group]
+        found = _GROUP.search(split_extinf(head)[0])
+        groups = [g for g in (found.group(1).split(';') if found else [])
+                  if g and g != group and g not in OLD_GROUPS]
         if favourite:
             groups.insert(0, group)
         value = ';'.join(groups)
         if found:
-            attrs, _, title = head.rpartition(',')
+            attrs, title = split_extinf(head)
             attrs = attrs[:found.start()] + 'group-title="%s"' % value + attrs[found.end():]
             head = attrs + ',' + title
         elif value:
-            attrs, _, title = head.rpartition(',')
+            attrs, title = split_extinf(head)
             head = '%s group-title="%s",%s' % (attrs, value, title)
         return [head] + block[1:]
 

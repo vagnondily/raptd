@@ -604,9 +604,10 @@ def sidebar_select():
             '    <onload>SetFocus(50)</onload>',
             '  </include>',
             '  <include name="SidebarSelectSettings">',
-            '    <onload condition="System.HasAddon(plugin.video.elementum)">SetFocus(9000,%d,absolute)</onload>'
+            # « Ma liste » n'est dans le menu que si raketa.trakt.elementum est rempli (voir sidebar).
+            '    <onload condition="!String.IsEmpty(%s)">SetFocus(9000,%%d,absolute)</onload>' % prop('trakt.elementum')
             % (len(keys) + 1),
-            '    <onload condition="!System.HasAddon(plugin.video.elementum)">SetFocus(9000,%d,absolute)</onload>'
+            '    <onload condition="String.IsEmpty(%s)">SetFocus(9000,%%d,absolute)</onload>' % prop('trakt.elementum')
             % len(keys),
             '    <onload>SetFocus(100)</onload>',
             '  </include>']

@@ -211,7 +211,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 108 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 136 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
@@ -223,6 +223,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - les favoris TV (ajout, retrait, ordre, groupe dans la liste M3U) ;
   - les réglages : Retour enregistre, aucune écriture avec une copie périmée, un fournisseur de sous-titres coupé reste coupé ;
   - le pack premium : titres à préparer, badge « Prêt », file des téléchargements, reprise d’un téléchargement coupé (serveur local), vidéos HLS assemblées, pause, repérage HDR / 5.1, filtre et profils Enfants.
+  - l’audit 2.5.1 (`tests/test_audit.py`) : écritures simultanées des fichiers, reprise HLS sans morceau en double, changement de source pendant un téléchargement, disque plein, listes pleines, virgules et en-têtes des listes M3U, flux non-http, chaînes de deux pays, favoris testés en premier, guide renommé et interruptible, jeton Real-Debrid, verrou de vStream, titres à numéro (« Dune » / « Dune 2 »), langue lue dans le nom du lien et arrêt réel de la recherche de sources.
 - **Kodi 21.2 (Omega)** sur PC, interface en français, avec un vStream simulé. Ont été vérifiés :
   - la navigation et le défilement continu ;
   - la lecture en un clic, avec passage au lien suivant ;
@@ -235,6 +236,9 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - en 2.4.0 : chaque rubrique, le menu avec Réglages et Quitter, les réglages de Kodi, la rubrique vStream et le clic sur Séries **avec le vrai vStream 4.3.3** (menus seulement : ses sites ne sont pas joignables depuis la machine de test), la recherche en arrière-plan avec « lire après », la synchro son, les favoris TV jusqu’au groupe ⭐ Favoris d’IPTV Simple, le menu contextuel centré, les alertes « Aucun élément » masquées et la fenêtre « Aucune source ».
   - en 2.4.1 : un réglage changé puis Retour (depuis la liste ou depuis les onglets) est gardé après réouverture ; Annuler l’oublie.
   - en 2.5.0 : « Qui regarde ? » au démarrage, le passage d’un profil à l’autre (l’accueil se recharge avec les bonnes rangées), le profil Enfants et son menu, le code PIN (un mauvais code redemande, le bon ouvre le profil), un téléchargement complet puis lu depuis le fichier, sa mise en pause pendant une vidéo puis sa reprise au bon endroit, la page et la rangée Téléchargements, les badges « Prêt » et « Téléchargé ».
+  - en 2.5.1 : l’épisode suivant lancé seul à la fin du générique, l’épisode fini marqué vu et « Continuer » qui propose le suivant ; une liste de lecture créée puis remplie sans décaler les autres rangées ; la TV en direct et le guide ; les 12 tuiles du hub Réglages ; le profil Enfants (menu, rangées, recherche qui ne garde que l’animation) ; le badge de chargement qui disparaît ; la rubrique vStream avec le **vrai vStream 4.3.3** (ses 8 rangées remplies : Coflix, ADKami, French Stream…).
+
+Le détail de l’audit 2.5.1 (ce qui a été vérifié, chaque défaut trouvé et sa correction) est dans [`docs/AUDIT-2.5.1.md`](docs/AUDIT-2.5.1.md).
 
 ## Limites connues
 

@@ -168,7 +168,7 @@ def _extract_addon(data, addon_id):
         path = os.path.join(target, *relative.split('/'))
         folder = os.path.dirname(path)
         if not os.path.isdir(folder):
-            os.makedirs(folder)
+            os.makedirs(folder, exist_ok=True)
         with open(path, 'wb') as handle:
             handle.write(archive.read(name))
     return True
@@ -243,9 +243,13 @@ def install_addon(addon_id, timeout=420, on_wait=None, own_progress=False):
     monitor = xbmc.Monitor()
     waited = idle = 0.0
     while waited < timeout and not monitor.abortRequested():
-        if xbmc.getCondVisibility('Window.IsActive(yesnodialog)'):
+        # « Installer ? » de Kodi : accepté à la place de l'utilisateur seulement juste après la
+        # demande et si personne ne touche la télécommande. Sinon c'est peut-être une autre question
+        # (supprimer, redémarrer…) : on la laisse à l'utilisateur.
+        hands_off = waited <= 30 and xbmc.getGlobalIdleTime() + 1 >= waited
+        if hands_off and xbmc.getCondVisibility('Window.IsActive(yesnodialog)'):
             xbmc.executebuiltin('SendClick(yesnodialog,11)')
-        if xbmc.getCondVisibility('Window.IsActive(okdialog)'):
+        if hands_off and xbmc.getCondVisibility('Window.IsActive(okdialog)'):
             # Message d'erreur de Kodi (dépendance introuvable…) : on le note et on le ferme.
             kodi.log('%s : Kodi signale « %s »' % (addon_id, xbmc.getInfoLabel('Control.GetLabel(9)')),
                      xbmc.LOGWARNING)
@@ -316,7 +320,7 @@ def tmdbhelper_players():
         return False
     folder = xbmcvfs.translatePath('special://profile/addon_data/%s/players/' % TMDBH)
     if not os.path.isdir(folder):
-        os.makedirs(folder)
+        os.makedirs(folder, exist_ok=True)
     players = {
         # Passe par Raketa Flow : Elementum est réveillé s'il dort (petite box), puis lit le torrent.
         'raketa_elementum.json': {

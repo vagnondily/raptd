@@ -11,6 +11,7 @@
   box ne fait rien, Elementum endormi quand il ne sert pas, stockage nettoyé chaque semaine.
 """
 import json
+import os
 import threading
 import time
 
@@ -23,6 +24,7 @@ SCAN_AGES = (0, 24 * 3600, 7 * 24 * 3600)   # jamais, chaque jour, chaque semain
 PREPARE_AFTER = 45                          # secondes de lecture avant de préparer la suite
 STILL_IDLE = 90 * 60                        # 1 h 30 sans toucher la télécommande
 DEBRID_EVERY = 3 * 3600                     # entretien des comptes premium
+CHECKPOINT_EVERY = 60                       # secondes entre deux positions notées pendant la lecture
 IDLE_FOR_WORK = 20                          # secondes sans toucher la télécommande avant un travail de fond
 
 
@@ -38,6 +40,7 @@ class Session(object):
         self.handled = set()           # segments déjà proposés
         self.upcoming = None
         self.upnext_done = False
+        self.advanced = False          # remplacé par l’épisode suivant (vu jusqu’au générique)
         self.prepare_started = False
         self.recos = None
         self.recos_started = False
@@ -46,6 +49,7 @@ class Session(object):
         self.watch = StallWatch(time.time())
         self.switching = False         # changement de qualité en cours
         self.declined_up = False       # « revenir en HD ? » refusé : on ne redemande pas
+        self.saved_at = time.time()    # dernier enregistrement de la position pendant la lecture
 
     @property
     def is_episode(self):
@@ -139,7 +143,11 @@ class Service(object):
         session.stop.set()
         if kodi.HOME.getProperty(player.PLAYING_PROPERTY) == session.raw:
             kodi.HOME.clearProperty(player.PLAYING_PROPERTY)
-        self._save(session, finished)
+        # Passage à l'épisode suivant (carte « À suivre », compte à rebours ou bouton « Suivant »
+        # pendant le générique) : Kodi arrête l'épisode en cours, mais il a été vu.
+        next_asked = kodi.HOME.getProperty('raketa.autonext') != ''
+        in_credits = bool(session.total) and session.position >= self._credits_start(session)
+        self._save(session, finished or session.advanced or (next_asked and in_credits))
         if not finished:
             player.clear_next()
             return
@@ -151,6 +159,18 @@ class Service(object):
         if not session.upcoming:
             player.clear_next()
             threading.Thread(target=self._end_screen, args=(session,)).start()
+
+    def _checkpoint(self, session):
+        info = session.info
+        if not info.get('key'):
+            return
+        try:
+            fields = dict((k, info[k]) for k in ('kind', 'title', 'year', 'tmdb', 'show', 'season', 'episode',
+                                                 'art', 'play_url', 'show_key', 'anime', 'name')
+                          if info.get(k) not in (None, ''))
+            player.resume_store().save_position(info['key'], session.position, session.total, **fields)
+        except Exception as error:          # jamais gênant pour la lecture
+            kodi.log('Position (en cours) : %s' % error, xbmc.LOGDEBUG)
 
     def _save(self, session, finished):
         info = session.info
@@ -178,6 +198,11 @@ class Service(object):
             return
         if session.position <= 0 or not session.total:
             return
+        if session.position >= 60 and time.time() - session.saved_at >= CHECKPOINT_EVERY:
+            # Position notée pendant la lecture aussi : si Android ferme Kodi (mémoire) ou si le
+            # courant coupe, la reprise n'est pas perdue.
+            session.saved_at = time.time()
+            self._checkpoint(session)
         if not session.prepare_started and session.position > PREPARE_AFTER \
                 and kodi.setting_bool('prepare_next', True) and (session.is_episode or _queue_waiting()):
             session.prepare_started = True
@@ -315,6 +340,9 @@ class Service(object):
 
     def _play_next(self, auto):
         if kodi.HOME.getProperty(player.NEXT_PREFIX + 'url'):
+            session = self.session
+            if session:
+                session.advanced = True
             xbmc.executebuiltin('RunPlugin(plugin://%s/?a=next%s)' % (kodi.ADDON_ID, '&auto=1' if auto else ''))
 
     def _seek(self, position):
@@ -398,12 +426,14 @@ class Service(object):
                 kodi.log('Entretien %s : %s' % (job.__name__, error), xbmc.LOGWARNING)
         if perf.elementum_on_demand():
             kodi.HOME.setProperty('raketa.elementum.used', str(int(time.time()) - perf.ELEMENTUM_IDLE + 120))
-        news_done = guide_done = False
+        news_done = False
+        guide_next = 0.0              # guide TV allégé : vérifié toutes les heures (refait chaque jour)
         to_reload = set()
         while not monitor.waitForAbort(15):
             if to_reload and not self.session:
                 to_reload = perf.reload_rows(to_reload)
-            if busy() or not kodi.setting_bool('setup_done', False):
+            from . import setup
+            if busy() or not kodi.setting_bool('setup_done', False) or setup.installing():
                 continue
             try:
                 from . import updater
@@ -420,10 +450,13 @@ class Service(object):
                     if news_done:
                         to_reload = perf.reload_rows(perf.news_rows())
                     continue
-                if not guide_done:                   # guide TV allégé refait chaque jour
-                    guide_done = True
+                if time.time() >= guide_next:        # guide TV allégé refait chaque jour
+                    guide_next = time.time() + 3600
                     from . import iptvkodi
-                    iptvkodi.refresh_guide_if_due()
+                    try:
+                        iptvkodi.refresh_guide_if_due(should_stop=busy)
+                    except InterruptedError:         # une vidéo a démarré : on réessaiera
+                        guide_next = time.time() + 600
                 if listing.refresh_one():
                     kodi.set_activity('')
                     continue
@@ -461,7 +494,8 @@ class Service(object):
         kodi.HOME.setProperty('raketa.boot.done', '1')
         kodi.log('Démarrage : prêt en %.1f s' % (time.time() - started))
         waited = 0.0
-        scan_checked = False
+        next_scan = 90.0          # analyse TV : vérifiée toutes les heures (Kodi peut tourner des jours)
+        next_trakt = 300.0
         next_debrid = 20.0
         while not self.monitor.abortRequested():
             self.tick()
@@ -477,9 +511,9 @@ class Service(object):
                 loader = threading.Thread(target=downloads.Worker(self.monitor).run)
                 loader.daemon = True
                 loader.start()
-            if (not scan_checked and waited >= 90 and not self.session
+            if (waited >= next_scan and not self.session
                     and not xbmc.Player().isPlaying() and xbmc.getGlobalIdleTime() >= 30):
-                scan_checked = True          # dans son propre fil : le service continue de suivre la lecture
+                next_scan = waited + 3600    # dans son propre fil : le service continue de suivre la lecture
                 scan = threading.Thread(target=_maybe_scan_tv)
                 scan.daemon = True
                 scan.start()
@@ -496,13 +530,15 @@ class Service(object):
                     tvfav.reload_if_due()      # favoris TV ajoutés : la TV relit sa liste (pas pendant une chaîne)
                 except Exception as error:
                     kodi.log('Favoris TV : %s' % error, xbmc.LOGWARNING)
-            if waited and waited % 300 == 0:
+            if waited >= next_trakt:
+                next_trakt = waited + 300
                 _publish_trakt()           # compte Trakt relié (ou retiré) dans Elementum entre-temps
             step = 1.0 if self.session or waited < 15 else 5.0
             if self.monitor.waitForAbort(step):
                 break
             waited += step
         if self.session:
+            self.session.stop.set()        # recherches de l'épisode suivant, suggestions : on arrête
             self._save(self.session, False)
         self._close_dialogs()
 
@@ -515,12 +551,31 @@ def _publish_trakt():
         if xbmc.getCondVisibility('System.HasAddon(plugin.video.elementum)'):
             import xbmcaddon
             linked = bool(xbmcaddon.Addon('plugin.video.elementum').getSetting('trakt_token'))
-    except Exception as error:          # Elementum absent ou en cours de mise à jour
-        kodi.log('Trakt (Elementum) : %s' % error, xbmc.LOGDEBUG)
+        else:                               # installé mais éteint (Elementum à la demande)
+            import xbmcvfs
+            if os.path.isdir(xbmcvfs.translatePath('special://home/addons/plugin.video.elementum')):
+                linked = _elementum_trakt_in_file()
+    except Exception as error:
+        # Elementum endormi (à la demande, petite box) : Kodi refuse de lire ses réglages ; on lit
+        # son fichier, sinon « Ma liste » disparaîtrait à chaque fois qu'il dort.
+        linked = _elementum_trakt_in_file()
+        kodi.log('Trakt (Elementum) : %s, fichier : %s' % (error, linked), xbmc.LOGDEBUG)
     if linked:
         kodi.HOME.setProperty('raketa.trakt.elementum', '1')
     else:
         kodi.HOME.clearProperty('raketa.trakt.elementum')
+
+
+def _elementum_trakt_in_file():
+    import re
+    import xbmcvfs
+    path = xbmcvfs.translatePath('special://profile/addon_data/plugin.video.elementum/settings.xml')
+    try:
+        with open(path, encoding='utf-8', errors='replace') as handle:
+            found = re.search(r'<setting id="trakt_token"[^>]*>([^<]+)</setting>', handle.read())
+    except (IOError, OSError):
+        return False
+    return bool(found and found.group(1).strip())
 
 
 def _queue_waiting():

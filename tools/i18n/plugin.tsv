@@ -502,7 +502,7 @@
 32456	First channels ready: %d (the scan goes on)	Premières chaînes prêtes : %d (l'analyse continue)
 32457	A channel scan is already running	Une analyse des chaînes est déjà en cours
 32458	Channels tested at most (big lists, favourite countries first)	Chaînes testées au maximum (grandes listes, pays favoris d'abord)
-32459	⭐ Favourites	⭐ Favoris
+32459	★ Favourites	★ Favoris
 32460	Added to TV favourites: %s	Ajoutée aux favoris TV : %s
 32461	Removed from TV favourites: %s	Retirée des favoris TV : %s
 32462	TV favourite (add / remove)	Favori TV (ajouter / retirer)
@@ -616,3 +616,4 @@
 33131	“Who’s watching?” profiles	Profils « Qui regarde ? »
 33132	Ask “Who’s watching?” at start-up	Demander « Qui regarde ? » au démarrage
 33133	Change profile	Changer de profil
+33134	Not started	À commencer

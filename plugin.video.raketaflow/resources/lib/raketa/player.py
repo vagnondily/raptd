@@ -507,7 +507,8 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
         linkcheck.check_all(ranked[:CHECK_TOP], budget=5.0)
         ranked, dead = linkcheck.reorder(ranked)
         kodi.log('%s : %d liens morts repoussés' % (work.title, dead))
-    if ranked and key:
+    if ranked and key and not should_stop():
+        # (une recherche interrompue n'est pas gardée : elle serait incomplète et non vérifiée)
         slim = [dict((k, v) for k, v in c.items() if k != 'score_key') for c in ranked[:40]]
         cache.put(key, {'ranked': slim, 'dropped': dropped,
                         'results': [{'label': r.get('label', ''), 'path': r.get('path', '')} for r in results[:6]]})
@@ -579,6 +580,8 @@ def _while_searching(handle, work_info):
         kodi.HOME.clearProperty(ASKING)
     if choice == 1:
         kodi.HOME.setProperty(BG_TOKEN, 'stop')          # la recherche en cours s'arrête
+        kodi.HOME.clearProperty(BG_TITLE)
+        kodi.HOME.clearProperty(BG_BEAT)
         return True
     _fail(handle, None)
     if choice == 0:
@@ -617,7 +620,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
     if not manual and not _while_searching(handle, work_info):
         return
     kodi.HOME.setProperty(LAST_REQUEST, '%.3f' % time.time())
-    resume_at = _resume_position(key, work_info) if not manual else 0
+    resume_at = _resume_position(key, work_info)
     if resume_at is None:
         _fail(handle, None)
         return
@@ -663,23 +666,27 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
     searching = threading.Event()
 
     def to_background():
-        """Retour pendant la recherche : la fenêtre se ferme, la recherche continue."""
+        """Retour pendant la recherche : la fenêtre se ferme, la recherche continue.
+
+        Tout est prêt (barre, jeton) avant que bg['on'] ne passe à True : les autres fils ne voient
+        jamais un état à moitié fait (recherche arrêtée à tort, barre absente)."""
         with bg_lock:
-            if bg['on']:
+            if bg['on'] or bg.get('closed'):
                 return
+            dialog.close()
+            clear_loading()
+            if bg['handle'] is not None and bg['handle'] >= 0:
+                xbmcplugin.setResolvedUrl(bg['handle'], False, xbmcgui.ListItem())
+                _hide_kodi_failure()
+                bg['handle'] = -1
+            bar = xbmcgui.DialogProgressBG()
+            bar.create(kodi.NAME, T(32444) % work_info['title'])
+            kodi.HOME.setProperty(BG_TITLE, work_info['title'])
+            kodi.HOME.setProperty(BG_TOKEN, bg['token'])
+            kodi.HOME.setProperty(BG_BEAT, str(time.time()))
+            bg['since'] = time.time()
+            bg['bar'] = bar
             bg['on'] = True
-        dialog.close()
-        clear_loading()
-        if bg['handle'] is not None and bg['handle'] >= 0:
-            xbmcplugin.setResolvedUrl(bg['handle'], False, xbmcgui.ListItem())
-            _hide_kodi_failure()
-            bg['handle'] = -1
-        bg['bar'] = xbmcgui.DialogProgressBG()
-        bg['bar'].create(kodi.NAME, T(32444) % work_info['title'])
-        kodi.HOME.setProperty(BG_TITLE, work_info['title'])
-        kodi.HOME.setProperty(BG_TOKEN, bg['token'])
-        kodi.HOME.setProperty(BG_BEAT, str(time.time()))
-        bg['since'] = time.time()
         kodi.log('%s : recherche des liens en arrière-plan' % work.title)
 
     def watch_back():
@@ -693,8 +700,10 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
 
     def stopped():
         if bg['on']:
+            if kodi.HOME.getProperty(BG_TOKEN) != bg['token']:
+                return True            # « Lire maintenant » un autre titre : on s'arrête
             kodi.HOME.setProperty(BG_BEAT, str(time.time()))
-            return kodi.HOME.getProperty(BG_TOKEN) != bg['token']
+            return False
         if dialog.iscanceled():
             if kodi.setting_int('back_search', 0) == 0:
                 to_background()
@@ -703,11 +712,14 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
         return False
 
     def progress(text, pct):
+        if bg.get('closed'):
+            return                     # recherche rendue : plus rien à afficher
         stopped()                      # Retour pressé : arrière-plan tout de suite
         kodi.HOME.setProperty('raketa.loading.status', text)
-        if bg['on']:
-            bg['bar'].update(pct, kodi.NAME, T(32444) % work_info['title'])
-        else:
+        bar = bg['bar']
+        if bg['on'] and bar:
+            bar.update(pct, kodi.NAME, T(32444) % work_info['title'])
+        elif not bg['on']:
             dialog.update(pct, text)
 
     searching.set()
@@ -721,6 +733,8 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
             cancelled = not _wait_for_user(bg['token'])
     finally:
         searching.clear()
+        with bg_lock:
+            bg['closed'] = True
         if bg['bar']:
             bg['bar'].close()
         dialog.close()
@@ -757,12 +771,12 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
             return
         if not state.get('resolved'):
             _fail(handle, None)
-        offer_manual(work, ranked, work_info)
+        offer_manual(work, ranked, work_info, resume_at)
         return
     if manual or not kodi.setting_bool('autoplay', True):
         clear_loading()
         _fail(handle, None)
-        offer_manual(work, ranked, work_info)
+        offer_manual(work, ranked, work_info, resume_at)
         return
     if not play_candidates(handle, candidates, work_info, resume_at, stop_first=handle is None or handle < 0):
         source_cache().put(key, {'ranked': []})       # sources usées : nouvelle recherche la prochaine fois
@@ -773,7 +787,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
         options = [T(32312), T(32313)] + ([T(32923)] if torrent else []) + [T(32314)]
         choice = xbmcgui.Dialog().select(T(32311), options)
         if choice == 0:
-            offer_manual(work, ranked, work_info)
+            offer_manual(work, ranked, work_info, resume_at)
         elif choice == 1:
             _open_vstream_search(work)
         elif torrent and choice == 2:
@@ -903,7 +917,7 @@ def _open_vstream_search(work):
     xbmc.executebuiltin('ActivateWindow(Videos,"%s",return)' % vstream.search_url(work.title, cat))
 
 
-def offer_manual(work, ranked, work_info):
+def offer_manual(work, ranked, work_info, resume_at=0):
     """Liste des sources trouvées (ou recherche vStream) quand l'automatique ne suffit pas."""
     if ranked:
         labels = []
@@ -912,7 +926,7 @@ def offer_manual(work, ranked, work_info):
             labels.append('%s  —  %s%s' % (sources.describe(cand), cand.get('label', ''), flag))
         choice = xbmcgui.Dialog().select(T(32316), labels)
         if choice >= 0:
-            play_candidates(None, [ranked[choice]], work_info, 0)
+            play_candidates(None, [ranked[choice]], work_info, resume_at)
         return
     # Rien trouvé du tout : relancer la recherche globale de vStream referait le même travail
     # (long sur une petite box) pour afficher « Aucun élément ». On laisse choisir.
@@ -956,6 +970,8 @@ def prepare_next(info, should_stop=lambda: False):
     except Exception as error:   # vStream ou TMDB indisponible
         kodi.log('Épisode suivant introuvable : %s' % error, xbmc.LOGWARNING)
         upcoming = None
+    if should_stop():
+        return None              # la vidéo s'est arrêtée entre-temps : ne pas toucher au bouton
     if not upcoming:
         clear_next()
         return None
@@ -969,6 +985,9 @@ def prepare_next(info, should_stop=lambda: False):
     except Exception as error:
         kodi.log('Préparation de l’épisode suivant : %s' % error, xbmc.LOGWARNING)
         ranked = []
+    if should_stop():
+        # Une autre vidéo a peut-être démarré : son bouton « Suivant » n'est pas celui-ci.
+        return upcoming
     upcoming['sources'] = len(ranked)
     set_next(upcoming, 'ready' if ranked else 'none')
     kodi.log('Suite prête : %s (%d sources)' % (upcoming.get('label') or upcoming.get('name'), len(ranked)))
@@ -1034,6 +1053,11 @@ def switch_quality(info, direction):
         kodi.notify(T(32961) % sources.describe(chosen), ms=5000)
         work_info = dict((k, v) for k, v in info.items() if k != 'source')
         work_info['downgraded_from'] = info.get('downgraded_from') or current
+        # En secours, seulement plus léger encore : jamais la source trop lourde qu'on quitte.
+        now = next((c for c in ranked if c.get('path') == current), {})
+        limit = now.get('height') or sources.UNKNOWN_HEIGHT
+        backups = [c for c in ranked if c is not chosen and c.get('path') != current
+                   and (c.get('height') or sources.UNKNOWN_HEIGHT) < limit]
     else:
         original = info.get('downgraded_from')
         chosen = next((c for c in ranked if c.get('path') == original), None)
@@ -1042,13 +1066,14 @@ def switch_quality(info, direction):
         if not xbmcgui.Dialog().yesno(kodi.NAME, T(32962) % sources.describe(chosen), autoclose=12000):
             return False
         work_info = dict((k, v) for k, v in info.items() if k not in ('source', 'downgraded_from'))
+        # Source d'origine morte entre-temps : on reste sur celle qui jouait.
+        backups = [c for c in ranked if c.get('path') == current]
     try:
         position = int(xbmc.Player().getTime())
     except RuntimeError:
         position = 0
     kodi.log('Qualité adaptative (%s) : %s' % (direction, sources.describe(chosen)))
-    return play_candidates(None, [chosen] + [c for c in ranked if c is not chosen], work_info,
-                           position if position > 10 else 0)
+    return play_candidates(None, [chosen] + backups, work_info, position if position > 10 else 0)
 
 
 def change_source():
@@ -1061,7 +1086,17 @@ def change_source():
     work_info['art'] = info.get('art') or {}
     ranked = (source_cache().get(work_info['key'], SOURCES_MAX_AGE) or {}).get('ranked') or []
     if not ranked:
-        ranked, _, _, _ = find_ranked(work, work_info['key'])
+        # Pas de liste en mémoire : recherche visible et annulable (sinon le bouton semble mort).
+        dialog = xbmcgui.DialogProgress()
+        dialog.create(kodi.NAME, T(32310) % work_info['title'])
+        try:
+            ranked, _, _, _ = find_ranked(work, work_info['key'],
+                                          progress=lambda text, pct: dialog.update(pct, text),
+                                          should_stop=dialog.iscanceled)
+            if dialog.iscanceled():
+                return
+        finally:
+            dialog.close()
     if not ranked:
         kodi.notify(T(32317))
         return

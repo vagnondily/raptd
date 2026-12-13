@@ -59,14 +59,20 @@ def open_source(source, timeout=60, opener=None):
     return stream
 
 
-def slim(stream, channel_ids, channel_names, out_path, days=3, now=None):
+def slim(stream, channel_ids, channel_names, out_path, days=3, now=None, rename=None, should_stop=None):
     """Écrit dans out_path les chaînes voulues (par tvg-id, sinon par nom) et leurs programmes
-    entre maintenant - 2 h et maintenant + days jours. Renvoie (chaînes, programmes) gardés."""
+    entre maintenant - 2 h et maintenant + days jours. Renvoie (chaînes, programmes) gardés.
+
+    rename : {tvg-id du guide ou nom réduit: tvg-id de la liste} (voir channel_map) ; une chaîne
+    trouvée par son nom prend l'identifiant de la liste, sinon la TV ne la relierait pas au guide.
+    should_stop : une vidéo démarre ou Kodi s'arrête -> InterruptedError (fichier final intact)."""
     now = time.time() if now is None else now
     first, last = now - 2 * 3600, now + days * 86400
     wanted_ids = set(i for i in channel_ids if i)
     wanted_names = set(n for n in (norm_name(x) for x in channel_names) if n)
-    kept = set()
+    rename = rename or {}
+    kept = {}
+    seen = 0
     channels = programmes = 0
     temp = out_path + '.part'
     with open(temp, 'wb') as out:
@@ -77,19 +83,27 @@ def slim(stream, channel_ids, channel_names, out_path, days=3, now=None):
                 if root is None:
                     root = elem
                 continue
+            seen += 1
+            if should_stop is not None and seen % 2000 == 0 and should_stop():
+                raise InterruptedError('guide interrompu')
             tag = elem.tag
             if tag == 'channel':
                 cid = elem.get('id', '')
                 names = [norm_name(d.text) for d in elem.findall('display-name')]
                 if cid in wanted_ids or any(n in wanted_names for n in names):
-                    kept.add(cid)
-                    out.write(_dump(elem))
-                    channels += 1
+                    new_id = rename.get(cid) or next((rename[n] for n in names if n in rename), '') or cid
+                    if cid not in kept:
+                        kept[cid] = new_id
+                        elem.set('id', new_id)
+                        out.write(_dump(elem))
+                        channels += 1
                 root.clear()                 # rien ne s'accumule en mémoire
             elif tag == 'programme':
-                if elem.get('channel', '') in kept:
+                cid = elem.get('channel', '')
+                if cid in kept:
                     start, stop = parse_time(elem.get('start')), parse_time(elem.get('stop'))
                     if start is not None and start <= last and (stop or start) >= first:
+                        elem.set('channel', kept[cid])
                         out.write(_dump(elem))
                         programmes += 1
                 root.clear()
@@ -101,6 +115,25 @@ def slim(stream, channel_ids, channel_names, out_path, days=3, now=None):
 def _dump(elem):
     elem.tail = None
     return ET.tostring(elem, encoding='unicode').encode('utf-8') + b'\n'
+
+
+def channel_map(m3u_text):
+    """{tvg-id court ou nom réduit: tvg-id exact de la liste}, pour renommer les chaînes du guide."""
+    from .iptv import split_extinf
+    mapping = {}
+    for line in (m3u_text or '').splitlines():
+        if not line.startswith('#EXTINF'):
+            continue
+        match = re.search(r'tvg-id="([^"]*)"', line)
+        tvg_id = match.group(1) if match else ''
+        if not tvg_id:
+            continue
+        mapping.setdefault(tvg_id.split('@')[0], tvg_id)
+        match = re.search(r'tvg-name="([^"]*)"', line)
+        for name in (match.group(1) if match else '', split_extinf(line)[1]):
+            if norm_name(name):
+                mapping.setdefault(norm_name(name), tvg_id)
+    return mapping
 
 
 def channel_keys(m3u_text):
@@ -116,5 +149,6 @@ def channel_keys(m3u_text):
         match = re.search(r'tvg-name="([^"]*)"', line)
         if match:
             names.add(match.group(1))
-        names.add(line.rsplit(',', 1)[-1])
+        from .iptv import split_extinf
+        names.add(split_extinf(line)[1])
     return ids, names

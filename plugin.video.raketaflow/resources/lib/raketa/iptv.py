@@ -23,6 +23,18 @@ SAMPLE_BYTES = 768 * 1024
 _ATTR = re.compile(r'([\w-]+)="([^"]*)"')
 
 
+def split_extinf(line):
+    """« #EXTINF:-1 attributs,Nom » -> (attributs, nom), en coupant à la première virgule hors des
+    guillemets : group-title="Info,Sport" ou un nom « Canal+, Sport » ne cassent plus rien."""
+    quoted = False
+    for index, char in enumerate(line):
+        if char == '"':
+            quoted = not quoted
+        elif char == ',' and not quoted:
+            return line[:index], line[index + 1:]
+    return line, ''
+
+
 # --- Lecture des listes ---------------------------------------------------------------
 
 def parse_m3u(text, source_name=''):
@@ -35,7 +47,7 @@ def parse_m3u(text, source_name=''):
         if not line:
             continue
         if line.startswith('#EXTINF'):
-            head, _, name = line.partition(',')
+            head, name = split_extinf(line)
             attrs = dict(_ATTR.findall(head))
             current = {'name': name.strip() or attrs.get('tvg-name', ''), 'attrs': attrs, 'source': source_name}
             extras = []
@@ -67,6 +79,8 @@ def split_kodi_url(url):
 
 
 def _extra_headers(channel):
+    """En-têtes demandés par la liste : #EXTVLCOPT, #KODIPROP …stream_headers / manifest_headers
+    et #EXTHTTP (JSON). Sans eux, beaucoup de chaînes répondent 403 au test."""
     headers = {}
     for line in channel.get('extras', []):
         lower = line.lower()
@@ -74,7 +88,36 @@ def _extra_headers(channel):
             headers['User-Agent'] = line.split('=', 1)[1].strip()
         elif 'http-referrer=' in lower or 'http-referer=' in lower:
             headers['Referer'] = line.split('=', 1)[1].strip()
+        elif lower.startswith('#kodiprop') and ('stream_headers=' in lower or 'manifest_headers=' in lower):
+            raw = line.split('=', 1)[1]
+            for part in raw.split('&'):
+                name, _, value = part.partition('=')
+                if name.strip():
+                    headers.setdefault(name.strip(), unquote_plus(value.strip()))
+        elif lower.startswith('#exthttp:'):
+            try:
+                import json
+                for name, value in json.loads(line[9:]).items():
+                    headers.setdefault(str(name), str(value))
+            except (ValueError, AttributeError):
+                pass
     return headers
+
+
+def channel_headers(channel):
+    """(adresse sans « |… », en-têtes) : ceux de l'adresse Kodi et ceux des lignes #… réunis,
+    pour toutes les requêtes du test (liste, variante, segment), pas seulement la première."""
+    base, headers = split_kodi_url(channel['url'])
+    headers.update(_extra_headers(channel))
+    return base, headers
+
+
+def testable(url):
+    """Seules les adresses http(s) et les fichiers se testent ; plugin://, rtmp, rtsp, udp… non."""
+    lower = (url or '').split('|', 1)[0].strip().lower()
+    if lower.startswith(('http://', 'https://', 'file://', '/')):
+        return True
+    return not re.match(r'^[a-z][a-z0-9+.-]*://', lower)
 
 
 def fetch(url, timeout, headers=None, max_bytes=MAX_PLAYLIST_BYTES, byte_range=None):
@@ -107,7 +150,7 @@ def fetch(url, timeout, headers=None, max_bytes=MAX_PLAYLIST_BYTES, byte_range=N
 
 def load_playlist(url, timeout=20):
     data, _, _, _ = fetch(url, timeout, max_bytes=16 * 1024 * 1024)
-    return data.decode('utf-8', 'replace')
+    return data.decode('utf-8-sig', 'replace')         # sans le BOM de certaines listes
 
 
 # --- Test d'une chaîne ------------------------------------------------------------------
@@ -164,9 +207,12 @@ def _looks_like_media(data):
 def probe(channel, timeout=8):
     """Teste une chaîne : répond-elle, quelle qualité, assez rapide ?"""
     result = {'ok': False, 'height': None, 'bandwidth': 0, 'speed': None, 'latency': None, 'error': ''}
-    url = channel['url']
-    headers = _extra_headers(channel)
     name_height, _ = textmatch.detect_quality(channel.get('name', ''))
+    if not testable(channel.get('url')):
+        # rtmp, rtsp, udp, plugin://… : Kodi sait les lire, Raketa ne sait pas les tester.
+        result.update(ok=True, kind='untested', height=name_height)
+        return result
+    url, headers = channel_headers(channel)
     try:
         data, ctype, final, elapsed = fetch(url, timeout, headers, max_bytes=SAMPLE_BYTES)
         result['latency'] = int(elapsed * 1000)
@@ -190,6 +236,9 @@ def probe(channel, timeout=8):
             sample, _, _, _ = fetch(segment_url, timeout, headers, max_bytes=SAMPLE_BYTES)
             spent = max(0.05, time.time() - begin)
             kind = _looks_like_media(sample)
+            encrypted = re.search(r'#EXT-X-KEY:.*METHOD=(?!NONE)', text) is not None
+            if encrypted and sample:
+                kind = kind or 'hls'          # segments chiffrés (AES) : illisibles ici, lisibles par Kodi
             if not kind and not sample.lstrip().startswith(b'#EXTM3U'):
                 result['error'] = 'segment illisible'
                 return result
@@ -198,7 +247,7 @@ def probe(channel, timeout=8):
             result['speed'] = int(speed)
             needed = result['bandwidth'] or (len(sample) * 8 / duration if duration else 0)
             result['speed_ratio'] = round(speed / needed, 2) if needed else None
-        elif head.startswith(b'<?xml') and b'<MPD' in data[:4096]:
+        elif b'<MPD' in data[:4096] and head.startswith(b'<'):
             heights = [int(h) for h in re.findall(rb'height="(\d+)"', data)]
             result['height'] = max(heights) if heights else None
             result['kind'] = 'dash'
@@ -225,13 +274,28 @@ _NAME_NOISE = re.compile(
 
 
 def channel_key(name):
-    """Nom réduit pour repérer les doublons (« TF1 HD » et « TF1 (720p) » -> « tf1 »)."""
+    """Nom réduit pour repérer les doublons (« TF1 HD » et « TF1 (720p) » -> « tf1 »).
+    Les noms en arabe, cyrillique, chinois… gardent leurs lettres (sinon ils seraient tous « »)."""
     previous = None
     name = name or ''
     while previous != name:
         previous = name
         name = _NAME_NOISE.sub(' ', name).strip()
-    return textmatch.fold(name)
+    folded = textmatch.fold(name)
+    return folded or re.sub(r'\s+', ' ', name.casefold()).strip()
+
+
+_COUNTRY = re.compile(r'\.([a-z]{2})(?:@|$)')
+
+
+def channel_country(channel):
+    """Pays d'une chaîne : tvg-country, sinon le tvg-id d'iptv-org (« TVM.mg@SD » -> « mg »)."""
+    attrs = channel.get('attrs') or {}
+    country = (attrs.get('tvg-country') or '').strip().lower()
+    if country:
+        return country.split(';')[0].split(',')[0].strip()
+    found = _COUNTRY.search((attrs.get('tvg-id') or '').lower())
+    return found.group(1) if found else (channel.get('country') or '')
 
 
 def quality_label(height):
@@ -269,16 +333,23 @@ def select(channels, min_height=0, keep_unknown=True, dedupe=True, keep_failed=F
         kept.append(channel)
     if not dedupe:
         return kept
-    best = {}
-    order = []
+    # Même nom = même chaîne, sauf deux pays différents connus (TVM Madagascar / TVM Malte) ;
+    # une version sans pays rejoint celle du même nom.
+    groups, by_name = [], {}
     for channel in kept:
-        key = channel_key(channel['name']) or channel['url']
-        if key not in best:
-            best[key] = channel
-            order.append(key)
-        elif _better(channel, best[key]):
-            best[key] = channel
-    return [best[key] for key in order]
+        name = channel_key(channel['name']) or channel['url']
+        country = channel_country(channel)
+        group = next((g for g in by_name.get(name, ())
+                      if not country or not g['country'] or g['country'] == country), None)
+        if group is None:
+            group = {'country': country, 'channel': channel}
+            groups.append(group)
+            by_name.setdefault(name, []).append(group)
+            continue
+        group['country'] = group['country'] or country
+        if _better(channel, group['channel']):
+            group['channel'] = channel
+    return [g['channel'] for g in groups]
 
 
 def write_m3u(channels, path, epg_url=''):
@@ -300,8 +371,30 @@ def write_m3u(channels, path, epg_url=''):
         lines.append('#EXTINF:-1 %s,%s' % (attr_text, channel['name']))
         lines.extend(channel.get('extras') or [])
         lines.append(channel['url'])
-    with open(path, 'w', encoding='utf-8') as handle:
-        handle.write('\n'.join(lines) + '\n')
+    write_text(path, '\n'.join(lines) + '\n')
+
+
+def own_list_in(texts, instance_name):
+    """Un réglage d'IPTV Simple (instance ou ancien settings.xml) lit-il une liste à lui, autre
+    que l'instance `instance_name` de Raketa Flow ?"""
+    for text in texts:
+        if '>%s<' % instance_name in text:
+            continue
+        for key in ('m3uPath', 'm3uUrl'):
+            found = re.search(r'<setting id="%s"[^>]*>([^<]+)</setting>' % key, text)
+            if found and found.group(1).strip():
+                return True
+    return False
+
+
+def write_text(path, text):
+    """Écriture d'un coup (fichier temporaire puis remplacement) : Kodi qui s'arrête au milieu ne
+    laisse jamais une liste à moitié écrite."""
+    import os
+    temp = '%s.%d.tmp' % (path, threading.get_ident())
+    with open(temp, 'w', encoding='utf-8') as handle:
+        handle.write(text)
+    os.replace(temp, path)
 
 
 def probe_all(channels, timeout=8, workers=6, progress=lambda done, total: None, should_stop=lambda: False,

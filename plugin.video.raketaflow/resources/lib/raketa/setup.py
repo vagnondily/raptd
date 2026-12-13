@@ -92,6 +92,27 @@ def run_install(groups, language):
     """Écran d'installation (modules + diaporama) ; Retour laisse l'installation finir en arrière-plan."""
     import threading
     from . import windows
+    # Le service attend la fin de l'installation pour son travail de fond (catalogue, mises à
+    # jour) : sinon la box ferait tout deux fois en même temps.
+    kodi.HOME.setProperty(INSTALLING, str(int(time.time())))
+    try:
+        return _run_install(groups, language, threading, windows)
+    finally:
+        kodi.HOME.clearProperty(INSTALLING)
+
+
+INSTALLING = 'raketa.installing'
+
+
+def installing():
+    """Installation en cours (au plus 30 min : une installation plantée ne bloque rien)."""
+    try:
+        return time.time() - float(kodi.HOME.getProperty(INSTALLING) or 0) < 1800
+    except ValueError:
+        return False
+
+
+def _run_install(groups, language, threading, windows):
     while True:
         job = InstallJob(groups, language)
         worker = threading.Thread(target=job.run)
@@ -326,7 +347,7 @@ def splash():
         return False
     try:
         if not os.path.isdir(target_dir):
-            os.makedirs(target_dir)
+            os.makedirs(target_dir, exist_ok=True)
         import shutil
         shutil.copyfile(source, os.path.join(target_dir, 'splash.jpg'))
         return True

@@ -256,3 +256,37 @@ def test_profiles_store_keeps_the_main_profile_and_a_limit(tmp_path):
     assert store.get(mia['id'])['pin'] == '1234'
     assert store.remove(mia['id']) and store.get(mia['id']) is None
     assert profiles.initial(' sarah') == 'S'
+
+
+# --- Reprise : épisode suivant et travail de fond ---------------------------------------------
+
+from raketa import store as store_mod  # noqa: E402
+
+
+def test_continue_follows_the_episode_started_last(tmp_path, monkeypatch):
+    clock = [1000]
+    monkeypatch.setattr(store_mod.time, 'time', lambda: clock[0])
+    resume = store_mod.ResumeStore(str(tmp_path / 'resume.json'))
+    resume.save_position('ep:1:1:1', 600, 1500, show_key='show:1', title='S01E01', play_url='p1')
+    clock[0] += 10
+    resume.save_position('movie:9', 300, 6000, title='Film', play_url='m')
+    clock[0] += 10
+    # S01E02 lancé il y a 20 s : pas encore de position, mais c'est lui qu'on reprend.
+    resume.update('ep:1:1:2', show_key='show:1', title='S01E02', play_url='p2')
+    assert [e['key'] for e in resume.in_progress()] == ['ep:1:1:2', 'movie:9']
+    # Un film à peine lancé n'entre pas dans « Continuer » (clic par erreur).
+    clock[0] += 10
+    resume.update('movie:10', title='Autre', play_url='m2')
+    assert 'movie:10' not in [e['key'] for e in resume.in_progress()]
+
+
+def test_background_update_keeps_continue_order(tmp_path, monkeypatch):
+    clock = [1000]
+    monkeypatch.setattr(store_mod.time, 'time', lambda: clock[0])
+    resume = store_mod.ResumeStore(str(tmp_path / 'resume.json'))
+    resume.save_position('a', 600, 1500, title='A', play_url='pa')
+    clock[0] += 10
+    resume.save_position('b', 600, 1500, title='B', play_url='pb')
+    clock[0] += 10
+    resume.update('a', touch=False, instant=clock[0])      # lecture instantanée : lien vérifié
+    assert [e['key'] for e in resume.in_progress()] == ['b', 'a']

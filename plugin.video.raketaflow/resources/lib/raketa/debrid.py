@@ -172,17 +172,22 @@ class RealDebrid(Provider):
         settings.put('rd_token', token['access_token'])
         settings.put('rd_refresh', token.get('refresh_token', ''))
         settings.put('rd_expires', str(int(time.time() + int(token.get('expires_in') or 3600) - 600)))
+        try:
+            push_to_vstream()       # vStream reçoit le nouveau jeton tout de suite (l'ancien expire)
+        except Exception as error:
+            _log('Comptes premium (vStream) : %s' % error)
         return True
 
-    def refresh(self, force=False):
-        """Le jeton de Real-Debrid expire : on le renouvelle avant (service) ou après un refus."""
+    def refresh(self, force=False, margin=0):
+        """Le jeton de Real-Debrid expire : on le renouvelle avant (service, `margin` secondes
+        d'avance) ou après un refus."""
         if not settings.get('rd_refresh') or not settings.get('rd_client_secret'):
             return False
         try:
             expires = float(settings.get('rd_expires') or 0)
         except ValueError:
             expires = 0
-        if not force and time.time() < expires:
+        if not force and time.time() + margin < expires:
             return False
         return self._token(settings.get('rd_refresh'))
 
@@ -461,13 +466,18 @@ def push_to_vstream(vstream_settings=None):
     return count
 
 
+REFRESH_MARGIN = 4 * 3600      # plus que l'intervalle d'entretien du service (3 h)
+
+
 def maintain():
     """Appelé par le service toutes les quelques heures : jeton Real-Debrid, vStream, hébergeurs."""
     publish_status()
     if not active():
         return
     try:
-        PROVIDERS[0].refresh()
+        # Renouvelé s'il expire avant le prochain entretien (toutes les 3 h) : jamais d'écart
+        # où vStream garde un jeton périmé.
+        PROVIDERS[0].refresh(margin=REFRESH_MARGIN)
         push_to_vstream()
         supported_names()
     except Exception as error:
@@ -512,7 +522,12 @@ def connect(item):
     ok = _device_login(item) if item.device else _key_login(item)
     if not ok:
         return False
-    details = item.account()
+    try:
+        details = item.account()
+    except Exception as error:          # pas de réseau : la clé reste, vérifiée plus tard
+        _log('Compte %s : %s' % (item.name, error))
+        xbmcgui.Dialog().ok(item.name, T(32910))
+        return False
     if details is None:
         item.disconnect()
         xbmcgui.Dialog().ok(item.name, T(32907))
@@ -532,7 +547,11 @@ def _device_login(item):
     import xbmc
     import xbmcgui
     from .kodi import T
-    start = item.start()
+    try:
+        start = item.start()
+    except Exception as error:
+        _log('Connexion %s : %s' % (item.name, error))
+        start = None
     if not start:
         xbmcgui.Dialog().ok(item.name, T(32910))
         return False
@@ -547,8 +566,11 @@ def _device_login(item):
             dialog.update(int(100 * left / start['expires_in']), T(32911) % (url, start['code']))
             if dialog.iscanceled() or monitor.waitForAbort(start['interval']):
                 return False
-            if item.poll(start['state']):
-                return True
+            try:
+                if item.poll(start['state']):
+                    return True
+            except Exception as error:      # coupure passagère : on redemande au tour suivant
+                _log('Connexion %s : %s' % (item.name, error))
     finally:
         dialog.close()
     return False
@@ -568,7 +590,12 @@ def _key_login(item):
 def show_account(item):
     import xbmcgui
     from .kodi import T
-    details = item.account()
+    try:
+        details = item.account()
+    except Exception as error:
+        _log('Compte %s : %s' % (item.name, error))
+        xbmcgui.Dialog().ok(item.name, T(32910))
+        return
     if details is None:
         xbmcgui.Dialog().ok(item.name, T(32907))
         return

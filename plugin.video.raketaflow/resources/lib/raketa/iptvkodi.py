@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import threading
 import time
 
 import xbmc
@@ -128,14 +129,24 @@ def iptv_scan(background=False):
             kodi.notify(T(32457))
         return False
     kodi.HOME.setProperty(SCAN_BEAT, str(time.time()))
+    done = threading.Event()
+
+    def heartbeat():
+        # Signe de vie aussi pendant les longues attentes (guide TV, chaîne regardée) : sinon une
+        # deuxième analyse croirait la première finie et démarrerait en même temps.
+        while not done.wait(10):
+            kodi.HOME.setProperty(SCAN_BEAT, str(time.time()))
+    beat = threading.Thread(target=heartbeat)
+    beat.daemon = True
+    beat.start()
     try:
         return _iptv_scan(background)
     finally:
+        done.set()
         kodi.HOME.clearProperty(SCAN_BEAT)
 
 
 def _iptv_scan(background=False):
-    import threading
     sources = configured_sources()
     if not sources:
         if not background and xbmcgui.Dialog().yesno(
@@ -167,7 +178,12 @@ def _iptv_scan(background=False):
     limit = max(100, kodi.setting_int('iptv_max_test', 1200))
     if _light():
         limit = min(limit, 800)
-    unique, skipped = iptvorg.test_order(unique, favourites, lang, limit)
+    try:
+        from . import tvfav
+        starred = tvfav.favourites().names()
+    except Exception:
+        starred = []
+    unique, skipped = iptvorg.test_order(unique, favourites, lang, limit, favourite_names=starred)
     if skipped:
         kodi.log('Analyse TV : %d chaînes testées (pays favoris et voisins d\'abord), %d laissées de côté'
                  % (len(unique), len(skipped)))
@@ -189,7 +205,7 @@ def _iptv_scan(background=False):
         if early['done'] or done_count[0] < early['at']:
             return
         early['done'] = True
-        if _read_text(m3u_path).strip() or _tv_playing():
+        if (_read_text(m3u_path) or '').strip() or _tv_playing():
             return
         found = iptv.select([c for c in unique if 'probe' in c], min_height=min_height,
                             keep_unknown=kodi.setting_bool('iptv_keep_unknown', True),
@@ -218,6 +234,12 @@ def _iptv_scan(background=False):
         screen.wait(worker, first_channels)
     stopped = screen.stop
     background = screen.background
+    if stopped and background:
+        # Kodi s'arrête pendant l'analyse en arrière-plan : on garde la liste d'avant plutôt
+        # qu'une liste à moitié testée (la prochaine analyse repartira de zéro).
+        kodi.log('Analyse TV : interrompue, liste précédente gardée')
+        screen.close()
+        return False
     kept = iptv.select([c for c in unique if 'probe' in c], min_height=min_height,
                        keep_unknown=kodi.setting_bool('iptv_keep_unknown', True),
                        dedupe=kodi.setting_bool('iptv_dedupe', True))
@@ -240,7 +262,11 @@ def _iptv_scan(background=False):
     _mark_favourites(m3u_path)
     screen.set(97, T(32976))
     screen.poll()
-    guide = prepare_guide(epg, _read_text(m3u_path))
+    try:
+        guide = prepare_guide(epg, _read_text(m3u_path),
+                              should_stop=lambda: xbmc.Monitor().abortRequested())
+    except InterruptedError:
+        guide = _guide_path() if os.path.exists(_guide_path()) else epg
     screen.close()
     stats = iptv.summary(unique, kept)
     stats['skipped'] = len(skipped)
@@ -252,8 +278,8 @@ def _iptv_scan(background=False):
         'failed': [{'name': c['name'], 'source': c['source'], 'error': c['probe'].get('error', '')}
                    for c in unique if 'probe' in c and not c['probe'].get('ok')][:300],
     }
-    with open(report_path, 'w', encoding='utf-8') as handle:
-        json.dump(report, handle, ensure_ascii=False)
+    from .store import _write
+    _write(report_path, report)
     if _read_text(m3u_path) != before or not _pvr_uses(m3u_path, guide):
         # La TV redémarre pour relire la liste : jamais au milieu d'une chaîne.
         monitor = xbmc.Monitor()
@@ -268,14 +294,13 @@ def _iptv_scan(background=False):
 
 
 def _mark_favourites(m3u_path):
-    """Chaînes favorites en tête et dans le groupe « ⭐ Favoris »."""
+    """Chaînes favorites en tête et dans le groupe « ★ Favoris »."""
     try:
         from . import tvfav
         names = tvfav.favourites().names()
         if names:
             text = tvfav.mark_m3u(_read_text(m3u_path), names, tvfav.group_label())
-            with open(m3u_path, 'w', encoding='utf-8') as handle:
-                handle.write(text)
+            iptv.write_text(m3u_path, text)
     except Exception as error:          # un favori illisible ne doit pas gâcher la liste
         kodi.log('Favoris TV : %s' % error, xbmc.LOGWARNING)
 
@@ -316,9 +341,10 @@ def _guide_path():
     return kodi.profile_path('iptv', 'guide.xml')
 
 
-def prepare_guide(epg, m3u_text):
+def prepare_guide(epg, m3u_text, should_stop=None):
     """Guide allégé (chaînes gardées, 3 jours) dans un petit fichier local : la TV démarre vite.
-    Renvoie son chemin, ou l'adresse d'origine si le guide est illisible."""
+    Renvoie son chemin, ou l'adresse d'origine si le guide est illisible.
+    should_stop : une vidéo démarre ou Kodi s'arrête -> on garde le guide d'avant (InterruptedError)."""
     if not epg:
         return ''
     from . import epgslim
@@ -328,9 +354,13 @@ def prepare_guide(epg, m3u_text):
     try:
         stream = epgslim.open_source(epg, timeout=60)
         try:
-            count, programmes = epgslim.slim(stream, ids, names, _guide_path(), days=3)
+            count, programmes = epgslim.slim(stream, ids, names, _guide_path(), days=3,
+                                             rename=epgslim.channel_map(m3u_text), should_stop=should_stop)
         finally:
             stream.close()
+    except InterruptedError:
+        kodi.log('Guide TV allégé : interrompu (vidéo ou arrêt), nouvel essai plus tard')
+        raise
     except Exception as error:
         kodi.log('Guide TV allégé impossible (%s) : %s' % (epg, error), xbmc.LOGWARNING)
         return epg
@@ -340,9 +370,9 @@ def prepare_guide(epg, m3u_text):
     return _guide_path() if count else epg
 
 
-def refresh_guide_if_due(max_age=20 * 3600):
-    """Service, au démarrage : le guide allégé est refait chaque jour (sans retester les chaînes).
-    IPTV Simple le relit au démarrage suivant de la TV."""
+def refresh_guide_if_due(max_age=20 * 3600, should_stop=None):
+    """Service : le guide allégé est refait chaque jour (sans retester les chaînes), jamais pendant
+    une vidéo (should_stop -> InterruptedError). IPTV Simple le relit au démarrage suivant de la TV."""
     m3u_path, report_path = _paths()
     try:
         with open(report_path, 'r', encoding='utf-8') as handle:
@@ -356,7 +386,7 @@ def refresh_guide_if_due(max_age=20 * 3600):
             return False
     except OSError:
         pass
-    return prepare_guide(report['epg'], _read_text(m3u_path)) == _guide_path()
+    return prepare_guide(report['epg'], _read_text(m3u_path), should_stop=should_stop) == _guide_path()
 
 
 def iptv_report():
@@ -458,6 +488,13 @@ def _instance_files(folder):
     return files
 
 
+def pvr_has_own_list():
+    """IPTV Simple réglé par l'utilisateur hors de Raketa Flow (liste de son fournisseur)."""
+    folder = xbmcvfs.translatePath('special://profile/addon_data/%s/' % PVR_ID)
+    paths = list(_instance_files(folder).values()) + [os.path.join(folder, 'settings.xml')]
+    return iptv.own_list_in((_read_text(p) or '' for p in paths), INSTANCE_NAME)
+
+
 def configure_pvr(m3u_path, epg_url):
     """Crée (ou met à jour) une instance « Raketa TV » d'IPTV Simple qui lit la liste filtrée."""
     if not kodi.has_addon(PVR_ID):
@@ -467,7 +504,7 @@ def configure_pvr(m3u_path, epg_url):
             return False
     folder = xbmcvfs.translatePath('special://profile/addon_data/%s/' % PVR_ID)
     if not os.path.isdir(folder):
-        os.makedirs(folder)
+        os.makedirs(folder, exist_ok=True)
     files = _instance_files(folder)
     target = None
     for number, path in files.items():

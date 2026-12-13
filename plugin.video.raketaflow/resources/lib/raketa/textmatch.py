@@ -20,7 +20,8 @@ def fold(text):
 
 
 _NOISE = re.compile(
-    r'\b(?:saison|season|s\d{1,2}(?:e\d{1,3})?|episode|ep|e\d{1,3}|vf|vff|vfq|vostfr|vost|vo|multi|'
+    r'\b(?:saison(?: \d{1,2})?|season(?: \d{1,2})?|s\d{1,2}(?:e\d{1,3})?|episode(?: \d{1,4})?|ep|e\d{1,3}|'
+    r'vf|vff|vfq|vostfr|vost|vo|multi|'
     r'truefrench|french|fr|1080p|720p|480p|2160p|4k|uhd|hd|sd|hdlight|webrip|web|dl|bluray|cam|ts|'
     r'hdcam|dvdrip|integrale|complete|streaming|film|serie|anime)\b')
 _YEAR = re.compile(r'\b(19[2-9]\d|20[0-4]\d)\b')
@@ -31,8 +32,21 @@ def core_title(text):
     text = fold(text)
     text = _YEAR.sub(' ', text)
     text = _NOISE.sub(' ', text)
-    text = re.sub(r'\b\d+\b$', ' ', text) if len(text.split()) > 2 else text
     return re.sub(r'\s+', ' ', text).strip()
+
+
+def _loose_core(text):
+    """Titre fait d'une année ou d'un mot « technique » (« 2012 », « 1984 », « Cam ») : on garde
+    le premier mot, on retire les années et mots techniques qui suivent."""
+    words = fold(text).split()
+    return ' '.join(w for i, w in enumerate(words)
+                    if i == 0 or not (_YEAR.fullmatch(w) or _NOISE.fullmatch(w)))
+
+
+def _numbers(text):
+    """Numéros d'un titre (« Toy Story 2 » -> {'2'}), années et saisons à part."""
+    text = _NOISE.sub(' ', _YEAR.sub(' ', fold(text)))
+    return set(re.findall(r'\b\d{1,3}\b', text))
 
 
 def find_year(text):
@@ -40,11 +54,23 @@ def find_year(text):
     return int(match.group(1)) if match else None
 
 
-def title_similarity(wanted, candidate):
-    """Score entre 0 et 1 : 1 = même titre, 0 = rien à voir."""
-    a, b = core_title(wanted), core_title(candidate)
+def title_similarity(wanted, candidate, numbers=False):
+    """Score entre 0 et 1 : 1 = même titre, 0 = rien à voir.
+
+    numbers=True (films) : les numéros comptent, « Toy Story 2 » n'est pas « Toy Story 4 » et
+    « Dune » n'est pas « Dune 2 »."""
+    a = core_title(wanted) or _loose_core(wanted)
+    b = core_title(candidate) or _loose_core(candidate)
     if not a or not b:
         return 0.0
+    if numbers:
+        na, nb = _numbers(wanted), _numbers(candidate)
+        if na != nb:
+            return 0.0 if (na and nb) else min(0.5, _plain_similarity(a, b))
+    return _plain_similarity(a, b)
+
+
+def _plain_similarity(a, b):
     if a == b:
         return 1.0
     ta, tb = set(a.split()), set(b.split())

@@ -194,7 +194,7 @@ def search(query):
         if not plan:
             kodi.notify(T(32371) % query, ms=4000)
             return
-    if len(plan) == 1:
+    elif len(plan) == 1:                                       # seulement « sur les sites »
         kodi.notify(T(32371) % query, ms=4000)
     show_rows(T(32372) % query, 'search', plan,
               lambda cat: catalog.plugin_url(a='found', c=cat, q=query, w=1))

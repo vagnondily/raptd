@@ -22,7 +22,7 @@ def seasons_path(tmdb, show):
 
 
 def season_items(tmdb, show, season, anime=False):
-    if not tmdb or not season:
+    if not tmdb or season in (None, ''):          # (la saison 0 des épisodes spéciaux existe)
         return []
     entries, _, _ = listing.fetch(season_path(tmdb, show, season), True, anime)
     return [e for e in entries if e.get('kind') == 'episode']
@@ -46,6 +46,8 @@ def next_for(info):
     show, tmdb, anime = info.get('show') or info.get('title'), info['tmdb'], bool(info.get('anime'))
     items = season_items(tmdb, show, info.get('season'), anime)
     found = nextup.next_episode(items, info.get('season'), info.get('episode'))
+    if not found and str(info.get('season')) in ('0', ''):
+        return None      # épisode spécial : la suite n'est pas le premier épisode de la série
     if not found:
         found = nextup.next_episode(items, info.get('season'), info.get('episode'), season_numbers(tmdb, show))
     if not found:

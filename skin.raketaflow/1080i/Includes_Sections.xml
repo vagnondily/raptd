@@ -1002,8 +1002,8 @@
     <onload>SetFocus(50)</onload>
   </include>
   <include name="SidebarSelectSettings">
-    <onload condition="System.HasAddon(plugin.video.elementum)">SetFocus(9000,13,absolute)</onload>
-    <onload condition="!System.HasAddon(plugin.video.elementum)">SetFocus(9000,12,absolute)</onload>
+    <onload condition="!String.IsEmpty(Window(Home).Property(raketa.trakt.elementum))">SetFocus(9000,13,absolute)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.trakt.elementum))">SetFocus(9000,12,absolute)</onload>
     <onload>SetFocus(100)</onload>
   </include>
   <variable name="Row1Label">

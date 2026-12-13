@@ -99,6 +99,8 @@ class Lists(object):
         items = data['lists'][name]
         if any(e.get('key') == entry.get('key') for e in items):
             return False
+        if len(items) >= MAX_ITEMS and not front:
+            return False                    # liste pleine : rien n'est ajouté
         if front:
             items.insert(0, entry)
         else:
@@ -191,7 +193,7 @@ def last_episode(tmdb):
             best = entry
     if not best:
         return None
-    finished = best.get('total') and best.get('position', 0) >= best['total'] * 0.92
+    finished = best.get('watched') or (best.get('total') and best.get('position', 0) >= best['total'] * 0.92)
     return int(best.get('season') or 1), int(best.get('episode') or 1), bool(finished)
 
 
@@ -225,7 +227,8 @@ def publish():
         # Rubrique affichée : ses rangées (copiées au clic) reprennent les nouvelles adresses.
         for k in range(1, MAX_LISTS + 1):
             for part in ('label', 'path'):
-                home.setProperty('raketa.r%d.%s' % (k + 1, part),
+                # r1 = Téléchargements, r2 = À suivre, puis les listes (voir gen_sections).
+                home.setProperty('raketa.r%d.%s' % (k + 2, part),
                                  home.getProperty('raketa.lists.r%d.%s' % (k, part)))
 
 

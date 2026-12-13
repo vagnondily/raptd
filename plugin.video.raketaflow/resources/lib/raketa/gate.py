@@ -7,9 +7,19 @@ Les appels attendent ici leur tour (un fichier par place occupée, partagé entr
 rangée qui n'est plus affichée abandonne son tour.
 """
 import os
+import threading
 import time
 
-STALE_AFTER = 90        # place tenue plus longtemps : appel planté, on la reprend
+STALE_AFTER = 180       # place tenue plus longtemps : appel planté, on la reprend
+
+
+def _aborting():
+    """Kodi s'arrête : personne n'attend plus son tour."""
+    try:
+        import xbmc
+        return xbmc.Monitor().abortRequested()
+    except Exception:            # tests, hors de Kodi
+        return False
 
 
 class Slot(object):
@@ -34,7 +44,8 @@ class Slot(object):
                 handle = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             except OSError:
                 continue
-            os.write(handle, str(os.getpid()).encode('ascii'))
+            self.token = '%d.%d.%f' % (os.getpid(), threading.get_ident(), now)
+            os.write(handle, self.token.encode('ascii'))
             os.close(handle)
             return path
         return None
@@ -43,7 +54,7 @@ class Slot(object):
         """True quand une place est prise ; False si l'attente est trop longue ou inutile."""
         if not os.path.isdir(self.folder):
             try:
-                os.makedirs(self.folder)
+                os.makedirs(self.folder, exist_ok=True)
             except OSError:
                 pass
         begin = time.time()
@@ -51,15 +62,20 @@ class Slot(object):
             self.path = self._try()
             if self.path:
                 return True
-            if time.time() - begin > self.wait or not self.still_wanted():
+            if time.time() - begin > self.wait or not self.still_wanted() or _aborting():
                 return False
             self.sleep(0.3)
 
     def release(self):
+        """Libère sa place, et seulement la sienne : si elle a été reprise (appel trop long), le
+        nouveau titulaire la garde."""
         if self.path:
             try:
-                os.remove(self.path)
-            except OSError:
+                with open(self.path, 'r') as handle:
+                    mine = handle.read() == getattr(self, 'token', None)
+                if mine:
+                    os.remove(self.path)
+            except (IOError, OSError):
                 pass
             self.path = None
 

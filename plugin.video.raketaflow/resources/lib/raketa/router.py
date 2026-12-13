@@ -75,7 +75,10 @@ def _listitem(entry, resume=None, near_end=False, index=None, list_name=None):
         position, total = resume
         item.setProperty('raketa.progress', str(int(100 * position / total)) if total else '0')
         left = int(max(0, total - position) // 60)
-        item.setLabel2(T(32340) % left if left else T(32341))
+        if not position:
+            item.setLabel2(T(33134))                   # épisode à peine lancé : « À commencer »
+        else:
+            item.setLabel2(T(32340) % left if left else T(32341))
         context.append((T(32342), 'RunPlugin(%s)' % plugin_url(a='remove', key=entry['key'])))
     context += _title_menu(entry) if list_name is None else []
     if list_name is not None and entry.get('list_key'):
@@ -469,7 +472,10 @@ def run(argv):
     elif action == 'because':
         list_because(handle, params, widget)
     elif action == 'suggest':
-        list_suggestions(handle, params.get('q', ''))
+        # Le skin ne sait pas encoder la saisie dans l'adresse (« Fast & Furious » serait coupé) :
+        # le texte est relu dans le clavier ; q ne sert qu'à faire changer l'adresse.
+        from . import suggest
+        list_suggestions(handle, suggest._keyboard_text() or params.get('q', ''))
     elif action == 'suggest_pick':
         pick_suggestion(params.get('q', ''))
     elif action == 'found':

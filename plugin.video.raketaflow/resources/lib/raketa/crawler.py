@@ -59,11 +59,11 @@ def pick_results(work, items):
         if not item.get('folder'):
             continue          # en-têtes de sites (« 1. Site X ») et textes
         label = item.get('label', '')
-        if vstream.is_navigation(label):
-            continue
-        sim = textmatch.title_similarity(work.title, label)
+        sim = textmatch.title_similarity(work.title, label, numbers=not work.is_episode)
         if sim < MIN_SIMILARITY:
             continue
+        if sim < 0.9 and vstream.is_navigation(label):
+            continue          # « Page suivante », « Recherche »… (mais « Searching », « Search Party » restent)
         year = textmatch.find_year(label) or _int(item.get('params', {}).get('sYear'))
         if work.year and year and abs(year - work.year) > 1 and not work.is_episode:
             continue
@@ -76,6 +76,11 @@ def pick_results(work, items):
                 season_ok = 1
         year_ok = 1 if (work.year and year == work.year) else 0
         picked.append((-season_ok, -sim, -year_ok, order, item))
+    if picked and min(entry[1] for entry in picked) <= -1.0:
+        # Le titre exact existe : on n'explore pas les titres seulement proches (« Fear the
+        # Walking Dead » pour « The Walking Dead »), dont les liens passeraient sinon devant
+        # par la langue ou la qualité.
+        picked = [entry for entry in picked if entry[1] <= -0.9]
     picked.sort(key=lambda entry: entry[:4])
     return [entry[-1] for entry in picked[:MAX_RESULTS]]
 
@@ -148,7 +153,7 @@ class Explorer(object):
                     queue.append(entry)
 
     def _add(self, child, context, result_rank, depth, order):
-        info = sources.analyse(child.get('label', ''), child['params'], ' '.join(context))
+        info = sources.analyse(child.get('label', ''), child['params'], ' '.join(context), self.work.title)
         info.update({
             'path': child['path'],
             'label': textmatch.strip_tags(child.get('label', '')),
@@ -180,7 +185,12 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
         results = pick_results(work, items)
         if results or should_stop():
             break
-    explorer = Explorer(work, lister, should_stop)
+    finished = threading.Event()        # résultat rendu : les fils arrêtent de fouiller vStream
+
+    def over():
+        return finished.is_set() or should_stop()
+
+    explorer = Explorer(work, lister, over)
     done = [0]
 
     def good_enough():
@@ -188,13 +198,15 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
         return sum(1 for c in ranked if not c['below_min']) >= ENOUGH_GOOD
 
     def worker(queue):
-        while not should_stop() and not good_enough():
+        while not over() and not good_enough():
             try:
                 rank_index, result = queue.pop(0)
             except IndexError:
                 return
             explorer.explore(result, rank_index)
             done[0] += 1
+            if over():
+                return                # (pas de progression affichée après coup)
             progress(texts[1] % (done[0], len(results)),
                      10 + int(80 * done[0] / max(1, len(results))))
 
@@ -214,5 +226,6 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
             progress(texts[1] % (done[0], len(results)) + '  ·  ' + texts[2] % len(ranked),
                      10 + int(80 * done[0] / max(1, len(results))))
         sleep(0.5)
+    finished.set()
     ranked, dropped = sources.rank(list(explorer.found), prefs)
     return ranked, results, dropped

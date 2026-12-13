@@ -602,7 +602,8 @@
   </include>
 
   <!-- ===== Dialogues ===== -->
-  <!-- Pastille « ça travaille » : rien ne doit avoir l'air bloqué sur une petite box. -->
+  <!-- Pastille « ça travaille » : rien ne doit avoir l'air bloqué sur une petite box.
+       Seules les rangées visibles comptent : une rangée masquée (file vide…) peut rester « en chargement ». -->
   <variable name="RaketaBootStep">
     <value condition="!String.IsEmpty(Window(Home).Property(raketa.boot.done))">$LOCALIZE[31221]</value>
     <value condition="!String.IsEmpty(Window(Home).Property(raketa.boot))">$INFO[Window(Home).Property(raketa.boot)]</value>
@@ -610,7 +611,7 @@
   </variable>
   <variable name="RaketaActivity">
     <value condition="!String.IsEmpty(Window(Home).Property(raketa.activity))">$INFO[Window(Home).Property(raketa.activity)]</value>
-    <value condition="Window.IsActive(Home) + [Container(5011).IsUpdating | Container(5021).IsUpdating | Container(5031).IsUpdating | Container(5041).IsUpdating | Container(5051).IsUpdating | Container(5061).IsUpdating | Container(5071).IsUpdating | Container(5081).IsUpdating | Container(5091).IsUpdating | Container(5101).IsUpdating]">$LOCALIZE[31212]</value>
+    <value condition="Window.IsActive(Home) + [[Container(5011).IsUpdating + Control.IsVisible(5010)] | [Container(5021).IsUpdating + Control.IsVisible(5020)] | [Container(5031).IsUpdating + Control.IsVisible(5030)] | [Container(5041).IsUpdating + Control.IsVisible(5040)] | [Container(5051).IsUpdating + Control.IsVisible(5050)] | [Container(5061).IsUpdating + Control.IsVisible(5060)] | [Container(5071).IsUpdating + Control.IsVisible(5070)] | [Container(5081).IsUpdating + Control.IsVisible(5080)] | [Container(5091).IsUpdating + Control.IsVisible(5090)] | [Container(5101).IsUpdating + Control.IsVisible(5100)]]">$LOCALIZE[31212]</value>
     <value condition="Window.IsActive(Videos) + Container.IsUpdating">$LOCALIZE[31213]</value>
   </variable>
   <variable name="OSDSeekHint">
@@ -627,7 +628,7 @@
   <include name="ActivityPill">
     <control type="group">
       <right>40</right><bottom>40</bottom><width>560</width><height>56</height>
-      <visible>[!String.IsEmpty(Window(Home).Property(raketa.activity)) | [Window.IsActive(Home) + [Container(5011).IsUpdating | Container(5021).IsUpdating | Container(5031).IsUpdating | Container(5041).IsUpdating | Container(5051).IsUpdating | Container(5061).IsUpdating | Container(5071).IsUpdating | Container(5081).IsUpdating | Container(5091).IsUpdating | Container(5101).IsUpdating]] | [Window.IsActive(Videos) + Container.IsUpdating]] + !Player.HasVideo + !Window.IsVisible(progressdialog)</visible>
+      <visible>[!String.IsEmpty(Window(Home).Property(raketa.activity)) | [Window.IsActive(Home) + [[Container(5011).IsUpdating + Control.IsVisible(5010)] | [Container(5021).IsUpdating + Control.IsVisible(5020)] | [Container(5031).IsUpdating + Control.IsVisible(5030)] | [Container(5041).IsUpdating + Control.IsVisible(5040)] | [Container(5051).IsUpdating + Control.IsVisible(5050)] | [Container(5061).IsUpdating + Control.IsVisible(5060)] | [Container(5071).IsUpdating + Control.IsVisible(5070)] | [Container(5081).IsUpdating + Control.IsVisible(5080)] | [Container(5091).IsUpdating + Control.IsVisible(5090)] | [Container(5101).IsUpdating + Control.IsVisible(5100)]]] | [Window.IsActive(Videos) + Container.IsUpdating]] + !Player.HasVideo + !Window.IsVisible(progressdialog)</visible>
       <animation effect="fade" start="0" end="100" time="250" delay="600">Visible</animation>
       <animation effect="fade" start="100" end="0" time="200">Hidden</animation>
       <control type="image">

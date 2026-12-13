@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """Classement des sources : langue, qualité, hébergeur. Sans dépendance à Kodi."""
+import re
+
 from . import debrid, textmatch
 
 # Ordres de langue proposés dans les réglages (même ordre que settings.xml).
@@ -58,18 +60,41 @@ def describe(candidate):
     return ' · '.join(parts)
 
 
-def analyse(label, params=None, context=''):
+def _without_title(text, title):
+    """Le titre de l'œuvre ne dit rien de la source : « The French Dispatch » n'est pas en VF,
+    « Dual » n'est pas MULTI, « Charlotte's Web » n'est pas du 720p."""
+    flat = textmatch.fold(text)
+    wanted = textmatch.fold(title)
+    if wanted:
+        flat = re.sub(r'\b%s\b' % re.escape(wanted), ' ', flat)
+    return flat
+
+
+def analyse(label, params=None, context='', title=''):
     """Extrait langue, qualité, capture en salle et hébergeur d'une source vStream.
 
     label   : libellé affiché par vStream (« Titre [1080p] (VF) Uqload »)
     params  : paramètres de l'adresse plugin:// (sLang, sRes, realHoster…)
     context : libellés des dossiers parcourus pour arriver là (« VF », « 1080p »…)
-    """
+    title   : titre de l'œuvre, retiré des textes avant l'analyse
+
+    La source elle-même (sLang, sRes, son libellé) compte d'abord ; les dossiers parcourus ne
+    complètent que ce qu'elle ne dit pas."""
     params = params or {}
-    text = ' '.join([label or '', params.get('sLang', ''), params.get('sRes', ''), context or ''])
-    height, cam = textmatch.detect_quality(text)
-    hdr, audio = textmatch.detect_premium(text)
-    lang = textmatch.detect_lang(' '.join([params.get('sLang', ''), label or '', context or '']))
+    own = ' '.join([params.get('sRes', ''), _without_title(label or '', title)])
+    around = _without_title(context or '', title)
+    height, cam = textmatch.detect_quality(own)
+    if not height:
+        height, cam_around = textmatch.detect_quality(around)
+        cam = cam or cam_around
+    else:
+        cam = cam or textmatch.detect_quality(around)[1]
+    hdr, audio = textmatch.detect_premium(own)
+    if not hdr or not audio:
+        hdr_around, audio_around = textmatch.detect_premium(around)
+        hdr, audio = hdr or hdr_around, audio or audio_around
+    lang = (textmatch.detect_lang(params.get('sLang', '')) or textmatch.detect_lang(own)
+            or textmatch.detect_lang(around))
     host = (params.get('realHoster') or params.get('sHosterIdentifier') or '').lower()
     if host.startswith('www.'):
         host = host[4:]

@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """Fichiers JSON de l'add-on : points de reprise et cache. Sans dépendance à Kodi."""
+import contextlib
 import hashlib
 import json
 import os
+import threading
 import time
 
 from . import textmatch
@@ -16,14 +18,49 @@ def _read(path, default):
         return default
 
 
+def temp_name(path):
+    """Fichier temporaire propre à ce processus et à ce fil : deux écritures en même temps
+    (service et extension, qui partagent le même processus Kodi) ne se marchent plus dessus."""
+    return '%s.%d.%d.tmp' % (path, os.getpid(), threading.get_ident())
+
+
+@contextlib.contextmanager
+def locked(path):
+    """Verrou autour d'un « lire, modifier, écrire » : sinon deux rangées qui s'ouvrent en même
+    temps, ou le service et l'extension, effacent les changements l'un de l'autre."""
+    try:
+        import fcntl
+    except ImportError:          # Windows : pas de verrou, écriture atomique quand même
+        yield
+        return
+    folder = os.path.dirname(path)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    with open(path + '.lock', 'a') as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
+
 def _write(path, data):
     folder = os.path.dirname(path)
-    if folder and not os.path.isdir(folder):
-        os.makedirs(folder)
-    temp = path + '.tmp'
-    with open(temp, 'w', encoding='utf-8') as handle:
-        json.dump(data, handle, ensure_ascii=False)
-    os.replace(temp, path)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    temp = temp_name(path)
+    try:
+        with open(temp, 'w', encoding='utf-8') as handle:
+            json.dump(data, handle, ensure_ascii=False)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temp, path)
+    except (IOError, OSError):
+        try:
+            os.remove(temp)
+        except OSError:
+            pass
+        raise
 
 
 def work_key(kind, title, year=None, tmdb=None, season=None, episode=None):
@@ -49,13 +86,16 @@ class ResumeStore(object):
     def get(self, key):
         return self._all().get(key)
 
-    def update(self, key, **fields):
-        data = self._all()
-        entry = data.get(key, {'key': key})
-        entry.update(fields)
-        entry['updated'] = int(time.time())
-        data[key] = entry
-        _write(self.path, data)
+    def update(self, key, touch=True, **fields):
+        """touch=False : complète l'entrée sans changer sa place dans « Continuer » (travail de fond)."""
+        with locked(self.path):
+            data = self._all()
+            entry = data.get(key, {'key': key})
+            entry.update(fields)
+            if touch or 'updated' not in entry:
+                entry['updated'] = int(time.time())
+            data[key] = entry
+            _write(self.path, data)
         return entry
 
     def save_position(self, key, position, total, **fields):
@@ -68,10 +108,11 @@ class ResumeStore(object):
 
     def set_art(self, key, art):
         """Complète les images d'une reprise sans changer sa place dans la rangée."""
-        data = self._all()
-        if key in data:
-            data[key]['art'] = dict(art, **(data[key].get('art') or {}))
-            _write(self.path, data)
+        with locked(self.path):
+            data = self._all()
+            if key in data:
+                data[key]['art'] = dict(art, **(data[key].get('art') or {}))
+                _write(self.path, data)
 
     def resume_point(self, key):
         entry = self.get(key) or {}
@@ -85,8 +126,12 @@ class ResumeStore(object):
             _write(self.path, data)
 
     def in_progress(self, limit=30):
-        """Reprises en cours, la plus récente d'abord, un seul épisode par série."""
-        entries = [e for e in self._all().values() if e.get('position') and not e.get('watched')]
+        """Reprises en cours, la plus récente d'abord, un seul épisode par série.
+
+        Pour une série, c'est l'épisode lancé en dernier qui compte, même commencé depuis moins
+        d'une minute (épisode suivant à peine lancé) : il remplace l'épisode d'avant."""
+        entries = [e for e in self._all().values() if not e.get('watched')
+                   and (e.get('position') or (e.get('show_key') and e.get('play_url')))]
         entries.sort(key=lambda e: e.get('updated', 0), reverse=True)
         seen_shows = set()
         out = []
@@ -156,14 +201,20 @@ class JsonDict(object):
         return self.all().get(key, default)
 
     def set(self, key, value):
-        data = self.all()
-        data[key] = value
-        _write(self.path, data)
-
-    def pop(self, key):
-        data = self.all()
-        if data.pop(key, None) is not None:
+        with locked(self.path):
+            data = self.all()
+            data[key] = value
             _write(self.path, data)
+
+    def pop(self, key, default=None):
+        """Retire la clé et rend sa valeur (comme dict.pop)."""
+        with locked(self.path):
+            data = self.all()
+            if key not in data:
+                return default
+            value = data.pop(key)
+            _write(self.path, data)
+            return value
 
 
 class IntroMemory(JsonDict):

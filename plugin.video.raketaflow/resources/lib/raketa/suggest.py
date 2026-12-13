@@ -22,6 +22,12 @@ HISTORY_MAX = 12
 DEBOUNCE = 0.6        # s : on attend que la saisie se pose avant d'interroger TMDb
 
 
+# Genres TMDB utiles au filtre du profil Enfants (noms compris par profiles.kid_friendly).
+GENRES = {16: 'Animation', 10751: 'Family', 10762: 'Kids', 27: 'Horror', 53: 'Thriller', 80: 'Crime',
+          10752: 'War', 10768: 'War Politics', 9648: 'Mystery', 18: 'Drama', 10766: 'Soap',
+          10764: 'Reality', 10763: 'News', 10767: 'Talk'}
+
+
 def parse_results(data, limit=LIMIT):
     """Résultats TMDb « multi » -> [{'title', 'year', 'kind', 'tmdb', 'poster'}] (films et séries)."""
     out = []
@@ -37,7 +43,8 @@ def parse_results(data, limit=LIMIT):
             continue
         seen.add((title.lower(), kind))
         out.append({'title': title, 'year': (date or '')[:4], 'kind': 'movie' if kind == 'movie' else 'show',
-                    'tmdb': item.get('id'), 'poster': POSTER + item['poster_path'] if item.get('poster_path') else ''})
+                    'tmdb': item.get('id'), 'poster': POSTER + item['poster_path'] if item.get('poster_path') else '',
+                    'genre': [GENRES[g] for g in item.get('genre_ids') or [] if g in GENRES]})
         if len(out) >= limit:
             break
     return out
@@ -197,6 +204,9 @@ def items(query):
             found = []
         if found:
             cache.put(query.lower(), found)
+    from . import profiles
+    if profiles.is_kids():
+        found = profiles.kid_filter(found)          # pas d'affiche d'horreur sous le clavier des enfants
     old = [{'title': q, 'history': True} for q in history_matches(history, query)[:3]]
     titles = set(f['title'].lower() for f in found)
     return [h for h in old if h['title'].lower() not in titles] + found

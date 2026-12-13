@@ -86,7 +86,7 @@ def profile_path(*parts):
     path = os.path.join(PROFILE, *parts)
     folder = os.path.dirname(path)
     if not os.path.isdir(folder):
-        os.makedirs(folder)
+        os.makedirs(folder, exist_ok=True)
     return path
 
 

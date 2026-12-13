@@ -107,9 +107,9 @@ class ProfilesScreen(_Base):
             item.setProperty('color', 'FF1A1F30')
             items.append(item)
         listing = self.getControl(100)
-        width = self.TILE * len(items)
-        listing.setPosition(max(0, (1920 - width) // 2), 380)
-        listing.setWidth(min(1920, width))
+        # Kodi calcule le nombre de tuiles visibles avec la largeur du XML (6 tuiles) : changer la
+        # largeur ici ne servirait à rien et ferait défiler la liste. On ne fait que la centrer.
+        listing.setPosition(max(0, (1920 - self.TILE * len(items)) // 2), 380)
         listing.reset()
         listing.addItems(items)
         listing.selectItem(selected)
@@ -194,7 +194,11 @@ class TracksPanel(_Base):
         self.tracks = tracks
         self.props = tracks.state()
         self.fill()
-        self.setFocusId(self.LISTS.get(self.start, 4101))
+        # Une colonne vide (une seule piste audio, par exemple) ne peut pas prendre le focus :
+        # on passe à la suivante, sinon la télécommande n'aurait plus rien à sélectionner.
+        wanted = self.LISTS.get(self.start, 4101)
+        order = [wanted] + [c for c in (4102, 4103, 4101) if c != wanted]
+        self.setFocusId(next((c for c in order if self.getControl(c).size()), 4103))
         import threading
         threading.Thread(target=self._close_when_stopped).start()
 

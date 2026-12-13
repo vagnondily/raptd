@@ -75,7 +75,8 @@ class Profiles(object):
         return items
 
     def _save(self, items):
-        tmp = self.path + '.tmp'
+        from .store import temp_name
+        tmp = temp_name(self.path)
         with open(tmp, 'w') as handle:
             json.dump(items, handle)
         os.replace(tmp, self.path) if hasattr(os, 'replace') else os.rename(tmp, self.path)
@@ -249,6 +250,11 @@ def choose(startup=False):
                 return
             continue                # mauvais code : la fenêtre revient
         if startup:
+            # Retour au démarrage = garder le profil actif : son code est demandé s'il en a un
+            # (sinon Retour ouvrirait un profil protégé sans code).
+            current = active()
+            if current.get('pin') and not _ask_pin(current):
+                continue
             publish()
         return
 
@@ -261,6 +267,8 @@ def add():
     if len(profiles.all()) >= MAX_PROFILES:
         kodi.notify(T(33104) % MAX_PROFILES, ms=3000)
         return None
+    if active().get('kids') and not _ask_pin(profiles.get(MAIN) or {}):
+        return None                 # le profil Enfants ne crée pas de profil adulte sans le code
     name = xbmcgui.Dialog().input(T(33105))
     if not name:
         return None

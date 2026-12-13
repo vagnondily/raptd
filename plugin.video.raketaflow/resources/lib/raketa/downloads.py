@@ -9,6 +9,7 @@ est enregistrée sur la box ou sur la clé USB, en arrière-plan, une à la fois
 Pendant une vidéo, le téléchargement se met en pause (la lecture reste fluide sur une petite box).
 Un titre téléchargé se lance depuis le fichier, même sans internet, avec la même reprise.
 """
+import errno
 import json
 import os
 import re
@@ -35,8 +36,34 @@ HEIGHTS = {0: 1080, 1: 720, 2: 480}      # réglage « qualité des télécharge
 IDLE_BEFORE_RESOLVE = 8                  # secondes sans toucher la télécommande
 
 
+RETRIES = 3                 # coupures réseau tolérées sur une même source avant de passer à la suivante
+SPARE = 100 * 1024 * 1024   # place gardée libre en plus de la taille du fichier
+
+
 class Unsupported(Exception):
     """Source impossible à enregistrer (flux chiffré, playlist vide…) : on essaie la suivante."""
+
+
+class DiskFull(Exception):
+    """Plus de place sur le disque ou la clé USB : inutile d'essayer une autre source."""
+
+
+def drop_parts(folder, name):
+    """Efface les morceaux (.part) d'un titre, quelle que soit leur extension."""
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return
+    for item in names:
+        if item.startswith(name + '.') and item.endswith('.part'):
+            try:
+                os.remove(os.path.join(folder, item))
+            except OSError:
+                pass
+
+
+def _no_space(error):
+    return isinstance(error, OSError) and getattr(error, 'errno', None) == errno.ENOSPC
 
 
 # --- Outils sans Kodi (testés) -------------------------------------------------------------------
@@ -142,7 +169,8 @@ class Store(object):
             return []
 
     def _save(self, items):
-        tmp = self.path + '.tmp'
+        from .store import temp_name
+        tmp = temp_name(self.path)
         with open(tmp, 'w') as handle:
             json.dump(items, handle)
         os.replace(tmp, self.path) if hasattr(os, 'replace') else os.rename(tmp, self.path)
@@ -153,8 +181,12 @@ class Store(object):
     def get(self, key):
         return next((e for e in self._load() if e.get('key') == key), None)
 
+    def _guard(self):
+        from .store import locked
+        return locked(self.path)
+
     def add(self, entry):
-        with self.lock:
+        with self.lock, self._guard():
             items = self._load()
             if any(e.get('key') == entry['key'] and e.get('state') != FAILED for e in items):
                 return False
@@ -166,7 +198,7 @@ class Store(object):
             return True
 
     def update(self, key, **fields):
-        with self.lock:
+        with self.lock, self._guard():
             items = self._load()
             for entry in items:
                 if entry.get('key') == key:
@@ -174,7 +206,7 @@ class Store(object):
             self._save(items)
 
     def remove(self, key):
-        with self.lock:
+        with self.lock, self._guard():
             items = self._load()
             gone = [e for e in items if e.get('key') == key]
             self._save([e for e in items if e.get('key') != key])
@@ -217,17 +249,29 @@ class Fetcher(object):
         self.max_height = max_height
         self.on_progress = on_progress or (lambda entry: None)
         self.saved_at = 0.0
+        self.received = 0           # octets reçus pendant cet essai (coupure après un vrai progrès ?)
 
-    def _progress(self, **fields):
+    def _progress(self, force=False, **fields):
         now = time.time()
-        if now - self.saved_at >= SAVE_EVERY or fields.get('state'):
+        if force or now - self.saved_at >= SAVE_EVERY or fields.get('state'):
             self.saved_at = now
             self.store.update(self.key, **fields)
             entry = self.store.get(self.key) or {}
             self.on_progress(entry)
 
-    def fetch(self, url, folder, name):
-        """Télécharge ; renvoie le chemin du fichier. Lève Unsupported, IOError ou InterruptedError."""
+    def claim(self, folder, name, source):
+        """Un morceau déjà téléchargé ne reprend qu'avec la même source : sinon le fichier
+        mélangerait deux vidéos différentes."""
+        entry = self.store.get(self.key) or {}
+        if entry.get('part_source') != source:
+            drop_parts(folder, name)
+            self.store.update(self.key, part_source=source, segment=0, bytes=0, got=0, total=0, mode='')
+
+    def fetch(self, url, folder, name, source=None):
+        """Télécharge ; renvoie le chemin du fichier.
+        Lève Unsupported, DiskFull, IOError ou InterruptedError."""
+        if source is not None:
+            self.claim(folder, name, source)
         address, headers = split_kodi_url(url)
         response = _open(address, headers)
         content_type = response.headers.get('Content-Type', '')
@@ -252,6 +296,10 @@ class Fetcher(object):
             got = 0                                # le serveur ne sait pas reprendre : on repart à zéro
         length = int(response.headers.get('Content-Length') or 0)
         total = got + length if length else 0
+        free = free_space(os.path.dirname(path))
+        if length and free is not None and free < length + SPARE:
+            response.close()
+            raise DiskFull('%d Mo libres' % (free // (1024 * 1024)))
         self._progress(file=path, total=total, got=got, mode='file')
         try:
             with open(part, 'ab' if got else 'wb') as handle:
@@ -263,9 +311,15 @@ class Fetcher(object):
                         break
                     handle.write(data)
                     got += len(data)
+                    self.received += len(data)
                     self._progress(got=got)
+        except OSError as error:
+            if _no_space(error):
+                raise DiskFull(str(error))
+            raise
         finally:
             response.close()
+            self._progress(force=True, got=got)
         if total and got < total:
             raise IOError('téléchargement incomplet (%d/%d)' % (got, total))
         os.rename(part, path)
@@ -281,17 +335,38 @@ class Fetcher(object):
         path = os.path.join(folder, name + ('.mp4' if init else '.ts'))
         part = path + '.part'
         entry = self.store.get(self.key) or {}
-        done = entry.get('segment', 0) if os.path.exists(part) and entry.get('mode') == 'hls' else 0
-        self._progress(file=path, total=len(segments), got=done, segment=done, mode='hls')
-        with open(part, 'ab' if done else 'wb') as handle:
-            if init and not done:
-                handle.write(self._segment(init, headers))
-            for index in range(done, len(segments)):
-                if self.should_pause():
-                    raise InterruptedError('pause')
-                handle.write(self._segment(segments[index], headers))
-                handle.flush()
-                self._progress(got=index + 1, segment=index + 1)
+        done, offset = 0, 0
+        if os.path.exists(part) and entry.get('mode') == 'hls' and entry.get('total') == len(segments):
+            # Reprise : segment et taille sont enregistrés ensemble ; ce qui a été écrit après
+            # (segments pas encore notés) est coupé, sinon il serait en double.
+            done, offset = int(entry.get('segment') or 0), int(entry.get('bytes') or 0)
+            if not done or not offset or offset > os.path.getsize(part):
+                done, offset = 0, 0
+        self._progress(force=True, file=path, total=len(segments), got=done, segment=done,
+                       bytes=offset, mode='hls')
+        state = {'segment': done, 'bytes': offset}
+        try:
+            with open(part, 'r+b' if done else 'wb') as handle:
+                if done:
+                    handle.truncate(offset)
+                    handle.seek(offset)
+                elif init:
+                    handle.write(self._segment(init, headers))
+                for index in range(done, len(segments)):
+                    if self.should_pause():
+                        raise InterruptedError('pause')
+                    data = self._segment(segments[index], headers)
+                    handle.write(data)
+                    handle.flush()
+                    self.received += len(data)
+                    state = {'segment': index + 1, 'bytes': handle.tell()}
+                    self._progress(got=index + 1, **state)
+        except OSError as error:
+            if _no_space(error):
+                raise DiskFull(str(error))
+            raise
+        finally:
+            self._progress(force=True, got=state['segment'], **state)
         os.rename(part, path)
         return path
 
@@ -324,7 +399,7 @@ def folder():
     chosen = kodi.setting('dl_folder', '')
     path = xbmcvfs.translatePath(chosen) if chosen else os.path.dirname(kodi.profile_path('downloads', 'x'))
     if not os.path.isdir(path):
-        os.makedirs(path)
+        os.makedirs(path, exist_ok=True)
     return path
 
 
@@ -371,13 +446,17 @@ def remove(key, ask=True):
         return
     if ask and not xbmcgui.Dialog().yesno(kodi.NAME, T(33063) % entry.get('title', '')):
         return
-    store().remove(key)
+    store().remove(key)           # un téléchargement en cours s'arrête de lui-même (voir Worker)
     for path in (entry.get('file'), (entry.get('file') or '') + '.part'):
         if path and os.path.exists(path):
             try:
                 os.remove(path)
             except OSError:
                 pass
+    try:
+        drop_parts(os.path.dirname(entry.get('file') or '') or folder(), safe_name(entry))
+    except Exception:
+        pass
     publish()
     _refresh()
 
@@ -568,7 +647,27 @@ class Worker(object):
         def progress(entry):
             kodi.HOME.setProperty('raketa.dl.now', '%s · %d %%' % (entry.get('title', ''), percent(entry)))
 
-        fetcher = Fetcher(store(), key, self._paused, max_height, progress)
+        checked = {'at': 0.0, 'stop': False}
+
+        def should_stop():
+            """Pause demandée (vidéo, réglage) ou titre mis en pause / supprimé dans la liste."""
+            if self._paused():
+                return True
+            now = time.time()
+            if now - checked['at'] >= 2:
+                checked['at'] = now
+                current = store().get(key)
+                checked['stop'] = current is None or current.get('state') == PAUSED
+            return checked['stop']
+
+        def source_id(cand):
+            return cand.get('path') or cand.get('url') or cand.get('label') or ''
+
+        # La source du morceau déjà téléchargé passe devant : il reprend au lieu de recommencer.
+        started = job.get('part_source')
+        if started:
+            allowed.sort(key=lambda c: 0 if source_id(c) == started else 1)
+        fetcher = Fetcher(store(), key, should_stop, max_height, progress)
         last_error = ''
         for cand in allowed[:MAX_SOURCES]:
             if self._paused() or (needs_vstream(cand) and not self._idle()):
@@ -580,10 +679,20 @@ class Worker(object):
             if not url:
                 last_error = 'lien non résolu'
                 continue
+            fetcher.received = 0
             try:
-                path = fetcher.fetch(url, target, name)
+                path = fetcher.fetch(url, target, name, source_id(cand))
             except InterruptedError:
-                store().update(key, state=QUEUED)       # reprendra après la vidéo
+                current = store().get(key)
+                if current is None:                     # supprimé pendant le téléchargement
+                    drop_parts(target, name)
+                elif current.get('state') != PAUSED:
+                    store().update(key, state=QUEUED)   # reprendra après la vidéo
+                return
+            except DiskFull as error:
+                kodi.log('Téléchargement %s : disque plein (%s)' % (job.get('title'), error), xbmc.LOGWARNING)
+                store().update(key, state=PAUSED, error=T(33064))
+                kodi.notify(T(33064), ms=6000)
                 return
             except Unsupported as error:
                 last_error = str(error)
@@ -592,10 +701,16 @@ class Worker(object):
             except (IOError, OSError, HTTPError) as error:
                 last_error = str(error)
                 kodi.log('Téléchargement %s : %s' % (job.get('title'), error), xbmc.LOGWARNING)
+                retries = int((store().get(key) or {}).get('retries') or 0)
+                if fetcher.received >= 1024 * 1024 and retries < RETRIES:
+                    # Coupure après un vrai progrès : on garde le morceau et on reprendra
+                    # avec cette même source au prochain tour.
+                    store().update(key, state=QUEUED, retries=retries + 1, error='')
+                    return
                 continue
             size = os.path.getsize(path) if os.path.exists(path) else 0
             store().update(key, state=DONE, file=path, size=size, source=cand.get('host', ''),
-                           finished=int(time.time()))
+                           finished=int(time.time()), retries=0, part_source='')
             kodi.notify(T(33066) % job.get('title', ''), ms=5000)
             kodi.log('Téléchargé : %s (%d Mo)' % (path, size // (1024 * 1024)))
             return

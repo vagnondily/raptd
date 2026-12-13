@@ -23,6 +23,8 @@ import xbmcvfs
 from . import kodi
 from .kodi import T
 
+SKIN_ROWS = 16            # emplacements de rangées du skin (comme router.SKIN_ROWS)
+
 VSTREAM = 'plugin.video.vstream'
 ELEMENTUM = 'plugin.video.elementum'
 PVR = 'pvr.iptvsimple'
@@ -149,9 +151,12 @@ def auto_updates():
 # --- TV en direct ------------------------------------------------------------------------------
 
 def pvr_gate():
-    """IPTV Simple n'a rien à faire sans chaînes : on l'éteint (il démarre la TV et sa base)."""
+    """IPTV Simple n'a rien à faire sans chaînes : on l'éteint (il démarre la TV et sa base).
+    Jamais quand il a sa propre liste (réglée hors de Raketa Flow), même lente à charger."""
     from . import iptvkodi
     if iptvkodi.configured_sources() or xbmc.getCondVisibility('PVR.HasTVChannels'):
+        return False
+    if iptvkodi.pvr_has_own_list():
         return False
     if kodi.has_addon(PVR) and kodi.addon_enabled(PVR):
         kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR, 'enabled': False})
@@ -220,7 +225,7 @@ def elementum_sleep_if_idle(force=False):
 def reload_elementum_rows():
     """Rangées Trakt (servies par Elementum) rechargées une fois Elementum réveillé."""
     stamp = str(int(time.time()))
-    for n in range(1, 9):
+    for n in range(1, SKIN_ROWS + 1):
         path = kodi.HOME.getProperty('raketa.r%d.path' % n)
         if path.startswith('plugin://%s/' % ELEMENTUM):
             base = path.split('raketa_wake=')[0].rstrip('?&')
@@ -259,7 +264,7 @@ def ensure_keymap():
     except (IOError, OSError):
         pass
     if not os.path.isdir(folder):
-        os.makedirs(folder)
+        os.makedirs(folder, exist_ok=True)
     with open(path, 'w', encoding='utf-8') as handle:
         handle.write(KEYMAP)
     xbmc.executebuiltin('Action(reloadkeymaps)')
@@ -429,7 +434,7 @@ def reload_rows(row_ids):
     if xbmc.getCondVisibility('Window.IsActive(Home) + !Control.HasFocus(9000) + !Control.HasFocus(7000)'):
         return set(row_ids)            # la télécommande est dans une rangée : plus tard
     stamp = str(int(time.time()))
-    for n in range(1, 9):
+    for n in range(1, SKIN_ROWS + 1):
         path = kodi.HOME.getProperty('raketa.r%d.path' % n)
         if any('id=%s&' % row in path for row in row_ids):
             base = path.split('raketa_new=')[0].rstrip('?&')

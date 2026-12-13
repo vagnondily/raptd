@@ -849,7 +849,7 @@ msgid "Channels tested at most (big lists, favourite countries first)"
 msgstr ""
 
 msgctxt "#32459"
-msgid "⭐ Favourites"
+msgid "★ Favourites"
 msgstr ""
 
 msgctxt "#32460"
@@ -2470,4 +2470,8 @@ msgstr ""
 
 msgctxt "#33133"
 msgid "Change profile"
+msgstr ""
+
+msgctxt "#33134"
+msgid "Not started"
 msgstr ""
