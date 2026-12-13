@@ -59,6 +59,26 @@ def sources_changed():
     return before != set(url for _, url in configured_sources())
 
 
+# Version des règles d'analyse : augmentée quand une mise à jour de Raketa Flow change ce que la TV
+# reçoit (liste Raketa Flow intégrée, tri, chaînes écartées…). Une analyse plus ancienne est refaite
+# dès que la box est libre, sans attendre le lendemain.
+SCAN_FORMAT = 2
+
+
+def scan_outdated():
+    """True si la dernière analyse a été faite avec des règles plus anciennes que celles-ci."""
+    _, report_path = _paths()
+    try:
+        with open(report_path, 'r', encoding='utf-8') as handle:
+            made = json.load(handle).get('format', 1)
+    except (IOError, OSError, ValueError):
+        return False                  # jamais analysé : l'analyse automatique s'en charge déjà
+    try:
+        return int(made) < SCAN_FORMAT
+    except (TypeError, ValueError):
+        return True
+
+
 def last_scan_age():
     _, report_path = _paths()
     try:
@@ -460,7 +480,7 @@ def _iptv_scan(background=False, interactive=False):
     stats = iptv.summary(unique, kept)
     stats['skipped'] = len(skipped)
     report = {
-        'time': int(time.time()), 'stats': stats, 'errors': errors, 'epg': epg, 'guides': guides,
+        'time': int(time.time()), 'format': SCAN_FORMAT, 'stats': stats, 'errors': errors, 'epg': epg, 'guides': guides,
         'guide_local': guide if guide != epg else '',
         'groups': _group_counts(kept),
         'sources': [{'name': n, 'url': u} for n, u in sources],

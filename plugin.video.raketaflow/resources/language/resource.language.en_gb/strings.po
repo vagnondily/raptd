@@ -2033,7 +2033,7 @@ msgid "Raketa Flow look"
 msgstr ""
 
 msgctxt "#32984"
-msgid "Raketa Flow %s is installed.[CR]Quit and restart Kodi so that everything is taken into account."
+msgid "The update to Raketa Flow %s will finish the next time Kodi starts."
 msgstr ""
 
 msgctxt "#32985"
@@ -2714,4 +2714,40 @@ msgstr ""
 
 msgctxt "#33212"
 msgid "Off"
+msgstr ""
+
+msgctxt "#33213"
+msgid "Trailer while the links are searched"
+msgstr ""
+
+msgctxt "#33214"
+msgid "With sound"
+msgstr ""
+
+msgctxt "#33215"
+msgid "Muted"
+msgstr ""
+
+msgctxt "#33216"
+msgid "Raketa Flow has been updated: %s → %s.[CR]Restart it to apply everything (a few seconds, without leaving Kodi)."
+msgstr ""
+
+msgctxt "#33217"
+msgid "Raketa Flow has been updated to %s.[CR]Restart it to apply everything (a few seconds, without leaving Kodi)."
+msgstr ""
+
+msgctxt "#33218"
+msgid "Restart"
+msgstr ""
+
+msgctxt "#33219"
+msgid "What's new"
+msgstr ""
+
+msgctxt "#33220"
+msgid "Raketa Flow is restarting…"
+msgstr ""
+
+msgctxt "#33221"
+msgid "Raketa Flow is up to date: %s"
 msgstr ""

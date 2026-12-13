@@ -73,7 +73,7 @@
       "id": "plugin.video.youtube",
       "name": "YouTube",
       "group": "plus",
-      "why": "Bandes-annonces dans les fiches."
+      "why": "Bandes-annonces dans les fiches et pendant la recherche des liens."
     },
     {
       "id": "plugin.video.catchuptvandmore",

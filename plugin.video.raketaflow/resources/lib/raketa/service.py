@@ -17,7 +17,7 @@ import time
 
 import xbmc
 
-from . import kodi, nextup, player, stall
+from . import kodi, nextup, player, stall, trailer
 from .kodi import T
 
 SCAN_AGES = (0, 24 * 3600, 7 * 24 * 3600)   # jamais, chaque jour, chaque semaine
@@ -27,6 +27,7 @@ DEBRID_EVERY = 3 * 3600                     # entretien des comptes premium
 CHECKPOINT_EVERY = 60                       # secondes entre deux positions notées pendant la lecture
 RECONNECT_FOR = 15 * 60                     # s : attente du réseau pour relancer une lecture coupée
 RECONNECT_TRIES = 3                         # relances au plus (réseau revenu mais encore instable)
+BOOT_DONE = 'raketa.boot.done'            # démarrage fini (reste posé si Kodi relance le service)
 IDLE_FOR_WORK = 20                          # secondes sans toucher la télécommande avant un travail de fond
 
 
@@ -93,10 +94,15 @@ class Service(object):
         self.playing_file = ''                 # adresse lue par Kodi (pour savoir si son serveur répond)
         self.tv_channel = None                 # chaîne TV en cours (relancée après une coupure)
         self.reconnect_cancel = threading.Event()
+        self.last_playback = 0.0                 # fin de la dernière lecture (question « mise à jour »)
+        self.asking = False
 
     # --- Début et fin de lecture ------------------------------------------------------------
 
     def started(self):
+        if trailer.playing():
+            return                      # bande-annonce de l'écran de recherche : pas une vraie lecture
+        trailer.restore_sound()
         try:
             from . import audiosync
             audiosync.apply_soon()                   # même calage du son pour tout (vidéo, TV, Elementum)
@@ -188,6 +194,8 @@ class Service(object):
             kodi.log('File À suivre : %s' % error, xbmc.LOGWARNING)
 
     def ended(self, finished, error=False):
+        if trailer.playing():
+            return
         stalled = self.freeze.stalled_recently(time.time())
         self.freeze.reset()
         self._show_freeze('')
@@ -236,11 +244,47 @@ class Service(object):
             player.clear_next()
             threading.Thread(target=self._end_screen, args=(session,)).start()
 
+    # --- Mise à jour faite par Kodi ---------------------------------------------------------
+
+    def _update_waiting(self):
+        from . import updater
+        return bool(kodi.HOME.getProperty(updater.PENDING) or kodi.HOME.getProperty('raketa.updated.tell'))
+
+    def _ask_update(self):
+        """« Raketa Flow a été mis à jour » : seulement quand rien ne joue, sans fenêtre ouverte
+        (recherche des liens, fin de vidéo, installation…) et un peu après la dernière vidéo."""
+        from . import setup, updater
+        playing = self.session is not None or xbmc.Player().isPlaying() or trailer.playing()
+        if playing:
+            self.last_playback = time.time()
+        if self.asking or not updater.quiet(
+                playing, xbmc.getCondVisibility('System.HasActiveModalDialog | Window.IsActive(fullscreenvideo)'),
+                xbmc.getGlobalIdleTime(), time.time() - self.last_playback,
+                busy=(setup.installing() or not kodi.setting_bool('setup_done', False)
+                      or not kodi.HOME.getProperty('raketa.boot.done')
+                      or bool(kodi.HOME.getProperty('raketa.loading.title')))):
+            return
+        self.asking = True
+
+        def ask():
+            try:
+                if kodi.HOME.getProperty(updater.PENDING):
+                    updater.ask_restart()
+                else:
+                    updater.tell_updated()
+            except Exception as error:
+                kodi.log('Mise à jour faite : %s' % error, xbmc.LOGWARNING)
+            finally:
+                self.asking = False
+        worker = threading.Thread(target=ask)     # la boucle continue de suivre une lecture éventuelle
+        worker.daemon = True
+        worker.start()
+
     # --- Vidéo figée et coupure du réseau ----------------------------------------------------
 
     def freeze_watching(self):
         """Une vidéo ou une chaîne joue : on la regarde chaque seconde."""
-        return self.player.isPlayingVideo()
+        return self.player.isPlayingVideo() and not trailer.playing()
 
     def _watch_freeze(self):
         playing = self.player.isPlayingVideo()
@@ -594,6 +638,7 @@ class Service(object):
                 continue
             try:
                 from . import updater
+                updater.poll_due()                   # skin mis à jour seul (le service n'est pas relancé)
                 updater.check_due()                  # « mise à jour disponible » (toutes les 12 h)
             except Exception as error:
                 kodi.log('Mise à jour : %s' % error, xbmc.LOGWARNING)
@@ -629,12 +674,49 @@ class Service(object):
 
     def run(self):
         started = time.time()
-        kodi.log('Service démarré')
+        # Kodi relance le service quand il installe une nouvelle version de Raketa Flow, parfois en
+        # pleine vidéo : pas de nouvel écran d'ouverture ni de « Qui regarde ? », et la lecture en
+        # cours reste suivie (reprise, épisode suivant).
+        restarted = bool(kodi.HOME.getProperty(BOOT_DONE))     # posé à la fin du démarrage de Kodi
+        kodi.log('Service relancé par Kodi (Kodi tournait déjà)' if restarted else 'Service démarré')
+        try:
+            from . import updater
+            updater.note_update(restarted)  # mise à jour faite : on le dira quand rien ne jouera
+        except Exception as error:
+            kodi.log('Mise à jour faite : %s' % error, xbmc.LOGWARNING)
         try:
             from . import crashwatch
-            crashwatch.start()             # arrêt brusque la fois d'avant : rapport dans le journal
+            crashwatch.start(report=not restarted)   # arrêt brusque la fois d'avant : rapport dans le journal
         except Exception as error:
             kodi.log('Suivi des arrêts : %s' % error, xbmc.LOGWARNING)
+        if restarted:
+            self._adopt_playback()
+        else:
+            self._start_up(started)
+        self._loop()
+
+    def _adopt_playback(self):
+        """Service relancé pendant une lecture : on reprend son suivi sans la déranger."""
+        if trailer.playing() or not self.player.isPlayingVideo():
+            return
+        try:
+            self.playing_file = self.player.getPlayingFile()
+        except RuntimeError:
+            self.playing_file = ''
+        self.tv_channel = _current_channel() if xbmc.getCondVisibility('PVR.IsPlayingTV') else None
+        raw = kodi.HOME.getProperty(player.PLAYING_PROPERTY)
+        with self.lock:
+            try:
+                self.session = Session(raw) if raw else None
+            except ValueError:
+                self.session = None
+        if self.session:
+            kodi.log('Lecture en cours reprise par le service : %s' % self.session.info.get('title', ''))
+            if self.session.is_episode:
+                self._load_segments(self.session)
+
+    def _start_up(self, started):
+        """Vrai démarrage de Kodi : écran d'ouverture, profil, accueil préparé."""
         kodi.HOME.clearProperty('raketa.boot.done')
         kodi.HOME.clearProperty('raketa.boot.skip')
         try:
@@ -682,6 +764,8 @@ class Service(object):
         kodi.HOME.setProperty('raketa.boot.done', '1')
         kodi.set_activity('')
         kodi.log('Démarrage : prêt en %.1f s' % (time.time() - started))
+
+    def _loop(self):
         waited = 0.0
         next_scan = 90.0          # analyse TV : vérifiée toutes les heures (Kodi peut tourner des jours)
         try:
@@ -739,6 +823,8 @@ class Service(object):
             if waited >= next_trakt:
                 next_trakt = waited + 300
                 _publish_trakt()           # compte Trakt relié (ou retiré) dans Elementum entre-temps
+            if waited >= 10 and self._update_waiting():
+                self._ask_update()
             step = 1.0 if self.session or waited < 15 or self.freeze_watching() else 5.0
             if self.monitor.waitForAbort(step):
                 break
@@ -861,8 +947,10 @@ def _maybe_scan_tv():
         return
     age = iptvkodi.last_scan_age()
     changed = iptvkodi.sources_changed()
-    if age is None or age > max_age or changed:
-        kodi.log('Analyse TV automatique%s' % (' (listes changées)' if changed else ''))
+    outdated = iptvkodi.scan_outdated()      # Raketa Flow mis à jour avec de nouvelles règles TV
+    if age is None or age > max_age or changed or outdated:
+        kodi.log('Analyse TV automatique%s' % (' (listes changées)' if changed else
+                                                 ' (nouvelle version de Raketa Flow)' if outdated else ''))
         try:
             iptvkodi.iptv_scan(background=True)
         except Exception as error:

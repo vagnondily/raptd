@@ -85,8 +85,32 @@ def parse_imdb(data):
     return value if value.startswith('tt') else ''
 
 
-def parse_details(data):
-    """{'imdb': 'tt…', 'art': {...}, 'saga': {...}} depuis la fiche TMDB (avec external_ids)."""
+def pick_trailer(videos, language='fr'):
+    """Clé YouTube de la meilleure bande-annonce de la fiche TMDB.
+
+    Dans la langue de Kodi, sinon en anglais, sinon une autre ; bande-annonce avant teaser,
+    officielle avant le reste, puis la plus nette. '' s'il n'y en a pas."""
+    best, best_rank = '', None
+    for video in (videos or {}).get('results') or []:
+        if video.get('site') != 'YouTube' or not video.get('key') or video.get('type') not in ('Trailer', 'Teaser'):
+            continue
+        lang = video.get('iso_639_1') or ''
+        try:
+            size = int(video.get('size') or 0)
+        except (TypeError, ValueError):
+            size = 0
+        rank = (0 if lang == language else 1 if lang == 'en' else 2,
+                0 if video.get('type') == 'Trailer' else 1,
+                0 if video.get('official') else 1,
+                -size)
+        if best_rank is None or rank < best_rank:
+            best, best_rank = video['key'], rank
+    return best
+
+
+def parse_details(data, language='fr'):
+    """{'imdb': 'tt…', 'art': {...}, 'saga': {...}, 'trailer': 'clé YouTube'} depuis la fiche TMDB
+    (avec external_ids et videos)."""
     data = data or {}
     imdb = parse_imdb(data) or parse_imdb(data.get('external_ids'))
     art = {}
@@ -94,7 +118,7 @@ def parse_details(data):
         art['poster'] = art['thumb'] = IMAGES + 'w342' + data['poster_path']
     if data.get('backdrop_path'):
         art['fanart'] = art['landscape'] = IMAGES + 'w780' + data['backdrop_path']
-    found = {'imdb': imdb, 'art': art}
+    found = {'imdb': imdb, 'art': art, 'trailer': pick_trailer(data.get('videos'), language)}
     # De quoi habiller l'écran de recherche des liens (résumé, année, genre, durée, note).
     date = data.get('release_date') or data.get('first_air_date') or ''
     runtime = data.get('runtime') or (data.get('episode_run_time') or [0])[0] or 0
@@ -112,12 +136,14 @@ def parse_details(data):
 
 def fetch_details(kind, tmdb, api_key, language='fr-FR', timeout=5):
     kind = 'tv' if kind in ('episode', 'tv', 'show') else 'movie'
+    short = (language or 'fr')[:2]
     url = DETAILS % (kind, tmdb) + urlencode({'api_key': api_key, 'language': language,
-                                              'append_to_response': 'external_ids'})
+                                              'append_to_response': 'external_ids,videos',
+                                              'include_video_language': '%s,en,null' % short})
     request = Request(url, headers={'User-Agent': 'RaketaFlow/2.4 (Kodi)', 'Accept': 'application/json'})
     response = urlopen(request, timeout=timeout)
     try:
-        return parse_details(json.loads(response.read().decode('utf-8')))
+        return parse_details(json.loads(response.read().decode('utf-8')), short)
     finally:
         response.close()
 
@@ -134,7 +160,7 @@ def details_for(kind, tmdb):
     if not tmdb.isdigit():
         return {}
     cache = store.Cache(os.path.dirname(kodi.profile_path('ids', 'x')))
-    key = 'd3:%s:%s' % ('tv' if kind in ('episode', 'show', 'tv', 'tvshow') else 'movie', tmdb)
+    key = 'd4:%s:%s' % ('tv' if kind in ('episode', 'show', 'tv', 'tvshow') else 'movie', tmdb)
     known = cache.get(key, 90 * 24 * 3600)
     if known is not None:
         return known

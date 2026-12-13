@@ -65,7 +65,7 @@ class Profiles(object):
 
     def all(self):
         try:
-            with open(self.path, 'r') as handle:
+            with open(self.path, 'r', encoding='utf-8') as handle:
                 items = json.load(handle)
         except (IOError, OSError, ValueError):
             items = []
@@ -77,7 +77,7 @@ class Profiles(object):
     def _save(self, items):
         from .store import temp_name
         tmp = temp_name(self.path)
-        with open(tmp, 'w') as handle:
+        with open(tmp, 'w', encoding='utf-8') as handle:
             json.dump(items, handle)
         os.replace(tmp, self.path) if hasattr(os, 'replace') else os.rename(tmp, self.path)
 

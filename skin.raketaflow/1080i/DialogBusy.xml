@@ -5,6 +5,9 @@
   <controls>
     <control type="group">
       <left>760</left><top>470</top>
+      <!-- Pas par-dessus l'écran de recherche des liens (il montre déjà ce qui se passe, et
+           l'extension YouTube y prépare la bande-annonce). -->
+      <visible>!$EXP[RaketaLoadingScreen]</visible>
       <control type="image">
         <left>0</left><top>0</top><width>400</width><height>140</height>
         <texture>white.png</texture><colordiffuse>shade</colordiffuse>

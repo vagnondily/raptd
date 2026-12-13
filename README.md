@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/banner.png" alt="Raketa Flow : le streaming en un clic, pensé pour la télécommande" width="100%"></p>
+
 # Raketa Flow
 
 Un skin Kodi léger et premium, pensé pour la télécommande, pour les petites box Android TV comme la Mi Box. Son extension lance la meilleure source en un clic, enchaîne les épisodes, passe les intros, reprend là où tu t’étais arrêté et ne garde que les chaînes TV qui marchent. Elle utilise aussi tes comptes premium (Real-Debrid…) et Elementum quand vStream ne trouve rien.
@@ -8,11 +10,23 @@ Un skin Kodi léger et premium, pensé pour la télécommande, pour les petites 
 
 Kodi 21 (Omega) est nécessaire. L’installation pas à pas est dans [install/README.md](install/README.md).
 
-![Écran de démarrage](docs/captures/01-demarrage.jpg)
+<p align="center"><img src="docs/demo.gif" alt="Démo : démarrage, accueil, bande-annonce pendant la recherche, reprise, épisode suivant, passer l’intro, TV en direct, profils" width="800"></p>
+
+## Points forts
+
+| | |
+|---|---|
+| ![Accueil](docs/captures/02-accueil.jpg)<br>**Un accueil en rangées**<br>Menu à gauche, grande image du titre, « Parce que tu as regardé… », Top 10 et tendances. | ![Bande-annonce](docs/captures/37-bande-annonce.jpg)<br>**Un clic, ça se lance**<br>Raketa Flow choisit la meilleure source pendant que la bande-annonce passe. |
+| ![Épisode suivant](docs/captures/08-episode-suivant.jpg)<br>**Les épisodes s’enchaînent**<br>Le suivant est prêt avant la fin, avec un compte à rebours. | ![Passer l’intro](docs/captures/09-passer-intro.jpg)<br>**Passer l’intro**<br>Temps exacts pour les animés, appris pour les autres séries. |
+| ![Reprise](docs/captures/06-reprise.jpg)<br>**Reprendre ou recommencer**<br>Retour arrête net ; la reprise repart à la bonne minute. | ![TV en direct](docs/captures/11-tv-direct.jpg)<br>**TV en direct et guide**<br>Seules les chaînes qui marchent sont gardées, Madagascar en tête. |
+| ![Qui regarde ?](docs/captures/17-qui-regarde.jpg)<br>**Un profil par personne**<br>Reprises, listes et historique séparés, profil Enfants, code PIN. | ![Mise à jour](docs/captures/38-mise-a-jour.jpg)<br>**Toujours à jour**<br>Kodi installe les nouvelles versions ; Raketa Flow propose de redémarrer quand rien ne joue. |
 
 ## En images
 
-Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream simulé : les affiches et les vidéos sont des images de test.
+Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream simulé : les affiches, les vidéos et la bande-annonce sont des images de test.
+
+<details>
+<summary><b>Voir les 38 captures</b></summary>
 
 | | |
 |---|---|
@@ -33,7 +47,10 @@ Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream 
 | ![TV pendant l’analyse](docs/captures/30-tv-pendant-l-analyse.jpg) TV en direct pendant l’analyse des chaînes | ![Rapport d’arrêt](docs/captures/31-rapport-arret-brusque.jpg) Rapport d’un arrêt brusque de Kodi dans le Journal |
 | ![Gestionnaire de chaînes](docs/captures/32-gestionnaire-de-chaines.jpg) Gestionnaire de chaînes de Kodi, habillé (il fermait Kodi avant la 2.7.0) | ![Page TV](docs/captures/33-tv-rechercher-mes-chaines.jpg) Page TV : Rechercher et Mes chaînes |
 | ![Mes chaînes](docs/captures/34-mes-chaines.jpg) Mes chaînes : principales, masquées, pays affichés | ![Mode tactile](docs/captures/35-mode-tactile.jpg) Mode tactile : bouton ← et aide adaptée |
-| ![Barre tactile](docs/captures/36-barre-de-lecture-tactile.jpg) Mode tactile : toucher la barre pour aller à un endroit | |
+| ![Barre tactile](docs/captures/36-barre-de-lecture-tactile.jpg) Mode tactile : toucher la barre pour aller à un endroit | ![Bande-annonce](docs/captures/37-bande-annonce.jpg) Bande-annonce pendant la recherche des liens |
+| ![Mise à jour](docs/captures/38-mise-a-jour.jpg) Après une mise à jour : « Redémarrer », jamais pendant une vidéo | |
+
+</details>
 
 ## Ce que fait Raketa Flow
 
@@ -135,6 +152,7 @@ Sur certaines installations (barre de son, enceinte Bluetooth, son de la TV), le
 - **Écran de chargement** pendant la recherche de la source : l’image du titre, son logo, l’année, le genre, la durée, la note, le résumé, tes critères (langues, qualité minimale, compte premium) et l’avancement en clair, pour qu’on ne croie jamais que l’outil a planté :
   - les **3 étapes** (✓ faite, ● en cours) : Recherche du titre, Analyse des sites, Vérification et lancement ;
   - un **pourcentage** à côté de la barre, qui ne fait qu’avancer ;
+  - **la bande-annonce** du titre à droite (2.9.0), pendant que Raketa Flow cherche : elle vient de TMDB et passe par l’extension YouTube. Elle s’arrête d’elle-même dès que la vidéo est prête, et ne compte ni dans « Continuer à regarder » ni dans l’historique. **Réglages → Lecture → Bande-annonce pendant la recherche des liens** : avec le son, sans le son ou désactivée. Quand le lien est déjà connu, la vidéo démarre tout de suite, sans bande-annonce ;
   - ce qui se fait en ce moment : « Recherche sur Coflix, French Stream · Analyse des sites : 3/5 · 4 sources prêtes », puis « Source 1/3 : uqload · 1080p · MULTI ». Quand vStream ne donne pas d’image ni de résumé, Raketa Flow va les chercher sur TMDB ; en attendant, un fond Raketa Flow remplace l’écran noir.
 
 ### TV en direct et guide des programmes
@@ -252,10 +270,11 @@ L’interface existe en **français** et en **anglais**, au choix dans **Réglag
 - **Cache des listes** de 6 h (réglable).
 - **Nettoyage chaque semaine** : vieux paquets d’installation et listes périmées. **Réglages → Box et performances → Libérer de la place** le fait tout de suite.
 - **Mises à jour automatiques** : Kodi installe seul les nouvelles versions de vStream et de Raketa Flow, sans désinstaller. Quand vStream change de version, les rangées se rechargent pour montrer les nouveautés.
+- **Après une mise à jour de Raketa Flow** (2.9.0) : une fenêtre dit « Raketa Flow a été mis à jour : 2.8.0 → 2.9.0 » et propose **Redémarrer** (sélectionné d’office), **Plus tard** ou **Nouveautés** (ce qui change, version par version). Elle n’apparaît **jamais pendant une vidéo ou une chaîne** : Raketa Flow attend la fin de la lecture, puis 15 s sans fenêtre ouverte. **Redémarrer** recharge Raketa Flow en quelques secondes, sans quitter Kodi. Si Kodi fait la mise à jour en pleine vidéo, la vidéo continue et Raketa Flow continue de la suivre (reprise, épisode suivant). La **liste des chaînes est refaite** après une mise à jour qui change les règles de l’analyse, quand la box ne fait rien.
 - **Bouton « Installer la mise à jour »** : Raketa Flow vérifie GitHub toutes les 12 h. Quand une version plus récente existe, un message le dit, un point rouge apparaît sur **Réglages** et le bouton s’affiche en haut. Il installe la nouvelle version sur place, sans désinstaller, même si le dépôt Raketa Flow n’était pas installé.
 - **Nouveautés à chaque démarrage** : les rangées gardées en mémoire depuis plus de 30 min sont revérifiées en arrière-plan. Celles qui ont de nouveaux titres se rechargent dès que tu quittes l’accueil.
 - **Messages d’erreur techniques de vStream masqués** (adresses, délais dépassés…). **Réglages → Afficher les erreurs techniques de vStream** les remet.
-- **Une seule liste par rangée**, sans bande-annonce ni vidéo d’arrière-plan.
+- **Une seule liste par rangée**, sans vidéo d’arrière-plan sur l’accueil. La seule vidéo en plus est la bande-annonce pendant la recherche des liens, qu’on peut couper.
 - **Polices allégées** : Inter, limitée aux alphabets latin, grec et cyrillique.
 
 ## Réglages
@@ -272,7 +291,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 230 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 255 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
@@ -289,6 +308,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - la 2.6.1 (`tests/test_stall.py`) : image figée vue « lente » puis « perdue », pause et démarrage qui ne comptent pas, coupure distinguée d’une vraie fin ou de Retour, position gardée sans épisode suivant, relance au même endroit au retour du réseau (une seule fois, nouvel essai si elle échoue, rien si autre chose joue), chaîne TV relancée, ordre des liens repris, lecture instantanée qui ne jette pas ses liens hors connexion.
   - la 2.6.2 (`tests/test_tv_start.py`) : IPTV Simple éteint tant qu’aucune chaîne n’est prête et laissé allumé avec des chaînes, une liste à soi ou des chaînes déjà dans Kodi ; réparation quand la liste est prête mais pas lue ; instance vide de Kodi reprise, autre instance vide éteinte, liste à soi gardée ; menu TV pendant l’analyse ; rapport d’arrêt brusque (sortie propre ignorée, erreurs récentes seulement, cas sans erreur) ; pause quand la mémoire est presque pleine.
   - la 2.7.0 (`tests/test_iptv_clean.py`, `tests/test_tv_choices.py`, `tests/test_touch.py`) : liste Raketa Flow (chaînes payantes jamais gardées, doublons, Madagascar en tête et reconnu grâce au CSV, TVM du Mozambique pas prise pour une chaîne malgache, groupes devinés ou rangés par pays, source en panne notée dans le rapport, guide d’une source pas recopié), chaînes déjà vérifiées pas retestées sur la box, ajout de la liste dans une case libre ; chaînes masquées, pays affichés, chaînes principales toujours gardées, liste complète gardée si les choix ne laissent rien, recherche de chaîne ; repérage d’un téléphone ou d’une tablette, fait une seule fois.
+  - la 2.9.0 (`tests/test_trailer.py`, `tests/test_updates.py`) : choix de la bande-annonce (TMDB, YouTube seulement si l’extension est là), arrêt immédiat à la fin de la recherche, jamais une vraie vidéo arrêtée à sa place, réglage avec ou sans le son ; mise à jour repérée au redémarrage du service par Kodi ou au démarrage suivant, version d’avant retrouvée depuis une 2.8, question posée seulement au repos et une seule fois, « Nouveautés » puis « Redémarrer », pas de faux rapport d’arrêt brusque après une mise à jour, liste des chaînes refaite quand les règles changent.
   - la 2.8.0 (`tests/test_elementum.py`, `tests/test_iptv_clean.py`, `tests/test_tv_start.py`) : règles d’Elementum et de Burst tirées des réglages et écrites seulement quand elles changent, lecture Elementum reconnue après un redémarrage d’Elementum, série retrouvée par son nom, épisode suivant confié à Elementum quand vStream n’a rien ; liste Raketa Flow toujours présente sans prendre de case, chaînes vérifiées par GitHub hors de la limite, listes déjà vérifiées par GitHub reconnues ; accueil rechargé après la fermeture de « Qui regarde ? » ; « Annuler » des rappels de chaîne.
 - **Kodi 21.2 (Omega)** sur PC, interface en français, avec un vStream simulé. Ont été vérifiés :
   - la navigation et le défilement continu ;
@@ -307,6 +327,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - en 2.6.1 : une vraie coupure du réseau pendant un film (serveur qui ne répond plus) : « Chargement… » par-dessus la vidéo, Kodi qui abandonne, position gardée, pastille sur l’accueil, puis reprise toute seule au même endroit dès le retour du réseau ; l’écran « Connexion perdue » ; la barre de démarrage du PVR masquée alors qu’une autre barre de progression reste visible.
   - en 2.6.2 : IPTV Simple allumé sans liste (Kodi bloqué sur « Starting ») puis éteint par Raketa Flow ; une analyse lancée en arrière-plan qui éteint la TV, l’avancement sur la page TV, **TV en direct** cliqué pendant l’analyse (message avec l’avancement), puis la TV démarrée seule à la fin de l’analyse et la page « Chaînes TV » ouverte ; la réparation au démarrage quand les chaînes sont prêtes mais pas lues ; un arrêt brusque de Kodi (processus tué) signalé au démarrage suivant avec son rapport.
   - en 2.7.0 : **Gérer… → Gestionnaire de chaînes** ouvert deux fois sans écran noir ni fermeture de Kodi, le gestionnaire de groupes, la recherche TV ; une analyse de 8 chaînes de 4 pays, puis Belgique, Cameroun et « Sans pays » décochés (5 chaînes dans IPTV Simple), une chaîne masquée (4 chaînes), une chaîne principale passée en tête avec sa ★, la recherche « afric » qui trouve et lance Africanews ; en mode tactile, avec la souris : bouton ←, ouverture d’un dossier sans toucher le menu, barre de lecture touchée à 4 endroits (5 %, 26 %, 76 %, 99 % pour 4, 25, 75 et 98 % visés). La liste GitHub a été construite et publiée par GitHub Actions.
+  - en 2.9.0 : la bande-annonce qui passe à droite pendant la recherche des liens, puis s’arrête au moment où la vraie vidéo démarre ; une **vraie mise à jour automatique de Kodi** (dépôt de test local) pendant un film : le film continue, le service relancé par Kodi le suit toujours, aucune fenêtre pendant la lecture, puis après l’arrêt la question « Redémarrer » au bout de 20 s, « Nouveautés » qui montre les changements, « Redémarrer » qui recharge Raketa Flow ; la liste des chaînes refaite après la mise à jour.
   - en 2.8.0 : passage d’un profil adulte au profil Enfants, puis au profil principal protégé par un code (mauvais code puis bon code), et choix au démarrage, avec chaque fois les rangées du bon profil ; Gauche sur le premier profil qui ne saute plus sur « Ajouter un profil » ; un rappel de chaîne affiché à l’heure avec « Regarder | Annuler », **Annuler** qui le ferme sans qu’il revienne (le bouton d’origine de Kodi, lui, le recréait aussitôt) ; la liste Raketa Flow intégrée qui relance l’analyse au démarrage.
 
 Le détail de l’audit 2.5.1 (ce qui a été vérifié, chaque défaut trouvé et sa correction) est dans [`docs/AUDIT-2.5.1.md`](docs/AUDIT-2.5.1.md).
@@ -326,6 +347,8 @@ Le détail de l’audit 2.5.1 (ce qui a été vérifié, chaque défaut trouvé 
 - **Téléchargements** : les vidéos HLS chiffrées sont ignorées (Raketa Flow passe à la source suivante), et l’avancement affiché dans une liste se met à jour quand on y revient, pas en direct. Les liens vStream sont ouverts quand la box est au repos, car vStream ne sait pas travailler pendant une vidéo.
 - **Profil Enfants** : le tri repose sur les genres et la classification fournis par TMDB. Un titre mal classé chez TMDB peut passer ; un titre sans genre est écarté.
 - **AniSkip** et les recommandations demandent Internet. Sans réponse, le bouton Intro et l’apprentissage restent disponibles.
+- **Bande-annonce** : essayée dans Kodi avec une vidéo de test, pas avec la vraie extension YouTube (YouTube et TMDB ne sont pas joignables depuis la machine de test). Sans extension YouTube, ou si TMDB n’a pas de bande-annonce pour le titre, l’affiche reste à sa place. Elle prend un peu de connexion pendant la recherche : sur une connexion très lente, mets **Désactivée**.
+- **Redémarrer après une mise à jour** : Android ne permet pas à Kodi de se relancer lui-même. **Redémarrer** recharge donc Raketa Flow (apparence et touches) ; Kodi, lui, a déjà relancé le service avec la nouvelle version. Pour un vrai redémarrage, **Quitter → Redémarrer Kodi** reste disponible.
 - Le **guide TV** n’affiche que ce que fournit le fichier XMLTV, et beaucoup de listes n’en ont pas.
 - Le dépôt Kodi et la liste des extensions conseillées sont lus sur la branche `main` de ce dépôt GitHub.
 
@@ -339,7 +362,7 @@ packages/, addons.xml       les paquets générés (ne pas modifier à la main)
 partners.json               extensions conseillées et leurs dépôts (lu en ligne par l’assistant)
 mirror/                     copies de modules du dépôt officiel de Kodi (vStream, Trakt), voir mirror/README.md
 iptv/                       sources, chaînes payantes et chaînes malgaches de la liste TV Raketa Flow
-docs/captures/              captures d’écran
+docs/captures/              captures d’écran ; docs/banner.png et docs/demo.gif (en-tête du README)
 tests/                      tests de l’extension (pytest)
 tools/                      outils de génération
 ```
@@ -351,6 +374,7 @@ tools/                      outils de génération
 | `python3 tools/build_repo.py` | Construit les zips, `addons.xml`, `addons.xml.md5`, `index.html` et le zip du dépôt (`tools/build-repo.ps1` l’appelle sous Windows). |
 | `python3 tools/make_brand.py` | Régénère le logo, l’icône, le fanart et l’écran de démarrage à partir de `tools/brand/raketa-flow-logo.jpg`. |
 | `python3 tools/make_assets.py` | Régénère les icônes et les images du skin. |
+| `python3 tools/make_readme_art.py` | Régénère la bannière et la démo animée du README à partir des captures. |
 | `python3 tools/make_fonts.py --src <dossier Inter>` | Régénère les polices allégées (Kodi n’affiche que les polices TrueType). |
 | `python3 tools/iptv_clean.py --out out` | Construit la liste TV Raketa Flow (`raketa-clean.m3u`, `raketa-mg.m3u`, `report.json`). GitHub Actions le lance chaque nuit (`.github/workflows/iptv-clean.yml`) et publie le résultat sur la branche `iptv-list`. |
 | `python3 tools/gen_pvr_dialogs.py`, `python3 tools/gen_fallback_windows.py` | Génèrent les fenêtres TV de Kodi et les fenêtres simples des parties de Kodi que le skin n’habille pas. |

@@ -112,6 +112,178 @@ def check_due():
     check()
 
 
+# --- Mise à jour faite : prévenir, puis proposer de redémarrer -----------------------------------
+# Kodi installe tout seul les nouvelles versions (mises à jour automatiques des extensions). Raketa
+# Flow le remarque (versions installées comparées à celles vues la fois d'avant) et, quand rien
+# ne joue, le dit et propose de redémarrer Raketa Flow : jamais pendant une vidéo ou une chaîne.
+
+PENDING = 'raketa.updated'            # version installée pendant que Kodi tournait : redémarrage proposé
+PENDING_FROM = 'raketa.updated.from'
+ASKED = 'raketa.updated.asked'
+POLL_EVERY = 300                      # le skin peut être mis à jour seul : versions relues toutes les 5 min
+AFTER_PLAYBACK = 15                   # secondes de calme après une vidéo avant de poser la question
+
+
+def _seen_path():
+    return kodi.profile_path('versions.json')
+
+
+def read_seen():
+    import json
+    try:
+        with open(_seen_path(), 'r', encoding='utf-8') as handle:
+            data = json.load(handle)
+        return dict((k, v) for k, v in data.items() if k in IDS and v) if isinstance(data, dict) else {}
+    except (IOError, OSError, ValueError):
+        return {}
+
+
+def write_seen(versions):
+    from .store import _write
+    _write(_seen_path(), dict((k, v) for k, v in versions.items() if v))
+
+
+def current_versions():
+    return dict((addon_id, installed_version(addon_id)) for addon_id in IDS)
+
+
+def detect(seen, now, setup_done):
+    """(avant, après) si Raketa Flow a changé de version depuis la dernière fois, sinon None.
+
+    Rien de noté (versions d'avant 2.9.0, qui ne les notaient pas) : c'est une mise à jour si
+    Raketa Flow était déjà installé et réglé, une première installation sinon."""
+    if not seen:
+        main = now.get(IDS[0]) or now.get(IDS[1])
+        return ('', main) if setup_done and main else None
+    newer = [k for k in IDS if now.get(k) and version_key(now[k]) > version_key(seen.get(k) or '0')]
+    if not newer:
+        return None
+    top = max(newer, key=lambda k: version_key(now[k]))
+    return (seen.get(top) or '', now[top])
+
+
+def note_update(restarted, setup_done=None):
+    """Service : versions installées comparées à celles notées. Une mise à jour faite pendant que
+    Kodi tournait (service relancé par Kodi, ou skin mis à jour seul) attend une question
+    « Redémarrer ? » ; une mise à jour déjà prise en compte par un démarrage de Kodi est
+    seulement annoncée."""
+    now = current_versions()
+    if setup_done is None:
+        setup_done = kodi.setting_bool('setup_done', False)
+    seen = read_seen()
+    if not seen:
+        # Versions d'avant 2.9.0 : la dernière version lancée est notée par le suivi des arrêts.
+        try:
+            from . import crashwatch
+            last = crashwatch.read_flag().get('version')
+        except Exception:
+            last = None
+        if last:
+            seen = dict((addon_id, last) for addon_id in IDS)
+    change = detect(seen, now, setup_done)
+    if now.get(IDS[0]) or now.get(IDS[1]):
+        write_seen(now)
+    if not change:
+        return None
+    before, after = change
+    kodi.log('Raketa Flow mis à jour : %s -> %s%s' % (before or '?', after,
+                                                       ' (pendant que Kodi tournait)' if restarted else ''))
+    publish({})                                     # plus de « mise à jour disponible »
+    if restarted:
+        kodi.HOME.setProperty(PENDING_FROM, before)
+        kodi.HOME.setProperty(PENDING, after)
+    else:
+        kodi.HOME.setProperty('raketa.updated.tell', after)
+    return change
+
+
+def poll_due(now=None):
+    """Toutes les 5 min (fil de fond) : une mise à jour du skin seul ne relance pas le service."""
+    now = now or time.time()
+    try:
+        last = float(kodi.HOME.getProperty('raketa.updated.polled') or 0)
+    except ValueError:
+        last = 0.0
+    if now - last < POLL_EVERY:
+        return None
+    kodi.HOME.setProperty('raketa.updated.polled', str(now))
+    return note_update(True)
+
+
+def quiet(playing, modal, idle, since_playback, busy=False):
+    """Moment où l'on peut parler de la mise à jour : rien ne joue (ni vidéo, ni chaîne, ni
+    bande-annonce), pas de fenêtre ouverte (recherche des liens, fin de vidéo, installation…),
+    télécommande posée quelques secondes, et un peu de calme après la dernière vidéo."""
+    return not playing and not modal and not busy and idle >= 5 and since_playback >= AFTER_PLAYBACK
+
+
+def news_text():
+    """Nouveautés de la version installée (balise <news> de l'extension)."""
+    try:
+        path = os.path.join(xbmcvfs.translatePath(kodi.ADDON.getAddonInfo('path')), 'addon.xml')
+        with open(path, 'r', encoding='utf-8') as handle:
+            found = re.search(r'<news>(.*?)</news>', handle.read(), re.S)
+    except (IOError, OSError):
+        return ''
+    if not found:
+        return ''
+    text = found.group(1).strip()
+    # une version par paragraphe : « 2.9.0 : … 2.8.0 : … »
+    return re.sub(r'\s+(?=\d+\.\d+\.\d+ : )', '[CR][CR]', text)
+
+
+def restart_soft():
+    """Redémarre Raketa Flow sans quitter Kodi : le service tourne déjà avec la nouvelle version
+    (Kodi l'a relancé) et l'extension est relue à chaque ouverture ; il reste à recharger le skin."""
+    kodi.log('Redémarrage de Raketa Flow après la mise à jour')
+    kodi.notify(T(33220), ms=2500)
+    xbmc.executebuiltin('Dialog.Close(all,true)')
+    xbmc.executebuiltin('Action(reloadkeymaps)')
+    if xbmc.getSkinDir() == 'skin.raketaflow':
+        xbmc.executebuiltin('ReloadSkin()')
+
+
+def ask_restart(after=None, before=None):
+    """« Raketa Flow a été mis à jour » : Redémarrer / Plus tard (/ Nouveautés). Une seule fois."""
+    after = after or kodi.HOME.getProperty(PENDING)
+    if before is None:
+        before = kodi.HOME.getProperty(PENDING_FROM)
+    kodi.HOME.clearProperty(PENDING)
+    kodi.HOME.clearProperty(PENDING_FROM)
+    if not after or kodi.HOME.getProperty(ASKED) == after:
+        return False                  # déjà demandé (installation lancée depuis Réglages, puis le service)
+    kodi.HOME.setProperty(ASKED, after)
+    message = T(33216) % (before, after) if before and before != after else T(33217) % after
+    news = news_text()
+    dialog = xbmcgui.Dialog()
+    while True:
+        # « Redémarrer » sélectionné d'office : OK suffit (quelques secondes, sans quitter Kodi).
+        yes = getattr(xbmcgui, 'DLG_YESNO_YES_BTN', 11)
+        if news:
+            choice = dialog.yesnocustom(kodi.NAME, message, T(33219), nolabel=T(32985), yeslabel=T(33218),
+                                        defaultbutton=yes)
+        else:
+            choice = 1 if dialog.yesno(kodi.NAME, message, nolabel=T(32985), yeslabel=T(33218),
+                                       defaultbutton=yes) else 0
+        if choice == 2:
+            dialog.textviewer(T(33219) + ' — ' + kodi.NAME + ' ' + after, news)
+            continue
+        break
+    if choice == 1:
+        restart_soft()
+        return True
+    kodi.log('Redémarrage après la mise à jour : plus tard')
+    return False
+
+
+def tell_updated():
+    """Mise à jour déjà prise en compte (Kodi a redémarré depuis) : juste l'annoncer."""
+    version = kodi.HOME.getProperty('raketa.updated.tell')
+    kodi.HOME.clearProperty('raketa.updated.tell')
+    if version:
+        kodi.notify(T(33221) % version, ms=6000)
+
+
 # --- Installation -----------------------------------------------------------------------------
 
 def _addons_dir():
@@ -168,7 +340,8 @@ def install():
         dialog.close()
         xbmcgui.Dialog().ok(kodi.NAME, T(32982) % error)
         return False
-    todo = dict((k, v) for k, v in pending(remote, installed_versions()).items() if k in IDS)
+    installed = installed_versions()
+    todo = dict((k, v) for k, v in pending(remote, installed).items() if k in IDS)
     if not todo:
         dialog.close()
         publish({})
@@ -209,9 +382,13 @@ def install():
     publish({} if done else todo)
     version = todo.get('plugin.video.raketaflow', todo.get('skin.raketaflow'))[1]
     kodi.log('Mise à jour %s : %s' % (version, 'installée' if done else 'à finir au redémarrage'))
-    if 'skin.raketaflow' in todo and xbmc.getSkinDir() == 'skin.raketaflow':
-        xbmc.executebuiltin('ReloadSkin()')
-    # Le service de l'extension garde l'ancien code jusqu'au prochain démarrage de Kodi.
-    if xbmcgui.Dialog().yesno(kodi.NAME, T(32984) % version, nolabel=T(32985), yeslabel=T(32986)):
-        xbmc.executebuiltin('Quit()')
+    if not done:
+        # Kodi finira de l'installer au prochain démarrage.
+        xbmcgui.Dialog().ok(kodi.NAME, T(32984) % version)
+        return False
+    # Même question que pour une mise à jour faite par Kodi (le service n'en pose pas une seconde).
+    before = (installed or {}).get('plugin.video.raketaflow') or ''
+    note_update(False)
+    kodi.HOME.clearProperty('raketa.updated.tell')
+    ask_restart(version, before)
     return done

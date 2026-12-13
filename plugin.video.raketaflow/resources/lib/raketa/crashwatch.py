@@ -124,16 +124,18 @@ def _old_log_lines():
         return []
 
 
-def start(now=None):
+def start(now=None, report=True):
     """Au démarrage du service : rapport si la session précédente s'est arrêtée brusquement,
-    puis la session en cours est marquée « en marche »."""
+    puis la session en cours est marquée « en marche ». Service relancé par Kodi (mise à jour)
+    pendant qu'il tourne : pas de rapport (Kodi ne s'est pas arrêté)."""
     now = now or time.time()
     previous = read_flag()
-    report = []
+    found = []
     try:
-        report = analyse(_old_log_lines(), previous)
+        found = analyse(_old_log_lines(), previous) if report else []
     except Exception as error:
         kodi.log('Arrêt précédent : analyse impossible (%s)' % error, xbmc.LOGWARNING)
+    report = found
     if report:
         with open(report_path(), 'w', encoding='utf-8') as handle:
             handle.write('\n'.join(report) + '\n')

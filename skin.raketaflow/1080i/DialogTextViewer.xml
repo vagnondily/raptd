@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Texte long (journal des modifications, aide). Titre 1, texte 5. -->
+<!-- Texte long (journal des modifications, nouveautés, aide). Titre 1, texte 5 ; la barre 60
+     garde la main : Haut / Bas font défiler le texte. -->
 <window>
-  <defaultcontrol always="true">5</defaultcontrol>
+  <defaultcontrol always="true">60</defaultcontrol>
   <depth>0.52</depth>
   <controls>
     <control type="group">
@@ -23,8 +24,7 @@
         <texturesliderbackground colordiffuse="panel2">white.png</texturesliderbackground>
         <texturesliderbar colordiffuse="line">white.png</texturesliderbar>
         <texturesliderbarfocus colordiffuse="accent">white.png</texturesliderbarfocus>
-        <orientation>vertical</orientation><showonepage>false</showonepage>
-        <onleft>5</onleft>
+        <orientation>vertical</orientation><showonepage>true</showonepage>
       </control>
     </control>
   </controls>

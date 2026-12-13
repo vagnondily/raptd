@@ -2,7 +2,7 @@
 
 Il faut Kodi 21 (Omega). Sur la Mi Box, installe ou mets à jour Kodi depuis le Google Play Store.
 
-**Raketa Flow est déjà installé ?** Ne désinstalle rien. Depuis la 2.2.0, quand une nouvelle version existe, un point rouge apparaît sur **Réglages** : ouvre-les et choisis **Installer la mise à jour de Raketa Flow** (tout en haut). Sinon : **Extensions → Mes extensions → Raketa Flow → Mettre à jour**, pour l’apparence et pour l’extension. Kodi le fait aussi tout seul en moins de 24 heures, et tes réglages, ta liste et tes reprises sont gardés.
+**Raketa Flow est déjà installé ?** Ne désinstalle rien. Depuis la 2.2.0, quand une nouvelle version existe, un point rouge apparaît sur **Réglages** : ouvre-les et choisis **Installer la mise à jour de Raketa Flow** (tout en haut). Sinon : **Extensions → Mes extensions → Raketa Flow → Mettre à jour**, pour l’apparence et pour l’extension. Kodi le fait aussi tout seul en moins de 24 heures, et tes réglages, ta liste et tes reprises sont gardés. Depuis la 2.9.0, après une mise à jour faite par Kodi, Raketa Flow le dit et propose **Redémarrer** (quelques secondes, sans quitter Kodi), jamais pendant une vidéo ou une chaîne.
 
 Si Raketa Flow n’apparaît pas dans **Mes extensions**, c’est que les zips ont été installés sans le dépôt : le bouton ci-dessus installe le dépôt en même temps que la mise à jour.
 

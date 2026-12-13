@@ -18,7 +18,7 @@ import xbmc
 import xbmcgui
 import xbmcplugin
 
-from . import catalog, crawler, debrid, details, kodi, linkcheck, nextup, sources, store, vstream
+from . import catalog, crawler, debrid, details, kodi, linkcheck, nextup, sources, store, trailer, vstream
 from .kodi import T
 
 PLAYING_PROPERTY = 'raketa.playing'
@@ -164,6 +164,8 @@ def _gather_details(work_info):
     if details.same_title(wanted, shown):
         work_info['art'] = _art_from_listitem() or saved.get('art') or {}
         work_info['plot'] = xbmc.getInfoLabel('ListItem.Plot') or saved.get('plot', '')
+        if trailer.address(xbmc.getInfoLabel('ListItem.Trailer')):
+            work_info['trailer'] = xbmc.getInfoLabel('ListItem.Trailer')
         work_info['meta'] = details.meta_line(
             xbmc.getInfoLabel('ListItem.Year'), xbmc.getInfoLabel('ListItem.Genre'),
             xbmc.getInfoLabel('ListItem.Duration(mins)'), xbmc.getInfoLabel('ListItem.Rating'),
@@ -681,6 +683,8 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
     set_loading(work_info, T(32309))
     dialog = xbmcgui.DialogProgress()
     dialog.create(kodi.NAME, T(32310) % work_info['title'])
+    preview = trailer.Trailer(work_info)       # bande-annonce à droite du résumé pendant la recherche
+    preview.start()
     bg = {'on': False, 'bar': None, 'handle': handle, 'token': '%s@%.3f' % (key, time.time())}
     bg_lock = threading.Lock()
     searching = threading.Event()
@@ -693,6 +697,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
         with bg_lock:
             if bg['on'] or bg.get('closed'):
                 return
+            preview.stop()
             dialog.close()
             clear_loading()
             if bg['handle'] is not None and bg['handle'] >= 0:
@@ -753,6 +758,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
             cancelled = not _wait_for_user(bg['token'])
     finally:
         searching.clear()
+        preview.stop()                 # avant la vraie vidéo (jamais les deux à la fois)
         with bg_lock:
             bg['closed'] = True
         if bg['bar']:

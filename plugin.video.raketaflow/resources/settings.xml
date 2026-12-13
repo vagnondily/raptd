@@ -17,6 +17,7 @@
     <setting id="max_tries" type="slider" option="int" range="1,1,10" label="32025" default="5" />
     <setting id="try_timeout" type="slider" option="int" range="10,5,60" label="32026" default="30" />
     <setting id="back_search" type="enum" label="32451" lvalues="32452|32453" default="0" />
+    <setting id="trailer_search" type="enum" label="33213" lvalues="33214|33215|33212" default="0" />
     <setting id="elementum_fallback" type="enum" label="32924" lvalues="32925|32926|32927" default="0" />
     <setting id="endless_scroll" type="bool" label="32701" default="true" />
   </category>
