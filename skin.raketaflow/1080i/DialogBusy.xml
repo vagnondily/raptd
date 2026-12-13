@@ -16,7 +16,7 @@
       </control>
       <control type="label">
         <left>120</left><top>0</top><width>260</width><height>140</height>
-        <aligny>center</aligny><label>Chargement…</label><textcolor>text</textcolor>
+        <aligny>center</aligny><label>$LOCALIZE[31001]</label><textcolor>text</textcolor>
       </control>
     </control>
   </controls>

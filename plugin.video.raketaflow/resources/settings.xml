@@ -11,18 +11,37 @@
     <setting id="block_cam" type="bool" label="32022" default="true" />
     <setting id="prefer_hosts" type="text" label="32023" default="" />
     <setting id="avoid_hosts" type="text" label="32024" default="netu, waaw, hqq, uptobox, 1fichier, uploaded" />
+    <setting id="check_links" type="bool" label="32700" default="true" />
     <setting id="max_tries" type="slider" option="int" range="1,1,10" label="32025" default="5" />
     <setting id="try_timeout" type="slider" option="int" range="10,5,60" label="32026" default="30" />
+    <setting id="endless_scroll" type="bool" label="32701" default="true" />
+  </category>
+  <category label="32710">
+    <setting type="lsep" label="32711" />
+    <setting id="prepare_next" type="bool" label="32712" default="true" />
+    <setting id="autoplay_next" type="bool" label="32713" default="true" />
+    <setting id="upnext_seconds" type="slider" option="int" range="10,5,120" label="32714" default="40" />
+    <setting id="upnext_countdown" type="slider" option="int" range="5,1,30" label="32715" default="10" />
+    <setting id="still_after" type="slider" option="int" range="1,1,10" label="32716" default="3" />
+    <setting type="lsep" label="32717" />
+    <setting id="skip_button" type="bool" label="32718" default="true" />
+    <setting id="skip_auto" type="bool" label="32719" default="false" />
+    <setting id="aniskip" type="bool" label="32720" default="true" />
+    <setting type="lsep" label="32721" />
+    <setting id="end_recos" type="bool" label="32722" default="true" />
+    <setting id="subs_auto" type="bool" label="32723" default="true" />
   </category>
   <category label="32030">
-    <setting id="resume_mode" type="enum" label="32031" lvalues="32032|32033|32034" default="0" />
+    <setting id="resume_mode" type="enum" label="32031" lvalues="32032|32033|32034" default="1" />
     <setting id="remember_source" type="bool" label="32035" default="true" />
     <setting id="cache_size" type="enum" label="32036" lvalues="32037|32038|32039" default="1" />
+    <setting id="fast_cache" type="bool" label="32730" default="true" />
     <setting type="action" label="32040" action="RunPlugin(plugin://plugin.video.raketaflow/?a=cache_apply)" />
     <setting id="cache_hours" type="slider" option="int" range="1,1,24" label="32041" default="6" />
     <setting type="action" label="32042" action="RunPlugin(plugin://plugin.video.raketaflow/?a=clear_cache)" />
   </category>
   <category label="32049">
+    <setting type="action" label="32627" action="RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_pick)" />
     <setting type="lsep" label="32151" />
     <setting id="iptv_on1" type="bool" label="32052" default="true" />
     <setting id="iptv_name1" type="text" label="32053" default="" />
@@ -47,8 +66,11 @@
     <setting id="iptv_on6" type="bool" label="32052" default="true" />
     <setting id="iptv_name6" type="text" label="32053" default="" />
     <setting id="iptv_url6" type="text" label="32054" default="" />
-    <setting type="lsep" label="32070" />
+    <setting type="lsep" label="32740" />
+    <setting id="iptv_organize" type="enum" label="32741" lvalues="32742|32743|32744" default="0" />
+    <setting id="iptv_favourite" type="text" label="32745" default="mg" />
     <setting id="iptv_epg" type="text" label="32055" default="" />
+    <setting type="lsep" label="32070" />
     <setting id="iptv_min_quality" type="enum" label="32056" lvalues="32009|32057|32058|32059" default="0" />
     <setting id="iptv_keep_unknown" type="bool" label="32060" default="true" />
     <setting id="iptv_dedupe" type="bool" label="32061" default="true" />
@@ -59,13 +81,19 @@
     <setting type="action" label="32069" action="RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_report)" />
   </category>
   <category label="32090">
+    <setting id="burst_sources" type="enum" label="32750" lvalues="32751|32752|32753" default="0" />
     <setting id="torrent_folder" type="folder" source="auto" option="writeable" label="32091" default="" />
     <setting type="action" label="32092" action="RunPlugin(plugin://plugin.video.raketaflow/?a=elementum_apply)" />
     <setting type="action" label="32093" action="RunPlugin(plugin://plugin.video.elementum/trakt/authorize)" />
   </category>
   <category label="32100">
     <setting type="action" label="32101" action="RunPlugin(plugin://plugin.video.raketaflow/?a=setup)" />
+    <setting type="action" label="32760" action="RunPlugin(plugin://plugin.video.raketaflow/?a=language)" />
+    <setting type="action" label="32761" action="ActivateWindow(Videos,plugin://plugin.video.raketaflow/?a=addons,return)" />
+    <setting type="action" label="32407" action="RunPlugin(plugin://plugin.video.raketaflow/?a=custom_rows)" />
     <setting type="action" label="32102" action="RunPlugin(plugin://plugin.video.raketaflow/?a=vstream_views)" />
+    <setting type="action" label="32762" action="RunPlugin(plugin://plugin.video.raketaflow/?a=estuary)" />
+    <setting id="ui_language" type="text" label="32503" default="" visible="false" />
     <setting id="setup_done" type="bool" label="32103" default="false" visible="false" />
   </category>
 </settings>

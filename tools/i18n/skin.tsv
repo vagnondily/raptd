@@ -1,0 +1,147 @@
+# id	anglais	français  (python3 tools/make_po.py pour régénérer les strings.po)
+31000	Raketa Flow	Raketa Flow
+31001	Loading…	Chargement…
+31002	OK	Valider
+31003	Delete	Effacer
+31004	Space	Espace
+31005	Cancel	Annuler
+31006	Shift	Maj
+31007	Caps lock	Verr. maj
+31008	Symbols	Symboles
+31009	Pause	Pause
+31010	Play	Lecture
+31011	Resume	Reprendre
+31012	Trailer	Bande-annonce
+31013	Volume	Volume
+31014	Welcome to Raketa Flow. The assistant installs vStream (catalogue), live TV with its guide, subtitles and, if you want, Elementum and Trakt. Then just click a title: the best source starts on its own.	Bienvenue dans Raketa Flow. L’assistant installe vStream (catalogue), la TV avec son guide, les sous-titres et, si tu le veux, Elementum et Trakt. Il suffit ensuite de cliquer sur un titre : la meilleure source se lance seule.
+31015	Start the assistant	Lancer l’assistant
+31016	Live TV	TV en direct
+31017	Resume the last channel	Reprendre la dernière chaîne
+31018	LIVE	EN DIRECT
+31019	Channels	Chaînes
+31020	No channels yet. Add up to 6 IPTV playlists (or public iptv-org playlists) in Settings → TV, then run the scan: Raketa Flow keeps only the channels that work, in good quality, sorted like a TV package.	Aucune chaîne pour l’instant. Ajoute jusqu’à 6 listes IPTV (ou des listes publiques iptv-org) dans Réglages → TV, puis lance l’analyse : Raketa Flow ne garde que les chaînes qui marchent, en bonne qualité, rangées comme un bouquet.
+31021	Add iptv-org playlists	Ajouter des listes iptv-org
+31022	Scan the channels	Analyser les chaînes
+31023	List	Liste
+31024	Posters	Affiches
+31025	Thumbnails	Vignettes
+31026	Back: close	Retour : fermer
+31027	Settings	Réglages
+31028	player	lecteur
+31029	Playback and TV	Lecture et TV
+31030	Languages, quality, player, IPTV playlists	Langues, qualité, lecteur, listes IPTV
+31031	Scan the TV channels	Analyser les chaînes TV
+31032	Last scan report	Rapport de la dernière analyse
+31033	Back during a video: stop	Retour pendant une vidéo : arrêter
+31034	Sources and add-ons	Sources et extensions
+31035	Setup assistant	Assistant d’installation
+31036	Connect my Trakt account	Connecter mon compte Trakt
+31037	vStream settings	Réglages vStream
+31038	Elementum settings	Réglages Elementum
+31039	Clear the list cache	Vider le cache des listes
+31040	Kodi	Kodi
+31041	Video player	Lecteur vidéo
+31042	Language, region, screensaver	Langue, région, écran de veille
+31043	System and network	Système et réseau
+31044	Go back to the Estuary look	Revenir à l’apparence Estuary
+31045	Quit Kodi	Quitter Kodi
+31046	Loading	Chargement
+31047	Paused · OK to resume	Pause · OK pour reprendre
+31048	−10 s	−10 s
+31049	Channel −	Chaîne −
+31050	+10 s	+10 s
+31051	Channel +	Chaîne +
+31052	Next episode	Épisode suivant
+31053	Stop	Arrêter
+31054	Season	Saison
+31055	Episode	Épisode
+31056	Subtitles:	Sous-titres :
+31057	Subtitles: off	Sous-titres : non
+31058	Language order (multi, French, subtitled), minimum quality (720p by default) and whether lower is allowed when nothing else works; player options (next episode, skip intro, subtitles) and your 6 IPTV playlists.	Ordre des langues (multi, VF, VOSTFR), qualité minimale (720p par défaut) et repli plus bas quand rien d’autre ne marche ; options du lecteur (épisode suivant, passer l’intro, sous-titres) et tes 6 listes IPTV.
+31059	Tests every channel of your playlists, removes those that do not answer, keeps the best version of each channel and sorts them like a TV package. Takes one to a few minutes.	Teste chaque chaîne de tes listes, retire celles qui ne répondent pas, garde la meilleure version de chaque chaîne et les range comme un bouquet. Compter une à quelques minutes.
+31060	How many channels were kept or left out, and why.	Combien de chaînes ont été gardées ou écartées, et pourquoi.
+31061	Ticked: the Back key stops the video or the channel. Start the same title again to resume where you were.	Coché : la touche Retour arrête la vidéo ou la chaîne. Relance le même titre pour reprendre là où tu étais.
+31062	Installs and sets up vStream, live TV (IPTV Simple) and its guide, subtitles, Elementum + Burst, TMDb Helper and the playback buffer.	Installe et règle vStream, la TV (IPTV Simple) et son guide, les sous-titres, Elementum + Burst, TMDb Helper et la mémoire de lecture.
+31063	Shows a code to enter on trakt.tv/activate to fill “My list”.	Affiche un code à saisir sur trakt.tv/activate pour remplir « Ma liste ».
+31064	Home rows are kept for a few hours so they show quickly on a small box.	Les rangées de l’accueil sont gardées quelques heures pour s’afficher vite sur une petite box.
+31065	Back to Kodi’s original look. Raketa Flow stays installed.	Repasse à l’apparence d’origine de Kodi. Raketa Flow reste installé.
+31066	Choose a setting.	Choisis un réglage.
+31067	Nothing to show for now.	Rien à afficher pour le moment.
+31068	ends at	fin à
+31069	Skip intro	Passer l’intro
+31070	Episodes	Épisodes
+31071	Audio	Audio
+31072	Subtitles	Sous-titres
+31073	Speed	Vitesse
+31074	Source	Source
+31075	Picture	Image
+31076	Looking for the best source…	Recherche de la meilleure source…
+31077	No source found: greyed out	Aucune source trouvée : bouton grisé
+31078	TV guide	Guide TV
+31079	Interface language	Langue de l’interface
+31080	My add-ons	Mes extensions
+31081	My add-on rows	Mes rangées d’extensions
+31082	Add iptv-org playlists	Ajouter des listes iptv-org
+31083	Integrated add-ons	Extensions intégrées
+31084	Raketa Flow settings	Réglages Raketa Flow
+31085	Now	Maintenant
+31086	Next	Ensuite
+31087	Next	Suivant
+31088	Ready: starts right away	Prêt : démarre tout de suite
+31089	Interface, keyboard and subtitle language: Français or English.	Langue de l’interface, du clavier et des sous-titres : français ou anglais.
+31090	Installed video add-ons and suggested ones (YouTube, Catch-up TV & More, Trakt…). Open one, then use the context menu “Add to Raketa home” on any folder.	Extensions vidéo installées et suggérées (YouTube, Catch-up TV & More, Trakt…). Ouvre-en une, puis choisis « Ajouter à l’accueil Raketa » dans le menu contextuel d’un dossier.
+31091	Order or remove the rows you added to “My add-ons”.	Range ou retire les rangées ajoutées à « Mes extensions ».
+31092	Public playlists from iptv-org by country (Madagascar first), language, category or region.	Listes publiques iptv-org par pays (Madagascar en premier), langue, catégorie ou région.
+31093	Opens the programme guide of the TV channels.	Ouvre le guide des programmes des chaînes TV.
+31094	Choose the TV guide source (XMLTV) and how channels are sorted.	Choisis la source du guide TV (XMLTV) et le rangement des chaînes.
+31095	Kodi settings for the on-screen keyboard (AZERTY, QWERTY).	Réglages Kodi du clavier à l’écran (AZERTY, QWERTY).
+31096	On-screen keyboard	Clavier à l’écran
+31097	Starting…	Démarrage…
+31098	Programme guide	Guide des programmes
+31099	No guide for this channel	Pas de guide pour cette chaîne
+31100	Home	Accueil
+31101	Films	Films
+31102	Series	Séries
+31103	Anime	Animés
+31104	Documentaries	Documentaires
+31105	Replay	Replay
+31106	My list	Ma liste
+31107	Search	Rechercher
+31120	Continue watching	Continuer à regarder
+31121	Now in cinemas	Films à l’affiche
+31122	Popular series	Séries populaires
+31123	TV channels	Chaînes TV
+31124	Popular films	Films populaires
+31125	Anime of the moment	Animés du moment
+31126	In cinemas	À l’affiche
+31127	Popular	Populaires
+31128	Box office	Box-office
+31129	Top rated	Les mieux notés
+31130	New	Nouveautés
+31131	By genre	Par genre
+31132	On the air	En cours de diffusion
+31133	Top rated	Les mieux notées
+31134	Documentary films	Films documentaires
+31135	Documentary series	Séries documentaires
+31136	Documentary sites	Sites de documentaires
+31137	TV replay	Replay TV
+31138	vStream live channels	Chaînes en direct de vStream
+31139	My series in progress	Mes séries en cours
+31140	My list: films	Ma liste : films
+31141	My list: series	Ma liste : séries
+31142	Recommended for me	Recommandés pour moi
+31143	Trending films	Tendances films
+31144	Trending series	Tendances séries
+31145	Video add-ons	Extensions vidéo
+31146	Top 10 films today	Top 10 des films du jour
+31147	Top 10 today	Top 10 du jour
+31148	Top 10 series today	Top 10 des séries du jour
+31150	Open	Ouvrir
+31151	Keeps the ones that work	Garde celles qui marchent
+31152	vStream, TV, subtitles, Elementum	vStream, TV, sous-titres, Elementum
+31153	via Elementum	via Elementum
+31154	If a row looks stuck	Si une rangée semble figée
+31155	TV	TV
+31156	Interface	Interface
+31157	Français · English	Français · English
+31158	Intro	Intro

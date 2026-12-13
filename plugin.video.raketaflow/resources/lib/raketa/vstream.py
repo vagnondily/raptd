@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """Adresses plugin:// de vStream : construction et lecture. Sans dépendance à Kodi."""
+import re
+
 try:
     from urllib.parse import urlencode, parse_qsl, urlsplit
 except ImportError:  # pragma: no cover - Kodi 18 n'est pas visé
@@ -49,6 +51,19 @@ def tmdb_url(function, **params):
 
 _NAVIGATION = ('page suivante', 'suivant', 'next page', 'page precedente', '>>>', 'aller a la page',
                'recherche', 'rechercher', 'search', 'bande annonce', 'trailer')
+
+
+_NEXT_PAGE = re.compile(r'^(?:page\s*\d+|page suivante|suivant|next|plus)\b.*(?:>|$)|>>+\s*$', re.I)
+
+
+def is_next_page(label, art=None):
+    """« Page 2 > » (addNext de vStream) : page suivante d'une liste."""
+    from .textmatch import fold, strip_tags
+    icon = ' '.join((art or {}).values()) if isinstance(art, dict) else ''
+    if icon.endswith('next.png') or '/next.png' in icon:
+        return True
+    text = strip_tags(label or '').strip()
+    return bool(_NEXT_PAGE.search(text)) or fold(text).startswith(('page suivante', 'next page'))
 
 
 def is_navigation(label):

@@ -1,71 +1,346 @@
 # -*- coding: utf-8 -*-
-"""Service : mémorise la position de lecture et rafraîchit la TV en arrière-plan."""
+"""Service : suit chaque lecture Raketa Flow comme Netflix ou Crunchyroll.
+
+- mémorise la position (reprise, « Continuer à regarder ») ;
+- prépare l'épisode suivant pendant la lecture (sources trouvées et vérifiées à l'avance) ;
+- propose « Passer l'intro / le récap » (AniSkip pour les animes, sinon ce qui a été appris) ;
+- carte « Épisode suivant dans 10 s » au générique, et « Tu regardes toujours ? » ;
+- recommandations à la fin d'un film ;
+- rafraîchit la TV en arrière-plan.
+"""
 import json
+import threading
+import time
 
 import xbmc
 
-from . import kodi, player
+from . import kodi, nextup, player
+from .kodi import T
 
 SCAN_AGES = (0, 24 * 3600, 7 * 24 * 3600)   # jamais, chaque jour, chaque semaine
+PREPARE_AFTER = 45                          # secondes de lecture avant de préparer la suite
+STILL_IDLE = 90 * 60                        # 1 h 30 sans toucher la télécommande
+
+
+class Session(object):
+    """Une lecture lancée par Raketa Flow."""
+
+    def __init__(self, raw):
+        self.raw = raw
+        self.info = json.loads(raw)
+        self.position = 0
+        self.total = 0
+        self.segments = []
+        self.handled = set()           # segments déjà proposés
+        self.upcoming = None
+        self.upnext_done = False
+        self.prepare_started = False
+        self.recos = None
+        self.recos_started = False
+        self.stop = threading.Event()
+
+    @property
+    def is_episode(self):
+        return self.info.get('kind') == 'episode'
 
 
 class Tracker(xbmc.Player):
-    """Suit les lectures lancées par Raketa Flow pour la reprise et « Continuer à regarder »."""
+    """Suit les lectures lancées par Raketa Flow."""
 
-    def __init__(self):
+    def __init__(self, service):
         xbmc.Player.__init__(self)
-        self.info = None
-        self.position = 0
-        self.total = 0
+        self.service = service
 
     def onAVStarted(self):
-        raw = kodi.HOME.getProperty(player.PLAYING_PROPERTY)
-        self.info = json.loads(raw) if raw else None
-        self.position = self.total = 0
-
-    def tick(self):
-        if self.info and self.isPlayingVideo():
-            try:
-                self.position = self.getTime()
-                self.total = self.getTotalTime()
-            except RuntimeError:
-                pass
-
-    def _save(self, ended=False):
-        info, self.info = self.info, None
-        kodi.HOME.clearProperty(player.PLAYING_PROPERTY)
-        if not info or not info.get('key') or not self.total:
-            return
-        position = self.total if ended else self.position
-        fields = dict((k, info[k]) for k in ('kind', 'title', 'year', 'tmdb', 'show', 'season', 'episode',
-                                             'art', 'play_url', 'show_key') if info.get(k) not in (None, ''))
-        player.resume_store().save_position(info['key'], position, self.total, **fields)
-        player.bump_continue_row()
-        kodi.log('Position enregistrée : %s à %ds/%ds' % (info['key'], position, self.total))
+        self.service.started()
 
     def onPlayBackStopped(self):
-        self._save()
+        self.service.ended(False)
 
     def onPlayBackEnded(self):
-        self._save(ended=True)
+        self.service.ended(True)
+
+    def onPlayBackError(self):
+        self.service.ended(False)
+
+
+class Service(object):
+
+    def __init__(self):
+        self.monitor = xbmc.Monitor()
+        self.player = Tracker(self)
+        self.session = None
+        self.lock = threading.Lock()
+        self.skip_dialog = None
+        self.upnext_dialog = None
+        self.auto_chain = 0            # épisodes enchaînés sans toucher la télécommande
+
+    # --- Début et fin de lecture ------------------------------------------------------------
+
+    def started(self):
+        raw = kodi.HOME.getProperty(player.PLAYING_PROPERTY)
+        with self.lock:
+            if self.session:
+                self.session.stop.set()
+            try:
+                self.session = Session(raw) if raw else None
+            except ValueError:
+                self.session = None
+        self._close_dialogs()
+        if not self.session:
+            player.clear_next()
+            return
+        auto = kodi.HOME.getProperty('raketa.autonext') == '1'
+        kodi.HOME.clearProperty('raketa.autonext')
+        self.auto_chain = self.auto_chain + 1 if auto else 0
+        player.clear_next()
+        if self.session.is_episode:
+            self._load_segments(self.session)
+
+    def ended(self, finished):
+        with self.lock:
+            session, self.session = self.session, None
+        self._close_dialogs()
+        if not session:
+            return
+        session.stop.set()
+        if kodi.HOME.getProperty(player.PLAYING_PROPERTY) == session.raw:
+            kodi.HOME.clearProperty(player.PLAYING_PROPERTY)
+        self._save(session, finished)
+        if not finished:
+            player.clear_next()
+            return
+        if session.is_episode and session.upcoming and not session.upnext_done \
+                and kodi.setting_bool('autoplay_next', True):
+            # Fin naturelle sans carte affichée (vidéo plus courte que prévu) : on enchaîne.
+            self._play_next(auto=True)
+            return
+        if not (session.is_episode and session.upcoming):
+            player.clear_next()
+            threading.Thread(target=self._end_screen, args=(session,)).start()
+
+    def _save(self, session, finished):
+        info = session.info
+        if not info.get('key') or not session.total:
+            return
+        position = session.total if finished else session.position
+        fields = dict((k, info[k]) for k in ('kind', 'title', 'year', 'tmdb', 'show', 'season', 'episode',
+                                             'art', 'play_url', 'show_key', 'anime', 'name')
+                      if info.get(k) not in (None, ''))
+        player.resume_store().save_position(info['key'], position, session.total, **fields)
+        player.bump_continue_row()
+        kodi.log('Position enregistrée : %s à %ds/%ds' % (info['key'], position, session.total))
+
+    # --- Pendant la lecture --------------------------------------------------------------
+
+    def tick(self):
+        session = self.session
+        if not session or not self.player.isPlayingVideo():
+            return
+        try:
+            session.position = self.player.getTime()
+            session.total = self.player.getTotalTime()
+        except RuntimeError:
+            return
+        if session.position <= 0 or not session.total:
+            return
+        if session.is_episode and not session.prepare_started and session.position > PREPARE_AFTER \
+                and kodi.setting_bool('prepare_next', True):
+            session.prepare_started = True
+            threading.Thread(target=self._prepare_next, args=(session,)).start()
+        if not session.is_episode and not session.recos_started and session.total - session.position < 600:
+            session.recos_started = True
+            threading.Thread(target=self._load_recos, args=(session,)).start()
+        self._skip(session)
+        self._upnext(session)
+
+    def _load_segments(self, session):
+        """Intro apprise sur cette série, puis AniSkip pour les animes (en arrière-plan)."""
+        learned = nextup.learned_intro(player.intro_memory().history(session.info.get('show_key')))
+        if learned:
+            session.segments = [learned]
+        if session.info.get('anime') and kodi.setting_bool('aniskip', True):
+            threading.Thread(target=self._aniskip, args=(session,)).start()
+
+    def _aniskip(self, session):
+        info = session.info
+        for _ in range(20):                                    # durée connue au bout de quelques s
+            if session.total or session.stop.is_set():
+                break
+            self.monitor.waitForAbort(0.5)
+        mal_id, segments = nextup.anime_segments(info.get('show') or info.get('title', ''), info.get('season'),
+                                                 info.get('episode'), int(session.total or 0), info.get('year'))
+        if segments and not session.stop.is_set():
+            session.segments = segments
+            kodi.log('AniSkip (MAL %s) : %s' % (mal_id, ', '.join('%s %d-%d' % (s['type'], s['start'], s['end'])
+                                                                   for s in segments)))
+
+    def _skip(self, session):
+        segment = nextup.active_segment(session.segments, session.position)
+        dialog = self.skip_dialog
+        if dialog and (dialog.closed or not segment or id(segment) != dialog.segment_id):
+            if dialog.result == 'skip':
+                self._seek(dialog.segment_end)
+            if not dialog.closed:
+                dialog.close()
+            self.skip_dialog = None
+        if not segment or id(segment) in session.handled or segment['type'] == nextup.OUTRO:
+            return
+        session.handled.add(id(segment))
+        if not kodi.setting_bool('skip_button', True):
+            return
+        if kodi.setting_bool('skip_auto', False) and not segment.get('learned'):
+            self._seek(segment['end'])
+            kodi.notify(T(32330) if segment['type'] == nextup.INTRO else T(32331), ms=2000)
+            return
+        if xbmc.getCondVisibility('Window.IsActive(videoosd) | Window.IsActive(seekbar)'):
+            return
+        from .windows import SkipDialog
+        label = T(32332) if segment['type'] == nextup.INTRO else T(32333)
+        dialog = SkipDialog.create(label=label)
+        dialog.segment_id = id(segment)
+        dialog.segment_end = segment['end']
+        self.skip_dialog = dialog
+        dialog.show()
+
+    def _upnext(self, session):
+        dialog = self.upnext_dialog
+        if dialog:
+            if dialog.closed:
+                self.upnext_dialog = None
+                if dialog.result == 'play':
+                    self.auto_chain = 0
+                    self._play_next(auto=False)
+                return
+            left = int(dialog.deadline - time.time())
+            dialog.tick(left)
+            if left <= 0:
+                dialog.close()
+                self.upnext_dialog = None
+                self._play_next(auto=True)
+            return
+        upcoming = session.upcoming
+        if session.upnext_done or not upcoming or not kodi.setting_bool('autoplay_next', True):
+            return
+        if session.position < self._credits_start(session):
+            return
+        session.upnext_done = True
+        if kodi.HOME.getProperty(player.NEXT_PREFIX + 'state') == 'none':
+            return                                              # pas de source pour la suite
+        if self.auto_chain >= max(1, kodi.setting_int('still_after', 3)) and xbmc.getGlobalIdleTime() > STILL_IDLE:
+            self._still_watching()
+            return
+        from .windows import UpNextDialog
+        seconds = max(5, kodi.setting_int('upnext_countdown', 10))
+        dialog = UpNextDialog.create(upcoming=upcoming, seconds=seconds)
+        dialog.deadline = time.time() + seconds
+        self.upnext_dialog = dialog
+        dialog.show()
+
+    def _credits_start(self, session):
+        """Début du générique : AniSkip s'il le connaît, sinon N secondes avant la fin."""
+        for segment in session.segments:
+            if segment['type'] == nextup.OUTRO and segment['start'] > session.total * 0.6:
+                return segment['start']
+        return session.total - max(10, kodi.setting_int('upnext_seconds', 40))
+
+    def _still_watching(self):
+        def ask():
+            import xbmcgui
+            if xbmcgui.Dialog().yesno(kodi.NAME, T(32334), nolabel=T(32335), yeslabel=T(32336),
+                                      autoclose=60000):
+                self.auto_chain = 0
+                self._play_next(auto=False)
+        threading.Thread(target=ask).start()
+
+    def _play_next(self, auto):
+        if kodi.HOME.getProperty(player.NEXT_PREFIX + 'url'):
+            xbmc.executebuiltin('RunPlugin(plugin://%s/?a=next%s)' % (kodi.ADDON_ID, '&auto=1' if auto else ''))
+
+    def _seek(self, position):
+        try:
+            if self.player.isPlayingVideo():
+                self.player.seekTime(max(0, position - 1))
+        except RuntimeError:
+            pass
+
+    def _close_dialogs(self):
+        for name in ('skip_dialog', 'upnext_dialog'):
+            dialog = getattr(self, name)
+            if dialog and not dialog.closed:
+                dialog.close()
+            setattr(self, name, None)
+
+    # --- Préparations en arrière-plan ---------------------------------------------------------
+
+    def _prepare_next(self, session):
+        upcoming = player.prepare_next(session.info, should_stop=session.stop.is_set)
+        if not session.stop.is_set():
+            session.upcoming = upcoming
+
+    def _load_recos(self, session):
+        from . import recommend
+        try:
+            session.recos = recommend.similar(session.info)
+        except Exception as error:
+            kodi.log('Recommandations indisponibles : %s' % error, xbmc.LOGWARNING)
+            session.recos = []
+
+    def _end_screen(self, session):
+        if not kodi.setting_bool('end_recos', True):
+            return
+        if session.recos is None:
+            self._load_recos(session)
+        entries = session.recos or []
+        self.monitor.waitForAbort(1.0)
+        if not entries or self.player.isPlaying():
+            return
+        from .windows import EndScreen
+        title = session.info.get('show') or session.info.get('title', '')
+        screen = EndScreen.create(title=T(32337) % title, entries=entries)
+        screen.doModal()
+        choice = screen.result
+        del screen
+        if isinstance(choice, dict) and choice.get('path'):
+            if choice.get('folder'):
+                xbmc.executebuiltin('ActivateWindow(Videos,"%s",return)' % choice['path'])
+            else:
+                xbmc.executebuiltin('RunPlugin(%s)' % choice['path'])
+
+    # --- Boucle principale -------------------------------------------------------------------
+
+    def run(self):
+        kodi.log('Service démarré')
+        player.publish_continue_flag()
+        player.clear_next()
+        player.clear_loading()
+        try:
+            from . import extensions, recommend
+            recommend.publish_because()
+            extensions.publish_rows()
+        except Exception as error:
+            kodi.log('Rangées personnelles : %s' % error, xbmc.LOGWARNING)
+        waited = 0.0
+        scan_checked = False
+        while not self.monitor.abortRequested():
+            self.tick()
+            if waited == 15.0:
+                from . import setup
+                setup.first_run_check()
+            if not scan_checked and waited >= 90:
+                scan_checked = True
+                _maybe_scan_tv()
+            step = 1.0 if self.session or waited < 15 else 5.0
+            if self.monitor.waitForAbort(step):
+                break
+            waited += step
+        if self.session:
+            self._save(self.session, False)
+        self._close_dialogs()
 
 
 def run():
-    monitor = xbmc.Monitor()
-    tracker = Tracker()
-    kodi.log('Service démarré')
-    player.publish_continue_flag()
-    waited = 0
-    scan_checked = False
-    while not monitor.abortRequested():
-        tracker.tick()
-        if not scan_checked and waited >= 90:
-            scan_checked = True
-            _maybe_scan_tv()
-        if monitor.waitForAbort(5):
-            break
-        waited += 5
-    tracker._save()
+    Service().run()
 
 
 def _maybe_scan_tv():

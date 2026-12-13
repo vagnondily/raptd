@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- « Épisode suivant » pendant le générique : vignette, titre, compte à rebours, Lire / Voir le générique. -->
+<window>
+  <defaultcontrol always="true">3001</defaultcontrol>
+  <animation effect="fade" start="0" end="100" time="250">WindowOpen</animation>
+  <animation effect="fade" start="100" end="0" time="200">WindowClose</animation>
+  <controls>
+    <control type="image">
+      <left>0</left><top>600</top><width>1920</width><height>480</height>
+      <texture>raketa_fade.png</texture>
+    </control>
+    <control type="group">
+      <left>1040</left><top>620</top>
+      <animation effect="slide" start="120,0" end="0,0" time="350" tween="cubic" easing="out">WindowOpen</animation>
+      <control type="image">
+        <left>0</left><top>0</top><width>800</width><height>380</height>
+        <texture border="16" colordiffuse="F0111523">raketa_rounded.png</texture>
+      </control>
+      <control type="image">
+        <left>24</left><top>24</top><width>320</width><height>180</height>
+        <aspectratio scalediffuse="false">scale</aspectratio>
+        <texture background="true" fallback="raketa_white.png">$INFO[Window.Property(thumb)]</texture>
+      </control>
+      <control type="label">
+        <left>368</left><top>24</top><width>408</width><height>32</height>
+        <font>font12</font><textcolor>FF2EDEF0</textcolor>
+        <label>$ADDON[plugin.video.raketaflow 32770]  ·  $INFO[Window.Property(label)]</label>
+      </control>
+      <control type="textbox">
+        <left>368</left><top>60</top><width>408</width><height>84</height>
+        <font>font14_bold</font><textcolor>FFF5F7FA</textcolor>
+        <label>$INFO[Window.Property(name)]</label>
+      </control>
+      <control type="label">
+        <left>368</left><top>150</top><width>408</width><height>50</height>
+        <font>font30_title</font><textcolor>FFF5F7FA</textcolor>
+        <label>$INFO[Window.Property(countdown),, s]</label>
+      </control>
+      <control type="textbox">
+        <left>24</left><top>216</top><width>752</width><height>60</height>
+        <font>font12</font><textcolor>FFA3A9BC</textcolor>
+        <label>$INFO[Window.Property(plot)]</label>
+      </control>
+      <control type="grouplist" id="3000">
+        <left>24</left><top>290</top><width>752</width><height>72</height>
+        <orientation>horizontal</orientation><itemgap>16</itemgap>
+        <onup>noop</onup><ondown>noop</ondown>
+        <control type="button" id="3001">
+          <width>368</width><height>68</height>
+          <label>▶  $ADDON[plugin.video.raketaflow 32771]</label>
+          <font>font14_bold</font><align>center</align><aligny>center</aligny>
+          <textcolor>FFF5F7FA</textcolor><focusedcolor>FF080B16</focusedcolor>
+          <texturenofocus border="16" colordiffuse="FF1A1F30">raketa_rounded.png</texturenofocus>
+          <texturefocus border="16" colordiffuse="FF2EDEF0">raketa_rounded.png</texturefocus>
+        </control>
+        <control type="button" id="3002">
+          <width>368</width><height>68</height>
+          <label>$ADDON[plugin.video.raketaflow 32772]</label>
+          <font>font13</font><align>center</align><aligny>center</aligny>
+          <textcolor>FFF5F7FA</textcolor><focusedcolor>FF080B16</focusedcolor>
+          <texturenofocus border="16" colordiffuse="FF1A1F30">raketa_rounded.png</texturenofocus>
+          <texturefocus border="16" colordiffuse="FFF5F7FA">raketa_rounded.png</texturefocus>
+        </control>
+      </control>
+    </control>
+  </controls>
+</window>

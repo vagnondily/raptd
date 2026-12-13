@@ -25,7 +25,7 @@
     <control type="label">
       <left>1400</left><top>46</top><width>460</width><height>44</height>
       <font>font12</font><textcolor>accent</textcolor><align>right</align>
-      <label>Chargement…</label>
+      <label>$LOCALIZE[31001]</label>
       <visible>Container.IsUpdating</visible>
     </control>
 
@@ -58,7 +58,7 @@
       <orientation>vertical</orientation>
       <scrolltime tween="cubic" easing="out">160</scrolltime>
       <onleft>9000</onleft>
-      <viewtype label="Liste">list</viewtype>
+      <viewtype label="$LOCALIZE[31023]">list</viewtype>
       <itemlayout width="900" height="80">
         <control type="image">
           <left>24</left><top>16</top><width>48</width><height>48</height>
@@ -121,7 +121,7 @@
       <scrolltime tween="cubic" easing="out">200</scrolltime>
       <preloaditems>1</preloaditems>
       <onleft>9000</onleft>
-      <viewtype label="Affiches">icon</viewtype>
+      <viewtype label="$LOCALIZE[31024]">icon</viewtype>
       <itemlayout width="232" height="344">
         <include content="PosterTile" />
       </itemlayout>
@@ -137,7 +137,7 @@
       <scrolltime tween="cubic" easing="out">200</scrolltime>
       <preloaditems>1</preloaditems>
       <onleft>9000</onleft>
-      <viewtype label="Vignettes">wide</viewtype>
+      <viewtype label="$LOCALIZE[31025]">wide</viewtype>
       <itemlayout width="424" height="330">
         <include content="WideTile" />
       </itemlayout>

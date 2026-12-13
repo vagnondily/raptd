@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Guide TV : le programme sélectionné en grand, puis la grille chaînes × heures (2 h visibles).
+     OK sur un programme en cours : regarder la chaîne ; sur un programme à venir : ses infos. -->
+<window>
+  <defaultcontrol always="true">50</defaultcontrol>
+  <views>50</views>
+  <menucontrol>9000</menucontrol>
+  <include>SidebarSelectGuide</include>
+  <controls>
+    <include>Background</include>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture>background.jpg</texture><aspectratio>scale</aspectratio>
+    </control>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture>white.png</texture><colordiffuse>E6080B16</colordiffuse>
+    </control>
+
+    <control type="label">
+      <left>160</left><top>36</top><width>900</width><height>60</height>
+      <font>font20_title</font><textcolor>text</textcolor>
+      <label>$LOCALIZE[31098]</label>
+    </control>
+    <control type="label">
+      <left>160</left><top>92</top><width>1200</width><height>36</height>
+      <font>font12</font><textcolor>mute</textcolor>
+      <label>$INFO[Control.GetLabel(29)]$INFO[Control.GetLabel(30),  ·  ]</label>
+    </control>
+    <control type="label">
+      <left>1500</left><top>44</top><width>360</width><height>50</height>
+      <font>font20_title</font><textcolor>dim</textcolor><align>right</align>
+      <label>$INFO[System.Time]</label>
+    </control>
+    <control type="label" id="29"><visible>false</visible></control>
+    <control type="label" id="30"><visible>false</visible></control>
+
+    <!-- Programme sélectionné. -->
+    <control type="group">
+      <left>160</left><top>150</top>
+      <control type="image">
+        <left>0</left><top>0</top><width>300</width><height>180</height>
+        <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+      </control>
+      <control type="image">
+        <left>30</left><top>20</top><width>240</width><height>140</height>
+        <texture background="true">$INFO[ListItem.ChannelLogo]</texture><aspectratio>keep</aspectratio>
+      </control>
+      <control type="label">
+        <left>20</left><top>20</top><width>260</width><height>140</height>
+        <font>font20_title</font><textcolor>text</textcolor><align>center</align><aligny>center</aligny>
+        <label>$INFO[ListItem.ChannelName]</label>
+        <visible>String.IsEmpty(ListItem.ChannelLogo)</visible>
+      </control>
+      <control type="label">
+        <left>340</left><top>0</top><width>1300</width><height>40</height>
+        <font>font13_semi</font><textcolor>accent</textcolor>
+        <label>$INFO[ListItem.ChannelNumberLabel,,  ]$INFO[ListItem.ChannelName]$INFO[ListItem.StartTime,  ·  ]$INFO[ListItem.EndTime, – ]$VAR[GuideGenre]</label>
+      </control>
+      <control type="label">
+        <left>340</left><top>40</top><width>1360</width><height>70</height>
+        <font>font30_title</font><textcolor>text</textcolor>
+        <label>$INFO[ListItem.EpgEventTitle]$INFO[ListItem.EpisodeName,  ·  ]</label>
+      </control>
+      <control type="textbox">
+        <left>340</left><top>118</top><width>1360</width><height>150</height>
+        <font>font13</font><textcolor>dim</textcolor>
+        <label>$INFO[ListItem.Plot]</label>
+        <autoscroll delay="6000" time="3000" repeat="8000">true</autoscroll>
+      </control>
+      <control type="label">
+        <left>340</left><top>60</top><width>1360</width><height>60</height>
+        <font>font14_bold</font><textcolor>mute</textcolor>
+        <label>$LOCALIZE[31099]</label>
+        <visible>String.IsEmpty(ListItem.EpgEventTitle) + !String.IsEmpty(ListItem.ChannelName)</visible>
+      </control>
+    </control>
+
+    <!-- Grille. -->
+    <control type="epggrid" id="50">
+      <left>140</left><top>440</top><width>1760</width><height>620</height>
+      <orientation>vertical</orientation>
+      <scrolltime tween="cubic" easing="out">250</scrolltime>
+      <timeblocks>24</timeblocks>
+      <rulerunit>6</rulerunit>
+      <onleft>9000</onleft>
+      <viewtype label="$LOCALIZE[31078]">list</viewtype>
+      <progresstexture border="2" colordiffuse="1AF5F7FA">white.png</progresstexture>
+      <rulerlayout height="48" width="1460">
+        <control type="label">
+          <left>0</left><top>0</top><width>292</width><height>48</height>
+          <font>font10</font><textcolor>accent</textcolor><textoffsetx>10</textoffsetx>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </rulerlayout>
+      <channellayout height="78" width="300">
+        <control type="image">
+          <left>8</left><top>6</top><width>284</width><height>66</height>
+          <texture border="16">rounded.png</texture><colordiffuse>panel</colordiffuse>
+        </control>
+        <control type="image">
+          <left>20</left><top>12</top><width>90</width><height>54</height>
+          <texture background="true">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+        </control>
+        <control type="label" id="1">
+          <left>120</left><top>6</top><width>164</width><height>66</height>
+          <font>font12</font><textcolor>dim</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.ChannelName]</label>
+        </control>
+      </channellayout>
+      <focusedchannellayout height="78" width="300">
+        <control type="image">
+          <left>8</left><top>6</top><width>284</width><height>66</height>
+          <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+        </control>
+        <control type="image">
+          <left>20</left><top>12</top><width>90</width><height>54</height>
+          <texture background="true">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+        </control>
+        <control type="label" id="1">
+          <left>120</left><top>6</top><width>164</width><height>66</height>
+          <font>font12</font><textcolor>text</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.ChannelName]</label>
+          <scroll>true</scroll>
+        </control>
+      </focusedchannellayout>
+      <itemlayout height="78" width="60">
+        <control type="image" id="2">
+          <left>2</left><top>6</top><width>56</width><height>66</height>
+          <texture border="12" colordiffuse="panel">rounded.png</texture>
+        </control>
+        <control type="label" id="1">
+          <left>12</left><top>6</top><height>66</height>
+          <font>font12</font><textcolor>dim</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout height="78" width="60">
+        <control type="image" id="2">
+          <left>2</left><top>6</top><width>56</width><height>66</height>
+          <texture border="12" colordiffuse="focus">rounded.png</texture>
+        </control>
+        <control type="label" id="1">
+          <left>12</left><top>6</top><height>66</height>
+          <font>font13_semi</font><textcolor>focustext</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </focusedlayout>
+    </control>
+
+    <include>SidebarGuide</include>
+  </controls>
+</window>

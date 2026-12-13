@@ -1,0 +1,589 @@
+# Raketa Flow : fichier généré par tools/make_po.py depuis tools/i18n/skin.tsv
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr_FR\n"
+
+msgctxt "#31000"
+msgid "Raketa Flow"
+msgstr "Raketa Flow"
+
+msgctxt "#31001"
+msgid "Loading…"
+msgstr "Chargement…"
+
+msgctxt "#31002"
+msgid "OK"
+msgstr "Valider"
+
+msgctxt "#31003"
+msgid "Delete"
+msgstr "Effacer"
+
+msgctxt "#31004"
+msgid "Space"
+msgstr "Espace"
+
+msgctxt "#31005"
+msgid "Cancel"
+msgstr "Annuler"
+
+msgctxt "#31006"
+msgid "Shift"
+msgstr "Maj"
+
+msgctxt "#31007"
+msgid "Caps lock"
+msgstr "Verr. maj"
+
+msgctxt "#31008"
+msgid "Symbols"
+msgstr "Symboles"
+
+msgctxt "#31009"
+msgid "Pause"
+msgstr "Pause"
+
+msgctxt "#31010"
+msgid "Play"
+msgstr "Lecture"
+
+msgctxt "#31011"
+msgid "Resume"
+msgstr "Reprendre"
+
+msgctxt "#31012"
+msgid "Trailer"
+msgstr "Bande-annonce"
+
+msgctxt "#31013"
+msgid "Volume"
+msgstr "Volume"
+
+msgctxt "#31014"
+msgid "Welcome to Raketa Flow. The assistant installs vStream (catalogue), live TV with its guide, subtitles and, if you want, Elementum and Trakt. Then just click a title: the best source starts on its own."
+msgstr "Bienvenue dans Raketa Flow. L’assistant installe vStream (catalogue), la TV avec son guide, les sous-titres et, si tu le veux, Elementum et Trakt. Il suffit ensuite de cliquer sur un titre : la meilleure source se lance seule."
+
+msgctxt "#31015"
+msgid "Start the assistant"
+msgstr "Lancer l’assistant"
+
+msgctxt "#31016"
+msgid "Live TV"
+msgstr "TV en direct"
+
+msgctxt "#31017"
+msgid "Resume the last channel"
+msgstr "Reprendre la dernière chaîne"
+
+msgctxt "#31018"
+msgid "LIVE"
+msgstr "EN DIRECT"
+
+msgctxt "#31019"
+msgid "Channels"
+msgstr "Chaînes"
+
+msgctxt "#31020"
+msgid "No channels yet. Add up to 6 IPTV playlists (or public iptv-org playlists) in Settings → TV, then run the scan: Raketa Flow keeps only the channels that work, in good quality, sorted like a TV package."
+msgstr "Aucune chaîne pour l’instant. Ajoute jusqu’à 6 listes IPTV (ou des listes publiques iptv-org) dans Réglages → TV, puis lance l’analyse : Raketa Flow ne garde que les chaînes qui marchent, en bonne qualité, rangées comme un bouquet."
+
+msgctxt "#31021"
+msgid "Add iptv-org playlists"
+msgstr "Ajouter des listes iptv-org"
+
+msgctxt "#31022"
+msgid "Scan the channels"
+msgstr "Analyser les chaînes"
+
+msgctxt "#31023"
+msgid "List"
+msgstr "Liste"
+
+msgctxt "#31024"
+msgid "Posters"
+msgstr "Affiches"
+
+msgctxt "#31025"
+msgid "Thumbnails"
+msgstr "Vignettes"
+
+msgctxt "#31026"
+msgid "Back: close"
+msgstr "Retour : fermer"
+
+msgctxt "#31027"
+msgid "Settings"
+msgstr "Réglages"
+
+msgctxt "#31028"
+msgid "player"
+msgstr "lecteur"
+
+msgctxt "#31029"
+msgid "Playback and TV"
+msgstr "Lecture et TV"
+
+msgctxt "#31030"
+msgid "Languages, quality, player, IPTV playlists"
+msgstr "Langues, qualité, lecteur, listes IPTV"
+
+msgctxt "#31031"
+msgid "Scan the TV channels"
+msgstr "Analyser les chaînes TV"
+
+msgctxt "#31032"
+msgid "Last scan report"
+msgstr "Rapport de la dernière analyse"
+
+msgctxt "#31033"
+msgid "Back during a video: stop"
+msgstr "Retour pendant une vidéo : arrêter"
+
+msgctxt "#31034"
+msgid "Sources and add-ons"
+msgstr "Sources et extensions"
+
+msgctxt "#31035"
+msgid "Setup assistant"
+msgstr "Assistant d’installation"
+
+msgctxt "#31036"
+msgid "Connect my Trakt account"
+msgstr "Connecter mon compte Trakt"
+
+msgctxt "#31037"
+msgid "vStream settings"
+msgstr "Réglages vStream"
+
+msgctxt "#31038"
+msgid "Elementum settings"
+msgstr "Réglages Elementum"
+
+msgctxt "#31039"
+msgid "Clear the list cache"
+msgstr "Vider le cache des listes"
+
+msgctxt "#31040"
+msgid "Kodi"
+msgstr "Kodi"
+
+msgctxt "#31041"
+msgid "Video player"
+msgstr "Lecteur vidéo"
+
+msgctxt "#31042"
+msgid "Language, region, screensaver"
+msgstr "Langue, région, écran de veille"
+
+msgctxt "#31043"
+msgid "System and network"
+msgstr "Système et réseau"
+
+msgctxt "#31044"
+msgid "Go back to the Estuary look"
+msgstr "Revenir à l’apparence Estuary"
+
+msgctxt "#31045"
+msgid "Quit Kodi"
+msgstr "Quitter Kodi"
+
+msgctxt "#31046"
+msgid "Loading"
+msgstr "Chargement"
+
+msgctxt "#31047"
+msgid "Paused · OK to resume"
+msgstr "Pause · OK pour reprendre"
+
+msgctxt "#31048"
+msgid "−10 s"
+msgstr "−10 s"
+
+msgctxt "#31049"
+msgid "Channel −"
+msgstr "Chaîne −"
+
+msgctxt "#31050"
+msgid "+10 s"
+msgstr "+10 s"
+
+msgctxt "#31051"
+msgid "Channel +"
+msgstr "Chaîne +"
+
+msgctxt "#31052"
+msgid "Next episode"
+msgstr "Épisode suivant"
+
+msgctxt "#31053"
+msgid "Stop"
+msgstr "Arrêter"
+
+msgctxt "#31054"
+msgid "Season"
+msgstr "Saison"
+
+msgctxt "#31055"
+msgid "Episode"
+msgstr "Épisode"
+
+msgctxt "#31056"
+msgid "Subtitles:"
+msgstr "Sous-titres :"
+
+msgctxt "#31057"
+msgid "Subtitles: off"
+msgstr "Sous-titres : non"
+
+msgctxt "#31058"
+msgid "Language order (multi, French, subtitled), minimum quality (720p by default) and whether lower is allowed when nothing else works; player options (next episode, skip intro, subtitles) and your 6 IPTV playlists."
+msgstr "Ordre des langues (multi, VF, VOSTFR), qualité minimale (720p par défaut) et repli plus bas quand rien d’autre ne marche ; options du lecteur (épisode suivant, passer l’intro, sous-titres) et tes 6 listes IPTV."
+
+msgctxt "#31059"
+msgid "Tests every channel of your playlists, removes those that do not answer, keeps the best version of each channel and sorts them like a TV package. Takes one to a few minutes."
+msgstr "Teste chaque chaîne de tes listes, retire celles qui ne répondent pas, garde la meilleure version de chaque chaîne et les range comme un bouquet. Compter une à quelques minutes."
+
+msgctxt "#31060"
+msgid "How many channels were kept or left out, and why."
+msgstr "Combien de chaînes ont été gardées ou écartées, et pourquoi."
+
+msgctxt "#31061"
+msgid "Ticked: the Back key stops the video or the channel. Start the same title again to resume where you were."
+msgstr "Coché : la touche Retour arrête la vidéo ou la chaîne. Relance le même titre pour reprendre là où tu étais."
+
+msgctxt "#31062"
+msgid "Installs and sets up vStream, live TV (IPTV Simple) and its guide, subtitles, Elementum + Burst, TMDb Helper and the playback buffer."
+msgstr "Installe et règle vStream, la TV (IPTV Simple) et son guide, les sous-titres, Elementum + Burst, TMDb Helper et la mémoire de lecture."
+
+msgctxt "#31063"
+msgid "Shows a code to enter on trakt.tv/activate to fill “My list”."
+msgstr "Affiche un code à saisir sur trakt.tv/activate pour remplir « Ma liste »."
+
+msgctxt "#31064"
+msgid "Home rows are kept for a few hours so they show quickly on a small box."
+msgstr "Les rangées de l’accueil sont gardées quelques heures pour s’afficher vite sur une petite box."
+
+msgctxt "#31065"
+msgid "Back to Kodi’s original look. Raketa Flow stays installed."
+msgstr "Repasse à l’apparence d’origine de Kodi. Raketa Flow reste installé."
+
+msgctxt "#31066"
+msgid "Choose a setting."
+msgstr "Choisis un réglage."
+
+msgctxt "#31067"
+msgid "Nothing to show for now."
+msgstr "Rien à afficher pour le moment."
+
+msgctxt "#31068"
+msgid "ends at"
+msgstr "fin à"
+
+msgctxt "#31069"
+msgid "Skip intro"
+msgstr "Passer l’intro"
+
+msgctxt "#31070"
+msgid "Episodes"
+msgstr "Épisodes"
+
+msgctxt "#31071"
+msgid "Audio"
+msgstr "Audio"
+
+msgctxt "#31072"
+msgid "Subtitles"
+msgstr "Sous-titres"
+
+msgctxt "#31073"
+msgid "Speed"
+msgstr "Vitesse"
+
+msgctxt "#31074"
+msgid "Source"
+msgstr "Source"
+
+msgctxt "#31075"
+msgid "Picture"
+msgstr "Image"
+
+msgctxt "#31076"
+msgid "Looking for the best source…"
+msgstr "Recherche de la meilleure source…"
+
+msgctxt "#31077"
+msgid "No source found: greyed out"
+msgstr "Aucune source trouvée : bouton grisé"
+
+msgctxt "#31078"
+msgid "TV guide"
+msgstr "Guide TV"
+
+msgctxt "#31079"
+msgid "Interface language"
+msgstr "Langue de l’interface"
+
+msgctxt "#31080"
+msgid "My add-ons"
+msgstr "Mes extensions"
+
+msgctxt "#31081"
+msgid "My add-on rows"
+msgstr "Mes rangées d’extensions"
+
+msgctxt "#31082"
+msgid "Add iptv-org playlists"
+msgstr "Ajouter des listes iptv-org"
+
+msgctxt "#31083"
+msgid "Integrated add-ons"
+msgstr "Extensions intégrées"
+
+msgctxt "#31084"
+msgid "Raketa Flow settings"
+msgstr "Réglages Raketa Flow"
+
+msgctxt "#31085"
+msgid "Now"
+msgstr "Maintenant"
+
+msgctxt "#31086"
+msgid "Next"
+msgstr "Ensuite"
+
+msgctxt "#31087"
+msgid "Next"
+msgstr "Suivant"
+
+msgctxt "#31088"
+msgid "Ready: starts right away"
+msgstr "Prêt : démarre tout de suite"
+
+msgctxt "#31089"
+msgid "Interface, keyboard and subtitle language: Français or English."
+msgstr "Langue de l’interface, du clavier et des sous-titres : français ou anglais."
+
+msgctxt "#31090"
+msgid "Installed video add-ons and suggested ones (YouTube, Catch-up TV & More, Trakt…). Open one, then use the context menu “Add to Raketa home” on any folder."
+msgstr "Extensions vidéo installées et suggérées (YouTube, Catch-up TV & More, Trakt…). Ouvre-en une, puis choisis « Ajouter à l’accueil Raketa » dans le menu contextuel d’un dossier."
+
+msgctxt "#31091"
+msgid "Order or remove the rows you added to “My add-ons”."
+msgstr "Range ou retire les rangées ajoutées à « Mes extensions »."
+
+msgctxt "#31092"
+msgid "Public playlists from iptv-org by country (Madagascar first), language, category or region."
+msgstr "Listes publiques iptv-org par pays (Madagascar en premier), langue, catégorie ou région."
+
+msgctxt "#31093"
+msgid "Opens the programme guide of the TV channels."
+msgstr "Ouvre le guide des programmes des chaînes TV."
+
+msgctxt "#31094"
+msgid "Choose the TV guide source (XMLTV) and how channels are sorted."
+msgstr "Choisis la source du guide TV (XMLTV) et le rangement des chaînes."
+
+msgctxt "#31095"
+msgid "Kodi settings for the on-screen keyboard (AZERTY, QWERTY)."
+msgstr "Réglages Kodi du clavier à l’écran (AZERTY, QWERTY)."
+
+msgctxt "#31096"
+msgid "On-screen keyboard"
+msgstr "Clavier à l’écran"
+
+msgctxt "#31097"
+msgid "Starting…"
+msgstr "Démarrage…"
+
+msgctxt "#31098"
+msgid "Programme guide"
+msgstr "Guide des programmes"
+
+msgctxt "#31099"
+msgid "No guide for this channel"
+msgstr "Pas de guide pour cette chaîne"
+
+msgctxt "#31100"
+msgid "Home"
+msgstr "Accueil"
+
+msgctxt "#31101"
+msgid "Films"
+msgstr "Films"
+
+msgctxt "#31102"
+msgid "Series"
+msgstr "Séries"
+
+msgctxt "#31103"
+msgid "Anime"
+msgstr "Animés"
+
+msgctxt "#31104"
+msgid "Documentaries"
+msgstr "Documentaires"
+
+msgctxt "#31105"
+msgid "Replay"
+msgstr "Replay"
+
+msgctxt "#31106"
+msgid "My list"
+msgstr "Ma liste"
+
+msgctxt "#31107"
+msgid "Search"
+msgstr "Rechercher"
+
+msgctxt "#31120"
+msgid "Continue watching"
+msgstr "Continuer à regarder"
+
+msgctxt "#31121"
+msgid "Now in cinemas"
+msgstr "Films à l’affiche"
+
+msgctxt "#31122"
+msgid "Popular series"
+msgstr "Séries populaires"
+
+msgctxt "#31123"
+msgid "TV channels"
+msgstr "Chaînes TV"
+
+msgctxt "#31124"
+msgid "Popular films"
+msgstr "Films populaires"
+
+msgctxt "#31125"
+msgid "Anime of the moment"
+msgstr "Animés du moment"
+
+msgctxt "#31126"
+msgid "In cinemas"
+msgstr "À l’affiche"
+
+msgctxt "#31127"
+msgid "Popular"
+msgstr "Populaires"
+
+msgctxt "#31128"
+msgid "Box office"
+msgstr "Box-office"
+
+msgctxt "#31129"
+msgid "Top rated"
+msgstr "Les mieux notés"
+
+msgctxt "#31130"
+msgid "New"
+msgstr "Nouveautés"
+
+msgctxt "#31131"
+msgid "By genre"
+msgstr "Par genre"
+
+msgctxt "#31132"
+msgid "On the air"
+msgstr "En cours de diffusion"
+
+msgctxt "#31133"
+msgid "Top rated"
+msgstr "Les mieux notées"
+
+msgctxt "#31134"
+msgid "Documentary films"
+msgstr "Films documentaires"
+
+msgctxt "#31135"
+msgid "Documentary series"
+msgstr "Séries documentaires"
+
+msgctxt "#31136"
+msgid "Documentary sites"
+msgstr "Sites de documentaires"
+
+msgctxt "#31137"
+msgid "TV replay"
+msgstr "Replay TV"
+
+msgctxt "#31138"
+msgid "vStream live channels"
+msgstr "Chaînes en direct de vStream"
+
+msgctxt "#31139"
+msgid "My series in progress"
+msgstr "Mes séries en cours"
+
+msgctxt "#31140"
+msgid "My list: films"
+msgstr "Ma liste : films"
+
+msgctxt "#31141"
+msgid "My list: series"
+msgstr "Ma liste : séries"
+
+msgctxt "#31142"
+msgid "Recommended for me"
+msgstr "Recommandés pour moi"
+
+msgctxt "#31143"
+msgid "Trending films"
+msgstr "Tendances films"
+
+msgctxt "#31144"
+msgid "Trending series"
+msgstr "Tendances séries"
+
+msgctxt "#31145"
+msgid "Video add-ons"
+msgstr "Extensions vidéo"
+
+msgctxt "#31146"
+msgid "Top 10 films today"
+msgstr "Top 10 des films du jour"
+
+msgctxt "#31147"
+msgid "Top 10 today"
+msgstr "Top 10 du jour"
+
+msgctxt "#31148"
+msgid "Top 10 series today"
+msgstr "Top 10 des séries du jour"
+
+msgctxt "#31150"
+msgid "Open"
+msgstr "Ouvrir"
+
+msgctxt "#31151"
+msgid "Keeps the ones that work"
+msgstr "Garde celles qui marchent"
+
+msgctxt "#31152"
+msgid "vStream, TV, subtitles, Elementum"
+msgstr "vStream, TV, sous-titres, Elementum"
+
+msgctxt "#31153"
+msgid "via Elementum"
+msgstr "via Elementum"
+
+msgctxt "#31154"
+msgid "If a row looks stuck"
+msgstr "Si une rangée semble figée"
+
+msgctxt "#31155"
+msgid "TV"
+msgstr "TV"
+
+msgctxt "#31156"
+msgid "Interface"
+msgstr "Interface"
+
+msgctxt "#31157"
+msgid "Français · English"
+msgstr "Français · English"
+
+msgctxt "#31158"
+msgid "Intro"
+msgstr "Intro"

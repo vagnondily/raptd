@@ -1,0 +1,249 @@
+# id	anglais	français  (python3 tools/make_po.py pour régénérer les strings.po)
+32000	Playback	Lecture
+32001	Start the best source directly	Lancer directement la meilleure source
+32002	In vStream folders, start the best link without asking	Dans les dossiers vStream, lancer le meilleur lien sans demander
+32003	Preferred language	Langue préférée
+32004	MULTI, then French, then subtitled	MULTI, puis VF, puis VOSTFR
+32005	French, then MULTI, then subtitled	VF, puis MULTI, puis VOSTFR
+32006	Subtitled, then MULTI, then French	VOSTFR, puis MULTI, puis VF
+32007	Original, then subtitled, then MULTI	VO, puis VOSTFR, puis MULTI
+32008	Wanted minimum quality	Qualité minimale souhaitée
+32009	Any	Toutes
+32010	480p (SD)	480p (SD)
+32011	720p (HD)	720p (HD)
+32012	1080p (Full HD)	1080p (Full HD)
+32013	If nothing matches, accept a lower quality	Si rien ne correspond, accepter une qualité plus basse
+32014	Maximum quality	Qualité maximale
+32015	No limit	Sans limite
+32016	4K	4K
+32017	1080p	1080p
+32018	720p (saves bandwidth)	720p (économise la connexion)
+32019	What matters most	Ce qui compte le plus
+32020	Language	La langue
+32021	Picture quality	La qualité d’image
+32022	Skip cinema captures (CAM, TS)	Exclure les versions filmées en salle (CAM, TS)
+32023	Preferred hosts (comma separated)	Hébergeurs préférés (séparés par des virgules)
+32024	Hosts to avoid	Hébergeurs à éviter
+32025	Sources to try	Nombre de sources essayées
+32026	Maximum wait per source (seconds)	Attente maximale par source (secondes)
+32030	Resume and memory	Reprise et mémoire
+32031	When I start a video again	Quand je relance une vidéo
+32032	Resume where I stopped	Reprendre là où je m’étais arrêté
+32033	Ask me	Me demander
+32034	Always from the start	Toujours depuis le début
+32035	Try the source that worked first	Réessayer d’abord la source qui a marché
+32036	Playback buffer	Mémoire tampon de lecture
+32037	32 MB (very small box)	32 Mo (box très limitée)
+32038	64 MB (recommended for Mi Box)	64 Mo (conseillé pour Mi Box)
+32039	128 MB	128 Mo
+32040	Apply the buffer to Kodi	Appliquer la mémoire tampon à Kodi
+32041	Keep lists cached (hours)	Garder les listes en cache (heures)
+32042	Clear the list cache	Vider le cache des listes
+32049	Live TV	TV en direct
+32052	Use this playlist	Activer cette liste
+32053	Name	Nom
+32054	M3U address (link or file)	Adresse M3U (lien ou fichier)
+32055	Programme guide (XMLTV address, optional)	Guide des programmes (adresse XMLTV, facultatif)
+32056	Minimum channel quality	Qualité minimale des chaînes
+32057	SD (480p and up)	SD (480p et plus)
+32058	HD (720p and up)	HD (720p et plus)
+32059	Full HD (1080p and up)	Full HD (1080p et plus)
+32060	Keep channels of unknown quality	Garder les chaînes dont la qualité est inconnue
+32061	One version per channel (the best)	Une seule version par chaîne (la meilleure)
+32062	Test timeout per channel (seconds)	Délai de test par chaîne (secondes)
+32063	Channels tested at once	Chaînes testées en même temps
+32064	Automatic update	Mise à jour automatique
+32065	Never	Jamais
+32066	At start-up, once a day	Au démarrage, une fois par jour
+32067	At start-up, once a week	Au démarrage, une fois par semaine
+32068	Check the channels now	Analyser les chaînes maintenant
+32069	Show the last report	Voir le dernier rapport
+32070	Channel filter	Filtre des chaînes
+32090	Torrents and Trakt	Torrents et Trakt
+32091	Torrent cache folder (USB stick recommended)	Dossier de cache des torrents (clé USB conseillée)
+32092	Apply these settings to Elementum and Burst	Appliquer ces réglages à Elementum et Burst
+32093	Connect my Trakt account in Elementum	Connecter mon compte Trakt dans Elementum
+32100	Setup	Installation
+32101	Run the setup assistant	Lancer l’assistant d’installation
+32102	Show vStream with Raketa views	Afficher vStream avec les vues Raketa
+32103	Assistant done	Assistant terminé
+32151	Playlist 1	Liste 1
+32152	Playlist 2	Liste 2
+32153	Playlist 3	Liste 3
+32154	Playlist 4	Liste 4
+32155	Playlist 5	Liste 5
+32156	Playlist 6	Liste 6
+32300	Resuming at %s	Reprise à %s
+32301	Starting the best source…	Lancement de la meilleure source…
+32302	Source %d/%d: %s	Source %d/%d : %s
+32303	Resume at %s	Reprendre à %s
+32304	Start from the beginning	Reprendre depuis le début
+32305	Season %d · Episode %d	Saison %d · Épisode %d
+32306	Checking the links…	Vérification des liens…
+32307	vStream is not installed. Run the setup assistant in Settings.	vStream n’est pas installé. Lance l’assistant dans Réglages.
+32308	previous source	source précédente
+32309	Looking for the best version…	Recherche de la meilleure version…
+32310	Looking for “%s”…	Recherche de « %s »…
+32311	No source started	Aucune source n’a démarré
+32312	Choose a source myself	Choisir une source moi-même
+32313	Search in vStream	Chercher dans vStream
+32314	Cancel	Annuler
+32315	dead link	lien mort
+32316	Choose a source	Choisir une source
+32317	No source found automatically. Opening the vStream search.	Aucune source trouvée automatiquement. Ouverture de la recherche vStream.
+32318	No next episode.	Pas d’épisode suivant.
+32319	No source was found for the next episode. Try anyway?	Aucune source trouvée pour l’épisode suivant. Essayer quand même ?
+32320	Episode list unavailable for this video.	Liste des épisodes indisponible pour cette vidéo.
+32321	Season %d episodes	Épisodes de la saison %d
+32322	Searching for “%s”…	Recherche de « %s »…
+32323	Checking sites: %d/%d	Analyse des sites : %d/%d
+32330	Intro skipped	Intro passée
+32331	Recap skipped	Récap passé
+32332	Skip intro	Passer l’intro
+32333	Skip recap	Passer le récap
+32334	Are you still watching?	Tu regardes toujours ?
+32335	Stop	Arrêter
+32336	Continue watching	Continuer
+32337	You might also like (after “%s”)	Ça pourrait te plaire (après « %s »)
+32338	Because you watched %s	Parce que tu as regardé %s
+32400	Row title	Titre de la rangée
+32401	Tile style	Style des tuiles
+32402	Posters (films, series)	Affiches (films, séries)
+32403	Wide tiles (channels, menus)	Vignettes larges (chaînes, menus)
+32404	Only the last 6 rows are kept.	Seules les 6 dernières rangées sont gardées.
+32405	“%s” added to My add-ons	« %s » ajoutée à Mes extensions
+32406	No personal row yet. On any add-on folder, open the context menu and choose “Add to Raketa home”.	Aucune rangée perso pour l’instant. Sur un dossier de n’importe quel add-on, ouvre le menu contextuel et choisis « Ajouter à l’accueil Raketa ».
+32407	My add-on rows	Mes rangées d’extensions
+32408	Move up	Monter
+32409	Move down	Descendre
+32410	Remove	Retirer
+32411	Add to Raketa home	Ajouter à l’accueil Raketa
+32412	Install: %s	Installer : %s
+32500	Welcome to Raketa Flow	Bienvenue dans Raketa Flow
+32501	The assistant installs and sets up everything you need: the vStream catalogue, live TV and its guide, subtitles, and if you wish YouTube, Catch-up TV & More, Trakt, Elementum + Burst and TMDb Helper.[CR]It takes a few minutes. Shall we start?	L’assistant installe et règle tout ce qu’il faut : le catalogue vStream, la TV et son guide, les sous-titres et, si tu le veux, YouTube, Catch-up TV & More, Trakt, Elementum + Burst et TMDb Helper.[CR]Ça prend quelques minutes. On commence ?
+32502	Let’s go	C’est parti
+32503	Interface language	Langue de l’interface
+32504	Extras: YouTube trailers, Catch-up TV & More (free replay and live), Trakt	Extras : bandes-annonces YouTube, Catch-up TV & More (replay et direct gratuits), Trakt
+32505	Torrents: Elementum + Burst (all sources) and TMDb Helper	Torrents : Elementum + Burst (toutes les sources) et TMDb Helper
+32506	What else should be installed?	Que faut-il installer en plus ?
+32507	Preparing…	Préparation…
+32508	Applying the settings…	Réglages en cours…
+32509	Raketa Flow is ready	Raketa Flow est prêt
+32510	Switch to the Raketa Flow look now?	Passer à l’apparence Raketa Flow maintenant ?
+32511	Adding the %s repository…	Ajout du dépôt %s…
+32512	%s repository: not reachable for now (the assistant can be run again later)	Dépôt %s : injoignable pour l’instant (l’assistant pourra être relancé plus tard)
+32513	Refreshing the repositories…	Mise à jour des dépôts…
+32514	Installation interrupted	Installation interrompue
+32515	Installing %s…	Installation de %s…
+32516	%s: ready	%s : prêt
+32517	%s: not installed (repository unavailable)	%s : non installé (dépôt indisponible)
+32518	vStream follows the Raketa Flow views	vStream suit les vues Raketa Flow
+32519	Elementum + Burst: same rules as vStream, %d sources enabled	Elementum + Burst : mêmes règles que vStream, %d sources activées
+32520	TMDb Helper: Elementum is the default player	TMDb Helper : Elementum en lecteur par défaut
+32521	Subtitles: a4kSubtitles downloads them automatically	Sous-titres : a4kSubtitles les télécharge automatiquement
+32522	Playback buffer: %d MB, filled 10× faster than playback	Mémoire de lecture : %d Mo, remplie 10× plus vite que la lecture
+32523	Startup screen: Raketa Flow (from the next start)	Écran de démarrage : Raketa Flow (dès le prochain démarrage)
+32524	TV: add your playlists in Settings → TV, or pick iptv-org lists	TV : ajoute tes listes dans Réglages → TV, ou choisis des listes iptv-org
+32525	The interface language could not be installed for now.	La langue de l’interface n’a pas pu être installée pour l’instant.
+32526	vStream is not installed.	vStream n’est pas installé.
+32527	vStream now follows the Raketa Flow views.	vStream suit maintenant les vues Raketa Flow.
+32528	Elementum is not installed.	Elementum n’est pas installé.
+32529	Elementum and Burst set (%d sources).	Elementum et Burst réglés (%d sources).
+32600	Playlist %d	Liste %d
+32601	No IPTV playlist yet.[CR]Add public iptv-org playlists (by country, language or category) now?	Aucune liste IPTV pour l’instant.[CR]Ajouter maintenant des listes publiques iptv-org (par pays, langue ou catégorie) ?
+32602	Updating TV channels…	Mise à jour des chaînes TV…
+32603	Reading TV playlists…	Lecture des listes TV…
+32604	Downloading: %s	Téléchargement : %s
+32605	Testing channels: %d/%d	Test des chaînes : %d/%d
+32606	Scan interrupted (%d of %d channels tested).[CR]Keep the channels already validated?	Analyse interrompue (%d chaînes testées sur %d).[CR]Garder quand même les chaînes déjà validées ?
+32607	No channel works in these playlists.[CR]%s	Aucune chaîne ne fonctionne dans ces listes.[CR]%s
+32608	%d channels kept out of %d (%s)	%d chaînes gardées sur %d (%s)
+32609	No scan yet.	Aucune analyse pour le moment.
+32610	Last scan: %s	Dernière analyse : %s
+32611	Channels found: %d	Chaînes trouvées : %d
+32612	Working channels: %d	Chaînes qui marchent : %d
+32613	Channels kept (no duplicates): %d	Chaînes gardées (sans doublons) : %d
+32614	By quality: %s	Par qualité : %s
+32615	TV guide: %s	Guide TV : %s
+32616	none (add an XMLTV address in Settings → TV)	aucun (ajoute une adresse XMLTV dans Réglages → TV)
+32617	Groups:	Groupes :
+32618	Playlists:	Listes :
+32619	Unreadable playlists:	Listes illisibles :
+32620	Channels left out:	Chaînes écartées :
+32621	no answer	ne répond pas
+32622	TV report	Rapport TV
+32623	By country (Madagascar, France, Réunion…)	Par pays (Madagascar, France, Réunion…)
+32624	By language (French, Malagasy…)	Par langue (français, malgache…)
+32625	By category (news, sport, kids…)	Par catégorie (info, sport, jeunesse…)
+32626	By region (Africa, Europe…)	Par région (Afrique, Europe…)
+32627	Add iptv-org playlists	Ajouter des listes iptv-org
+32628	Choose the playlists	Choisis les listes
+32629	All 6 slots are used. Empty one in Settings → TV first.	Les 6 cases sont prises. Vide-en une dans Réglages → TV d’abord.
+32630	Added: %s.[CR]Scan the channels now?	Ajouté : %s.[CR]Analyser les chaînes maintenant ?
+32631	IPTV Simple uses the filtered playlist.	IPTV Simple utilise la liste filtrée.
+32632	Install “PVR IPTV Simple Client” to watch the channels.	Installe « PVR IPTV Simple Client » pour voir les chaînes.
+32340	%d min left	Il reste %d min
+32341	Almost finished	Presque fini
+32342	Remove from “Continue watching”	Retirer de « Continuer »
+32343	No link in this folder started.	Aucun lien de ce dossier n’a démarré.
+32344	More…	Voir plus…
+32345	Search for a film or a series	Rechercher un film ou une série
+32346	Continue watching	Continuer à regarder
+32347	Search	Rechercher
+32348	Now in cinemas	Au cinéma
+32349	Popular films	Films populaires
+32350	Popular series	Séries populaires
+32351	Anime	Animés
+32352	Documentaries	Documentaires
+32353	Replay	Replay
+32354	My Trakt list (Elementum)	Ma liste Trakt (Elementum)
+32355	My add-ons	Mes extensions
+32356	Full vStream	vStream complet
+32357	My series in progress	Mes séries en cours
+32358	My list: films	Ma liste : films
+32359	My list: series	Ma liste : séries
+32360	Recommended for me: films	Recommandés pour moi : films
+32361	Recommended for me: series	Recommandés pour moi : séries
+32362	Trending: films	Tendances : films
+32363	Trending: series	Tendances : séries
+32364	Connect my Trakt account	Connecter mon compte Trakt
+32365	Install Elementum (assistant)	Installer Elementum (assistant)
+32366	Playback speed	Vitesse de lecture
+32367	Cache cleared (%d items).	Mémoire vidée (%d éléments).
+32368	Go back to Kodi’s original look (Estuary)?	Revenir à l’apparence d’origine de Kodi (Estuary) ?
+32369	Playback buffer applied.	Mémoire de lecture appliquée.
+32700	Check the links before playing (dead links last)	Vérifier les liens avant la lecture (liens morts en dernier)
+32701	Endless scrolling (vStream pages joined together)	Défilement continu (pages vStream enchaînées)
+32710	Player	Lecteur
+32711	Next episode	Épisode suivant
+32712	Prepare the next episode in the background	Préparer l’épisode suivant en arrière-plan
+32713	Play the next episode automatically	Lancer l’épisode suivant automatiquement
+32714	“Next episode”: seconds before the end	« Épisode suivant » : s avant la fin
+32715	Countdown (seconds)	Compte à rebours (secondes)
+32716	“Still watching?” after this many episodes	« Tu regardes toujours ? » après N épisodes
+32717	Intro and recap	Intro et récap
+32718	Show the “Skip intro” button	Afficher le bouton « Passer l’intro »
+32719	Skip intros automatically	Passer les intros automatiquement
+32720	Anime: exact intro times (AniSkip)	Animés : temps d’intro exacts (AniSkip)
+32721	End of video	Fin de vidéo
+32722	Suggest similar titles at the end	Proposer des titres proches à la fin
+32730	Fast buffering (fill 10× faster than playback)	Mise en mémoire rapide (remplir 10× plus vite que la lecture)
+32740	Channel organisation	Organisation des chaînes
+32741	Group the channels	Ranger les chaînes
+32742	By category (news, sport, kids…)	Par catégorie (info, sport, jeunesse…)
+32743	By country	Par pays
+32744	By playlist	Par liste
+32745	Countries shown first (codes, e.g. mg, fr, re)	Pays en premier (codes, ex. mg, fr, re)
+32750	Burst torrent sources	Sources torrent de Burst
+32751	All public sources	Toutes les sources publiques
+32752	All sources (private ones with my accounts)	Toutes les sources (privées avec mes comptes)
+32753	Do not change	Ne pas modifier
+32760	Interface language	Langue de l’interface
+32761	Integrated add-ons (suggestions and installed)	Extensions intégrées (suggestions et installées)
+32762	Go back to Kodi’s original look	Revenir à l’apparence d’origine de Kodi
+32770	Next episode	Épisode suivant
+32771	Play now	Lire maintenant
+32772	Watch the credits	Voir le générique
+32774	Close	Fermer
+32775	Season %d · Episode %d	Saison %d · Épisode %d
+32776	%d min left	Encore %d min

@@ -1,4 +1,4 @@
-# Raketa Flow
+# Raketa Flow : fichier généré par tools/make_po.py depuis tools/i18n/plugin.tsv
 msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -298,4 +298,700 @@ msgstr ""
 
 msgctxt "#32156"
 msgid "Playlist 6"
+msgstr ""
+
+msgctxt "#32300"
+msgid "Resuming at %s"
+msgstr ""
+
+msgctxt "#32301"
+msgid "Starting the best source…"
+msgstr ""
+
+msgctxt "#32302"
+msgid "Source %d/%d: %s"
+msgstr ""
+
+msgctxt "#32303"
+msgid "Resume at %s"
+msgstr ""
+
+msgctxt "#32304"
+msgid "Start from the beginning"
+msgstr ""
+
+msgctxt "#32305"
+msgid "Season %d · Episode %d"
+msgstr ""
+
+msgctxt "#32306"
+msgid "Checking the links…"
+msgstr ""
+
+msgctxt "#32307"
+msgid "vStream is not installed. Run the setup assistant in Settings."
+msgstr ""
+
+msgctxt "#32308"
+msgid "previous source"
+msgstr ""
+
+msgctxt "#32309"
+msgid "Looking for the best version…"
+msgstr ""
+
+msgctxt "#32310"
+msgid "Looking for “%s”…"
+msgstr ""
+
+msgctxt "#32311"
+msgid "No source started"
+msgstr ""
+
+msgctxt "#32312"
+msgid "Choose a source myself"
+msgstr ""
+
+msgctxt "#32313"
+msgid "Search in vStream"
+msgstr ""
+
+msgctxt "#32314"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "#32315"
+msgid "dead link"
+msgstr ""
+
+msgctxt "#32316"
+msgid "Choose a source"
+msgstr ""
+
+msgctxt "#32317"
+msgid "No source found automatically. Opening the vStream search."
+msgstr ""
+
+msgctxt "#32318"
+msgid "No next episode."
+msgstr ""
+
+msgctxt "#32319"
+msgid "No source was found for the next episode. Try anyway?"
+msgstr ""
+
+msgctxt "#32320"
+msgid "Episode list unavailable for this video."
+msgstr ""
+
+msgctxt "#32321"
+msgid "Season %d episodes"
+msgstr ""
+
+msgctxt "#32322"
+msgid "Searching for “%s”…"
+msgstr ""
+
+msgctxt "#32323"
+msgid "Checking sites: %d/%d"
+msgstr ""
+
+msgctxt "#32330"
+msgid "Intro skipped"
+msgstr ""
+
+msgctxt "#32331"
+msgid "Recap skipped"
+msgstr ""
+
+msgctxt "#32332"
+msgid "Skip intro"
+msgstr ""
+
+msgctxt "#32333"
+msgid "Skip recap"
+msgstr ""
+
+msgctxt "#32334"
+msgid "Are you still watching?"
+msgstr ""
+
+msgctxt "#32335"
+msgid "Stop"
+msgstr ""
+
+msgctxt "#32336"
+msgid "Continue watching"
+msgstr ""
+
+msgctxt "#32337"
+msgid "You might also like (after “%s”)"
+msgstr ""
+
+msgctxt "#32338"
+msgid "Because you watched %s"
+msgstr ""
+
+msgctxt "#32340"
+msgid "%d min left"
+msgstr ""
+
+msgctxt "#32341"
+msgid "Almost finished"
+msgstr ""
+
+msgctxt "#32342"
+msgid "Remove from “Continue watching”"
+msgstr ""
+
+msgctxt "#32343"
+msgid "No link in this folder started."
+msgstr ""
+
+msgctxt "#32344"
+msgid "More…"
+msgstr ""
+
+msgctxt "#32345"
+msgid "Search for a film or a series"
+msgstr ""
+
+msgctxt "#32346"
+msgid "Continue watching"
+msgstr ""
+
+msgctxt "#32347"
+msgid "Search"
+msgstr ""
+
+msgctxt "#32348"
+msgid "Now in cinemas"
+msgstr ""
+
+msgctxt "#32349"
+msgid "Popular films"
+msgstr ""
+
+msgctxt "#32350"
+msgid "Popular series"
+msgstr ""
+
+msgctxt "#32351"
+msgid "Anime"
+msgstr ""
+
+msgctxt "#32352"
+msgid "Documentaries"
+msgstr ""
+
+msgctxt "#32353"
+msgid "Replay"
+msgstr ""
+
+msgctxt "#32354"
+msgid "My Trakt list (Elementum)"
+msgstr ""
+
+msgctxt "#32355"
+msgid "My add-ons"
+msgstr ""
+
+msgctxt "#32356"
+msgid "Full vStream"
+msgstr ""
+
+msgctxt "#32357"
+msgid "My series in progress"
+msgstr ""
+
+msgctxt "#32358"
+msgid "My list: films"
+msgstr ""
+
+msgctxt "#32359"
+msgid "My list: series"
+msgstr ""
+
+msgctxt "#32360"
+msgid "Recommended for me: films"
+msgstr ""
+
+msgctxt "#32361"
+msgid "Recommended for me: series"
+msgstr ""
+
+msgctxt "#32362"
+msgid "Trending: films"
+msgstr ""
+
+msgctxt "#32363"
+msgid "Trending: series"
+msgstr ""
+
+msgctxt "#32364"
+msgid "Connect my Trakt account"
+msgstr ""
+
+msgctxt "#32365"
+msgid "Install Elementum (assistant)"
+msgstr ""
+
+msgctxt "#32366"
+msgid "Playback speed"
+msgstr ""
+
+msgctxt "#32367"
+msgid "Cache cleared (%d items)."
+msgstr ""
+
+msgctxt "#32368"
+msgid "Go back to Kodi’s original look (Estuary)?"
+msgstr ""
+
+msgctxt "#32369"
+msgid "Playback buffer applied."
+msgstr ""
+
+msgctxt "#32400"
+msgid "Row title"
+msgstr ""
+
+msgctxt "#32401"
+msgid "Tile style"
+msgstr ""
+
+msgctxt "#32402"
+msgid "Posters (films, series)"
+msgstr ""
+
+msgctxt "#32403"
+msgid "Wide tiles (channels, menus)"
+msgstr ""
+
+msgctxt "#32404"
+msgid "Only the last 6 rows are kept."
+msgstr ""
+
+msgctxt "#32405"
+msgid "“%s” added to My add-ons"
+msgstr ""
+
+msgctxt "#32406"
+msgid "No personal row yet. On any add-on folder, open the context menu and choose “Add to Raketa home”."
+msgstr ""
+
+msgctxt "#32407"
+msgid "My add-on rows"
+msgstr ""
+
+msgctxt "#32408"
+msgid "Move up"
+msgstr ""
+
+msgctxt "#32409"
+msgid "Move down"
+msgstr ""
+
+msgctxt "#32410"
+msgid "Remove"
+msgstr ""
+
+msgctxt "#32411"
+msgid "Add to Raketa home"
+msgstr ""
+
+msgctxt "#32412"
+msgid "Install: %s"
+msgstr ""
+
+msgctxt "#32500"
+msgid "Welcome to Raketa Flow"
+msgstr ""
+
+msgctxt "#32501"
+msgid "The assistant installs and sets up everything you need: the vStream catalogue, live TV and its guide, subtitles, and if you wish YouTube, Catch-up TV & More, Trakt, Elementum + Burst and TMDb Helper.[CR]It takes a few minutes. Shall we start?"
+msgstr ""
+
+msgctxt "#32502"
+msgid "Let’s go"
+msgstr ""
+
+msgctxt "#32503"
+msgid "Interface language"
+msgstr ""
+
+msgctxt "#32504"
+msgid "Extras: YouTube trailers, Catch-up TV & More (free replay and live), Trakt"
+msgstr ""
+
+msgctxt "#32505"
+msgid "Torrents: Elementum + Burst (all sources) and TMDb Helper"
+msgstr ""
+
+msgctxt "#32506"
+msgid "What else should be installed?"
+msgstr ""
+
+msgctxt "#32507"
+msgid "Preparing…"
+msgstr ""
+
+msgctxt "#32508"
+msgid "Applying the settings…"
+msgstr ""
+
+msgctxt "#32509"
+msgid "Raketa Flow is ready"
+msgstr ""
+
+msgctxt "#32510"
+msgid "Switch to the Raketa Flow look now?"
+msgstr ""
+
+msgctxt "#32511"
+msgid "Adding the %s repository…"
+msgstr ""
+
+msgctxt "#32512"
+msgid "%s repository: not reachable for now (the assistant can be run again later)"
+msgstr ""
+
+msgctxt "#32513"
+msgid "Refreshing the repositories…"
+msgstr ""
+
+msgctxt "#32514"
+msgid "Installation interrupted"
+msgstr ""
+
+msgctxt "#32515"
+msgid "Installing %s…"
+msgstr ""
+
+msgctxt "#32516"
+msgid "%s: ready"
+msgstr ""
+
+msgctxt "#32517"
+msgid "%s: not installed (repository unavailable)"
+msgstr ""
+
+msgctxt "#32518"
+msgid "vStream follows the Raketa Flow views"
+msgstr ""
+
+msgctxt "#32519"
+msgid "Elementum + Burst: same rules as vStream, %d sources enabled"
+msgstr ""
+
+msgctxt "#32520"
+msgid "TMDb Helper: Elementum is the default player"
+msgstr ""
+
+msgctxt "#32521"
+msgid "Subtitles: a4kSubtitles downloads them automatically"
+msgstr ""
+
+msgctxt "#32522"
+msgid "Playback buffer: %d MB, filled 10× faster than playback"
+msgstr ""
+
+msgctxt "#32523"
+msgid "Startup screen: Raketa Flow (from the next start)"
+msgstr ""
+
+msgctxt "#32524"
+msgid "TV: add your playlists in Settings → TV, or pick iptv-org lists"
+msgstr ""
+
+msgctxt "#32525"
+msgid "The interface language could not be installed for now."
+msgstr ""
+
+msgctxt "#32526"
+msgid "vStream is not installed."
+msgstr ""
+
+msgctxt "#32527"
+msgid "vStream now follows the Raketa Flow views."
+msgstr ""
+
+msgctxt "#32528"
+msgid "Elementum is not installed."
+msgstr ""
+
+msgctxt "#32529"
+msgid "Elementum and Burst set (%d sources)."
+msgstr ""
+
+msgctxt "#32600"
+msgid "Playlist %d"
+msgstr ""
+
+msgctxt "#32601"
+msgid "No IPTV playlist yet.[CR]Add public iptv-org playlists (by country, language or category) now?"
+msgstr ""
+
+msgctxt "#32602"
+msgid "Updating TV channels…"
+msgstr ""
+
+msgctxt "#32603"
+msgid "Reading TV playlists…"
+msgstr ""
+
+msgctxt "#32604"
+msgid "Downloading: %s"
+msgstr ""
+
+msgctxt "#32605"
+msgid "Testing channels: %d/%d"
+msgstr ""
+
+msgctxt "#32606"
+msgid "Scan interrupted (%d of %d channels tested).[CR]Keep the channels already validated?"
+msgstr ""
+
+msgctxt "#32607"
+msgid "No channel works in these playlists.[CR]%s"
+msgstr ""
+
+msgctxt "#32608"
+msgid "%d channels kept out of %d (%s)"
+msgstr ""
+
+msgctxt "#32609"
+msgid "No scan yet."
+msgstr ""
+
+msgctxt "#32610"
+msgid "Last scan: %s"
+msgstr ""
+
+msgctxt "#32611"
+msgid "Channels found: %d"
+msgstr ""
+
+msgctxt "#32612"
+msgid "Working channels: %d"
+msgstr ""
+
+msgctxt "#32613"
+msgid "Channels kept (no duplicates): %d"
+msgstr ""
+
+msgctxt "#32614"
+msgid "By quality: %s"
+msgstr ""
+
+msgctxt "#32615"
+msgid "TV guide: %s"
+msgstr ""
+
+msgctxt "#32616"
+msgid "none (add an XMLTV address in Settings → TV)"
+msgstr ""
+
+msgctxt "#32617"
+msgid "Groups:"
+msgstr ""
+
+msgctxt "#32618"
+msgid "Playlists:"
+msgstr ""
+
+msgctxt "#32619"
+msgid "Unreadable playlists:"
+msgstr ""
+
+msgctxt "#32620"
+msgid "Channels left out:"
+msgstr ""
+
+msgctxt "#32621"
+msgid "no answer"
+msgstr ""
+
+msgctxt "#32622"
+msgid "TV report"
+msgstr ""
+
+msgctxt "#32623"
+msgid "By country (Madagascar, France, Réunion…)"
+msgstr ""
+
+msgctxt "#32624"
+msgid "By language (French, Malagasy…)"
+msgstr ""
+
+msgctxt "#32625"
+msgid "By category (news, sport, kids…)"
+msgstr ""
+
+msgctxt "#32626"
+msgid "By region (Africa, Europe…)"
+msgstr ""
+
+msgctxt "#32627"
+msgid "Add iptv-org playlists"
+msgstr ""
+
+msgctxt "#32628"
+msgid "Choose the playlists"
+msgstr ""
+
+msgctxt "#32629"
+msgid "All 6 slots are used. Empty one in Settings → TV first."
+msgstr ""
+
+msgctxt "#32630"
+msgid "Added: %s.[CR]Scan the channels now?"
+msgstr ""
+
+msgctxt "#32631"
+msgid "IPTV Simple uses the filtered playlist."
+msgstr ""
+
+msgctxt "#32632"
+msgid "Install “PVR IPTV Simple Client” to watch the channels."
+msgstr ""
+
+msgctxt "#32700"
+msgid "Check the links before playing (dead links last)"
+msgstr ""
+
+msgctxt "#32701"
+msgid "Endless scrolling (vStream pages joined together)"
+msgstr ""
+
+msgctxt "#32710"
+msgid "Player"
+msgstr ""
+
+msgctxt "#32711"
+msgid "Next episode"
+msgstr ""
+
+msgctxt "#32712"
+msgid "Prepare the next episode in the background"
+msgstr ""
+
+msgctxt "#32713"
+msgid "Play the next episode automatically"
+msgstr ""
+
+msgctxt "#32714"
+msgid "“Next episode”: seconds before the end"
+msgstr ""
+
+msgctxt "#32715"
+msgid "Countdown (seconds)"
+msgstr ""
+
+msgctxt "#32716"
+msgid "“Still watching?” after this many episodes"
+msgstr ""
+
+msgctxt "#32717"
+msgid "Intro and recap"
+msgstr ""
+
+msgctxt "#32718"
+msgid "Show the “Skip intro” button"
+msgstr ""
+
+msgctxt "#32719"
+msgid "Skip intros automatically"
+msgstr ""
+
+msgctxt "#32720"
+msgid "Anime: exact intro times (AniSkip)"
+msgstr ""
+
+msgctxt "#32721"
+msgid "End of video"
+msgstr ""
+
+msgctxt "#32722"
+msgid "Suggest similar titles at the end"
+msgstr ""
+
+msgctxt "#32730"
+msgid "Fast buffering (fill 10× faster than playback)"
+msgstr ""
+
+msgctxt "#32740"
+msgid "Channel organisation"
+msgstr ""
+
+msgctxt "#32741"
+msgid "Group the channels"
+msgstr ""
+
+msgctxt "#32742"
+msgid "By category (news, sport, kids…)"
+msgstr ""
+
+msgctxt "#32743"
+msgid "By country"
+msgstr ""
+
+msgctxt "#32744"
+msgid "By playlist"
+msgstr ""
+
+msgctxt "#32745"
+msgid "Countries shown first (codes, e.g. mg, fr, re)"
+msgstr ""
+
+msgctxt "#32750"
+msgid "Burst torrent sources"
+msgstr ""
+
+msgctxt "#32751"
+msgid "All public sources"
+msgstr ""
+
+msgctxt "#32752"
+msgid "All sources (private ones with my accounts)"
+msgstr ""
+
+msgctxt "#32753"
+msgid "Do not change"
+msgstr ""
+
+msgctxt "#32760"
+msgid "Interface language"
+msgstr ""
+
+msgctxt "#32761"
+msgid "Integrated add-ons (suggestions and installed)"
+msgstr ""
+
+msgctxt "#32762"
+msgid "Go back to Kodi’s original look"
+msgstr ""
+
+msgctxt "#32770"
+msgid "Next episode"
+msgstr ""
+
+msgctxt "#32771"
+msgid "Play now"
+msgstr ""
+
+msgctxt "#32772"
+msgid "Watch the credits"
+msgstr ""
+
+msgctxt "#32774"
+msgid "Close"
+msgstr ""
+
+msgctxt "#32775"
+msgid "Season %d · Episode %d"
+msgstr ""
+
+msgctxt "#32776"
+msgid "%d min left"
 msgstr ""

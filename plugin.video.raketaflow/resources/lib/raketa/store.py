@@ -122,3 +122,70 @@ class Cache(object):
                 os.remove(os.path.join(self.folder, name))
                 count += 1
         return count
+
+
+class JsonDict(object):
+    """Petit dictionnaire persistant (un fichier JSON)."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def all(self):
+        return _read(self.path, {})
+
+    def get(self, key, default=None):
+        return self.all().get(key, default)
+
+    def set(self, key, value):
+        data = self.all()
+        data[key] = value
+        _write(self.path, data)
+
+    def pop(self, key):
+        data = self.all()
+        if data.pop(key, None) is not None:
+            _write(self.path, data)
+
+
+class IntroMemory(JsonDict):
+    """Intros passées à la main, par série : la fenêtre apprise sert aux épisodes suivants."""
+
+    KEEP = 6
+
+    def history(self, show_key):
+        return self.get(show_key, []) if show_key else []
+
+    def remember(self, show_key, start, end):
+        if not show_key:
+            return
+        marks = self.history(show_key)
+        marks.append({'start': round(float(start), 1), 'end': round(float(end), 1), 'time': int(time.time())})
+        self.set(show_key, marks[-self.KEEP:])
+
+
+class CustomRows(JsonDict):
+    """Rangées « Mes extensions » ajoutées depuis n'importe quel dossier d'add-on."""
+
+    MAX = 6
+
+    def rows(self):
+        return self.get('rows', [])
+
+    def add(self, label, path, style='poster'):
+        rows = [r for r in self.rows() if r.get('path') != path]
+        rows.append({'label': label, 'path': path, 'style': style})
+        self.set('rows', rows[-self.MAX:])
+        return len(rows) > self.MAX
+
+    def remove(self, index):
+        rows = self.rows()
+        if 0 <= index < len(rows):
+            rows.pop(index)
+            self.set('rows', rows)
+
+    def move(self, index, step):
+        rows = self.rows()
+        target = index + step
+        if 0 <= index < len(rows) and 0 <= target < len(rows):
+            rows[index], rows[target] = rows[target], rows[index]
+            self.set('rows', rows)

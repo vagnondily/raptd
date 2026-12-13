@@ -43,15 +43,15 @@
       <orientation>horizontal</orientation><itemgap>16</itemgap>
       <control type="button" id="8">
         <width>300</width><height>80</height>
-        <label>Lecture</label><align>center</align><textoffsetx>10</textoffsetx>
+        <label>$LOCALIZE[31010]</label><align>center</align><textoffsetx>10</textoffsetx>
       </control>
       <control type="button" id="9">
         <width>300</width><height>80</height>
-        <label>Reprendre</label><align>center</align><textoffsetx>10</textoffsetx>
+        <label>$LOCALIZE[31011]</label><align>center</align><textoffsetx>10</textoffsetx>
       </control>
       <control type="button" id="11">
         <width>320</width><height>80</height>
-        <label>Bande-annonce</label><align>center</align><textoffsetx>10</textoffsetx>
+        <label>$LOCALIZE[31012]</label><align>center</align><textoffsetx>10</textoffsetx>
         <visible>!String.IsEmpty(ListItem.Trailer)</visible>
       </control>
     </control>

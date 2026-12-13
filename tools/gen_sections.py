@@ -13,67 +13,89 @@ TIMERS = os.path.join(ROOT, 'skin.raketaflow', '1080i', 'Timers.xml')
 
 P = 'plugin://plugin.video.raketaflow/?'
 E = 'plugin://plugin.video.elementum/'
-ROWS = 6
+ROWS = 8
 ROW_HEIGHT = 400          # titre 50 + tuiles 344 : toutes les rangées ont la même hauteur
 EAGER_ROWS = 3            # rangées chargées tout de suite ; les suivantes quand on s'en approche
+CUSTOM = 6                # rangées « Mes extensions » (ajoutées par le menu contextuel)
 
 
-def row(rid):
-    return P + 'a=row&id=%s&w=1' % rid
+def row(rid, extra=''):
+    return P + 'a=row&id=%s&w=1%s' % (rid, extra)
 
 
-# section -> (titre affiché, icône, [(titre de rangée, adresse, style poster|wide)])
+def L(sid):
+    """Texte traduit du skin (language/resource.language.*/strings.po, source tools/i18n/skin.tsv)."""
+    return '$LOCALIZE[%d]' % sid
+
+
+def custom(k):
+    """Rangée perso n° k : lue au clic sur « Mes extensions » (le service publie raketa.custom.*)."""
+    base = 'Window(Home).Property(raketa.custom.r%d.' % k
+    return ('$INFO[%slabel)]' % base, '$INFO[%spath)]' % base, '$INFO[%sstyle)]' % base)
+
+
+# section -> (titre affiché, icône, [(titre de rangée, adresse, style poster|wide|top)])
+# « @because » : rangée « Parce que tu as regardé X », remplie par le service.
 SECTIONS = [
-    ('home', 'Accueil', 'home', [
-        ('Continuer à regarder', P + 'a=continue&w=1', 'wide'),
-        ('Films à l’affiche', row('movies_now'), 'poster'),
-        ('Séries populaires', row('series_popular'), 'poster'),
-        ('Chaînes TV', 'pvr://channels/tv/*', 'wide'),
-        ('Films populaires', row('movies_popular'), 'poster'),
-        ('Animes du moment', row('anime_popular'), 'poster'),
+    ('home', L(31100), 'home', [
+        (L(31120), P + 'a=continue&w=1', 'wide'),
+        ('@because', '@because', 'poster'),
+        (L(31146), row('movies_trending', '&max=10'), 'top'),
+        (L(31121), row('movies_now'), 'poster'),
+        (L(31122), row('series_popular'), 'poster'),
+        (L(31123), 'pvr://channels/tv/*', 'wide'),
+        (L(31124), row('movies_popular'), 'poster'),
+        (L(31125), row('anime_popular'), 'poster'),
     ]),
-    ('movies', 'Films', 'movies', [
-        ('À l’affiche', row('movies_now'), 'poster'),
-        ('Populaires', row('movies_popular'), 'poster'),
-        ('Box-office', row('movies_boxoffice'), 'poster'),
-        ('Les mieux notés', row('movies_top'), 'poster'),
-        ('Nouveautés', row('movies_news'), 'poster'),
-        ('Par genre', row('movies_genres'), 'wide'),
+    ('movies', L(31101), 'movies', [
+        (L(31126), row('movies_now'), 'poster'),
+        (L(31147), row('movies_trending', '&max=10'), 'top'),
+        (L(31127), row('movies_popular'), 'poster'),
+        (L(31128), row('movies_boxoffice'), 'poster'),
+        (L(31129), row('movies_top'), 'poster'),
+        (L(31130), row('movies_news'), 'poster'),
+        (L(31131), row('movies_genres'), 'wide'),
     ]),
-    ('series', 'Séries', 'series', [
-        ('Populaires', row('series_popular'), 'poster'),
-        ('En cours de diffusion', row('series_onair'), 'poster'),
-        ('Les mieux notées', row('series_top'), 'poster'),
-        ('Nouveautés', row('series_news'), 'poster'),
-        ('Par genre', row('series_genres'), 'wide'),
+    ('series', L(31102), 'series', [
+        (L(31148), row('series_trending', '&max=10'), 'top'),
+        (L(31127), row('series_popular'), 'poster'),
+        (L(31132), row('series_onair'), 'poster'),
+        (L(31133), row('series_top'), 'poster'),
+        (L(31130), row('series_news'), 'poster'),
+        (L(31131), row('series_genres'), 'wide'),
     ]),
-    ('anime', 'Animes', 'anime', [
-        ('Populaires', row('anime_popular'), 'poster'),
-        ('Nouveautés', row('anime_news'), 'poster'),
-        ('Les mieux notés', row('anime_top'), 'poster'),
+    ('anime', L(31103), 'anime', [
+        (L(31127), row('anime_popular'), 'poster'),
+        (L(31130), row('anime_news'), 'poster'),
+        (L(31129), row('anime_top'), 'poster'),
     ]),
-    ('docs', 'Documentaires', 'docs', [
-        ('Films documentaires', row('docs_movies'), 'poster'),
-        ('Séries documentaires', row('docs_series'), 'poster'),
-        ('Sites de documentaires', row('docs_sites'), 'wide'),
+    ('docs', L(31104), 'docs', [
+        (L(31134), row('docs_movies'), 'poster'),
+        (L(31135), row('docs_series'), 'poster'),
+        (L(31136), row('docs_sites'), 'wide'),
     ]),
-    ('replay', 'Replay', 'replay', [
-        ('Replay TV', row('replay_sites'), 'wide'),
-        ('Chaînes en direct de vStream', row('tv_sites'), 'wide'),
+    ('replay', L(31105), 'replay', [
+        (L(31137), row('replay_sites'), 'wide'),
+        (L(31138), row('tv_sites'), 'wide'),
     ]),
-    ('mylist', 'Ma liste', 'mylist', [
-        ('Mes séries en cours', E + 'shows/trakt/progress', 'poster'),
-        ('Ma liste : films', E + 'movies/trakt/watchlist', 'poster'),
-        ('Ma liste : séries', E + 'shows/trakt/watchlist', 'poster'),
-        ('Recommandés pour moi', E + 'movies/trakt/recommendations', 'poster'),
-        ('Tendances films', E + 'movies/trakt/trending', 'poster'),
-        ('Tendances séries', E + 'shows/trakt/trending', 'poster'),
+    ('extensions', L(31080), 'extension',
+     # Les rangées ne se chargent qu'à l'approche (Mi Box) : la rangée toujours remplie en premier,
+     # les rangées perso (masquées tant qu'elles sont vides) ensuite.
+     [(L(31145), P + 'a=addons&w=1', 'wide')] + [custom(k) for k in range(1, CUSTOM + 1)]),
+    ('mylist', L(31106), 'mylist', [
+        (L(31139), E + 'shows/trakt/progress', 'poster'),
+        (L(31140), E + 'movies/trakt/watchlist', 'poster'),
+        (L(31141), E + 'shows/trakt/watchlist', 'poster'),
+        (L(31142), E + 'movies/trakt/recommendations', 'poster'),
+        (L(31143), E + 'movies/trakt/trending', 'poster'),
+        (L(31144), E + 'shows/trakt/trending', 'poster'),
     ]),
 ]
 
-SEARCH = ('search', 'Rechercher', 'search', ['ActivateWindow(Videos,"%sa=search",return)' % P])
-LIVETV = ('livetv', 'TV en direct', 'livetv', ['ActivateWindow(TVChannels)'])
-SETTINGS = ('settings', 'Réglages', 'settings', ['ActivateWindow(SkinSettings)'])
+SEARCH = ('search', L(31107), 'search', ['ActivateWindow(Videos,"%sa=search",return)' % P])
+LIVETV = ('livetv', L(31016), 'livetv', ['ActivateWindow(TVChannels)'])
+GUIDE = ('guide', L(31078), 'guide', ['ActivateWindow(TVGuide)'])
+SETTINGS = ('settings', L(31027), 'settings', ['ActivateWindow(SkinSettings)'])
 
 
 def prop(name):
@@ -95,11 +117,14 @@ def section_actions(key, title, rows, go_home=True):
 
 
 def row_visible(n):
-    """Rangée affichée : adresse renseignée, et pas de « Continuer » vide ni de chaînes absentes."""
+    """Rangée affichée : adresse renseignée, et pas de « Continuer » vide, de chaînes absentes
+    ni de « Parce que tu as regardé » sans historique."""
     path = prop('r%d.path' % n)
     return ('!String.IsEmpty(%s)'
             ' + [!String.Contains(%s,a=continue) | Skin.HasSetting(raketa_has_continue)]'
-            ' + [!String.StartsWith(%s,pvr://) | PVR.HasTVChannels]') % (path, path, path)
+            ' + [!String.StartsWith(%s,pvr://) | PVR.HasTVChannels]'
+            ' + [!String.IsEqual(%s,@because) | !String.IsEmpty(%s)]') % (
+        path, path, path, path, prop('because.path'))
 
 
 def list_id(n):
@@ -110,6 +135,7 @@ def tile_list(n):
     """Une seule liste par rangée : la mise en page (affiche ou vignette) suit raketa.rN.style."""
     lid = list_id(n)
     wide = 'String.IsEqual(%s,wide)' % prop('r%d.style' % n)
+    top = 'String.IsEqual(%s,top)' % prop('r%d.style' % n)
     lines = [
         '      <control type="fixedlist" id="%d">' % lid,
         '        <left>0</left><top>50</top><width>1780</width><height>344</height>',
@@ -130,11 +156,17 @@ def tile_list(n):
         '        <itemlayout condition="%s" width="424" height="344">' % wide,
         '          <include content="WideTile" />',
         '        </itemlayout>',
+        '        <itemlayout condition="%s" width="320" height="344">' % top,
+        '          <include content="TopTile" />',
+        '        </itemlayout>',
         '        <itemlayout width="232" height="344">',
         '          <include content="PosterTile" />',
         '        </itemlayout>',
         '        <focusedlayout condition="%s" width="424" height="344">' % wide,
         '          <include content="WideTile"><param name="focused" value="Control.HasFocus(%d)" /></include>' % lid,
+        '        </focusedlayout>',
+        '        <focusedlayout condition="%s" width="320" height="344">' % top,
+        '          <include content="TopTile"><param name="focused" value="Control.HasFocus(%d)" /></include>' % lid,
         '        </focusedlayout>',
         '        <focusedlayout width="232" height="344">',
         '          <include content="PosterTile"><param name="focused" value="Control.HasFocus(%d)" /></include>' % lid,
@@ -157,18 +189,18 @@ def home_rows():
             '      <control type="label">',
             '        <left>20</left><top>0</top><width>1500</width><height>50</height>',
             '        <font>font14_bold</font><textcolor>text</textcolor>',
-            '        <label>$INFO[%s]</label>' % prop('r%d.label' % n),
+            '        <label>$VAR[Row%dLabel]</label>' % n,
             '      </control>',
             '      <control type="label">',
             '        <left>20</left><top>140</top><width>1500</width><height>60</height>',
             '        <font>font13</font><textcolor>mute</textcolor>',
-            '        <label>Chargement…</label>',
+            '        <label>%s</label>' % L(31001),
             '        <visible>Container(%d).IsUpdating</visible>' % lid,
             '      </control>',
             '      <control type="label">',
             '        <left>20</left><top>140</top><width>1500</width><height>60</height>',
             '        <font>font13</font><textcolor>mute</textcolor>',
-            '        <label>Rien à afficher pour le moment.</label>',
+            '        <label>%s</label>' % L(31067),
             '        <visible>!Container(%d).IsUpdating + Integer.IsEqual(Container(%d).NumItems,0)</visible>'
             % (lid, lid),
             '      </control>',
@@ -236,6 +268,30 @@ def timers():
                 ' | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_view_%s),1)</stop>' % (view, name),
                 '    <onstart>Container.SetViewMode(%d)</onstart>' % view,
                 '  </timer>']
+    # Défilement continu : en approchant de la fin d'une liste vStream, l'extension a fourni
+    # l'adresse de la même liste avec 2 pages de plus (raketa.more) ; on la recharge et on
+    # revient sur l'élément où l'on était (raketa.index), sans que l'on voie de « page suivante ».
+    more = 'Container.Property(raketa.more)'
+    out += ['  <timer>',
+            '    <name>raketa_more</name>',
+            '    <description>Charge la suite de la liste</description>',
+            '    <start reset="true">Window.IsActive(Videos) + !Container.IsUpdating'
+            ' + String.IsEqual(ListItem.Property(raketa.near_end),true) + !String.IsEmpty(%s)</start>' % more,
+            '    <stop>!Window.IsActive(Videos) | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_more),0)</stop>',
+            '    <onstart>SetProperty(raketa.scrollpos,$INFO[ListItem.Property(raketa.index)],home)</onstart>',
+            '    <onstart>Container.Update($INFO[%s],replace)</onstart>' % more,
+            '  </timer>',
+            '  <timer>',
+            '    <name>raketa_more_restore</name>',
+            '    <description>Revient sur l\'élément après le chargement de la suite</description>',
+            '    <start reset="true">Window.IsActive(Videos) + !Container.IsUpdating'
+            ' + !String.IsEmpty(%s)</start>' % prop('scrollpos'),
+            '    <stop>String.IsEmpty(%s) | !Window.IsActive(Videos)</stop>' % prop('scrollpos')]
+    for view in (50, 51, 52):
+        out.append('    <onstart condition="Control.IsVisible(%d)">SetFocus(%d,$INFO[%s],absolute)</onstart>'
+                   % (view, view, prop('scrollpos')))
+    out += ['    <onstart>ClearProperty(raketa.scrollpos,home)</onstart>',
+            '  </timer>']
     out.append('</timers>')
     return out
 
@@ -246,12 +302,18 @@ def row_content_vars():
         path = prop('r%d.path' % n)
         # Une Mi Box peine à lancer 6 extensions à la fois : les rangées lointaines attendent.
         near = ' + Integer.IsGreaterOrEqual(%s,%d)' % (prop('depth'), n - 2) if n > EAGER_ROWS else ''
+        because = 'String.IsEqual(%s,@because)' % path
         out += [
+            '  <variable name="Row%dLabel">' % n,
+            '    <value condition="%s">$INFO[%s]</value>' % (because, prop('because.label')),
+            '    <value>$INFO[%s]</value>' % prop('r%d.label' % n),
+            '  </variable>',
             '  <variable name="Row%dContent">' % n,
+            '    <value condition="%s%s">$INFO[%s]</value>' % (because, near, prop('because.path')),
             # « Continuer » se recharge quand le service change raketa.rev (fin de lecture).
             '    <value condition="String.Contains(%s,a=continue)%s">$INFO[%s]$INFO[%s,&amp;rev=]</value>'
             % (path, near, path, prop('rev')),
-            '    <value condition="!String.Contains(%s,a=continue)%s">$INFO[%s]</value>' % (path, near, path),
+            '    <value condition="!String.Contains(%s,a=continue) + !%s%s">$INFO[%s]</value>' % (path, because, near, path),
             '  </variable>',
         ]
     conds = []
@@ -261,7 +323,7 @@ def row_content_vars():
             cond = 'Control.HasFocus(%d) + %s' % (list_id(n), row_visible(m))
             cond += ''.join(' + ![%s]' % row_visible(k) for k in range(n + 1, m))
             conds.append(cond)
-            out.append('    <value condition="%s">$INFO[%s]</value>' % (escape(cond), prop('r%d.label' % m)))
+            out.append('    <value condition="%s">$VAR[Row%dLabel]</value>' % (escape(cond), m))
     out.append('  </variable>')
     # Une rangée suit celle qui a le focus (pour afficher l'indice « rangée suivante »).
     out.append('  <expression name="HasNextRow">%s</expression>'
@@ -305,6 +367,7 @@ def sidebar(name, onright):
     for key, title, icon, rows in SECTIONS:
         if key == 'mylist':
             out += sidebar_item(*LIVETV)
+            out += sidebar_item(*GUIDE)
         visible = 'System.HasAddon(plugin.video.elementum)' if key == 'mylist' else None
         out += sidebar_item(key, title, icon, section_actions(key, title, rows), visible)
     out += sidebar_item(*SETTINGS)
@@ -319,7 +382,7 @@ def sidebar_select():
     """Place la sélection du menu sur la section affichée à l'ouverture de chaque fenêtre.
 
     SetFocus(9000,n,absolute) choisit l'élément n du menu ; on rend ensuite le focus au contenu."""
-    keys = ['search'] + [key for key, _t, _i, _r in SECTIONS if key != 'mylist'] + ['livetv']
+    keys = ['search'] + [key for key, _t, _i, _r in SECTIONS if key != 'mylist'] + ['livetv', 'guide']
     index = dict((key, n) for n, key in enumerate(keys))
     index['mylist'] = len(keys)
     out = ['  <include name="SidebarSelectHome">',
@@ -328,7 +391,7 @@ def sidebar_select():
            '  </include>',
            '  <include name="SidebarSelectVideos">']
     for key, n in sorted(index.items(), key=lambda kv: kv[1]):
-        if key in ('search', 'livetv'):
+        if key in ('search', 'livetv', 'guide'):
             continue
         out.append('    <onload condition="String.IsEqual(%s,%s)">SetFocus(9000,%d,absolute)</onload>'
                    % (prop('section'), key, n))
@@ -339,6 +402,10 @@ def sidebar_select():
             '    <onload>SetFocus(9000,%d,absolute)</onload>' % index['livetv'],
             '    <onload condition="PVR.HasTVChannels">SetFocus(50)</onload>',
             '    <onload condition="!PVR.HasTVChannels">SetFocus(7002)</onload>',
+            '  </include>',
+            '  <include name="SidebarSelectGuide">',
+            '    <onload>SetFocus(9000,%d,absolute)</onload>' % index['guide'],
+            '    <onload>SetFocus(50)</onload>',
             '  </include>',
             '  <include name="SidebarSelectSettings">',
             '    <onload condition="System.HasAddon(plugin.video.elementum)">SetFocus(9000,%d,absolute)</onload>'
@@ -363,6 +430,7 @@ def main():
                                      ('Control.IsVisible(52)', '52')])
     out += sidebar('SidebarTV', [(None, '50')])
     out += sidebar('SidebarSettings', [(None, '100')])
+    out += sidebar('SidebarGuide', [(None, '50')])
     out.append('</includes>')
     with open(OUT, 'w', encoding='utf-8') as handle:
         handle.write('\n'.join(out) + '\n')

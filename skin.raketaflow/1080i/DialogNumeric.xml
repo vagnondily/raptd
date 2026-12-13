@@ -110,7 +110,7 @@
       </control>
       <control type="button" id="21">
         <left>512</left><top>210</top><width>208</width><height>100</height>
-        <label>Valider</label><align>center</align><textoffsetx>0</textoffsetx>
+        <label>$LOCALIZE[31002]</label><align>center</align><textoffsetx>0</textoffsetx>
         <textcolor>accent</textcolor>
         <onleft>19</onleft>
         <onup>23</onup>
@@ -118,7 +118,7 @@
       </control>
       <control type="button" id="23">
         <left>512</left><top>324</top><width>208</width><height>100</height>
-        <label>Effacer</label><align>center</align><textoffsetx>0</textoffsetx>
+        <label>$LOCALIZE[31003]</label><align>center</align><textoffsetx>0</textoffsetx>
         <onleft>16</onleft>
         <onup>21</onup>
         <ondown>21</ondown>

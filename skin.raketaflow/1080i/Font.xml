@@ -47,5 +47,10 @@
       <filename>Inter-Bold.ttf</filename>
       <size>76</size>
     </font>
+      <font>
+      <name>font_top</name>
+      <filename>Inter-Bold.ttf</filename>
+      <size>200</size>
+    </font>
   </fontset>
 </fonts>

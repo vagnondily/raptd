@@ -41,6 +41,9 @@ def lang(string_id):
     return ADDON.getLocalizedString(string_id)
 
 
+T = lang          # T(32300) : texte traduit dans la langue de Kodi
+
+
 def notify(message, heading=NAME, ms=3000, icon=None):
     xbmcgui.Dialog().notification(heading, message, icon or ICON, ms, False)
 

@@ -150,6 +150,7 @@ class Explorer(object):
             'path': child['path'],
             'label': textmatch.strip_tags(child.get('label', '')),
             'site': child['params'].get('sourceName') or child['params'].get('site', ''),
+            'media_url': child['params'].get('sMediaUrl', ''),
             'order': result_rank * 1000 + depth * 100 + order,
         })
         with self.lock:
@@ -157,12 +158,15 @@ class Explorer(object):
                 self.found.append(info)
 
 
+TEXTS = ('Recherche de « %s »…', 'Analyse des sites : %d/%d')
+
+
 def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda text, pct: None,
-                 parallel=3):
+                 parallel=3, texts=TEXTS):
     """Cherche, explore et classe les sources. Renvoie (sources triées, résultats retenus, écartées)."""
     results = []
     for cat in work.search_cats():
-        progress('Recherche de « %s »…' % work.title, 5)
+        progress(texts[0] % work.title, 5)
         try:
             items = lister(vstream.search_url(work.title, cat))
         except Exception:
@@ -187,7 +191,7 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
                 return
             explorer.explore(result, rank_index)
             done[0] += 1
-            progress('Analyse des sites : %d/%d' % (done[0], len(results)),
+            progress(texts[1] % (done[0], len(results)),
                      10 + int(80 * done[0] / max(1, len(results))))
 
     queue = list(enumerate(results))

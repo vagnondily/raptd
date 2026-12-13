@@ -10,48 +10,46 @@ Il faut Kodi 21 (Omega). Sur la Mi Box, installe ou mets à jour Kodi depuis le 
 
 1. **Paramètres → Gestionnaire de fichiers → Ajouter une source → <Aucun>**.
 2. Tape `https://vagnondily.github.io/raptd/`, nomme la source **Raketa**, puis **OK**.
-3. **Extensions → Installer depuis un fichier zip → Raketa → `repository.raketaflow-1.0.0.zip`**.
+3. **Extensions → Installer depuis un fichier zip → Raketa → `repository.raketaflow-1.1.0.zip`**.
 
-## 3. Ajouter les dépôts vStream et Elementum
+Ce dépôt donne aussi accès à **vStream** : pas besoin d’ajouter son dépôt à la main.
 
-L’extension tire son catalogue de vStream et lit Trakt avec Elementum + Burst. Ces extensions ont leurs propres dépôts : ajoute-les de la même façon (source, puis zip du dépôt).
-
-| Extension | Source à ajouter |
-|---|---|
-| vStream | `https://kodi-vstream.github.io/repo/` |
-| Elementum + Burst (facultatif, pour Trakt en torrent) | `https://elementum.surge.sh/` |
-
-## 4. Installer le skin
+## 3. Installer le skin
 
 **Extensions → Installer depuis un dépôt → Raketa Flow Repository → Apparences → Raketa Flow → Installer**.
 
 L’extension Raketa Flow s’installe en même temps. Kodi propose ensuite de passer à la nouvelle apparence : réponds **Oui**.
 
-## 5. Lancer l’assistant
+## 4. Laisser faire l’assistant
 
-Au premier démarrage, l’accueil affiche **Lancer l’assistant**. Tu le retrouves aussi dans **Réglages → Assistant d’installation**. Il :
+Au premier démarrage, l’assistant s’ouvre tout seul (il reste dans **Réglages → Assistant d’installation**). Choisis la langue, puis les extras voulus. Il :
 
-1. installe vStream et IPTV Simple si leurs dépôts sont présents ;
-2. propose Elementum + Burst et les règle : lecture automatique, pas de CAM, même qualité que vStream ;
-3. installe l’extension Trakt (connecte ensuite ton compte dans ses réglages) ;
-4. règle la mémoire tampon de lecture (64 Mo conseillés sur Mi Box) ;
-5. retire l’élément « .. » en haut des dossiers ;
-6. propose d’ouvrir les réglages pour ajouter tes listes de chaînes.
+1. ajoute les dépôts nécessaires (vStream, Elementum, TMDb Helper) ;
+2. installe la langue de Kodi, vStream, IPTV Simple, InputStream Adaptive, InputStream FFmpeg Direct et a4kSubtitles ;
+3. installe les extras choisis : YouTube, Catch-up TV & More, Trakt, Elementum + Burst, TMDb Helper ;
+4. règle vStream sur les vues Raketa Flow, ainsi qu’Elementum et Burst (mêmes règles que vStream, toutes les sources publiques) et TMDb Helper (Elementum en lecteur par défaut) ;
+5. règle les sous-titres automatiques, la mémoire de lecture (64 Mo conseillés sur Mi Box) et le clavier ;
+6. retire l’élément « .. » des dossiers et installe l’écran de démarrage Raketa Flow.
 
-## 6. Ajouter tes chaînes TV (facultatif)
+Si un dépôt ne répond pas, l’assistant le dit : relance-le plus tard, il installe ce qui manque.
 
-1. **Réglages → Langues, qualité, listes IPTV → TV en direct**.
-2. Remplis jusqu’à 6 listes : un nom, et l’adresse ou le chemin du fichier M3U. Ajoute si tu veux l’adresse d’un guide des programmes (XMLTV).
-3. **Réglages → Analyser les chaînes TV**. Les chaînes qui marchent, dans la qualité choisie, apparaissent dans **TV en direct**.
+Pour Trakt, connecte ensuite ton compte : **Réglages → Connecter mon compte Trakt**.
 
-Utilise uniquement des listes que tu as le droit d’utiliser. Raketa Flow n’en fournit aucune, et Canal+ demande un abonnement.
+## 5. Ajouter des chaînes TV (facultatif)
+
+- **Listes publiques iptv-org** : **Réglages → Ajouter des listes iptv-org**, puis choisis par pays (Madagascar, France…), langue, catégorie ou région.
+- **Tes propres listes** : **Réglages → Réglages Raketa Flow → TV en direct**. Remplis jusqu’à 6 listes (un nom, et l’adresse ou le chemin du fichier M3U). Tu peux y ajouter un guide des programmes XMLTV : une adresse web, ou un fichier sur clé USB.
+- Lance ensuite **Réglages → Analyser les chaînes TV**. Les chaînes qui marchent, dans la qualité choisie, apparaissent dans **TV en direct** et dans le **Guide TV**, rangées par catégorie avec Madagascar en tête (réglable).
+
+Utilise uniquement des listes que tu as le droit d’utiliser. Raketa Flow n’en fournit pas de privée, et Canal+ demande un abonnement.
 
 ## Conseils pour la Mi Box
 
-- **Torrents** : branche une clé USB, puis choisis un dossier dessus dans **Réglages de l’extension → Torrents et Trakt → Dossier de cache des torrents** et appuie sur **Appliquer ces réglages à Elementum et Burst**.
+- **Torrents** : branche une clé USB, choisis un dossier dessus dans **Réglages Raketa Flow → Torrents et Trakt → Dossier de cache des torrents**, puis appuie sur **Appliquer ces réglages à Elementum et Burst**.
 - **Rangée figée ou vide** : **Réglages → Vider le cache des listes**.
+- **Changer la langue** : **Réglages → Langue de l’interface** (français ou anglais).
 - **Revenir à l’apparence d’origine** : **Réglages → Revenir à l’apparence Estuary**.
 
 ## Installer sans le dépôt
 
-Les zips sont aussi dans `packages/`. Installe d’abord `plugin.video.raketaflow`, puis `skin.raketaflow`, avec **Installer depuis un fichier zip**. Sans le dépôt, les mises à jour ne sont pas automatiques.
+Les zips sont aussi dans `packages/`. Installe d’abord `plugin.video.raketaflow`, puis `skin.raketaflow`, avec **Installer depuis un fichier zip**. Sans le dépôt, les mises à jour ne sont pas automatiques et vStream doit être installé depuis son propre dépôt.

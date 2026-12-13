@@ -1,96 +1,232 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Commandes pendant la lecture : grosses touches lisibles, la pause au centre. -->
+<!-- Commandes pendant la lecture, façon Crunchyroll : une rangée d'icônes, la pause au centre de
+     l'attention (déjà sélectionnée), puis passer l'intro, épisode suivant, épisodes, audio,
+     sous-titres, vitesse, source, image et arrêt. -->
 <window>
-  <defaultcontrol always="true">111</defaultcontrol>
+  <defaultcontrol always="true">100</defaultcontrol>
+  <onload>SetFocus(100,1,absolute)</onload>
   <controls>
     <control type="image">
-      <left>0</left><top>520</top><width>1920</width><height>560</height>
+      <left>0</left><top>0</top><width>1920</width><height>300</height>
+      <texture>fade_top.png</texture>
+    </control>
+    <control type="image">
+      <left>0</left><top>560</top><width>1920</width><height>520</height>
       <texture>fade_bottom.png</texture>
     </control>
+
+    <!-- En haut : série, épisode, titre ; heure à droite. -->
     <control type="group">
       <visible>Player.HasMedia</visible>
+      <animation effect="slide" start="0,-40" end="0,0" time="250" tween="cubic" easing="out">WindowOpen</animation>
       <control type="label">
-        <left>120</left><top>742</top><width>1680</width><height>40</height>
+        <left>120</left><top>56</top><width>1400</width><height>40</height>
         <font>font13_semi</font><textcolor>accent</textcolor>
         <label>$VAR[OSDKicker]</label>
       </control>
       <control type="label">
-        <left>120</left><top>780</top><width>1680</width><height>80</height>
+        <left>120</left><top>96</top><width>1400</width><height>80</height>
         <font>font30_title</font><textcolor>text</textcolor>
         <label>$INFO[VideoPlayer.Title]</label>
       </control>
-      <control type="progress">
-        <left>120</left><top>880</top><width>1680</width><height>8</height>
-        <info>Player.Progress</info>
-      </control>
       <control type="label">
-        <left>120</left><top>896</top><width>600</width><height>40</height>
-        <font>font12</font><textcolor>dim</textcolor>
-        <label>$INFO[Player.Time]</label>
-      </control>
-      <control type="label">
-        <left>1200</left><top>896</top><width>600</width><height>40</height>
-        <font>font12</font><textcolor>dim</textcolor><align>right</align>
-        <label>$INFO[Player.TimeRemaining,- ]$INFO[Player.FinishTime,  ·  fin à ]</label>
-        <visible>!VideoPlayer.Content(livetv)</visible>
+        <left>1500</left><top>60</top><width>300</width><height>60</height>
+        <font>font20_title</font><textcolor>dim</textcolor><align>right</align>
+        <label>$INFO[System.Time]</label>
       </control>
     </control>
 
-    <control type="grouplist" id="100">
-      <left>120</left><top>950</top><width>1680</width><height>84</height>
-      <orientation>horizontal</orientation><align>center</align><itemgap>16</itemgap>
-      <control type="button" id="110">
-        <width>220</width><height>76</height>
-        <label>− 10 s</label><align>center</align><textoffsetx>10</textoffsetx>
-        <onclick>Seek(-10)</onclick>
+    <!-- Aperçu de l'épisode suivant quand « Suivant » est sélectionné (comme Netflix). -->
+    <control type="group">
+      <left>1180</left><top>430</top>
+      <visible>Control.HasFocus(100) + String.IsEqual(Container(100).ListItem.Property(key),next) + !String.IsEmpty(Window(Home).Property(raketa.next.url))</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <control type="image">
+        <left>0</left><top>0</top><width>620</width><height>380</height>
+        <texture border="16">rounded.png</texture><colordiffuse>glass</colordiffuse>
+      </control>
+      <control type="image">
+        <left>20</left><top>20</top><width>580</width><height>220</height>
+        <aspectratio>scale</aspectratio>
+        <texture background="true" diffuse="mask_landscape.png">$INFO[Window(Home).Property(raketa.next.thumb)]</texture>
+      </control>
+      <control type="label">
+        <left>20</left><top>250</top><width>580</width><height>36</height>
+        <font>font12</font><textcolor>accent</textcolor>
+        <label>$LOCALIZE[31052]$INFO[Window(Home).Property(raketa.next.label),  ·  ]</label>
+      </control>
+      <control type="label">
+        <left>20</left><top>286</top><width>580</width><height>44</height>
+        <font>font14_bold</font><textcolor>text</textcolor>
+        <label>$INFO[Window(Home).Property(raketa.next.name)]</label>
+      </control>
+      <control type="label">
+        <left>20</left><top>330</top><width>580</width><height>36</height>
+        <font>font12</font><textcolor>dim</textcolor>
+        <label>$VAR[OSDNextState]</label>
+      </control>
+    </control>
+
+    <!-- Barre de progression et temps. -->
+    <control type="group">
+      <visible>Player.HasMedia</visible>
+      <control type="progress">
+        <left>120</left><top>846</top><width>1680</width><height>8</height>
+        <info>Player.Progress</info>
+      </control>
+      <control type="label">
+        <left>120</left><top>862</top><width>600</width><height>40</height>
+        <font>font12</font><textcolor>text</textcolor>
+        <label>$INFO[Player.Time]</label>
+      </control>
+      <control type="label">
+        <left>1100</left><top>862</top><width>700</width><height>40</height>
+        <font>font12</font><textcolor>dim</textcolor><align>right</align>
+        <label>$INFO[Player.TimeRemaining,- ]$INFO[Player.FinishTime,  ·  $LOCALIZE[31068] ]</label>
         <visible>!VideoPlayer.Content(livetv)</visible>
       </control>
-      <control type="button" id="115">
-        <width>220</width><height>76</height>
-        <label>Chaîne −</label><align>center</align><textoffsetx>10</textoffsetx>
-        <onclick>Action(ChannelDown)</onclick>
+      <control type="label">
+        <left>1100</left><top>862</top><width>700</width><height>40</height>
+        <font>font12</font><textcolor>dim</textcolor><align>right</align>
+        <label>$INFO[VideoPlayer.NextTitle,$LOCALIZE[31086] : ]$INFO[VideoPlayer.NextStartTime,  ·  ]</label>
         <visible>VideoPlayer.Content(livetv)</visible>
       </control>
-      <control type="button" id="111">
-        <width>260</width><height>76</height>
-        <label>$VAR[OSDPlayLabel]</label><align>center</align><textoffsetx>10</textoffsetx>
-        <onclick>PlayerControl(Play)</onclick>
-      </control>
-      <control type="button" id="112">
-        <width>220</width><height>76</height>
-        <label>+ 30 s</label><align>center</align><textoffsetx>10</textoffsetx>
-        <onclick>Seek(30)</onclick>
-        <visible>!VideoPlayer.Content(livetv)</visible>
-      </control>
-      <control type="button" id="116">
-        <width>220</width><height>76</height>
-        <label>Chaîne +</label><align>center</align><textoffsetx>10</textoffsetx>
-        <onclick>Action(ChannelUp)</onclick>
-        <visible>VideoPlayer.Content(livetv)</visible>
-      </control>
-      <control type="button" id="113">
-        <width>260</width><height>76</height>
-        <label>$INFO[VideoPlayer.AudioLanguage,Audio : ]</label><align>center</align><textoffsetx>10</textoffsetx>
-        <onclick>Action(AudioNextLanguage)</onclick>
-        <visible>Integer.IsGreater(VideoPlayer.AudioStreamCount,1)</visible>
-      </control>
-      <control type="button" id="114">
-        <width>300</width><height>76</height>
-        <label>$VAR[OSDSubtitleLabel]</label><align>center</align><textoffsetx>10</textoffsetx>
-        <onclick>Action(CycleSubtitle)</onclick>
-        <visible>VideoPlayer.HasSubtitles</visible>
-      </control>
-      <control type="button" id="117">
-        <width>300</width><height>76</height>
-        <label>Épisode suivant</label><align>center</align><textoffsetx>10</textoffsetx>
-        <onclick>PlayerControl(Next)</onclick>
-        <visible>Player.HasNext</visible>
-      </control>
-      <control type="button" id="118">
-        <width>220</width><height>76</height>
-        <label>Arrêter</label><align>center</align><textoffsetx>10</textoffsetx>
-        <onclick>PlayerControl(Stop)</onclick>
-      </control>
+    </control>
+
+    <!-- Rangée d'icônes. -->
+    <control type="list" id="100">
+      <left>120</left><top>914</top><width>1680</width><height>132</height>
+      <orientation>horizontal</orientation><scrolltime>150</scrolltime>
+      <onup>noop</onup><ondown>noop</ondown>
+      <itemlayout width="140" height="132">
+        <control type="image">
+          <left>42</left><top>8</top><width>56</width><height>56</height>
+          <texture colordiffuse="text">$INFO[ListItem.Icon]</texture>
+          <visible>!String.IsEqual(ListItem.Property(state),none)</visible>
+        </control>
+        <control type="image">
+          <left>42</left><top>8</top><width>56</width><height>56</height>
+          <texture colordiffuse="mute">$INFO[ListItem.Icon]</texture>
+          <visible>String.IsEqual(ListItem.Property(state),none)</visible>
+        </control>
+        <control type="label">
+          <left>0</left><top>76</top><width>140</width><height>40</height>
+          <font>font12</font><textcolor>dim</textcolor><align>center</align>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="140" height="132">
+        <control type="image">
+          <left>30</left><top>-4</top><width>80</width><height>80</height>
+          <texture colordiffuse="focus">pill.png</texture>
+          <visible>Control.HasFocus(100) + !String.IsEqual(ListItem.Property(state),none)</visible>
+        </control>
+        <control type="image">
+          <left>30</left><top>-4</top><width>80</width><height>80</height>
+          <texture colordiffuse="line">pill.png</texture>
+          <visible>Control.HasFocus(100) + String.IsEqual(ListItem.Property(state),none)</visible>
+        </control>
+        <control type="image">
+          <left>42</left><top>8</top><width>56</width><height>56</height>
+          <texture colordiffuse="focustext">$INFO[ListItem.Icon]</texture>
+          <visible>Control.HasFocus(100) + !String.IsEqual(ListItem.Property(state),none)</visible>
+        </control>
+        <control type="image">
+          <left>42</left><top>8</top><width>56</width><height>56</height>
+          <texture colordiffuse="mute">$INFO[ListItem.Icon]</texture>
+          <visible>!Control.HasFocus(100) | String.IsEqual(ListItem.Property(state),none)</visible>
+        </control>
+        <control type="label">
+          <left>-20</left><top>76</top><width>180</width><height>40</height>
+          <font>font13_semi</font><textcolor>text</textcolor><align>center</align>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </focusedlayout>
+      <content>
+        <!-- Vidéo -->
+        <item>
+          <label>$LOCALIZE[31048]</label><icon>icons/back10.png</icon>
+          <onclick>Seek(-10)</onclick>
+          <visible>!VideoPlayer.Content(livetv)</visible>
+        </item>
+        <!-- TV -->
+        <item>
+          <label>$LOCALIZE[31049]</label><icon>icons/prev.png</icon>
+          <onclick>Action(ChannelDown)</onclick>
+          <visible>VideoPlayer.Content(livetv)</visible>
+        </item>
+        <item>
+          <label>$VAR[OSDPlayLabel]</label><icon>$VAR[OSDPlayIcon]</icon>
+          <onclick>PlayerControl(Play)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[31050]</label><icon>icons/fwd10.png</icon>
+          <onclick>Seek(10)</onclick>
+          <visible>!VideoPlayer.Content(livetv)</visible>
+        </item>
+        <item>
+          <label>$LOCALIZE[31051]</label><icon>icons/next.png</icon>
+          <onclick>Action(ChannelUp)</onclick>
+          <visible>VideoPlayer.Content(livetv)</visible>
+        </item>
+        <item>
+          <label>$LOCALIZE[31158]</label><icon>icons/skip.png</icon>
+          <onclick>Dialog.Close(videoosd)</onclick>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=skipintro)</onclick>
+          <visible>!VideoPlayer.Content(livetv) + !String.IsEmpty(Window(Home).Property(raketa.playing))</visible>
+        </item>
+        <!-- Épisode suivant : grisé si aucune source n'a été trouvée, absent s'il n'y en a pas. -->
+        <item>
+          <label>$LOCALIZE[31087]</label><icon>icons/next.png</icon>
+          <property name="key">next</property>
+          <property name="state">$INFO[Window(Home).Property(raketa.next.state)]</property>
+          <onclick condition="!String.IsEmpty(Window(Home).Property(raketa.next.url)) + !String.IsEqual(Window(Home).Property(raketa.next.state),none)">Dialog.Close(videoosd)</onclick>
+          <onclick condition="!String.IsEmpty(Window(Home).Property(raketa.next.url)) + !String.IsEqual(Window(Home).Property(raketa.next.state),none)">RunPlugin(plugin://plugin.video.raketaflow/?a=next)</onclick>
+          <onclick condition="String.IsEmpty(Window(Home).Property(raketa.next.url))">PlayerControl(Next)</onclick>
+          <visible>!VideoPlayer.Content(livetv) + [!String.IsEmpty(Window(Home).Property(raketa.next.url)) | Player.HasNext]</visible>
+        </item>
+        <item>
+          <label>$LOCALIZE[31070]</label><icon>icons/episodes.png</icon>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=episodes)</onclick>
+          <visible>VideoPlayer.Content(episodes) + !String.IsEmpty(Window(Home).Property(raketa.playing))</visible>
+        </item>
+        <item>
+          <label>$LOCALIZE[31078]</label><icon>icons/guide.png</icon>
+          <onclick>ActivateWindow(TVGuide)</onclick>
+          <visible>VideoPlayer.Content(livetv)</visible>
+        </item>
+        <item>
+          <label>$LOCALIZE[31019]</label><icon>icons/livetv.png</icon>
+          <onclick>ActivateWindow(PVROSDChannels)</onclick>
+          <visible>VideoPlayer.Content(livetv)</visible>
+        </item>
+        <item>
+          <label>$LOCALIZE[31071]</label><icon>icons/audio.png</icon>
+          <onclick>ActivateWindow(osdaudiosettings)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[31072]</label><icon>icons/cc.png</icon>
+          <onclick>ActivateWindow(osdsubtitlesettings)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[31073]</label><icon>icons/speed.png</icon>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=speed)</onclick>
+          <visible>!VideoPlayer.Content(livetv)</visible>
+        </item>
+        <item>
+          <label>$LOCALIZE[31074]</label><icon>icons/source.png</icon>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=source)</onclick>
+          <visible>!String.IsEmpty(Window(Home).Property(raketa.playing))</visible>
+        </item>
+        <item>
+          <label>$LOCALIZE[31075]</label><icon>icons/tune.png</icon>
+          <onclick>ActivateWindow(osdvideosettings)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[31053]</label><icon>icons/stop.png</icon>
+          <onclick>PlayerControl(Stop)</onclick>
+        </item>
+      </content>
     </control>
   </controls>
 </window>

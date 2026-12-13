@@ -1,0 +1,51 @@
+{
+  "comment": "Add-ons installés par l'assistant Raketa Flow. Une copie à jour est lue sur GitHub (vagnondily/raptd, branche main) : corriger une adresse là-bas suffit, sans nouvelle version.",
+  "version": 2,
+  "repositories": [
+    {
+      "id": "repository.vstream",
+      "name": "vStream",
+      "addons_xml": "https://raw.githubusercontent.com/Kodi-vStream/venom-xbmc-addons/master/addons.xml",
+      "datadir": "https://raw.githubusercontent.com/Kodi-vStream/venom-xbmc-addons/master/repo/"
+    },
+    {
+      "id": "repository.elementumorg",
+      "name": "Elementum",
+      "github_release": "elgatito/repository.elementumorg",
+      "index": "https://elementum.surge.sh/",
+      "pattern": "repository\\.elementumorg-[0-9.]+\\.zip"
+    },
+    {
+      "id": "repository.jurialmunkey",
+      "name": "jurialmunkey (TMDb Helper)",
+      "github_release": "jurialmunkey/repository.jurialmunkey",
+      "index": "https://jurialmunkey.github.io/repository.jurialmunkey/",
+      "pattern": "repository\\.jurialmunkey-[0-9.]+\\.zip"
+    }
+  ],
+  "addons": [
+    {"id": "resource.language.fr_fr", "name": "Français (langue de Kodi)", "group": "core", "when": "lang_fr"},
+    {"id": "plugin.video.vstream", "name": "vStream", "group": "core", "repo": "repository.vstream",
+     "why": "Le catalogue : films, séries, animes, documentaires, replay."},
+    {"id": "pvr.iptvsimple", "name": "PVR IPTV Simple Client", "group": "core",
+     "why": "La TV en direct et le guide des programmes."},
+    {"id": "inputstream.adaptive", "name": "InputStream Adaptive", "group": "core",
+     "why": "Lecture fluide des flux HLS/DASH (TV, replay, YouTube)."},
+    {"id": "inputstream.ffmpegdirect", "name": "InputStream FFmpeg Direct", "group": "core",
+     "why": "Flux TV difficiles, retour en arrière sur le direct."},
+    {"id": "service.subtitles.a4ksubtitles", "name": "a4kSubtitles", "group": "core",
+     "why": "Sous-titres téléchargés automatiquement (OpenSubtitles, Podnapisi, SubDL…)."},
+    {"id": "plugin.video.youtube", "name": "YouTube", "group": "plus",
+     "why": "Bandes-annonces dans les fiches."},
+    {"id": "plugin.video.catchuptvandmore", "name": "Catch-up TV & More", "group": "plus",
+     "why": "Replay et direct gratuits et légaux de nombreuses chaînes (France, Belgique, Suisse, Afrique…)."},
+    {"id": "script.trakt", "name": "Trakt", "group": "plus",
+     "why": "Synchronise ce que tu regardes avec ton compte Trakt."},
+    {"id": "plugin.video.elementum", "name": "Elementum", "group": "torrent", "repo": "repository.elementumorg",
+     "why": "Lecteur torrent de Trakt et de TMDb Helper."},
+    {"id": "script.elementum.burst", "name": "Elementum Burst", "group": "torrent", "repo": "repository.elementumorg",
+     "why": "Les sources torrent d'Elementum (toutes activables)."},
+    {"id": "plugin.video.themoviedb.helper", "name": "TMDb Helper", "group": "torrent", "repo": "repository.jurialmunkey",
+     "why": "Fiches détaillées, listes Trakt et TMDB, lecture par Elementum par défaut."}
+  ]
+}

@@ -10,7 +10,7 @@
       </control>
       <control type="label">
         <left>24</left><top>0</top><width>180</width><height>90</height>
-        <aligny>center</aligny><label>Volume</label><textcolor>accent</textcolor>
+        <aligny>center</aligny><label>$LOCALIZE[31013]</label><textcolor>accent</textcolor>
       </control>
       <control type="progress" id="29999">
         <left>200</left><top>38</top><width>290</width><height>14</height>

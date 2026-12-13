@@ -99,7 +99,13 @@ def main():
             os.remove(os.path.join(ROOT, old))
     shutil.copyfile(os.path.join(PACKAGES, REPOSITORY, '%s-%s.zip' % (REPOSITORY, repo_version)),
                     os.path.join(ROOT, '%s-%s.zip' % (REPOSITORY, repo_version)))
-    print('addons.xml, addons.xml.md5 et %s-%s.zip à jour' % (REPOSITORY, repo_version))
+    zip_name = '%s-%s.zip' % (REPOSITORY, repo_version)
+    page = ('<!doctype html>\n<html lang="fr">\n'
+            '<head><meta charset="utf-8"><title>Raketa Flow — dépôt Kodi</title></head>\n'
+            '<body>\n<a href="%s">%s</a><br>\n</body>\n</html>\n') % (zip_name, zip_name)
+    with open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8', newline='\n') as handle:
+        handle.write(page)      # page lue par Kodi quand on ajoute la source https://…/raptd/
+    print('addons.xml, addons.xml.md5, index.html et %s à jour' % zip_name)
 
 
 if __name__ == '__main__':

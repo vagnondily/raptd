@@ -38,11 +38,11 @@
       <control type="textbox">
         <left>0</left><top>0</top><width>1100</width><height>120</height>
         <font>font13</font><textcolor>dim</textcolor>
-        <label>Bienvenue dans Raketa Flow. L’assistant installe vStream (catalogue), la TV et, si vous le voulez, Elementum et Trakt. Il suffit ensuite de cliquer sur un titre : la meilleure source se lance seule.</label>
+        <label>$LOCALIZE[31014]</label>
       </control>
       <control type="button" id="7000">
         <left>0</left><top>140</top><width>520</width><height>80</height>
-        <label>Lancer l’assistant</label><align>center</align><textoffsetx>10</textoffsetx>
+        <label>$LOCALIZE[31015]</label><align>center</align><textoffsetx>10</textoffsetx>
         <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=setup)</onclick>
         <onleft>9000</onleft><ondown>5000</ondown>
       </control>

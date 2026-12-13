@@ -14,7 +14,7 @@
       <control type="label">
         <left>710</left><top>470</top><width>500</width><height>140</height>
         <align>center</align><aligny>center</aligny><font>font13_semi</font>
-        <label>Chargement $INFO[Player.CacheLevel,,%]</label><textcolor>text</textcolor>
+        <label>$LOCALIZE[31046] $INFO[Player.CacheLevel,,%]</label><textcolor>text</textcolor>
       </control>
     </control>
     <!-- Barre rapide pendant une avance / un retour, ou en pause. -->
@@ -41,7 +41,7 @@
       <control type="label">
         <left>1000</left><top>978</top><width>800</width><height>40</height>
         <font>font12</font><textcolor>accent</textcolor><align>right</align>
-        <label>Pause · OK pour reprendre</label>
+        <label>$LOCALIZE[31047]</label>
         <visible>Player.Paused</visible>
       </control>
     </control>

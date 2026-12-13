@@ -289,8 +289,10 @@ def write_m3u(channels, path, epg_url=''):
     for number, channel in enumerate(channels, 1):
         attrs = dict(channel.get('attrs') or {})
         attrs.setdefault('tvg-name', channel['name'])
-        attrs['tvg-chno'] = str(number)
-        if not attrs.get('group-title'):
+        attrs['tvg-chno'] = str(channel.get('number') or number)
+        if channel.get('group'):
+            attrs['group-title'] = channel['group']        # rangement Raketa (pays favori, catégories…)
+        elif not attrs.get('group-title'):
             attrs['group-title'] = channel.get('source') or 'TV'
         quality = quality_label((channel.get('probe') or {}).get('height'))
         attrs['raketa-quality'] = quality

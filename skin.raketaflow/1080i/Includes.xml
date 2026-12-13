@@ -74,9 +74,10 @@
     <texturesliderbar colordiffuse="line">pill.png</texturesliderbar>
     <textureslidernib colordiffuse="accent">pill.png</textureslidernib>
     <textureslidernibfocus colordiffuse="accent">pill.png</textureslidernibfocus>
-    <sliderwidth>300</sliderwidth>
+    <sliderwidth>260</sliderwidth>
     <sliderheight>16</sliderheight>
     <textoffsetx>30</textoffsetx>
+    <textwidth>600</textwidth>
     <aligny>center</aligny>
   </default>
   <!-- selectedcolor : sans elle, Kodi rend invisible le texte d'un élément « sélectionné ». -->
@@ -168,40 +169,57 @@
   <!-- Ligne d'infos sous le titre : année · genre · durée · note, ou programme en cours pour une chaîne. -->
   <variable name="MetaLine">
     <value condition="!String.IsEmpty(ListItem.ChannelName)">$INFO[ListItem.StartTime]$INFO[ListItem.EndTime, – ]$INFO[ListItem.Title,   ]</value>
-    <value condition="String.IsEqual(ListItem.DBType,episode)">$INFO[ListItem.TVShowTitle]$INFO[ListItem.Season,   Saison ]$INFO[ListItem.Episode, · Épisode ]$INFO[ListItem.Duration(mins),   , min]</value>
+    <value condition="String.IsEqual(ListItem.DBType,episode)">$INFO[ListItem.TVShowTitle]$INFO[ListItem.Season,   $LOCALIZE[31054] ]$INFO[ListItem.Episode, · $LOCALIZE[31055] ]$INFO[ListItem.Duration(mins),   , min]</value>
     <value>$INFO[ListItem.Year]$INFO[ListItem.Genre,   ]$INFO[ListItem.Duration(mins),   , min]$INFO[ListItem.Rating,   ★ ]</value>
   </variable>
   <variable name="TileSubLine">
     <value condition="!String.IsEmpty(ListItem.ChannelName)">$INFO[ListItem.Title]</value>
-    <value condition="String.IsEqual(ListItem.DBType,episode)">$INFO[ListItem.Season,Saison , · ]$INFO[ListItem.Episode,Épisode ]</value>
+    <value condition="String.IsEqual(ListItem.DBType,episode)">$INFO[ListItem.Season,$LOCALIZE[31054] , · ]$INFO[ListItem.Episode,$LOCALIZE[31055] ]</value>
     <value>$INFO[ListItem.Label2]</value>
   </variable>
 
   <!-- ===== Lecture ===== -->
   <variable name="OSDPlayLabel">
-    <value condition="Player.Paused">Lecture</value>
-    <value>Pause</value>
+    <value condition="Player.Paused">$LOCALIZE[31010]</value>
+    <value>$LOCALIZE[31009]</value>
   </variable>
-  <variable name="OSDSubtitleLabel">
-    <value condition="VideoPlayer.SubtitlesEnabled">$INFO[VideoPlayer.SubtitlesLanguage,Sous-titres : ]</value>
-    <value>Sous-titres : non</value>
+  <!-- Genre d'un programme TV, sauf « Autre / Inconnu » (guide sans catégorie). -->
+  <variable name="GuideGenre">
+    <value condition="String.IsEmpty(ListItem.Genre) | String.IsEqual(ListItem.Genre,$LOCALIZE[19499])"></value>
+    <value>$INFO[ListItem.Genre,  ·  ]</value>
+  </variable>
+  <variable name="OSDPlayIcon">
+    <value condition="Player.Paused">icons/play.png</value>
+    <value>icons/pause.png</value>
+  </variable>
+  <variable name="OSDNextState">
+    <value condition="String.IsEqual(Window(Home).Property(raketa.next.state),searching)">$LOCALIZE[31076]</value>
+    <value condition="String.IsEqual(Window(Home).Property(raketa.next.state),none)">$LOCALIZE[31077]</value>
+    <value>$LOCALIZE[31088]</value>
   </variable>
   <variable name="OSDKicker">
-    <value condition="VideoPlayer.Content(livetv)">EN DIRECT$INFO[VideoPlayer.ChannelName,  ·  ]</value>
-    <value condition="VideoPlayer.Content(episodes) | !String.IsEmpty(VideoPlayer.TVShowTitle)">$INFO[VideoPlayer.TVShowTitle]$INFO[VideoPlayer.Season,  ·  Saison ]$INFO[VideoPlayer.Episode, · Épisode ]</value>
+    <value condition="VideoPlayer.Content(livetv)">$LOCALIZE[31018]$INFO[VideoPlayer.ChannelName,  ·  ]</value>
+    <value condition="VideoPlayer.Content(episodes) | !String.IsEmpty(VideoPlayer.TVShowTitle)">$INFO[VideoPlayer.TVShowTitle]$INFO[VideoPlayer.Season,  ·  $LOCALIZE[31054] ]$INFO[VideoPlayer.Episode, · $LOCALIZE[31055] ]</value>
     <value>$INFO[VideoPlayer.Year]$INFO[VideoPlayer.Genre,  ·  ]</value>
   </variable>
 
   <variable name="SettingsHelp">
-    <value condition="Control.HasFocus(101)">Choisissez l’ordre des langues (multi, VF, VOSTFR), la qualité minimale (720p par défaut) et si l’on peut descendre plus bas quand rien d’autre ne marche. C’est aussi ici que vous collez vos 6 listes IPTV.</value>
-    <value condition="Control.HasFocus(102)">Teste chaque chaîne de vos listes, retire celles qui ne répondent pas et garde la meilleure version de chaque chaîne. Compter une à quelques minutes.</value>
-    <value condition="Control.HasFocus(103)">Combien de chaînes ont été gardées, écartées, et pourquoi.</value>
-    <value condition="Control.HasFocus(104)">Coché : la touche Retour arrête la vidéo ou la chaîne. Relancez le même titre pour reprendre là où vous étiez.</value>
-    <value condition="Control.HasFocus(105)">Installe et règle vStream, la TV (IPTV Simple), Elementum + Burst et la mémoire de lecture.</value>
-    <value condition="Control.HasFocus(106)">Affiche un code à saisir sur trakt.tv/activate pour remplir « Ma liste ».</value>
-    <value condition="Control.HasFocus(109)">Les rangées de l’accueil sont gardées quelques heures pour s’afficher vite sur une petite box.</value>
-    <value condition="Control.HasFocus(113)">Repasse à l’apparence d’origine de Kodi. Raketa Flow reste installé.</value>
-    <value>Choisissez un réglage.</value>
+    <value condition="Control.HasFocus(101)">$LOCALIZE[31058]</value>
+    <value condition="Control.HasFocus(102)">$LOCALIZE[31059]</value>
+    <value condition="Control.HasFocus(103)">$LOCALIZE[31060]</value>
+    <value condition="Control.HasFocus(104)">$LOCALIZE[31061]</value>
+    <value condition="Control.HasFocus(105)">$LOCALIZE[31062]</value>
+    <value condition="Control.HasFocus(106)">$LOCALIZE[31063]</value>
+    <value condition="Control.HasFocus(109)">$LOCALIZE[31064]</value>
+    <value condition="Control.HasFocus(113)">$LOCALIZE[31065]</value>
+    <value condition="Control.HasFocus(120)">$LOCALIZE[31089]</value>
+    <value condition="Control.HasFocus(121)">$LOCALIZE[31090]</value>
+    <value condition="Control.HasFocus(122)">$LOCALIZE[31091]</value>
+    <value condition="Control.HasFocus(123)">$LOCALIZE[31092]</value>
+    <value condition="Control.HasFocus(124)">$LOCALIZE[31093]</value>
+    <value condition="Control.HasFocus(125)">$LOCALIZE[31094]</value>
+    <value condition="Control.HasFocus(126)">$LOCALIZE[31095]</value>
+    <value>$LOCALIZE[31066]</value>
   </variable>
 
   <!-- ===== Héros : grand titre, infos et résumé de l'élément sélectionné ===== -->
@@ -377,6 +395,28 @@
   </include>
 
   <!-- Vignette 16:9 (reprises, chaînes, épisodes, sites) avec titre et sous-titre. -->
+  <!-- Top 10 : grand numéro à gauche de l'affiche, comme Netflix. -->
+  <include name="TopTile">
+    <param name="focused" default="false" />
+    <definition>
+      <control type="label">
+        <left>-60</left><top>70</top><width>240</width><height>260</height>
+        <font>font_top</font><textcolor>4DF5F7FA</textcolor><align>right</align><aligny>bottom</aligny>
+        <label>$INFO[ListItem.CurrentItem]</label>
+        <visible>!$PARAM[focused]</visible>
+      </control>
+      <control type="label">
+        <left>-60</left><top>70</top><width>240</width><height>260</height>
+        <font>font_top</font><textcolor>accent</textcolor><align>right</align><aligny>bottom</aligny>
+        <label>$INFO[ListItem.CurrentItem]</label>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="group">
+        <left>96</left>
+        <include content="PosterTile"><param name="focused" value="$PARAM[focused]" /></include>
+      </control>
+    </definition>
+  </include>
   <include name="WideTile">
     <param name="focused" default="false" />
     <definition>

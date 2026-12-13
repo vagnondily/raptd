@@ -1,0 +1,174 @@
+# -*- coding: utf-8 -*-
+"""Listes publiques iptv-org et rangement des chaînes. Sans dépendance à Kodi.
+
+iptv-org (https://github.com/iptv-org/iptv) publie des listes M3U de chaînes diffusées
+librement, rangées par catégorie, langue, pays, région, subdivision et ville :
+  https://iptv-org.github.io/iptv/categories/news.m3u
+  https://iptv-org.github.io/iptv/languages/fra.m3u
+  https://iptv-org.github.io/iptv/countries/mg.m3u
+  https://iptv-org.github.io/iptv/regions/afr.m3u
+Chaque chaîne y porte tvg-id="Nom.cc@flux" (cc = pays), tvg-logo et group-title
+(catégories séparées par « ; »). Raketa Flow s'en sert pour ranger la TV comme un bouquet :
+pays favori en premier (Madagascar), puis par catégorie, numéros qui se suivent.
+"""
+import re
+
+BASE = 'https://iptv-org.github.io/iptv/'
+
+COUNTRIES = [
+    ('mg', 'Madagascar'), ('fr', 'France'), ('re', 'La Réunion'), ('mu', 'Maurice'), ('km', 'Comores'),
+    ('yt', 'Mayotte'), ('sc', 'Seychelles'), ('be', 'Belgique'), ('ch', 'Suisse'), ('lu', 'Luxembourg'),
+    ('mc', 'Monaco'), ('ca', 'Canada'), ('sn', 'Sénégal'), ('ci', 'Côte d’Ivoire'), ('cm', 'Cameroun'),
+    ('cd', 'RD Congo'), ('cg', 'Congo'), ('ga', 'Gabon'), ('bj', 'Bénin'), ('tg', 'Togo'), ('ml', 'Mali'),
+    ('bf', 'Burkina Faso'), ('ne', 'Niger'), ('gn', 'Guinée'), ('ht', 'Haïti'), ('ma', 'Maroc'),
+    ('dz', 'Algérie'), ('tn', 'Tunisie'), ('za', 'Afrique du Sud'), ('ng', 'Nigeria'), ('ke', 'Kenya'),
+    ('us', 'États-Unis'), ('gb', 'Royaume-Uni'), ('es', 'Espagne'), ('it', 'Italie'), ('de', 'Allemagne'),
+    ('pt', 'Portugal'), ('in', 'Inde'), ('cn', 'Chine'), ('jp', 'Japon'), ('int', 'International'),
+]
+LANGUAGES = [
+    ('fra', 'Français'), ('mlg', 'Malgache'), ('eng', 'Anglais'), ('ara', 'Arabe'), ('spa', 'Espagnol'),
+    ('por', 'Portugais'), ('deu', 'Allemand'), ('ita', 'Italien'), ('swa', 'Swahili'), ('hin', 'Hindi'),
+    ('zho', 'Chinois'), ('jpn', 'Japonais'),
+]
+REGIONS = [
+    ('afr', 'Afrique'), ('ssa', 'Afrique subsaharienne'), ('eur', 'Europe'), ('amer', 'Amériques'),
+    ('arab', 'Monde arabe'), ('asia', 'Asie'), ('int', 'International'),
+]
+# Catégories iptv-org -> libellé (français, anglais) et ordre dans le bouquet.
+CATEGORIES = [
+    ('general', 'Généralistes', 'General'), ('news', 'Info', 'News'), ('sports', 'Sport', 'Sports'),
+    ('movies', 'Cinéma', 'Movies'), ('series', 'Séries', 'Series'), ('entertainment', 'Divertissement',
+                                                                      'Entertainment'),
+    ('kids', 'Jeunesse', 'Kids'), ('animation', 'Animation', 'Animation'), ('family', 'Famille', 'Family'),
+    ('documentary', 'Documentaires', 'Documentary'), ('science', 'Sciences', 'Science'),
+    ('culture', 'Culture', 'Culture'), ('education', 'Éducation', 'Education'), ('music', 'Musique', 'Music'),
+    ('comedy', 'Humour', 'Comedy'), ('lifestyle', 'Art de vivre', 'Lifestyle'), ('cooking', 'Cuisine', 'Cooking'),
+    ('travel', 'Voyage', 'Travel'), ('outdoor', 'Nature', 'Outdoor'), ('auto', 'Auto-moto', 'Auto'),
+    ('classic', 'Classiques', 'Classic'), ('business', 'Économie', 'Business'), ('weather', 'Météo', 'Weather'),
+    ('legislative', 'Institutions', 'Legislative'), ('public', 'Service public', 'Public'),
+    ('religious', 'Religion', 'Religious'), ('shop', 'Téléachat', 'Shop'), ('relax', 'Détente', 'Relax'),
+    ('interactive', 'Interactif', 'Interactive'), ('undefined', 'Autres', 'Other'),
+]
+OTHER = 'undefined'
+
+
+def url(kind, code):
+    """kind : 'countries', 'languages', 'categories', 'regions' ; code : 'mg', 'fra', 'news'…"""
+    return '%s%s/%s.m3u' % (BASE, kind, code)
+
+
+def choices(kind):
+    """(code, libellé) proposés dans le sélecteur des réglages TV."""
+    if kind == 'countries':
+        return COUNTRIES
+    if kind == 'languages':
+        return LANGUAGES
+    if kind == 'regions':
+        return REGIONS
+    return [(code, fr) for code, fr, _ in CATEGORIES if code not in ('undefined', 'interactive')]
+
+
+def label_of(kind, code):
+    return dict(choices(kind)).get(code, code)
+
+
+_TVG_COUNTRY = re.compile(r'\.([a-z]{2})(?:@|$)', re.I)
+
+
+def country_of(channel):
+    """Pays d'une chaîne : tvg-country, sinon le suffixe de tvg-id (« TVM.mg@SD » -> « mg »)."""
+    attrs = channel.get('attrs') or {}
+    country = (attrs.get('tvg-country') or '').split(';')[0].strip().lower()
+    if country:
+        return country
+    match = _TVG_COUNTRY.search(attrs.get('tvg-id', ''))
+    return match.group(1).lower() if match else (channel.get('country') or '')
+
+
+def categories_of(channel):
+    """Catégories iptv-org d'une chaîne (group-title « News;General »), en codes."""
+    raw = (channel.get('attrs') or {}).get('group-title', '')
+    known = dict((fr.lower(), code) for code, fr, _ in CATEGORIES)
+    known.update((en.lower(), code) for code, _, en in CATEGORIES)
+    known.update((code, code) for code, _, _ in CATEGORIES)
+    out = []
+    for part in re.split(r'[;|,/]', raw):
+        code = known.get(part.strip().lower())
+        if code and code not in out:
+            out.append(code)
+    return out or [OTHER]
+
+
+def category_label(code, lang='fr'):
+    for key, fr, en in CATEGORIES:
+        if key == code:
+            return fr if lang == 'fr' else en
+    return code.capitalize()
+
+
+def _category_rank(code):
+    for index, (key, _, _) in enumerate(CATEGORIES):
+        if key == code:
+            return index
+    return len(CATEGORIES)
+
+
+def organize(channels, mode='category', favourite_countries=('mg',), lang='fr', country_names=None):
+    """Range les chaînes et fixe leur groupe (group-title), comme un bouquet.
+
+    mode : 'category' (Généralistes, Info, Sport…), 'country' (un groupe par pays) ou
+           'source' (un groupe par liste, dans l'ordre des réglages).
+    favourite_countries : leurs chaînes forment un groupe à part, en tête (ex. Madagascar).
+    Renvoie une nouvelle liste ordonnée ; chaque chaîne reçoit 'group' et 'number'.
+    """
+    names = dict(COUNTRIES)
+    names.update(country_names or {})
+    favourites = [c.strip().lower() for c in favourite_countries if c and c.strip()]
+    source_order = []
+    for channel in channels:
+        if channel.get('source') not in source_order:
+            source_order.append(channel.get('source'))
+    ranked = []
+    for index, channel in enumerate(channels):
+        country = country_of(channel)
+        category = categories_of(channel)[0]
+        if country in favourites:
+            group, key = names.get(country, country.upper()), (0, favourites.index(country), _category_rank(category))
+        elif mode == 'country':
+            group = names.get(country, country.upper()) if country else ('Autres pays' if lang == 'fr' else 'Other')
+            key = (1, 0 if country else 1, group.lower(), _category_rank(category))
+        elif mode == 'source':
+            group = channel.get('source') or 'TV'
+            key = (1, source_order.index(channel.get('source')), 0)
+        else:
+            group = category_label(category, lang)
+            key = (1, _category_rank(category), 0)
+        out = dict(channel)
+        out['group'] = group
+        ranked.append((key, (channel.get('name') or '').lower(), index, out))
+    ranked.sort(key=lambda entry: entry[:3])
+    result = [entry[-1] for entry in ranked]
+    for number, channel in enumerate(result, 1):
+        channel['number'] = number
+    return result
+
+
+_HEADER_EPG = re.compile(r'(?:url-tvg|x-tvg-url|tvg-url)="([^"]+)"', re.I)
+
+
+def header_epg(text):
+    """Guides XMLTV annoncés dans l'en-tête #EXTM3U d'une liste (url-tvg, x-tvg-url)."""
+    first = ''
+    for line in (text or '').splitlines():
+        if line.strip():
+            first = line.strip()
+            break
+    if not first.startswith('#EXTM3U'):
+        return []
+    found = []
+    for value in _HEADER_EPG.findall(first):
+        for part in value.split(','):
+            part = part.strip()
+            if part and part not in found:
+                found.append(part)
+    return found

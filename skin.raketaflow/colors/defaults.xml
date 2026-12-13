@@ -1,18 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Palette Raketa Flow : modifier ici change tout le skin. -->
+<!-- Palette Raketa Flow (couleurs du logo néon) : modifier ici change tout le skin. -->
 <colors>
-  <color name="bg">FF0A0A0D</color>
-  <color name="panel">FF15151B</color>
-  <color name="panel2">FF1F1F27</color>
-  <color name="line">FF2C2C36</color>
-  <color name="text">FFF5F5F7</color>
-  <color name="dim">FFA3A3AE</color>
-  <color name="mute">FF6E6E7A</color>
-  <color name="accent">FFFF4D2E</color>
-  <color name="accent2">FFFFB020</color>
+  <color name="bg">FF080B16</color>
+  <color name="panel">FF111523</color>
+  <color name="panel2">FF1A1F30</color>
+  <color name="line">FF2A3045</color>
+  <color name="text">FFF5F7FA</color>
+  <color name="dim">FFA3A9BC</color>
+  <color name="mute">FF6B7289</color>
+  <color name="accent">FF2EDEF0</color>
+  <color name="accent2">FFFFB040</color>
+  <color name="violet">FF8B5CF6</color>
   <color name="ok">FF3DDC84</color>
+  <color name="warn">FFFF5A5A</color>
   <color name="focus">FFFFFFFF</color>
-  <color name="focustext">FF0A0A0D</color>
+  <color name="focustext">FF080B16</color>
   <color name="veil">B3000000</color>
-  <color name="shade">E60A0A0D</color>
+  <color name="shade">E6080B16</color>
+  <color name="glass">CC111523</color>
 </colors>
