@@ -75,7 +75,8 @@ def read_source(source, root=ROOT, load=iptv.load_playlist):
     if source.get('url'):
         try:
             text = load(source['url'], timeout=30)
-            if '#EXTINF' in text:
+            # Une page web qui parle de M3U contient aussi « #EXTINF » : on veut de vraies chaînes.
+            if iptv.parse_m3u(text, source.get('name', '')):
                 return text, 'url', ''
             error = 'pas une liste M3U'
         except Exception as exc:          # une source en panne ne bloque pas les autres

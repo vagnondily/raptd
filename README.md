@@ -31,6 +31,9 @@ Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream 
 | ![Reprise des chaînes](docs/captures/26-chaines-reprise.jpg) Analyse des chaînes reprise après une coupure | ![Chargement](docs/captures/27-chargement-pendant-la-video.jpg) « Chargement… » quand la vidéo se fige |
 | ![Connexion perdue](docs/captures/28-connexion-perdue.jpg) « Connexion perdue » : la vidéo repart toute seule | ![Reprise au retour du réseau](docs/captures/29-reprise-au-retour-du-reseau.jpg) Position gardée, reprise dès le retour du réseau |
 | ![TV pendant l’analyse](docs/captures/30-tv-pendant-l-analyse.jpg) TV en direct pendant l’analyse des chaînes | ![Rapport d’arrêt](docs/captures/31-rapport-arret-brusque.jpg) Rapport d’un arrêt brusque de Kodi dans le Journal |
+| ![Gestionnaire de chaînes](docs/captures/32-gestionnaire-de-chaines.jpg) Gestionnaire de chaînes de Kodi, habillé (il fermait Kodi avant la 2.7.0) | ![Page TV](docs/captures/33-tv-rechercher-mes-chaines.jpg) Page TV : Rechercher et Mes chaînes |
+| ![Mes chaînes](docs/captures/34-mes-chaines.jpg) Mes chaînes : principales, masquées, pays affichés | ![Mode tactile](docs/captures/35-mode-tactile.jpg) Mode tactile : bouton ← et aide adaptée |
+| ![Barre tactile](docs/captures/36-barre-de-lecture-tactile.jpg) Mode tactile : toucher la barre pour aller à un endroit | |
 
 ## Ce que fait Raketa Flow
 
@@ -123,6 +126,7 @@ Sur certaines installations (barre de son, enceinte Bluetooth, son de la TV), le
 - Si Kodi s’est fermé sans passer par **Quitter** (Android qui le ferme faute de mémoire, box débranchée, plantage), Raketa Flow le signale au démarrage suivant.
 - Un **rapport** apparaît en tête de **Réglages → Journal de Raketa Flow** : l’heure du dernier signe de vie, ce qui tournait (vidéo, chaîne TV, écran ouvert), la mémoire libre juste avant et les dernières erreurs du journal de Kodi. Sans erreur dans le journal, c’est en général Android qui a fermé Kodi.
 - L’analyse des chaînes se met en pause quand la mémoire de la box est presque pleine, et reprend quand elle se libère.
+- **Fenêtres de Kodi toutes présentes** (2.7.0) : quand un skin n’a pas une fenêtre que Kodi demande, Kodi affiche un écran noir, la marque comme invalide jusqu’au redémarrage, puis se ferme quand on la rouvre. C’était le cas de **Gérer… → Gestionnaire de chaînes** (vidéo de la Mi Box 3rd S). Le skin a maintenant toutes les fenêtres de Kodi 21 : gestion des chaînes et des groupes TV, recherche TV, infos d’un programme et d’un enregistrement, minuteries, et une fenêtre simple pour les plus rares (musique, photos, jeux…).
 
 ### Chargement rapide
 
@@ -137,6 +141,18 @@ Sur certaines installations (barre de son, enceinte Bluetooth, son de la TV), le
 
 - **Écran TV** : la chaîne sélectionnée en grand, le programme en cours et le suivant, les groupes de chaînes en onglets et une grille de chaînes. Le bouton **Reprendre la dernière chaîne** relance la dernière regardée.
 - **Guide TV** en grille (chaînes et heures), avec le détail du programme sélectionné. Il vient d’un fichier XMLTV, donné par une adresse web ou un fichier sur une clé USB.
+- **Liste Raketa Flow vérifiée chaque jour** : chaque nuit, GitHub teste les chaînes de 7 listes publiques (iptv-org Madagascar, France et Afrique, Broadcast Atlas, Nexonic, M3U Player Pro), retire les mortes, les doublons et **toutes les chaînes payantes**, puis publie la liste rangée sur la branche [`iptv-list`](https://github.com/vagnondily/raptd/tree/iptv-list) avec un rapport. L’assistant l’ajoute tout seul si tu n’as aucune liste, et la box ne reteste pas une chaîne vérifiée depuis moins de 7 jours : l’analyse est bien plus rapide. Adresses pour une autre box ou une autre application (VLC, TiviMate…) :
+  - toutes les chaînes : `https://raw.githubusercontent.com/vagnondily/raptd/iptv-list/raketa-clean.m3u`
+  - Madagascar seulement : `https://raw.githubusercontent.com/vagnondily/raptd/iptv-list/raketa-mg.m3u`
+
+  Les sources se changent dans `iptv/sources.json`, les chaînes payantes dans `iptv/blocklist.txt`, et `iptv/madagascar-channels.csv` sert à reconnaître les chaînes malgaches.
+- **Rechercher une chaîne** : bouton **Rechercher** de la page TV. Tape une partie du nom (« tvm », « afric »…) : les chaînes trouvées s’affichent, **OK** lance la chaîne.
+- **Mes chaînes** (bouton de la page TV, et dans Réglages) :
+  - **Mes chaînes principales** : coche-les ; elles passent en tête avec une ★ (même chose que les favoris TV) ;
+  - **Chaînes à afficher ou masquer** : décoche une chaîne pour la cacher de la TV et du guide, sans la supprimer ;
+  - **Pays affichés** : coche les pays à garder (Madagascar, France, Belgique…, « Sans pays » pour les autres).
+
+  L’analyse garde toujours toutes les chaînes qui marchent ; seules celles que tu as choisies arrivent dans la TV, et tes chaînes principales restent toujours visibles. Si tes choix ne laissaient aucune chaîne, la liste complète est gardée pour que la TV ne se bloque pas.
 - **Jusqu’à 6 listes M3U**. **Analyser les chaînes** les teste toutes :
   - les chaînes mortes sont écartées ;
   - les doublons sont fusionnés en gardant la meilleure version ;
@@ -151,14 +167,14 @@ Sur certaines installations (barre de son, enceinte Bluetooth, son de la TV), le
 - **Favoris TV** : sur une chaîne, le menu contextuel (touche Menu ou appui long sur OK) propose **Favori TV (ajouter / retirer)**. Les favoris ont une ★, passent en tête de la rangée « Chaînes TV » de l’accueil et de la recherche, et forment le groupe **⭐ Favoris** en premier dans la TV en direct.
 - **Guide allégé** : Raketa Flow ne garde du fichier XMLTV que tes chaînes et les 3 prochains jours, et le rafraîchit une fois par jour. Sur une box à 2 Go, Kodi garde aussi moins de jours de guide et ne le met plus à jour pendant que tu regardes la TV.
 - **Organisation façon iptv-org** :
-  - **Ajouter des listes iptv-org** : choisis par pays, langue, catégorie ou région (Madagascar, France, Info, Jeunesse, Afrique…). Les adresses officielles d’iptv-org remplissent les cases libres.
+  - **Ajouter des listes de chaînes** : la liste Raketa Flow, ou les listes iptv-org par pays, langue, catégorie ou région (Madagascar, France, Info, Jeunesse, Afrique…). Les adresses officielles d’iptv-org remplissent les cases libres.
   - **Rangement** par catégorie (Généralistes, Info, Sport, Jeunesse…), par pays ou par liste, avec tes pays en premier (par défaut `mg` : Madagascar en tête) et des chaînes numérotées.
   - Le guide annoncé dans l’en-tête des listes (`x-tvg-url`) est repris automatiquement.
 
 Raketa Flow ne fournit **aucune liste de chaînes privée** :
 
-- **Canal+** demande un abonnement : il n’en existe pas de version gratuite légale, et le projet n’en intègre pas. Pour le replay et le direct gratuits et légaux, l’assistant propose **Catch-up TV & More**.
-- **Madagascar** : les listes publiques d’iptv-org contiennent peu de flux malgaches, souvent hors ligne. L’analyse garde ceux qui marchent le jour où elle passe.
+- **Canal+** et son bouquet à Madagascar (**Novelas TV**, **Novegasy**, **GSTV**, A+…) demandent un abonnement : il n’en existe pas de version gratuite légale, et ces chaînes sont retirées de la liste Raketa Flow. Pour le replay et le direct gratuits et légaux, l’assistant propose **Catch-up TV & More**.
+- **Madagascar** : les listes publiques contiennent peu de flux malgaches, souvent hors ligne. La liste Raketa Flow garde ceux qui marchent le jour où elle passe, et son rapport dit quelles chaînes de `madagascar-channels.csv` ont été trouvées et lesquelles manquent.
 
 ### Comptes premium
 
@@ -211,6 +227,14 @@ L’assistant :
 6. prépare tout le catalogue de l’accueil, pour que les rangées s’affichent tout de suite ensuite ;
 7. propose de passer à l’apparence Raketa Flow.
 
+### Mode tactile (téléphone, tablette)
+
+- **Allumé tout seul** sur un téléphone ou une tablette Android (écran qui n’est pas en 16:9, contrairement aux TV et aux box), avec un message. Il se change dans **Réglages → Apparence Raketa → Mode tactile**.
+- **Toucher** ouvre, **appui long** donne les options d’un élément, **glisser** fait défiler les rangées et les listes. Le menu de gauche ne réagit qu’à sa colonne d’icônes, pour ne pas gêner les touchers sur les affiches.
+- **Bouton ←** en haut à gauche (à la place du logo) dans les dossiers, la TV et les réglages. Le geste Retour d’Android marche aussi.
+- **Pendant une vidéo** : toucher l’écran montre les commandes ; toucher la barre de progression envoie la vidéo à cet endroit ; −10 s et +10 s sont dans les boutons. Un appui long ouvre les commandes au lieu de quitter la vidéo.
+- La ligne d’aide en bas de l’écran parle de gestes au lieu des touches de la télécommande.
+
 ### Plusieurs langues
 
 L’interface existe en **français** et en **anglais**, au choix dans **Réglages → Langue de l’interface**. La langue de Kodi, le clavier et les sous-titres suivent. Pour ajouter une langue, il suffit d’une colonne de plus dans `tools/i18n/*.tsv`.
@@ -246,7 +270,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 196 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 219 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
@@ -262,6 +286,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - la 2.6.0 (`tests/test_sound_and_startup.py`) : calage du son (limites, application à chaque lecture, nouvel essai quand Kodi refuse, réglages audio conseillés, sons de navigation), pourcentage de la recherche des liens qui ne recule jamais avec le nom des sites, reprise de l’analyse des chaînes (point de reprise gardé, périmé après 2 jours, coupure réseau, veille de la box, vraie chaîne morte, serveur d’une liste en panne alors qu’Internet marche), préparation de l’accueil au démarrage (rangées manquantes d’abord, temps limite, rien à faire si tout est frais).
   - la 2.6.1 (`tests/test_stall.py`) : image figée vue « lente » puis « perdue », pause et démarrage qui ne comptent pas, coupure distinguée d’une vraie fin ou de Retour, position gardée sans épisode suivant, relance au même endroit au retour du réseau (une seule fois, nouvel essai si elle échoue, rien si autre chose joue), chaîne TV relancée, ordre des liens repris, lecture instantanée qui ne jette pas ses liens hors connexion.
   - la 2.6.2 (`tests/test_tv_start.py`) : IPTV Simple éteint tant qu’aucune chaîne n’est prête et laissé allumé avec des chaînes, une liste à soi ou des chaînes déjà dans Kodi ; réparation quand la liste est prête mais pas lue ; instance vide de Kodi reprise, autre instance vide éteinte, liste à soi gardée ; menu TV pendant l’analyse ; rapport d’arrêt brusque (sortie propre ignorée, erreurs récentes seulement, cas sans erreur) ; pause quand la mémoire est presque pleine.
+  - la 2.7.0 (`tests/test_iptv_clean.py`, `tests/test_tv_choices.py`, `tests/test_touch.py`) : liste Raketa Flow (chaînes payantes jamais gardées, doublons, Madagascar en tête et reconnu grâce au CSV, TVM du Mozambique pas prise pour une chaîne malgache, groupes devinés ou rangés par pays, source en panne notée dans le rapport, guide d’une source pas recopié), chaînes déjà vérifiées pas retestées sur la box, ajout de la liste dans une case libre ; chaînes masquées, pays affichés, chaînes principales toujours gardées, liste complète gardée si les choix ne laissent rien, recherche de chaîne ; repérage d’un téléphone ou d’une tablette, fait une seule fois.
 - **Kodi 21.2 (Omega)** sur PC, interface en français, avec un vStream simulé. Ont été vérifiés :
   - la navigation et le défilement continu ;
   - la lecture en un clic, avec passage au lien suivant ;
@@ -278,12 +303,15 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - en 2.6.0 : le calage du son avec la vidéo de test (← ← donne 50 ms, OK garde le réglage), appliqué ensuite à d’autres vidéos ; le réglage en direct pendant une vidéo, annulé par Retour ; l’écran de chargement avec ses 3 étapes et son pourcentage ; l’accueil préparé pendant l’écran d’ouverture (barre et pourcentage, puis accueil rempli), **OK** qui ouvre tout de suite, « Qui regarde ? » avant la préparation ; l’analyse des chaînes coupée en plein milieu en fermant Kodi, puis reprise toute seule au démarrage suivant (14 chaînes déjà faites sur 32, seules les 18 restantes retestées).
   - en 2.6.1 : une vraie coupure du réseau pendant un film (serveur qui ne répond plus) : « Chargement… » par-dessus la vidéo, Kodi qui abandonne, position gardée, pastille sur l’accueil, puis reprise toute seule au même endroit dès le retour du réseau ; l’écran « Connexion perdue » ; la barre de démarrage du PVR masquée alors qu’une autre barre de progression reste visible.
   - en 2.6.2 : IPTV Simple allumé sans liste (Kodi bloqué sur « Starting ») puis éteint par Raketa Flow ; une analyse lancée en arrière-plan qui éteint la TV, l’avancement sur la page TV, **TV en direct** cliqué pendant l’analyse (message avec l’avancement), puis la TV démarrée seule à la fin de l’analyse et la page « Chaînes TV » ouverte ; la réparation au démarrage quand les chaînes sont prêtes mais pas lues ; un arrêt brusque de Kodi (processus tué) signalé au démarrage suivant avec son rapport.
+  - en 2.7.0 : **Gérer… → Gestionnaire de chaînes** ouvert deux fois sans écran noir ni fermeture de Kodi, le gestionnaire de groupes, la recherche TV ; une analyse de 8 chaînes de 4 pays, puis Belgique, Cameroun et « Sans pays » décochés (5 chaînes dans IPTV Simple), une chaîne masquée (4 chaînes), une chaîne principale passée en tête avec sa ★, la recherche « afric » qui trouve et lance Africanews ; en mode tactile, avec la souris : bouton ←, ouverture d’un dossier sans toucher le menu, barre de lecture touchée à 4 endroits (5 %, 26 %, 76 %, 99 % pour 4, 25, 75 et 98 % visés). La liste GitHub a été construite et publiée par GitHub Actions.
 
 Le détail de l’audit 2.5.1 (ce qui a été vérifié, chaque défaut trouvé et sa correction) est dans [`docs/AUDIT-2.5.1.md`](docs/AUDIT-2.5.1.md).
 
 ## Limites connues
 
 - Rien n’a encore été essayé sur une **vraie Mi Box**, ni avec les vrais sites de vStream.
+- **Liste Raketa Flow** : elle est testée depuis les serveurs de GitHub (aux États-Unis). Une chaîne bloquée hors de son pays peut y paraître morte et être retirée, ou marcher là-bas et pas chez toi ; mets **Retester la liste Raketa Flow sur cette box** dans les réglages TV pour tout revérifier depuis ta box. Les catégories des chaînes sans groupe connu sont devinées d’après leur nom.
+- **Mode tactile** : essayé dans Kodi avec une souris, pas sur un vrai téléphone ; les gestes (glisser, appui long) sont ceux de Kodi.
 - Le calage du son corrige un retard **constant**. Un son qui part en retard par moments (Bluetooth instable) ou qui continue un peu après l’arrêt vient de l’enceinte ou de la TV ; un câble HDMI ou optique, ou le mode « jeu » / « faible latence » de la TV, l’améliore.
 - **Coupure du réseau** : Kodi donne l’heure de lecture avec un peu de retard, donc « Chargement… » peut apparaître quelques secondes après que l’image s’est figée. Selon la box, Kodi abandonne la vidéo au bout de 25 s à 1 min de coupure ; la reprise se fait ensuite au retour du réseau. Sur un vrai site, un lien qui a expiré pendant la coupure est remplacé par le suivant.
 - **Arrêts brusques** : la cause exacte des fermetures de Kodi sur la Mi Box n’est pas encore prouvée. Le prochain arrêt sera décrit dans le Journal de Raketa Flow. Une analyse de 1 200 chaînes reste longue : une chaîne morte n’est abandonnée qu’au bout de 8 s.
@@ -306,6 +334,7 @@ repository.raketaflow/      le dépôt Kodi
 packages/, addons.xml       les paquets générés (ne pas modifier à la main)
 partners.json               extensions conseillées et leurs dépôts (lu en ligne par l’assistant)
 mirror/                     copies de modules du dépôt officiel de Kodi (vStream, Trakt), voir mirror/README.md
+iptv/                       sources, chaînes payantes et chaînes malgaches de la liste TV Raketa Flow
 docs/captures/              captures d’écran
 tests/                      tests de l’extension (pytest)
 tools/                      outils de génération
@@ -319,6 +348,8 @@ tools/                      outils de génération
 | `python3 tools/make_brand.py` | Régénère le logo, l’icône, le fanart et l’écran de démarrage à partir de `tools/brand/raketa-flow-logo.jpg`. |
 | `python3 tools/make_assets.py` | Régénère les icônes et les images du skin. |
 | `python3 tools/make_fonts.py --src <dossier Inter>` | Régénère les polices allégées (Kodi n’affiche que les polices TrueType). |
+| `python3 tools/iptv_clean.py --out out` | Construit la liste TV Raketa Flow (`raketa-clean.m3u`, `raketa-mg.m3u`, `report.json`). GitHub Actions le lance chaque nuit (`.github/workflows/iptv-clean.yml`) et publie le résultat sur la branche `iptv-list`. |
+| `python3 tools/gen_pvr_dialogs.py`, `python3 tools/gen_fallback_windows.py` | Génèrent les fenêtres TV de Kodi et les fenêtres simples des parties de Kodi que le skin n’habille pas. |
 | `python3 -m pytest tests` | Lance les tests de l’extension. |
 
 Pour publier une mise à jour :

@@ -214,3 +214,12 @@ def test_epg_only_from_config(tmp_path):
                      read=fake_read, test=fake_test, log=lambda *a: None)
     head = io.open(os.path.join(out, 'raketa-clean.m3u'), encoding='utf-8').readline()
     assert 'https://guide.example/fr.xml.gz' in head
+
+
+def test_web_page_about_m3u_falls_back_to_the_local_copy(tmp_path):
+    page = '<html><p>Exemple : #EXTINF:-1,Ma chaîne</p></html>'
+    local = tmp_path / 'copie.m3u'
+    local.write_text('#EXTM3U\n#EXTINF:-1,France 24\nhttp://tv.example/f24.m3u8\n', encoding='utf-8')
+    source = {'name': 'Page', 'url': 'http://site.example/page', 'file': 'copie.m3u'}
+    text, origin, error = iptv_clean.read_source(source, root=str(tmp_path), load=lambda url, timeout=30: page)
+    assert origin == 'file' and 'France 24' in text and error

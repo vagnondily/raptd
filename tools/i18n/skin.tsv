@@ -19,8 +19,8 @@
 31017	Resume the last channel	Reprendre la dernière chaîne
 31018	LIVE	EN DIRECT
 31019	Channels	Chaînes
-31020	No channels yet. Add up to 6 IPTV playlists (or public iptv-org playlists) in Settings → TV, then run the scan: Raketa Flow keeps only the channels that work, in good quality, sorted like a TV package.	Aucune chaîne pour l’instant. Ajoute jusqu’à 6 listes IPTV (ou des listes publiques iptv-org) dans Réglages → TV, puis lance l’analyse : Raketa Flow ne garde que les chaînes qui marchent, en bonne qualité, rangées comme un bouquet.
-31021	Add iptv-org playlists	Ajouter des listes iptv-org
+31020	No channels yet. Add the Raketa Flow list (checked every day) or up to 6 IPTV playlists in Settings → TV, then start the scan: Raketa Flow keeps only channels that work well, sorted like a TV package.	Aucune chaîne pour l’instant. Ajoute la liste Raketa Flow (vérifiée chaque jour) ou jusqu’à 6 listes IPTV dans Réglages → TV, puis lance l’analyse : Raketa Flow ne garde que les chaînes qui marchent, en bonne qualité, rangées comme un bouquet.
+31021	Add channel lists	Ajouter des listes de chaînes
 31022	Scan the channels	Analyser les chaînes
 31023	List	Liste
 31024	Posters	Affiches
@@ -81,7 +81,7 @@
 31079	Interface language	Langue de l’interface
 31080	My add-ons	Mes extensions
 31081	My add-on rows	Mes rangées d’extensions
-31082	Add iptv-org playlists	Ajouter des listes iptv-org
+31082	Add channel lists	Ajouter des listes de chaînes
 31083	Integrated add-ons	Extensions intégrées
 31084	Raketa Flow settings	Réglages Raketa Flow
 31085	Now	Maintenant
@@ -91,7 +91,7 @@
 31089	Interface, keyboard and subtitle language: Français or English.	Langue de l’interface, du clavier et des sous-titres : français ou anglais.
 31090	Installed video add-ons and suggested ones (YouTube, Catch-up TV & More, Trakt…). Open one, then use the context menu “Add to Raketa home” on any folder.	Extensions vidéo installées et suggérées (YouTube, Catch-up TV & More, Trakt…). Ouvre-en une, puis choisis « Ajouter à l’accueil Raketa » dans le menu contextuel d’un dossier.
 31091	Order or remove the rows you added to “My add-ons”.	Range ou retire les rangées ajoutées à « Mes extensions ».
-31092	Public playlists from iptv-org by country (Madagascar first), language, category or region.	Listes publiques iptv-org par pays (Madagascar en premier), langue, catégorie ou région.
+31092	The Raketa Flow list (checked every day) or public iptv-org lists by country, language, category or region.	La liste Raketa Flow (vérifiée chaque jour) ou les listes publiques iptv-org par pays, langue, catégorie ou région.
 31093	Opens the programme guide of the TV channels.	Ouvre le guide des programmes des chaînes TV.
 31094	Choose the TV guide source (XMLTV) and how channels are sorted.	Choisis la source du guide TV (XMLTV) et le rangement des chaînes.
 31095	Kodi settings for the on-screen keyboard (AZERTY, QWERTY).	Réglages Kodi du clavier à l’écran (AZERTY, QWERTY).

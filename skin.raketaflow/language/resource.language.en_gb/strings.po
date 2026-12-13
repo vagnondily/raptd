@@ -85,11 +85,11 @@ msgid "Channels"
 msgstr ""
 
 msgctxt "#31020"
-msgid "No channels yet. Add up to 6 IPTV playlists (or public iptv-org playlists) in Settings → TV, then run the scan: Raketa Flow keeps only the channels that work, in good quality, sorted like a TV package."
+msgid "No channels yet. Add the Raketa Flow list (checked every day) or up to 6 IPTV playlists in Settings → TV, then start the scan: Raketa Flow keeps only channels that work well, sorted like a TV package."
 msgstr ""
 
 msgctxt "#31021"
-msgid "Add iptv-org playlists"
+msgid "Add channel lists"
 msgstr ""
 
 msgctxt "#31022"
@@ -333,7 +333,7 @@ msgid "My add-on rows"
 msgstr ""
 
 msgctxt "#31082"
-msgid "Add iptv-org playlists"
+msgid "Add channel lists"
 msgstr ""
 
 msgctxt "#31083"
@@ -373,7 +373,7 @@ msgid "Order or remove the rows you added to “My add-ons”."
 msgstr ""
 
 msgctxt "#31092"
-msgid "Public playlists from iptv-org by country (Madagascar first), language, category or region."
+msgid "The Raketa Flow list (checked every day) or public iptv-org lists by country, language, category or region."
 msgstr ""
 
 msgctxt "#31093"

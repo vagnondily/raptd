@@ -85,12 +85,12 @@ msgid "Channels"
 msgstr "Chaînes"
 
 msgctxt "#31020"
-msgid "No channels yet. Add up to 6 IPTV playlists (or public iptv-org playlists) in Settings → TV, then run the scan: Raketa Flow keeps only the channels that work, in good quality, sorted like a TV package."
-msgstr "Aucune chaîne pour l’instant. Ajoute jusqu’à 6 listes IPTV (ou des listes publiques iptv-org) dans Réglages → TV, puis lance l’analyse : Raketa Flow ne garde que les chaînes qui marchent, en bonne qualité, rangées comme un bouquet."
+msgid "No channels yet. Add the Raketa Flow list (checked every day) or up to 6 IPTV playlists in Settings → TV, then start the scan: Raketa Flow keeps only channels that work well, sorted like a TV package."
+msgstr "Aucune chaîne pour l’instant. Ajoute la liste Raketa Flow (vérifiée chaque jour) ou jusqu’à 6 listes IPTV dans Réglages → TV, puis lance l’analyse : Raketa Flow ne garde que les chaînes qui marchent, en bonne qualité, rangées comme un bouquet."
 
 msgctxt "#31021"
-msgid "Add iptv-org playlists"
-msgstr "Ajouter des listes iptv-org"
+msgid "Add channel lists"
+msgstr "Ajouter des listes de chaînes"
 
 msgctxt "#31022"
 msgid "Scan the channels"
@@ -333,8 +333,8 @@ msgid "My add-on rows"
 msgstr "Mes rangées d’extensions"
 
 msgctxt "#31082"
-msgid "Add iptv-org playlists"
-msgstr "Ajouter des listes iptv-org"
+msgid "Add channel lists"
+msgstr "Ajouter des listes de chaînes"
 
 msgctxt "#31083"
 msgid "Integrated add-ons"
@@ -373,8 +373,8 @@ msgid "Order or remove the rows you added to “My add-ons”."
 msgstr "Range ou retire les rangées ajoutées à « Mes extensions »."
 
 msgctxt "#31092"
-msgid "Public playlists from iptv-org by country (Madagascar first), language, category or region."
-msgstr "Listes publiques iptv-org par pays (Madagascar en premier), langue, catégorie ou région."
+msgid "The Raketa Flow list (checked every day) or public iptv-org lists by country, language, category or region."
+msgstr "La liste Raketa Flow (vérifiée chaque jour) ou les listes publiques iptv-org par pays, langue, catégorie ou région."
 
 msgctxt "#31093"
 msgid "Opens the programme guide of the TV channels."

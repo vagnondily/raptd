@@ -53,11 +53,18 @@ Tu as un compte **Real-Debrid**, AllDebrid, Premiumize, TorBox ou Debrid-Link ? 
 
 ## 5. Ajouter des chaînes TV (facultatif)
 
-- **Listes publiques iptv-org** : **Réglages → Ajouter des listes iptv-org**, puis choisis par pays (Madagascar, France…), langue, catégorie ou région.
+- **Liste Raketa Flow** : l’assistant l’ajoute tout seul si tu n’as aucune liste. Elle est vérifiée chaque nuit sur GitHub (chaînes mortes et doublons retirés, aucune chaîne payante), donc l’analyse de la box va vite. Pour l’ajouter plus tard : **Réglages → Ajouter des listes de chaînes → Liste Raketa Flow prête**. Sur une autre box ou dans une autre application (VLC, TiviMate…), utilise l’adresse `https://raw.githubusercontent.com/vagnondily/raptd/iptv-list/raketa-clean.m3u` (ou `raketa-mg.m3u` pour Madagascar seulement).
+- **Listes publiques iptv-org** : **Réglages → Ajouter des listes de chaînes**, puis choisis par pays (Madagascar, France…), langue, catégorie ou région.
 - **Tes propres listes** : **Réglages → Réglages Raketa Flow → TV en direct**. Remplis jusqu’à 6 listes (un nom, et l’adresse ou le chemin du fichier M3U). Tu peux y ajouter un guide des programmes XMLTV : une adresse web, ou un fichier sur clé USB.
 - Lance ensuite **Réglages → Analyser les chaînes TV**. Les chaînes qui marchent, dans la qualité choisie, apparaissent dans **TV en direct** et dans le **Guide TV**, rangées par catégorie avec Madagascar en tête (réglable).
 
-Utilise uniquement des listes que tu as le droit d’utiliser. Raketa Flow n’en fournit pas de privée, et Canal+ demande un abonnement.
+Ensuite, sur la page **TV en direct** : **Rechercher** trouve une chaîne par son nom, et **Mes chaînes** permet de choisir tes chaînes principales (en tête, avec une ★), de masquer des chaînes et de choisir les pays affichés.
+
+Utilise uniquement des listes que tu as le droit d’utiliser. Raketa Flow n’en fournit pas de privée. Canal+, Novelas TV, Novegasy, GSTV et les autres chaînes du bouquet Canal+ demandent un abonnement : elles ne sont dans aucune liste Raketa Flow.
+
+## Sur un téléphone ou une tablette Android
+
+Installe Kodi depuis le Play Store, puis suis les mêmes étapes. Raketa Flow voit que l’écran n’est pas celui d’une TV et passe en **mode tactile** : touche un élément pour l’ouvrir, appui long pour ses options, glisse pour faire défiler, bouton **←** en haut à gauche pour revenir. Pendant une vidéo, touche l’écran pour voir les commandes, puis touche la barre de progression pour aller à cet endroit. Le mode se change dans **Réglages → Apparence Raketa → Mode tactile**.
 
 ## Conseils pour la Mi Box
 
