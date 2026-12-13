@@ -72,15 +72,47 @@ def suggestions():
 
 # --- Dépôts ------------------------------------------------------------------------
 
+def available_ids():
+    """Add-ons proposés par les dépôts installés et pas encore installés."""
+    result = kodi.jsonrpc('Addons.GetAddons', {'installed': False}) or {}
+    return set(a.get('addonid') for a in result.get('addons') or [] if a.get('addonid'))
+
+
+def refresh_available(want=(), timeout=45, on_wait=None):
+    """Met à jour les dépôts puis attend que leurs listes soient lues.
+
+    S'arrête dès que tous les add-ons voulus sont proposés, ou quand la liste ne bouge plus.
+    """
+    xbmc.executebuiltin('UpdateAddonRepos', True)
+    monitor = xbmc.Monitor()
+    ids, last, stable, waited = set(), -1, 0, 0
+    while waited <= timeout and not monitor.abortRequested():
+        ids = available_ids()
+        if want and all(w in ids or installed(w) for w in want):
+            break
+        stable = stable + 1 if len(ids) == last else 0
+        last = len(ids)
+        if stable >= 3 and ids and waited >= 6:
+            break
+        if on_wait:
+            on_wait(waited)
+        monitor.waitForAbort(2)
+        waited += 2
+    return ids
+
+
 def find_repo_zip(entry):
-    """Adresse du zip d'un dépôt tiers : addons.xml + datadir, dernière version GitHub ou page d'index."""
+    """Adresse du zip d'un dépôt tiers : zip direct, addons.xml + datadir, dernière version GitHub ou page d'index."""
+    if entry.get('zip'):
+        return entry['zip']
     if entry.get('addons_xml') and entry.get('datadir'):
         try:
             xml = _get(entry['addons_xml']).decode('utf-8', 'replace')
-            match = re.search(r'<addon[^>]+id="%s"[^>]*version="([^"]+)"' % re.escape(entry['id']), xml) or \
-                re.search(r'<addon[^>]+version="([^"]+)"[^>]*id="%s"' % re.escape(entry['id']), xml)
-            if match:
-                return '%s%s/%s-%s.zip' % (entry['datadir'], entry['id'], entry['id'], match.group(1))
+            for tag in re.findall(r'<addon\b[^>]*>', xml):
+                if re.search(r'\bid="%s"' % re.escape(entry['id']), tag):
+                    version = re.search(r'\bversion="([^"]+)"', tag)
+                    if version:
+                        return '%s%s/%s-%s.zip' % (entry['datadir'], entry['id'], entry['id'], version.group(1))
         except Exception as error:
             kodi.log('%s : addons.xml illisible (%s)' % (entry['id'], error))
     if entry.get('github_release'):
@@ -104,6 +136,36 @@ def find_repo_zip(entry):
     return None
 
 
+def _extract_addon(data, addon_id):
+    """Copie le dossier de l'add-on du zip dans special://home/addons/<id>/ (nom du dossier du zip indifférent)."""
+    archive = zipfile.ZipFile(io.BytesIO(data))
+    root = None
+    for name in archive.namelist():
+        parts = name.split('/')
+        if len(parts) == 2 and parts[1] == 'addon.xml' and not parts[0].startswith('__MACOSX'):
+            xml = archive.read(name).decode('utf-8', 'replace')
+            found = re.search(r'<addon\b[^>]*\bid="([^"]+)"', xml)
+            if found and found.group(1) == addon_id:
+                root = parts[0] + '/'
+                break
+    if root is None:
+        return False
+    target = os.path.join(xbmcvfs.translatePath('special://home/addons/'), addon_id)
+    for name in archive.namelist():
+        if not name.startswith(root) or name.endswith('/'):
+            continue
+        relative = name[len(root):]
+        if '..' in relative.split('/'):
+            continue
+        path = os.path.join(target, *relative.split('/'))
+        folder = os.path.dirname(path)
+        if not os.path.isdir(folder):
+            os.makedirs(folder)
+        with open(path, 'wb') as handle:
+            handle.write(archive.read(name))
+    return True
+
+
 def install_repo(entry):
     """Installe un dépôt tiers depuis son zip (comme « Installer depuis un fichier zip »)."""
     if installed(entry['id']):
@@ -111,15 +173,12 @@ def install_repo(entry):
         return True
     url = find_repo_zip(entry)
     if not url:
+        kodi.log('%s : aucun zip trouvé' % entry['id'], xbmc.LOGWARNING)
         return False
     try:
-        data = _get(url, timeout=40)
-        archive = zipfile.ZipFile(io.BytesIO(data))
-        names = archive.namelist()
-        if not names or not all(n.startswith(entry['id'] + '/') for n in names):
+        if not _extract_addon(_get(url, timeout=40), entry['id']):
             kodi.log('%s : zip inattendu (%s)' % (entry['id'], url), xbmc.LOGWARNING)
             return False
-        archive.extractall(xbmcvfs.translatePath('special://home/addons/'))
     except Exception as error:
         kodi.log('%s : installation impossible (%s)' % (entry['id'], error), xbmc.LOGWARNING)
         return False
@@ -128,6 +187,7 @@ def install_repo(entry):
     for _ in range(40):
         if installed(entry['id']):
             enable(entry['id'])
+            kodi.log('Dépôt installé : %s (%s)' % (entry['id'], url))
             return True
         monitor.waitForAbort(0.5)
     return False
@@ -135,8 +195,36 @@ def install_repo(entry):
 
 # --- Add-ons ------------------------------------------------------------------------
 
-def install_addon(addon_id, timeout=240):
-    """InstallAddon sans questions : on répond « Oui » aux confirmations de Kodi."""
+def _downloading(window=8):
+    """Un zip arrive dans special://home/addons/packages/ (téléchargement en cours ou à l'instant)."""
+    import time
+    folder = xbmcvfs.translatePath('special://home/addons/packages/')
+    try:
+        newest = max(os.path.getmtime(os.path.join(folder, name)) for name in os.listdir(folder))
+    except (OSError, ValueError):
+        return False
+    return time.time() - newest < window
+
+
+def _kodi_busy(own_progress=False):
+    """Kodi télécharge ou installe quelque chose.
+
+    own_progress : notre propre barre d'arrière-plan est affichée ; la barre en haut à droite
+    ne dit alors plus rien de Kodi, seul le dossier des téléchargements compte.
+    """
+    if _downloading() or xbmc.getCondVisibility('Window.IsVisible(yesnodialog)'):
+        return True
+    if own_progress:
+        return False
+    return xbmc.getCondVisibility('Window.IsVisible(extendedprogressdialog) | Window.IsVisible(progressdialog)')
+
+
+def install_addon(addon_id, timeout=420, on_wait=None, own_progress=False):
+    """InstallAddon sans questions : on répond « Oui » aux confirmations de Kodi.
+
+    Rend la main dès que Kodi n'installe plus rien (add-on introuvable, dépendance manquante),
+    au lieu d'attendre plusieurs minutes : l'écran ne reste jamais bloqué.
+    """
     if kodi.has_addon(addon_id):
         return True
     if installed(addon_id):
@@ -144,23 +232,31 @@ def install_addon(addon_id, timeout=240):
         return True
     xbmc.executebuiltin('InstallAddon(%s)' % addon_id)
     monitor = xbmc.Monitor()
-    waited = 0.0
+    waited = idle = 0.0
     while waited < timeout and not monitor.abortRequested():
         if xbmc.getCondVisibility('Window.IsActive(yesnodialog)'):
             xbmc.executebuiltin('SendClick(yesnodialog,11)')
+        if xbmc.getCondVisibility('Window.IsActive(okdialog)'):
+            # Message d'erreur de Kodi (dépendance introuvable…) : on le note et on le ferme.
+            kodi.log('%s : Kodi signale « %s »' % (addon_id, xbmc.getInfoLabel('Control.GetLabel(9)')),
+                     xbmc.LOGWARNING)
+            xbmc.executebuiltin('Dialog.Close(okdialog)')
+            idle += 5
         if installed(addon_id):
             enable(addon_id)
             return True
-        if waited > 20 and not xbmc.getCondVisibility('Window.IsActive(extendedprogressdialog)'
-                                                      ' | Window.IsActive(progressdialog)'
-                                                      ' | Window.IsActive(yesnodialog)'
-                                                      ' | System.HasActiveModalDialog'):
-            # Plus rien en cours : introuvable dans les dépôts.
-            if waited > 45:
-                break
+        busy = _kodi_busy(own_progress)
+        idle = 0.0 if busy else idle + 0.5
+        if (waited >= 20 and idle >= 25) or (waited >= 8 and idle >= 8 and addon_id not in available_ids()):
+            break
+        if on_wait:
+            on_wait(int(waited))
         monitor.waitForAbort(0.5)
         waited += 0.5
-    return installed(addon_id)
+    ok = installed(addon_id)
+    if not ok:
+        kodi.log('%s : non installé après %d s' % (addon_id, waited), xbmc.LOGWARNING)
+    return ok
 
 
 # --- Réglages croisés ------------------------------------------------------------------

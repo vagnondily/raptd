@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Raketa Flow : styles communs. Couleurs nommées dans colors/defaults.xml. -->
 <includes>
+  <!-- Écran de chargement d'une vidéo : seulement sur la barre de progression de Raketa Flow,
+       jamais sur une question Oui/Non ou un message OK (sinon on ne voit plus les boutons). -->
+  <expression name="RaketaLoadingScreen">!String.IsEmpty(Window(Home).Property(raketa.loading.title)) + Window.IsVisible(progressdialog) + !Window.IsVisible(yesnodialog) + !Window.IsVisible(okdialog)</expression>
   <include file="Includes_Sections.xml" />
 
   <!-- ===== Valeurs par défaut des contrôles ===== -->
@@ -184,6 +187,15 @@
     <value>$LOCALIZE[31009]</value>
   </variable>
   <!-- Genre d'un programme TV, sauf « Autre / Inconnu » (guide sans catégorie). -->
+  <variable name="SubtitleBadges">
+    <value condition="String.IsEqual(ListItem.Property(sync),true) + String.IsEqual(ListItem.Property(hearing_imp),true)">$LOCALIZE[31162]  ·  $LOCALIZE[31163]</value>
+    <value condition="String.IsEqual(ListItem.Property(sync),true)">$LOCALIZE[31162]</value>
+    <value condition="String.IsEqual(ListItem.Property(hearing_imp),true)">$LOCALIZE[31163]</value>
+  </variable>
+  <variable name="HWDecoderLabel">
+    <value condition="Player.Process(videohwdecoder)">  ·  $LOCALIZE[31175]</value>
+    <value condition="!String.IsEmpty(Player.Process(videodecoder))">  ·  $LOCALIZE[31176]</value>
+  </variable>
   <variable name="GuideGenre">
     <value condition="String.IsEmpty(ListItem.Genre) | String.IsEqual(ListItem.Genre,$LOCALIZE[19499])"></value>
     <value>$INFO[ListItem.Genre,  ·  ]</value>
@@ -213,12 +225,19 @@
     <value condition="Control.HasFocus(109)">$LOCALIZE[31064]</value>
     <value condition="Control.HasFocus(113)">$LOCALIZE[31065]</value>
     <value condition="Control.HasFocus(120)">$LOCALIZE[31089]</value>
+    <value condition="Control.HasFocus(127)">$LOCALIZE[31203]</value>
     <value condition="Control.HasFocus(121)">$LOCALIZE[31090]</value>
     <value condition="Control.HasFocus(122)">$LOCALIZE[31091]</value>
     <value condition="Control.HasFocus(123)">$LOCALIZE[31092]</value>
     <value condition="Control.HasFocus(124)">$LOCALIZE[31093]</value>
     <value condition="Control.HasFocus(125)">$LOCALIZE[31094]</value>
     <value condition="Control.HasFocus(126)">$LOCALIZE[31095]</value>
+    <value condition="Control.HasFocus(130)">$LOCALIZE[31187]</value>
+    <value condition="Control.HasFocus(131)">$LOCALIZE[31188]</value>
+    <value condition="Control.HasFocus(132)">$LOCALIZE[31189]</value>
+    <value condition="Control.HasFocus(133)">$LOCALIZE[31190]</value>
+    <value condition="Control.HasFocus(134)">$LOCALIZE[31191]</value>
+    <value condition="Control.HasFocus(114)">$LOCALIZE[31192]</value>
     <value>$LOCALIZE[31066]</value>
   </variable>
 
@@ -498,12 +517,13 @@
       </control>
       <control type="image">
         <left>296</left><top>24</top><width>32</width><height>16</height>
-        <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
+        <texture>pill.png</texture><colordiffuse>live</colordiffuse>
         <visible>ListItem.IsPlaying</visible>
       </control>
       <control type="progress">
         <left>28</left><top>186</top><width>298</width><height>5</height>
         <info>ListItem.Progress</info>
+        <midtexture colordiffuse="live">white.png</midtexture>
         <visible>!String.IsEmpty(ListItem.StartTime)</visible>
       </control>
       <control type="image">
@@ -559,6 +579,87 @@
         <left>160</left><top>1030</top><width>1700</width><height>40</height>
         <font>font12</font><textcolor>mute</textcolor>
         <label>$PARAM[label]</label>
+      </control>
+    </definition>
+  </include>
+  <!-- Liste simple (réglages Kodi, chaînes du lecteur, explorateur…). -->
+  <include name="SimpleListLayout">
+    <param name="list_id" />
+    <param name="width" default="880" />
+    <param name="label2" default="$INFO[ListItem.Label2]" />
+    <definition>
+      <itemlayout height="76" width="$PARAM[width]">
+        <control type="image">
+          <left>0</left><top>2</top><width>$PARAM[width]</width><height>72</height>
+          <texture>white.png</texture><colordiffuse>panel2</colordiffuse>
+        </control>
+        <control type="image">
+          <left>16</left><top>16</top><width>44</width><height>44</height>
+          <aspectratio>keep</aspectratio>
+          <texture background="true">$INFO[ListItem.Icon]</texture>
+        </control>
+        <control type="label">
+          <left>76</left><top>2</top><width>$PARAM[width]</width><height>72</height>
+          <aligny>center</aligny><label>$INFO[ListItem.Label]</label><textcolor>text</textcolor>
+        </control>
+        <control type="label">
+          <right>20</right><top>2</top><width>$PARAM[width]</width><height>72</height>
+          <aligny>center</aligny><align>right</align><font>font12</font>
+          <label>$PARAM[label2]</label><textcolor>mute</textcolor>
+        </control>
+      </itemlayout>
+      <focusedlayout height="76" width="$PARAM[width]">
+        <control type="image">
+          <left>0</left><top>2</top><width>$PARAM[width]</width><height>72</height>
+          <texture>white.png</texture><colordiffuse>line</colordiffuse>
+        </control>
+        <control type="image">
+          <left>0</left><top>2</top><width>$PARAM[width]</width><height>72</height>
+          <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+          <visible>Control.HasFocus($PARAM[list_id])</visible>
+        </control>
+        <control type="image">
+          <left>16</left><top>16</top><width>44</width><height>44</height>
+          <aspectratio>keep</aspectratio>
+          <texture background="true">$INFO[ListItem.Icon]</texture>
+        </control>
+        <control type="label">
+          <left>76</left><top>2</top><width>$PARAM[width]</width><height>72</height>
+          <aligny>center</aligny><label>$INFO[ListItem.Label]</label><scroll>true</scroll>
+          <textcolor>text</textcolor>
+          <visible>!Control.HasFocus($PARAM[list_id])</visible>
+        </control>
+        <control type="label">
+          <left>76</left><top>2</top><width>$PARAM[width]</width><height>72</height>
+          <aligny>center</aligny><label>$INFO[ListItem.Label]</label><scroll>true</scroll>
+          <textcolor>focustext</textcolor>
+          <visible>Control.HasFocus($PARAM[list_id])</visible>
+        </control>
+        <control type="label">
+          <right>20</right><top>2</top><width>$PARAM[width]</width><height>72</height>
+          <aligny>center</aligny><align>right</align><font>font12</font>
+          <label>$PARAM[label2]</label><textcolor>FF3A4155</textcolor>
+          <visible>Control.HasFocus($PARAM[list_id])</visible>
+        </control>
+      </focusedlayout>
+    </definition>
+  </include>
+
+  <!-- Panneau latéral à droite (réglages du lecteur et de Kodi), la vidéo reste visible à gauche. -->
+  <include name="SideSheet">
+    <param name="width" default="1000" />
+    <definition>
+      <control type="image">
+        <left>-2000</left><top>-2000</top><width>6000</width><height>6000</height>
+        <texture>white.png</texture><colordiffuse>66000000</colordiffuse>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>$PARAM[width]</width><height>1080</height>
+        <texture>white.png</texture><colordiffuse>F2111523</colordiffuse>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>6</width><height>1080</height>
+        <texture>white.png</texture><colordiffuse>accent</colordiffuse>
       </control>
     </definition>
   </include>

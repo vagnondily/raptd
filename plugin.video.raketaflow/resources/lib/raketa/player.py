@@ -344,6 +344,14 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
 
 
 def play_work(handle, params, kodi_resume_flag=False, manual=False):
+    """Lecture en un clic ; l'écran de chargement est toujours retiré, même en cas d'erreur."""
+    try:
+        _play_work(handle, params, kodi_resume_flag, manual)
+    finally:
+        clear_loading()
+
+
+def _play_work(handle, params, kodi_resume_flag=False, manual=False):
     """Point d'entrée « a=play » : un film ou un épisode demandé depuis le catalogue."""
     work, work_info = work_from_params(params)
     work_info['art'] = _art_from_listitem() or _art_from_store(work_info['key'])
@@ -389,6 +397,7 @@ def play_work(handle, params, kodi_resume_flag=False, manual=False):
         return
     if not play_candidates(handle, candidates, work_info, resume_at):
         source_cache().put(key, {'ranked': []})       # sources usées : nouvelle recherche la prochaine fois
+        clear_loading()
         choice = xbmcgui.Dialog().select(T(32311), [T(32312), T(32313), T(32314)])
         if choice == 0:
             offer_manual(work, ranked, work_info)

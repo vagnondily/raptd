@@ -195,7 +195,8 @@ def set_speed():
     choice = xbmcgui.Dialog().select(T(32366), ['%sx' % ('%g' % s).replace('.', ',') for s in SPEEDS],
                                      preselect=SPEEDS.index(1.0))
     if choice >= 0:
-        kodi.jsonrpc('Player.SetTempo', {'playerid': 1, 'tempo': SPEEDS[choice]})
+        from . import tracks
+        kodi.jsonrpc('Player.SetTempo', {'playerid': tracks.player_id(), 'tempo': SPEEDS[choice]})
 
 
 def skip_forward(seconds=85):
@@ -248,6 +249,9 @@ def run(argv):
         player.change_source()
     elif action == 'speed':
         set_speed()
+    elif action == 'tracks':
+        from . import tracks
+        tracks.open_panel(params.get('f') or 'audio')
     elif action == 'skipintro':
         skip_forward(int(params.get('s') or 85))
     elif action == 'remove':
@@ -273,6 +277,9 @@ def run(argv):
     elif action == 'setup':
         from . import setup
         setup.setup(first=params.get('first') == '1')
+    elif action == 'repair':
+        from . import setup
+        setup.repair()
     elif action in ('elementum_apply', 'vstream_views', 'language'):
         from . import setup
         getattr(setup, 'choose_language' if action == 'language' else action)()

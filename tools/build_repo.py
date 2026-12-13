@@ -21,13 +21,27 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACKAGES = os.path.join(ROOT, 'packages')
 ADDONS = ['skin.raketaflow', 'plugin.video.raketaflow', 'repository.raketaflow']
 REPOSITORY = 'repository.raketaflow'
+# Copies de modules du dépôt officiel de Kodi (dépendances de vStream), voir mirror/README.md.
+MIRROR = 'mirror'
 SKIP_DIRS = {'__pycache__', '.git', '.idea', '.vscode'}
 SKIP_FILES = {'.DS_Store', 'Thumbs.db'}
 FIXED_DATE = (2020, 1, 1, 0, 0, 0)
 
 
+def source_dir(addon_id):
+    mirrored = os.path.join(ROOT, MIRROR, addon_id)
+    return mirrored if os.path.isdir(mirrored) else os.path.join(ROOT, addon_id)
+
+
+def mirrored_addons():
+    folder = os.path.join(ROOT, MIRROR)
+    if not os.path.isdir(folder):
+        return []
+    return sorted(d for d in os.listdir(folder) if os.path.isfile(os.path.join(folder, d, 'addon.xml')))
+
+
 def manifest(addon_id):
-    path = os.path.join(ROOT, addon_id, 'addon.xml')
+    path = os.path.join(source_dir(addon_id), 'addon.xml')
     with open(path, 'r', encoding='utf-8') as handle:
         text = handle.read()
     root = ET.fromstring(text.encode('utf-8'))
@@ -37,7 +51,7 @@ def manifest(addon_id):
 
 
 def addon_files(addon_id):
-    base = os.path.join(ROOT, addon_id)
+    base = source_dir(addon_id)
     for folder, dirs, files in os.walk(base):
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith('.'))
         for name in sorted(files):
@@ -71,7 +85,7 @@ def copy_assets(addon_id, root):
     for rel in names:
         if not rel:
             continue
-        source = os.path.join(ROOT, addon_id, rel)
+        source = os.path.join(source_dir(addon_id), rel)
         if os.path.isfile(source):
             destination = os.path.join(PACKAGES, addon_id, rel)
             os.makedirs(os.path.dirname(destination), exist_ok=True)
@@ -80,7 +94,7 @@ def copy_assets(addon_id, root):
 
 def main():
     entries = []
-    for addon_id in ADDONS:
+    for addon_id in ADDONS + mirrored_addons():
         version, text, root = manifest(addon_id)
         path = build_zip(addon_id, version)
         copy_assets(addon_id, root)

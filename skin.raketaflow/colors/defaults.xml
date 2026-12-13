@@ -12,6 +12,7 @@
   <color name="accent2">FFFFB040</color>
   <color name="violet">FF8B5CF6</color>
   <color name="ok">FF3DDC84</color>
+  <color name="live">FFE8323C</color>
   <color name="warn">FFFF5A5A</color>
   <color name="focus">FFFFFFFF</color>
   <color name="focustext">FF080B16</color>

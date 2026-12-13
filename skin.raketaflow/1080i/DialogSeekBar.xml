@@ -2,7 +2,7 @@
 <!-- Barre affichée pendant une avance/retour rapide ou une pause. -->
 <window>
   <depth>0.40</depth>
-  <visible>Window.IsActive(fullscreenvideo) + !Window.IsActive(videoosd)</visible>
+  <visible>Window.IsActive(fullscreenvideo) + !Window.IsActive(videoosd) + !Window.IsVisible(DialogSettings.xml) + !Window.IsVisible(DialogSubtitles.xml) + !Window.IsVisible(DialogPlayerProcessInfo.xml) + !Window.IsVisible(DialogSelect.xml) + !Window.IsVisible(DialogPVRChannelsOSD.xml)</visible>
   <visible>Player.Seeking | Player.HasPerformedSeek(3) | Player.Paused | Player.Forwarding | Player.Rewinding | Player.ShowInfo | Player.ShowTime</visible>
   <controls>
     <control type="image">

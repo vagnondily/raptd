@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Écran d'installation : les modules à gauche (en attente, en cours, prêt, indisponible) avec
+     la progression, et à droite un diaporama des fonctions de Raketa Flow.
+     La télécommande reste active : ← → font défiler les images, Retour continue en arrière-plan. -->
+<window>
+  <defaultcontrol always="true">5301</defaultcontrol>
+  <animation effect="fade" start="0" end="100" time="300">WindowOpen</animation>
+  <animation effect="fade" start="100" end="0" time="200">WindowClose</animation>
+  <controls>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture colordiffuse="FF080B16">raketa_white.png</texture>
+    </control>
+    <!-- Image de la diapositive en fond, très atténuée -->
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <aspectratio>scale</aspectratio><fadetime>600</fadetime>
+      <texture colordiffuse="1FFFFFFF">$INFO[Window.Property(slide.image)]</texture>
+    </control>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture colordiffuse="CC080B16">raketa_white.png</texture>
+    </control>
+
+    <!-- Colonne de gauche : logo, titre, progression, modules -->
+    <control type="group">
+      <left>96</left><top>80</top>
+      <control type="image">
+        <left>0</left><top>0</top><width>300</width><height>66</height>
+        <aspectratio align="left">keep</aspectratio>
+        <texture>raketa_logo.png</texture>
+      </control>
+      <control type="label">
+        <left>0</left><top>104</top><width>740</width><height>56</height>
+        <font>font20_title</font><textcolor>FFF5F7FA</textcolor>
+        <label>$INFO[Window.Property(title)]</label>
+      </control>
+      <control type="textbox">
+        <left>0</left><top>168</top><width>740</width><height>70</height>
+        <font>font12</font><textcolor>FFA3A9BC</textcolor>
+        <label>$INFO[Window.Property(hint)]</label>
+      </control>
+      <control type="progress" id="5303">
+        <left>0</left><top>262</top><width>640</width><height>8</height>
+        <texturebg colordiffuse="FF2A3042">raketa_white.png</texturebg>
+        <midtexture colordiffuse="FF2EDEF0">raketa_white.png</midtexture>
+      </control>
+      <control type="label">
+        <left>656</left><top>246</top><width>80</width><height>40</height>
+        <font>font12</font><align>right</align><textcolor>FFF5F7FA</textcolor>
+        <label>$INFO[Window.Property(pct)]</label>
+      </control>
+      <control type="textbox">
+        <left>0</left><top>280</top><width>740</width><height>60</height>
+        <font>font12</font><textcolor>FF2EDEF0</textcolor>
+        <label>$INFO[Window.Property(status)]</label>
+      </control>
+
+      <control type="list" id="5100">
+        <left>0</left><top>350</top><width>736</width><height>432</height>
+        <orientation>vertical</orientation><scrolltime>200</scrolltime>
+        <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+        <itemlayout width="736" height="48">
+          <control type="image">
+            <left>4</left><top>16</top><width>16</width><height>16</height>
+            <texture colordiffuse="FF3A4158">raketa_rounded.png</texture>
+            <visible>String.IsEqual(ListItem.Property(state),wait)</visible>
+          </control>
+          <control type="image">
+            <left>4</left><top>16</top><width>16</width><height>16</height>
+            <texture colordiffuse="FFF5F7FA">raketa_rounded.png</texture>
+            <animation effect="fade" start="100" end="30" time="700" pulse="true" condition="true">Conditional</animation>
+            <visible>String.IsEqual(ListItem.Property(state),run)</visible>
+          </control>
+          <control type="image">
+            <left>0</left><top>12</top><width>24</width><height>24</height>
+            <texture colordiffuse="FF2EDEF0">raketa_check.png</texture>
+            <visible>String.IsEqual(ListItem.Property(state),ok)</visible>
+          </control>
+          <control type="image">
+            <left>4</left><top>16</top><width>16</width><height>16</height>
+            <texture colordiffuse="FFE8323C">raketa_rounded.png</texture>
+            <visible>String.IsEqual(ListItem.Property(state),fail)</visible>
+          </control>
+          <control type="label">
+            <left>40</left><top>0</top><width>400</width><height>48</height>
+            <font>font13</font><aligny>center</aligny><textcolor>FFF5F7FA</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <left>440</left><top>0</top><width>296</width><height>48</height>
+            <font>font12</font><aligny>center</aligny><align>right</align><textcolor>FFA3A9BC</textcolor>
+            <label>$INFO[ListItem.Label2]</label>
+            <visible>!String.IsEqual(ListItem.Property(state),fail)</visible>
+          </control>
+          <control type="label">
+            <left>440</left><top>0</top><width>296</width><height>48</height>
+            <font>font12</font><aligny>center</aligny><align>right</align><textcolor>FFE8323C</textcolor>
+            <label>$INFO[ListItem.Label2]</label>
+            <visible>String.IsEqual(ListItem.Property(state),fail)</visible>
+          </control>
+        </itemlayout>
+        <focusedlayout width="736" height="48">
+          <control type="image">
+            <left>4</left><top>16</top><width>16</width><height>16</height>
+            <texture colordiffuse="FF3A4158">raketa_rounded.png</texture>
+            <visible>String.IsEqual(ListItem.Property(state),wait)</visible>
+          </control>
+          <control type="image">
+            <left>4</left><top>16</top><width>16</width><height>16</height>
+            <texture colordiffuse="FFF5F7FA">raketa_rounded.png</texture>
+            <animation effect="fade" start="100" end="30" time="700" pulse="true" condition="true">Conditional</animation>
+            <visible>String.IsEqual(ListItem.Property(state),run)</visible>
+          </control>
+          <control type="image">
+            <left>0</left><top>12</top><width>24</width><height>24</height>
+            <texture colordiffuse="FF2EDEF0">raketa_check.png</texture>
+            <visible>String.IsEqual(ListItem.Property(state),ok)</visible>
+          </control>
+          <control type="image">
+            <left>4</left><top>16</top><width>16</width><height>16</height>
+            <texture colordiffuse="FFE8323C">raketa_rounded.png</texture>
+            <visible>String.IsEqual(ListItem.Property(state),fail)</visible>
+          </control>
+          <control type="label">
+            <left>40</left><top>0</top><width>400</width><height>48</height>
+            <font>font13</font><aligny>center</aligny><textcolor>FFF5F7FA</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <left>440</left><top>0</top><width>296</width><height>48</height>
+            <font>font12</font><aligny>center</aligny><align>right</align><textcolor>FFA3A9BC</textcolor>
+            <label>$INFO[ListItem.Label2]</label>
+            <visible>!String.IsEqual(ListItem.Property(state),fail)</visible>
+          </control>
+          <control type="label">
+            <left>440</left><top>0</top><width>296</width><height>48</height>
+            <font>font12</font><aligny>center</aligny><align>right</align><textcolor>FFE8323C</textcolor>
+            <label>$INFO[ListItem.Label2]</label>
+            <visible>String.IsEqual(ListItem.Property(state),fail)</visible>
+          </control>
+        </focusedlayout>
+      </control>
+    </control>
+
+    <!-- Colonne de droite : diaporama des fonctions -->
+    <control type="group">
+      <left>896</left><top>120</top>
+      <control type="image">
+        <left>-6</left><top>-6</top><width>952</width><height>548</height>
+        <texture border="16" colordiffuse="FF1A1F30">raketa_rounded.png</texture>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>940</width><height>536</height>
+        <aspectratio>scale</aspectratio><fadetime>500</fadetime>
+        <texture>$INFO[Window.Property(slide.image)]</texture>
+      </control>
+      <control type="label">
+        <left>0</left><top>566</top><width>940</width><height>60</height>
+        <font>font20_title</font><textcolor>FFF5F7FA</textcolor>
+        <label>$INFO[Window.Property(slide.title)]</label>
+      </control>
+      <control type="textbox">
+        <left>0</left><top>638</top><width>940</width><height>120</height>
+        <font>font13</font><textcolor>FFC9CEDB</textcolor>
+        <label>$INFO[Window.Property(slide.text)]</label>
+      </control>
+      <control type="label">
+        <left>0</left><top>780</top><width>940</width><height>36</height>
+        <font>font12</font><textcolor>FF6B7288</textcolor>
+        <label>$INFO[Window.Property(slide.count)]</label>
+      </control>
+    </control>
+
+    <!-- Boutons -->
+    <control type="grouplist" id="5300">
+      <left>96</left><top>890</top><width>740</width><height>150</height>
+      <orientation>vertical</orientation><itemgap>12</itemgap>
+      <onleft>noop</onleft><onright>noop</onright>
+      <control type="button" id="5301">
+        <width>640</width><height>62</height>
+        <label>$INFO[Window.Property(button)]</label>
+        <font>font13</font><align>left</align><aligny>center</aligny><textoffsetx>28</textoffsetx>
+        <textcolor>FFF5F7FA</textcolor><focusedcolor>FF080B16</focusedcolor>
+        <texturenofocus border="16" colordiffuse="FF1A1F30">raketa_rounded.png</texturenofocus>
+        <texturefocus border="16" colordiffuse="FFF5F7FA">raketa_rounded.png</texturefocus>
+      </control>
+      <control type="button" id="5302">
+        <width>640</width><height>62</height>
+        <label>$INFO[Window.Property(retry)]</label>
+        <font>font13</font><align>left</align><aligny>center</aligny><textoffsetx>28</textoffsetx>
+        <textcolor>FFF5F7FA</textcolor><focusedcolor>FF080B16</focusedcolor>
+        <texturenofocus border="16" colordiffuse="FF1A1F30">raketa_rounded.png</texturenofocus>
+        <texturefocus border="16" colordiffuse="FFF5F7FA">raketa_rounded.png</texturefocus>
+        <visible>!String.IsEmpty(Window.Property(retry))</visible>
+      </control>
+    </control>
+  </controls>
+</window>

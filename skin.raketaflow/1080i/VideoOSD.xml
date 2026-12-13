@@ -23,6 +23,18 @@
         <left>120</left><top>56</top><width>1400</width><height>40</height>
         <font>font13_semi</font><textcolor>accent</textcolor>
         <label>$VAR[OSDKicker]</label>
+        <visible>!VideoPlayer.Content(livetv)</visible>
+      </control>
+      <control type="image">
+        <left>120</left><top>68</top><width>16</width><height>16</height>
+        <texture>pill.png</texture><colordiffuse>live</colordiffuse>
+        <visible>VideoPlayer.Content(livetv)</visible>
+      </control>
+      <control type="label">
+        <left>146</left><top>56</top><width>1374</width><height>40</height>
+        <font>font13_semi</font><textcolor>live</textcolor>
+        <label>$VAR[OSDKicker]</label>
+        <visible>VideoPlayer.Content(livetv)</visible>
       </control>
       <control type="label">
         <left>120</left><top>96</top><width>1400</width><height>80</height>
@@ -73,6 +85,13 @@
       <control type="progress">
         <left>120</left><top>846</top><width>1680</width><height>8</height>
         <info>Player.Progress</info>
+        <visible>!VideoPlayer.Content(livetv)</visible>
+      </control>
+      <control type="progress">
+        <left>120</left><top>846</top><width>1680</width><height>8</height>
+        <info>Player.Progress</info>
+        <midtexture colordiffuse="live">white.png</midtexture>
+        <visible>VideoPlayer.Content(livetv)</visible>
       </control>
       <control type="label">
         <left>120</left><top>862</top><width>600</width><height>40</height>
@@ -202,11 +221,13 @@
         </item>
         <item>
           <label>$LOCALIZE[31071]</label><icon>icons/audio.png</icon>
-          <onclick>ActivateWindow(osdaudiosettings)</onclick>
+          <onclick>Dialog.Close(videoosd)</onclick>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=tracks&amp;f=audio)</onclick>
         </item>
         <item>
           <label>$LOCALIZE[31072]</label><icon>icons/cc.png</icon>
-          <onclick>ActivateWindow(osdsubtitlesettings)</onclick>
+          <onclick>Dialog.Close(videoosd)</onclick>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=tracks&amp;f=subs)</onclick>
         </item>
         <item>
           <label>$LOCALIZE[31073]</label><icon>icons/speed.png</icon>

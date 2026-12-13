@@ -995,3 +995,347 @@ msgstr ""
 msgctxt "#32776"
 msgid "%d min left"
 msgstr ""
+
+msgctxt "#32800"
+msgid "Audio and subtitles"
+msgstr ""
+
+msgctxt "#32801"
+msgid "Audio"
+msgstr ""
+
+msgctxt "#32802"
+msgid "Subtitles"
+msgstr ""
+
+msgctxt "#32803"
+msgid "Settings"
+msgstr ""
+
+msgctxt "#32804"
+msgid "OK applies right away  ·  Back returns to the video"
+msgstr ""
+
+msgctxt "#32805"
+msgid "Search online…"
+msgstr ""
+
+msgctxt "#32806"
+msgid "This video has a single audio track."
+msgstr ""
+
+msgctxt "#32807"
+msgid "Off"
+msgstr ""
+
+msgctxt "#32808"
+msgid "OpenSubtitles, Addic7ed, Podnapisi…"
+msgstr ""
+
+msgctxt "#32809"
+msgid "In sync"
+msgstr ""
+
+msgctxt "#32810"
+msgid "Audio delay (offset)"
+msgstr ""
+
+msgctxt "#32811"
+msgid "Subtitle delay (offset)"
+msgstr ""
+
+msgctxt "#32812"
+msgid "Search subtitles online"
+msgstr ""
+
+msgctxt "#32813"
+msgid "Subtitle look (size, colour)"
+msgstr ""
+
+msgctxt "#32814"
+msgid "More audio settings"
+msgstr ""
+
+msgctxt "#32815"
+msgid "Picture (zoom, brightness…)"
+msgstr ""
+
+msgctxt "#32816"
+msgid "Technical info"
+msgstr ""
+
+msgctxt "#32817"
+msgid "Unknown"
+msgstr ""
+
+msgctxt "#32818"
+msgid "Hearing impaired"
+msgstr ""
+
+msgctxt "#32819"
+msgid "Forced"
+msgstr ""
+
+msgctxt "#32820"
+msgid "French"
+msgstr ""
+
+msgctxt "#32821"
+msgid "English"
+msgstr ""
+
+msgctxt "#32822"
+msgid "Japanese"
+msgstr ""
+
+msgctxt "#32823"
+msgid "Spanish"
+msgstr ""
+
+msgctxt "#32824"
+msgid "German"
+msgstr ""
+
+msgctxt "#32825"
+msgid "Italian"
+msgstr ""
+
+msgctxt "#32826"
+msgid "Portuguese"
+msgstr ""
+
+msgctxt "#32827"
+msgid "Arabic"
+msgstr ""
+
+msgctxt "#32828"
+msgid "Korean"
+msgstr ""
+
+msgctxt "#32829"
+msgid "Chinese"
+msgstr ""
+
+msgctxt "#32830"
+msgid "Russian"
+msgstr ""
+
+msgctxt "#32831"
+msgid "Malagasy"
+msgstr ""
+
+msgctxt "#32832"
+msgid "Hindi"
+msgstr ""
+
+msgctxt "#32833"
+msgid "Turkish"
+msgstr ""
+
+msgctxt "#32834"
+msgid "Dutch"
+msgstr ""
+
+msgctxt "#32835"
+msgid "More subtitle settings"
+msgstr ""
+
+msgctxt "#32836"
+msgid "Size: %s"
+msgstr ""
+
+msgctxt "#32837"
+msgid "Colour: %s"
+msgstr ""
+
+msgctxt "#32838"
+msgid "Background: %s"
+msgstr ""
+
+msgctxt "#32840"
+msgid "Small"
+msgstr ""
+
+msgctxt "#32841"
+msgid "Normal"
+msgstr ""
+
+msgctxt "#32842"
+msgid "Large"
+msgstr ""
+
+msgctxt "#32843"
+msgid "Very large"
+msgstr ""
+
+msgctxt "#32844"
+msgid "White"
+msgstr ""
+
+msgctxt "#32845"
+msgid "Yellow"
+msgstr ""
+
+msgctxt "#32846"
+msgid "Cyan"
+msgstr ""
+
+msgctxt "#32847"
+msgid "Outline only"
+msgstr ""
+
+msgctxt "#32848"
+msgid "Shadow"
+msgstr ""
+
+msgctxt "#32849"
+msgid "Dark band"
+msgstr ""
+
+msgctxt "#32850"
+msgid "Installing Raketa Flow"
+msgstr ""
+
+msgctxt "#32851"
+msgid "The remote stays active: ← → to see the features, Back to keep installing in the background."
+msgstr ""
+
+msgctxt "#32852"
+msgid "Continue in the background"
+msgstr ""
+
+msgctxt "#32853"
+msgid "Done"
+msgstr ""
+
+msgctxt "#32854"
+msgid "Retry what is missing"
+msgstr ""
+
+msgctxt "#32855"
+msgid "waiting"
+msgstr ""
+
+msgctxt "#32856"
+msgid "installing… %d s"
+msgstr ""
+
+msgctxt "#32857"
+msgid "ready"
+msgstr ""
+
+msgctxt "#32858"
+msgid "already installed"
+msgstr ""
+
+msgctxt "#32859"
+msgid "not available"
+msgstr ""
+
+msgctxt "#32860"
+msgid "failed"
+msgstr ""
+
+msgctxt "#32861"
+msgid "%s repository"
+msgstr ""
+
+msgctxt "#32862"
+msgid "Raketa Flow settings"
+msgstr ""
+
+msgctxt "#32863"
+msgid "Done: %d ready, %d missing"
+msgstr ""
+
+msgctxt "#32864"
+msgid "Everything is ready. Enjoy!"
+msgstr ""
+
+msgctxt "#32865"
+msgid "Some modules are missing: check the connection, then “Retry”. Raketa Flow works without them."
+msgstr ""
+
+msgctxt "#32866"
+msgid "Reading the repositories…"
+msgstr ""
+
+msgctxt "#32867"
+msgid "Raketa Flow installation"
+msgstr ""
+
+msgctxt "#32870"
+msgid "Your whole catalogue, Netflix-style"
+msgstr ""
+
+msgctxt "#32871"
+msgid "Movies, series and anime from vStream, in rows. The menu is on the left, and so is search."
+msgstr ""
+
+msgctxt "#32872"
+msgid "One click and it plays"
+msgstr ""
+
+msgctxt "#32873"
+msgid "Raketa Flow picks the best source: French or multi-language, HD first. A dead link? It moves to the next one by itself."
+msgstr ""
+
+msgctxt "#32874"
+msgid "Pick up where you left off"
+msgstr ""
+
+msgctxt "#32875"
+msgid "Back stops the video. Later, “Resume” starts at the right minute, or choose “From the beginning”."
+msgstr ""
+
+msgctxt "#32876"
+msgid "Next episode, automatically"
+msgstr ""
+
+msgctxt "#32877"
+msgid "The next episode is ready before the end. On the last episode, the Next button goes away."
+msgstr ""
+
+msgctxt "#32878"
+msgid "Skip the intro"
+msgstr ""
+
+msgctxt "#32879"
+msgid "Like on Crunchyroll: one button to skip the opening of anime."
+msgstr ""
+
+msgctxt "#32880"
+msgid "Languages and subtitles"
+msgstr ""
+
+msgctxt "#32881"
+msgid "In the player: choose the language, the subtitles, their size and their delay."
+msgstr ""
+
+msgctxt "#32882"
+msgid "Live TV"
+msgstr ""
+
+msgctxt "#32883"
+msgid "Up to 6 IPTV lists: only channels that work, in good quality, are kept."
+msgstr ""
+
+msgctxt "#32884"
+msgid "The TV guide"
+msgstr ""
+
+msgctxt "#32885"
+msgid "What is on now and next, channel by channel."
+msgstr ""
+
+msgctxt "#32886"
+msgid "Install or repair the modules (vStream, Elementum, Trakt…)"
+msgstr ""
+
+msgctxt "#32887"
+msgid "The installation continues in the background."
+msgstr ""
+
+msgctxt "#32888"
+msgid "Everything that could be installed is in place. ← → to see the features again."
+msgstr ""

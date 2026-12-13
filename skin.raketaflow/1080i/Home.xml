@@ -43,7 +43,7 @@
       <control type="button" id="7000">
         <left>0</left><top>140</top><width>520</width><height>80</height>
         <label>$LOCALIZE[31015]</label><align>center</align><textoffsetx>10</textoffsetx>
-        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=setup)</onclick>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=repair)</onclick>
         <onleft>9000</onleft><ondown>5000</ondown>
       </control>
     </control>

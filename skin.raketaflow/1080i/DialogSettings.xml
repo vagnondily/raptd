@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Réglages en panneau latéral : audio, sous-titres et image du lecteur, mais aussi les fenêtres de réglages
+     de Kodi qui n'ont pas de mise en page à elles (minuterie, source de contenu, profil…).
+     2 = titre, 5 = réglages, 7-15 = modèles de réglage, 9000 = boutons OK / Annuler / Par défaut. -->
+<window>
+  <defaultcontrol>5</defaultcontrol>
+  <depth>0.30</depth>
+  <animation effect="slide" start="1000,0" end="0,0" time="220" tween="cubic" easing="out">WindowOpen</animation>
+  <animation effect="slide" start="0,0" end="1000,0" time="180" tween="cubic" easing="in">WindowClose</animation>
+  <controls>
+    <control type="group">
+      <left>920</left><top>0</top>
+      <visible>!Window.IsVisible(sliderdialog) + !Window.IsVisible(colorpicker)</visible>
+      <include content="SideSheet"><param name="width" value="1000" /></include>
+      <control type="label" id="2">
+        <left>60</left><top>50</top><width>880</width><height>60</height>
+        <font>font20_title</font><textcolor>text</textcolor>
+      </control>
+      <control type="label">
+        <left>60</left><top>110</top><width>880</width><height>36</height>
+        <font>font12</font><textcolor>mute</textcolor>
+        <label>$INFO[VideoPlayer.TVShowTitle,,  ·  ]$INFO[VideoPlayer.Title]</label>
+        <visible>Player.HasVideo</visible>
+      </control>
+      <control type="grouplist" id="5">
+        <left>50</left><top>170</top><width>890</width><height>740</height>
+        <orientation>vertical</orientation><itemgap>6</itemgap><pagecontrol>60</pagecontrol>
+        <onleft>9000</onleft><onright>9000</onright><onup>5</onup><ondown>5</ondown>
+      </control>
+      <control type="scrollbar" id="60">
+        <left>956</left><top>170</top><width>10</width><height>740</height>
+        <orientation>vertical</orientation><showonepage>false</showonepage>
+        <onleft>5</onleft><onright>9000</onright>
+      </control>
+      <control type="button" id="7">
+        <width>890</width><height>72</height>
+      </control>
+      <control type="radiobutton" id="8">
+        <width>890</width><height>72</height>
+      </control>
+      <control type="spincontrolex" id="9">
+        <width>890</width><height>72</height>
+      </control>
+      <control type="image" id="11">
+        <width>890</width><height>2</height>
+        <texture>white.png</texture><colordiffuse>line</colordiffuse>
+      </control>
+      <control type="edit" id="12">
+        <width>890</width><height>72</height>
+      </control>
+      <control type="sliderex" id="13">
+        <width>890</width><height>72</height>
+        <sliderwidth>240</sliderwidth><textwidth>560</textwidth>
+      </control>
+      <control type="label" id="14">
+        <width>890</width><height>60</height>
+        <aligny>center</aligny><textcolor>accent</textcolor><textoffsetx>28</textoffsetx>
+      </control>
+      <control type="colorbutton" id="15">
+        <width>890</width><height>72</height>
+        <font>font13</font><textcolor>text</textcolor><focusedcolor>focustext</focusedcolor>
+        <texturenofocus border="16" colordiffuse="panel2">rounded.png</texturenofocus>
+        <texturefocus border="16" colordiffuse="focus">rounded.png</texturefocus>
+        <texturecolormask>white.png</texturecolormask>
+        <texturecolordisabledmask colordiffuse="line">white.png</texturecolordisabledmask>
+        <colorwidth>48</colorwidth><colorheight>36</colorheight><textoffsetx>28</textoffsetx><aligny>center</aligny>
+      </control>
+      <control type="grouplist" id="9000">
+        <left>50</left><top>940</top><width>890</width><height>80</height>
+        <orientation>horizontal</orientation><itemgap>14</itemgap>
+        <onup>5</onup><ondown>5</ondown><onleft>9000</onleft><onright>9000</onright>
+        <include content="DialogButton"><param name="id" value="28" /><param name="width" value="286" /></include>
+        <include content="DialogButton"><param name="id" value="29" /><param name="width" value="286" /></include>
+        <include content="DialogButton"><param name="id" value="30" /><param name="width" value="286" /></include>
+      </control>
+    </control>
+  </controls>
+</window>

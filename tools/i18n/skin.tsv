@@ -145,3 +145,46 @@
 31156	Interface	Interface
 31157	Français · English	Français · English
 31158	Intro	Intro
+31160	← → to adjust  ·  OK or Back to close	← → pour régler  ·  OK ou Retour pour fermer
+31161	This video already has subtitles	Cette vidéo a déjà des sous-titres
+31162	SYNC	SYNCHRO
+31163	HI	SME
+31164	Technical info	Infos techniques
+31165	Video	Vidéo
+31166	Decoder	Décodeur
+31167	Picture	Image
+31168	Stream	Flux
+31169	Audio	Audio
+31170	Buffer	Mémoire tampon
+31171	Box	Box
+31172	Processor	Processeur
+31173	Memory	Mémoire
+31174	Screen	Écran
+31175	hardware	matériel
+31176	software	logiciel
+31177	loaded	chargé
+31178	free	libre
+31180	All Kodi settings	Tous les réglages de Kodi
+31181	Player, media, TV, network…	Lecteur, médias, TV, réseau…
+31182	Add-ons (install, update)	Extensions (installer, mettre à jour)
+31183	File manager	Gestionnaire de fichiers
+31184	System information	Informations système
+31185	Event log	Journal des événements
+31186	Power (quit, restart…)	Alimentation (quitter, redémarrer…)
+31187	Opens Kodi's own settings, styled like Raketa Flow: player, media, live TV, services, interface and system. Everything stays reachable.	Ouvre les réglages de Kodi lui-même, à l’apparence de Raketa Flow : lecteur, médias, TV en direct, services, interface et système. Tout reste accessible.
+31188	Every installed add-on, the ones waiting for an update, and installing from a repository or a zip file. Raketa Flow and vStream update by themselves.	Toutes les extensions installées, celles qui attendent une mise à jour, et l’installation depuis un dépôt ou un fichier zip. Raketa Flow et vStream se mettent à jour tout seuls.
+31189	Copy files between the box, a USB key and the network: handy for a playlist, a TV guide or a backup.	Copier des fichiers entre la box, une clé USB et le réseau : pratique pour une liste de chaînes, un guide TV ou une sauvegarde.
+31190	Free memory, storage, network address, Kodi version and processor load.	Mémoire libre, stockage, adresse réseau, version de Kodi et charge du processeur.
+31191	What Kodi did recently (updates, errors, installations), to understand a problem.	Ce que Kodi a fait récemment (mises à jour, erreurs, installations), pour comprendre un problème.
+31192	Quit Kodi, restart the box or set a sleep timer.	Quitter Kodi, redémarrer la box ou programmer une mise en veille.
+31193	OK opens a section  ·  Back returns to Raketa Flow settings	OK ouvre une rubrique  ·  Retour revient aux réglages de Raketa Flow
+31194	Raketa look	Apparence Raketa
+31195	Select a file then open the menu (Menu key or long press on OK) to copy, move or delete	Choisis un fichier puis ouvre le menu (touche Menu ou appui long sur OK) pour copier, déplacer ou supprimer
+31196	items	éléments
+31197	updated	mis à jour
+31198	Power	Alimentation
+31199	Playback and sources	Lecture et sources
+31200	Files	Fichiers
+31201	Install or repair the modules	Installer ou réparer les modules
+31202	vStream, Elementum, Trakt, TV…	vStream, Elementum, Trakt, TV…
+31203	Checks that vStream, Elementum, Trakt, live TV and subtitles are installed, and installs what is missing. The remote stays active during the installation.	Vérifie que vStream, Elementum, Trakt, la TV et les sous-titres sont installés, et installe ce qui manque. La télécommande reste active pendant l’installation.

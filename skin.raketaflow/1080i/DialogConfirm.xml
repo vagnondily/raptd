@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Oui/Non, OK et barre de progression (Kodi utilise ce même fichier pour les trois).
      Pendant la recherche d'une source par Raketa Flow : écran de chargement façon Netflix
-     (image du titre en fond, affiche, titre, source essayée, barre fine). -->
+     (image du titre en fond, affiche, titre, source essayée, barre fine).
+     Seulement pour la barre de progression : une question Oui/Non ou un message OK
+     garde toujours son aspect normal, pour qu'on voie les boutons. -->
 <window>
   <depth>0.52</depth>
   <controls>
     <control type="group">
-      <visible>!String.IsEmpty(Window(Home).Property(raketa.loading.title))</visible>
+      <visible>$EXP[RaketaLoadingScreen]</visible>
       <animation effect="fade" start="0" end="100" time="300">WindowOpen</animation>
       <control type="image">
         <left>0</left><top>0</top><width>1920</width><height>1080</height>
@@ -61,7 +63,7 @@
     </control>
 
     <control type="group">
-      <visible>String.IsEmpty(Window(Home).Property(raketa.loading.title))</visible>
+      <visible>!$EXP[RaketaLoadingScreen]</visible>
       <left>440</left><top>300</top>
       <include content="DialogFrame">
         <param name="width" value="1040" />

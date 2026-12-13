@@ -35,7 +35,12 @@ def _set(setting, value):
 
 def setup(first=False):
     dialog = xbmcgui.Dialog()
-    if not dialog.yesno(T(32500), T(32501), nolabel=T(32314), yeslabel=T(32502)):
+    try:        # « C'est parti » sélectionné d'office (Kodi 20 et plus)
+        start = dialog.yesno(T(32500), T(32501), nolabel=T(32314), yeslabel=T(32502),
+                             defaultbutton=xbmcgui.DLG_YESNO_YES_BTN)
+    except (TypeError, AttributeError):
+        start = dialog.yesno(T(32500), T(32501), nolabel=T(32314), yeslabel=T(32502))
+    if not start:
         if first:
             kodi.ADDON.setSetting('setup_done', 'true')     # on ne redemande pas à chaque démarrage
         return
@@ -46,53 +51,206 @@ def setup(first=False):
     if picked is None:
         return
     groups = ['core'] + [('plus', 'torrent')[i] for i in picked]
-
-    progress = xbmcgui.DialogProgress()
-    progress.create(T(32500), T(32507))
-    report = []
-    try:
-        report += install_all(groups, language, progress)
-        if not progress.iscanceled():
-            progress.update(92, T(32508))
-            report += configure(language)
-    finally:
-        progress.close()
     kodi.ADDON.setSetting('setup_done', 'true')
     kodi.ADDON.setSetting('ui_language', language)
-    dialog.textviewer(T(32509), '\n'.join('• ' + line for line in report))
+    kodi.ADDON.setSetting('setup_groups', ','.join(groups))
+    job = run_install(groups, language)
     if xbmc.getSkinDir() != 'skin.raketaflow' and kodi.has_addon('skin.raketaflow'):
         if dialog.yesno(kodi.NAME, T(32510)):
             _set('lookandfeel.skin', 'skin.raketaflow')
+            return apply_language(language)
+    current = (kodi.jsonrpc('Settings.GetSettingValue', {'setting': 'locale.language'}) or {}).get('value')
+    if current == LANGUAGES.get(language, LANGUAGES['fr'])['addon']:
+        refresh_home(job)             # la langue ne change pas : Kodi ne recharge rien de lui-même
     apply_language(language)          # en dernier : Kodi recharge l'interface
 
 
-def install_all(groups, language, progress):
-    data = partners.manifest()
-    wanted = [a for a in data.get('addons', []) if a.get('group') in groups]
-    wanted = [a for a in wanted if a.get('when') != 'lang_fr' or language == 'fr']
-    repos_needed = set(a['repo'] for a in wanted if a.get('repo'))
-    report = []
-    steps = len(repos_needed) + len(wanted) + 1
-    step = 0
-    for repo in data.get('repositories', []):
-        if repo['id'] not in repos_needed or progress.iscanceled():
+def repair():
+    """Réinstalle ce qui manque (vStream absent, extension désinstallée…), sans reposer les questions."""
+    groups = [g for g in (kodi.ADDON.getSetting('setup_groups') or 'core,plus,torrent').split(',') if g in GROUPS]
+    language = kodi.ADDON.getSetting('ui_language') or 'fr'
+    job = run_install(groups or ['core'], language)
+    refresh_home(job)
+
+
+def refresh_home(job):
+    """vStream vient d'arriver : l'accueil recharge ses rangées tout de suite (sans redémarrer Kodi)."""
+    if job and VSTREAM in job.installed_now and xbmc.getSkinDir() == 'skin.raketaflow':
+        xbmc.executebuiltin('ReloadSkin()')
+
+
+SLIDES = [('slides/raketa_slide_%02d.jpg' % (i + 1), 32870 + 2 * i, 32871 + 2 * i) for i in range(8)]
+
+
+def run_install(groups, language):
+    """Écran d'installation (modules + diaporama) ; Retour laisse l'installation finir en arrière-plan."""
+    import threading
+    from . import windows
+    while True:
+        job = InstallJob(groups, language)
+        worker = threading.Thread(target=job.run)
+        worker.daemon = True
+        worker.start()
+        screen = windows.InstallScreen.create(job=job, slides=SLIDES)
+        screen.doModal()
+        choice = screen.result
+        del screen
+        if choice == 'retry' and job.done:
             continue
-        step += 1
-        progress.update(int(90 * step / steps), T(32511) % repo['name'])
-        if not partners.install_repo(repo):
-            report.append(T(32512) % repo['name'])
-    progress.update(int(90 * step / steps), T(32513))
-    xbmc.executebuiltin('UpdateAddonRepos', True)
-    xbmc.Monitor().waitForAbort(8)
-    for addon in wanted:
-        if progress.iscanceled():
-            report.append(T(32514))
-            break
-        step += 1
-        progress.update(int(90 * step / steps), T(32515) % addon['name'])
-        ok = partners.install_addon(addon['id'])
-        report.append((T(32516) if ok else T(32517)) % addon['name'])
-    return report
+        if not job.done:
+            job.go_background()
+            monitor = xbmc.Monitor()
+            while worker.is_alive() and not monitor.abortRequested():
+                monitor.waitForAbort(1)
+            kodi.notify(job.summary(), ms=6000)
+        return job
+
+
+class InstallJob(object):
+    """Installation des modules dans un fil séparé ; l'écran lit son état (étapes, progression)."""
+
+    def __init__(self, groups, language):
+        self.groups, self.language = groups, language
+        self.steps = []
+        self.status = T(32507)
+        self.pct = 0
+        self.done = False
+        self.report = []
+        self.installed_now = []
+        self._background = None
+
+    # --- état lu par l'écran -------------------------------------------------------------
+    def _step(self, key, name, state='wait', note=None):
+        self.steps.append({'key': key, 'name': name, 'state': state, 'note': T(32855) if note is None else note})
+
+    def _set(self, key, state, note=''):
+        for step in self.steps:
+            if step['key'] == key:
+                step['state'], step['note'] = state, note
+        if state in ('ok', 'fail'):
+            kodi.log('Installation : %s → %s %s' % (key, state, note))
+
+    def _progress(self, status, pct=None):
+        self.status = status
+        if pct is not None:
+            self.pct = max(0, min(100, int(pct)))
+        if self._background:
+            try:
+                self._background.update(self.pct, T(32867), status)
+            except RuntimeError:
+                pass
+
+    def go_background(self):
+        self._background = xbmcgui.DialogProgressBG()
+        self._background.create(T(32867), self.status)
+        kodi.notify(T(32887), ms=4000)
+
+    def counts(self):
+        ready = sum(1 for s in self.steps if s['state'] == 'ok')
+        missing = sum(1 for s in self.steps if s['state'] == 'fail')
+        return ready, missing
+
+    def summary(self):
+        return T(32863) % self.counts()
+
+    # --- travail ---------------------------------------------------------------------------
+    def run(self):
+        try:
+            self._run()
+        except Exception as error:          # l'écran ne doit jamais rester bloqué
+            kodi.log('Installation interrompue : %s' % error, xbmc.LOGERROR)
+            self.report.append(T(32514))
+        finally:
+            self.done = True
+            self.pct = 100
+            ready, missing = self.counts()
+            self.status = T(32865) if missing else T(32864)
+            if self._background:
+                try:
+                    self._background.close()
+                except RuntimeError:
+                    pass
+
+    def _run(self):
+        data = partners.manifest()
+        wanted = [a for a in data.get('addons', []) if a.get('group') in self.groups]
+        wanted = [a for a in wanted if a.get('when') != 'lang_fr' or self.language == 'fr']
+        repos = dict((r['id'], r) for r in data.get('repositories', []))
+        for addon in wanted:
+            self._step(addon['id'], addon['name'])
+        self._step('config', T(32862))
+        monitor = xbmc.Monitor()
+
+        self._progress(T(32866), 3)
+        todo = [a for a in wanted if not partners.installed(a['id'])]
+        available = partners.refresh_available(
+            [a['id'] for a in todo], timeout=40,
+            on_wait=lambda s: self._progress('%s %d s' % (T(32866), s)))
+
+        # Dépôts tiers : pour ce qui n'est proposé par aucun dépôt déjà là, et toujours pour vStream
+        # (il dépend de repository.vstream, que Kodi refuse d'installer comme simple dépendance).
+        needed = []
+        for addon in todo:
+            repo = addon.get('repo')
+            missing = addon['id'] not in available or (addon.get('needs_repo') and not partners.installed(repo))
+            if missing and repo in repos and repo not in needed:
+                needed.append(repo)
+        added = []
+        for index, repo_id in enumerate(needed):
+            if monitor.abortRequested():
+                return
+            name = T(32861) % repos[repo_id]['name']
+            self.steps.insert(index, {'key': repo_id, 'name': name, 'state': 'run', 'note': ''})
+            self._progress(T(32511) % repos[repo_id]['name'], 5 + 5 * index)
+            if partners.install_repo(repos[repo_id]):
+                self._set(repo_id, 'ok', T(32857))
+                added.append(repo_id)
+            else:
+                self._set(repo_id, 'fail', T(32859))
+        if added:
+            want = [a['id'] for a in todo if a.get('repo') in added]
+            available = partners.refresh_available(
+                want, timeout=90, on_wait=lambda s: self._progress('%s %d s' % (T(32513), s)))
+
+        total = max(1, len(wanted))
+        for number, addon in enumerate(wanted):
+            if monitor.abortRequested():
+                return
+            key, name = addon['id'], addon['name']
+            pct = 15 + 75 * number / total
+            if partners.installed(key):
+                partners.enable(key)
+                self._set(key, 'ok', T(32858))
+                continue
+            if key not in available:
+                self._set(key, 'fail', T(32859))
+                self.report.append(T(32517) % name)
+                continue
+            self._set(key, 'run', '')
+            self._progress(T(32515) % name, pct)
+
+            def waiting(seconds, key=key):
+                self._set(key, 'run', T(32856) % seconds)
+
+            if partners.install_addon(key, on_wait=waiting, own_progress=bool(self._background)):
+                self.installed_now.append(key)
+                self._set(key, 'ok', T(32857))
+                self.report.append(T(32516) % name)
+            else:
+                self._set(key, 'fail', T(32860))
+                self.report.append(T(32517) % name)
+
+        self._set('config', 'run', '')
+        self._progress(T(32508), 92)
+        self.report += configure(self.language)
+        self._set('config', 'ok', T(32857))
+
+
+def install_all(groups, language, progress=None):
+    """Compatibilité : installation sans écran (utilisée par d'anciens appels)."""
+    job = InstallJob(groups, language)
+    job.run()
+    return job.report
 
 
 def configure(language):
@@ -150,7 +308,7 @@ def apply_language(code):
     _set('locale.keyboardlayouts', info['keyboards'])
     _set('subtitles.languages', info['subtitles'])
     kodi.ADDON.setSetting('ui_language', code)
-    if info['addon'] != 'resource.language.en_gb' and not partners.install_addon(info['addon'], timeout=120):
+    if info['addon'] != 'resource.language.en_gb' and not partners.install_addon(info['addon'], timeout=180):
         kodi.notify(T(32525))
         return False
     current = kodi.jsonrpc('Settings.GetSettingValue', {'setting': 'locale.language'}) or {}

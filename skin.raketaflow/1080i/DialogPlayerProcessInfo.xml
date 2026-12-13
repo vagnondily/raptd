@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Infos techniques de la lecture (décodeur, résolution, débit, mémoire tampon, processeur) : utile pour
+     comprendre une coupure ou savoir si la box décode en matériel. -->
+<window>
+  <depth>0.20</depth>
+  <animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
+  <animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
+  <controls>
+    <control type="group">
+      <left>60</left><top>60</top>
+      <control type="image">
+        <left>0</left><top>0</top><width>1200</width><height>840</height>
+        <texture border="16">rounded.png</texture><colordiffuse>E6111523</colordiffuse>
+      </control>
+      <control type="label">
+        <left>50</left><top>30</top><width>1100</width><height>60</height>
+        <font>font20_title</font><textcolor>text</textcolor><label>$LOCALIZE[31164]</label>
+      </control>
+      <control type="group">
+        <left>50</left><top>110</top>
+      <control type="label">
+        <left>0</left><top>0</top><width>1100</width><height>56</height>
+        <font>font13_semi</font><textcolor>accent</textcolor><label>$LOCALIZE[31165]</label>
+      </control>
+      <control type="label">
+        <left>0</left><top>60</top><width>300</width><height>48</height>
+        <font>font12</font><textcolor>mute</textcolor><label>$LOCALIZE[31166]</label>
+      </control>
+      <control type="label">
+        <left>300</left><top>60</top><width>800</width><height>48</height>
+        <font>font12</font><textcolor>text</textcolor><label>$INFO[Player.Process(videodecoder)]$VAR[HWDecoderLabel]</label>
+      </control>
+      <control type="label">
+        <left>0</left><top>110</top><width>300</width><height>48</height>
+        <font>font12</font><textcolor>mute</textcolor><label>$LOCALIZE[31167]</label>
+      </control>
+      <control type="label">
+        <left>300</left><top>110</top><width>800</width><height>48</height>
+        <font>font12</font><textcolor>text</textcolor><label>$INFO[Player.Process(videowidth),,x]$INFO[Player.Process(videoheight)]$INFO[Player.Process(videofps),  ·  , fps]$INFO[Player.Process(pixformat),  ·  ]</label>
+      </control>
+      <control type="label">
+        <left>0</left><top>160</top><width>300</width><height>48</height>
+        <font>font12</font><textcolor>mute</textcolor><label>$LOCALIZE[31168]</label>
+      </control>
+      <control type="label">
+        <left>300</left><top>160</top><width>800</width><height>48</height>
+        <font>font12</font><textcolor>text</textcolor><label>$INFO[VideoPlayer.VideoCodec]$INFO[VideoPlayer.VideoBitrate,  ·  , kb/s]$INFO[VideoPlayer.HdrType,  ·  ]</label>
+      </control>
+      <control type="label">
+        <left>0</left><top>210</top><width>1100</width><height>56</height>
+        <font>font13_semi</font><textcolor>accent</textcolor><label>$LOCALIZE[31169]</label>
+      </control>
+      <control type="label">
+        <left>0</left><top>270</top><width>300</width><height>48</height>
+        <font>font12</font><textcolor>mute</textcolor><label>$LOCALIZE[31166]</label>
+      </control>
+      <control type="label">
+        <left>300</left><top>270</top><width>800</width><height>48</height>
+        <font>font12</font><textcolor>text</textcolor><label>$INFO[Player.Process(audiodecoder)]$INFO[Player.Process(audiochannels),  ·  ]$INFO[Player.Process(audiosamplerate),  ·  , Hz]</label>
+      </control>
+      <control type="label">
+        <left>0</left><top>320</top><width>300</width><height>48</height>
+        <font>font12</font><textcolor>mute</textcolor><label>$LOCALIZE[31168]</label>
+      </control>
+      <control type="label">
+        <left>300</left><top>320</top><width>800</width><height>48</height>
+        <font>font12</font><textcolor>text</textcolor><label>$INFO[VideoPlayer.AudioCodec]$INFO[VideoPlayer.AudioChannels,  ·  , ch]$INFO[VideoPlayer.AudioBitrate,  ·  , kb/s]</label>
+      </control>
+      <control type="label">
+        <left>0</left><top>370</top><width>1100</width><height>56</height>
+        <font>font13_semi</font><textcolor>accent</textcolor><label>$LOCALIZE[31170]</label>
+      </control>
+      <control type="label">
+        <left>0</left><top>430</top><width>300</width><height>48</height>
+        <font>font12</font><textcolor>mute</textcolor><label>$LOCALIZE[31170]</label>
+      </control>
+      <control type="label">
+        <left>300</left><top>430</top><width>800</width><height>48</height>
+        <font>font12</font><textcolor>text</textcolor><label>$INFO[Player.CacheLevel,,%]$INFO[Player.ProgressCache,  ·  $LOCALIZE[31177] ,%]</label>
+      </control>
+      <control type="label">
+        <left>0</left><top>480</top><width>1100</width><height>56</height>
+        <font>font13_semi</font><textcolor>accent</textcolor><label>$LOCALIZE[31171]</label>
+      </control>
+      <control type="label">
+        <left>0</left><top>540</top><width>300</width><height>48</height>
+        <font>font12</font><textcolor>mute</textcolor><label>$LOCALIZE[31172]</label>
+      </control>
+      <control type="label">
+        <left>300</left><top>540</top><width>800</width><height>48</height>
+        <font>font12</font><textcolor>text</textcolor><label>$INFO[System.CpuUsage]</label>
+      </control>
+      <control type="label">
+        <left>0</left><top>590</top><width>300</width><height>48</height>
+        <font>font12</font><textcolor>mute</textcolor><label>$LOCALIZE[31173]</label>
+      </control>
+      <control type="label">
+        <left>300</left><top>590</top><width>800</width><height>48</height>
+        <font>font12</font><textcolor>text</textcolor><label>$INFO[System.Memory(used.percent)]$INFO[System.Memory(free),  ·  $LOCALIZE[31178] ]</label>
+      </control>
+      <control type="label">
+        <left>0</left><top>640</top><width>300</width><height>48</height>
+        <font>font12</font><textcolor>mute</textcolor><label>$LOCALIZE[31174]</label>
+      </control>
+      <control type="label">
+        <left>300</left><top>640</top><width>800</width><height>48</height>
+        <font>font12</font><textcolor>text</textcolor><label>$INFO[System.ScreenResolution]$INFO[System.FPS,  ·  , fps]</label>
+      </control>
+      </control>
+    </control>
+  </controls>
+</window>

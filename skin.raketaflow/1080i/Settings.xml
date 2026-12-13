@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Réglages de Kodi (fenêtre « settings ») : toutes les rubriques de Kodi, plus les réglages de Raketa Flow. -->
+<window>
+  <defaultcontrol always="true">9000</defaultcontrol>
+  <controls>
+    <include>Background</include>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture>background.jpg</texture><aspectratio>scale</aspectratio>
+    </control>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture>white.png</texture><colordiffuse>E00A0A0D</colordiffuse>
+    </control>
+    <control type="label">
+      <left>160</left><top>60</top><width>1200</width><height>60</height>
+      <font>font20_title</font><textcolor>text</textcolor>
+      <label>$LOCALIZE[31180]</label>
+    </control>
+    <control type="label">
+      <left>1060</left><top>70</top><width>700</width><height>44</height>
+      <font>font12</font><textcolor>mute</textcolor><align>right</align>
+      <label>Kodi $INFO[System.BuildVersionShort]  ·  $INFO[System.FriendlyName]</label>
+    </control>
+    <control type="panel" id="9000">
+      <left>150</left><top>180</top><width>1650</width><height>780</height>
+      <orientation>vertical</orientation><scrolltime>160</scrolltime>
+      <onup>9000</onup><ondown>9000</ondown><onleft>9000</onleft><onright>9000</onright>
+      <itemlayout width="330" height="250">
+        <control type="image">
+          <left>10</left><top>10</top><width>310</width><height>230</height>
+          <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+        </control>
+        <control type="image">
+          <left>125</left><top>50</top><width>80</width><height>80</height>
+          <texture colordiffuse="dim">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+        </control>
+        <control type="label">
+          <left>20</left><top>150</top><width>290</width><height>70</height>
+          <align>center</align><aligny>center</aligny><font>font13_semi</font><textcolor>text</textcolor>
+          <wrapmultiline>true</wrapmultiline><label>$INFO[ListItem.Label]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="330" height="250">
+        <control type="image">
+          <left>10</left><top>10</top><width>310</width><height>230</height>
+          <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+          <animation effect="zoom" start="96" end="100" time="120" center="auto">Focus</animation>
+        </control>
+        <control type="image">
+          <left>125</left><top>50</top><width>80</width><height>80</height>
+          <texture colordiffuse="focustext">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+        </control>
+        <control type="label">
+          <left>20</left><top>150</top><width>290</width><height>70</height>
+          <align>center</align><aligny>center</aligny><font>font13_semi</font><textcolor>focustext</textcolor>
+          <wrapmultiline>true</wrapmultiline><label>$INFO[ListItem.Label]</label>
+        </control>
+      </focusedlayout>
+      <content>
+        <item>
+          <label>$LOCALIZE[14200]</label><icon>icons/play.png</icon>
+          <onclick>ActivateWindow(PlayerSettings)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[14211]</label><icon>icons/movies.png</icon>
+          <onclick>ActivateWindow(MediaSettings)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[14204]</label><icon>icons/livetv.png</icon>
+          <onclick>ActivateWindow(PVRSettings)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[14036]</label><icon>icons/signal.png</icon>
+          <onclick>ActivateWindow(ServiceSettings)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[14206]</label><icon>icons/grid.png</icon>
+          <onclick>ActivateWindow(InterfaceSettings)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[13000]</label><icon>icons/tune.png</icon>
+          <onclick>ActivateWindow(SystemSettings)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[24001]</label><icon>icons/extension.png</icon>
+          <onclick>ActivateWindow(AddonBrowser)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[31200]</label><icon>icons/list.png</icon>
+          <onclick>ActivateWindow(FileManager)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[138]</label><icon>icons/info.png</icon>
+          <onclick>ActivateWindow(SystemInfo)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[14111]</label><icon>icons/docs.png</icon>
+          <onclick>ActivateWindow(EventLog)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[31194]</label><icon>icons/rocket.png</icon>
+          <onclick>ActivateWindow(SkinSettings)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[31199]</label><icon>icons/settings.png</icon>
+          <onclick>Addon.OpenSettings(plugin.video.raketaflow)</onclick>
+        </item>
+      </content>
+    </control>
+    <include content="HintBar"><param name="label" value="$LOCALIZE[31193]" /></include>
+  </controls>
+</window>

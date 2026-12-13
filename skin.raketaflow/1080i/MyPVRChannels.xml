@@ -62,7 +62,7 @@
       </control>
       <control type="image">
         <left>400</left><top>4</top><width>150</width><height>40</height>
-        <texture border="20">pill.png</texture><colordiffuse>accent</colordiffuse>
+        <texture border="20">pill.png</texture><colordiffuse>live</colordiffuse>
       </control>
       <control type="label">
         <left>400</left><top>4</top><width>150</width><height>40</height>
@@ -82,6 +82,7 @@
       <control type="progress">
         <left>400</left><top>142</top><width>560</width><height>8</height>
         <info>Container(50).ListItem.Progress</info>
+        <midtexture colordiffuse="live">white.png</midtexture>
         <visible>!String.IsEmpty(Container(50).ListItem.StartTime)</visible>
       </control>
       <control type="label">

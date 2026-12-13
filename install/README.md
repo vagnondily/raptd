@@ -12,7 +12,7 @@ Il faut Kodi 21 (Omega). Sur la Mi Box, installe ou mets à jour Kodi depuis le 
 2. Tape `https://vagnondily.github.io/raptd/`, nomme la source **Raketa**, puis **OK**.
 3. **Extensions → Installer depuis un fichier zip → Raketa → `repository.raketaflow-1.1.0.zip`**.
 
-Ce dépôt donne aussi accès à **vStream** : pas besoin d’ajouter son dépôt à la main.
+Ce dépôt donne aussi accès à **vStream** et aux modules dont il a besoin (`script.module.qrcode`, `script.module.requests`…), ainsi qu’à **Trakt** : ils s’installent même si le dépôt officiel de Kodi ne répond pas.
 
 ## 3. Installer le skin
 
@@ -22,7 +22,15 @@ L’extension Raketa Flow s’installe en même temps. Kodi propose ensuite de p
 
 ## 4. Laisser faire l’assistant
 
-Au premier démarrage, l’assistant s’ouvre tout seul (il reste dans **Réglages → Assistant d’installation**). Choisis la langue, puis les extras voulus. Il :
+Au premier démarrage, l’assistant s’ouvre tout seul (il reste dans **Réglages → Assistant d’installation**). Choisis la langue, puis les extras voulus.
+
+Un **écran d’installation** s’affiche alors : à gauche, chaque module avec son état (en attente, en cours, prêt, indisponible) et la progression ; à droite, une présentation des fonctions de Raketa Flow en images. La télécommande reste active :
+
+- **← →** font défiler la présentation ;
+- **Retour** ou **Continuer en arrière-plan** : l’installation continue, une petite barre en bas à droite la suit, et tu peux déjà naviguer ;
+- à la fin, **Terminer**, ou **Réessayer ce qui manque** si un module n’a pas pu être installé.
+
+L’assistant :
 
 1. ajoute les dépôts nécessaires (vStream, Elementum, TMDb Helper) ;
 2. installe la langue de Kodi, vStream, IPTV Simple, InputStream Adaptive, InputStream FFmpeg Direct et a4kSubtitles ;
@@ -31,7 +39,7 @@ Au premier démarrage, l’assistant s’ouvre tout seul (il reste dans **Régla
 5. règle les sous-titres automatiques, la mémoire de lecture (64 Mo conseillés sur Mi Box) et le clavier ;
 6. retire l’élément « .. » des dossiers et installe l’écran de démarrage Raketa Flow.
 
-Si un dépôt ne répond pas, l’assistant le dit : relance-le plus tard, il installe ce qui manque.
+Si un dépôt ne répond pas, l’écran l’indique en rouge : relance plus tard **Réglages → Installer ou réparer les modules**, qui installe seulement ce qui manque, sans reposer les questions.
 
 Pour Trakt, connecte ensuite ton compte : **Réglages → Connecter mon compte Trakt**.
 
@@ -50,6 +58,12 @@ Utilise uniquement des listes que tu as le droit d’utiliser. Raketa Flow n’e
 - **Changer la langue** : **Réglages → Langue de l’interface** (français ou anglais).
 - **Revenir à l’apparence d’origine** : **Réglages → Revenir à l’apparence Estuary**.
 
+## En cas de problème
+
+- **La télécommande ne fait plus rien** (version 2.0) : mets à jour en 2.1 (**Extensions → Mes extensions → Raketa Flow → Mettre à jour**, ou attends la mise à jour automatique). L’installation ne bloque plus l’écran, et l’accueil se replace sur le menu de gauche quand le catalogue ne répond pas.
+- **« La dépendance … n’a pas pu être satisfaite »** à l’installation de vStream : vérifie que le dépôt Raketa Flow est bien installé (étape 2), puis **Réglages → Installer ou réparer les modules**.
+- **Journal pour le développeur** : chaque étape de l’installation est écrite dans le journal de Kodi (lignes `[plugin.video.raketaflow] Installation : …`).
+
 ## Installer sans le dépôt
 
-Les zips sont aussi dans `packages/`. Installe d’abord `plugin.video.raketaflow`, puis `skin.raketaflow`, avec **Installer depuis un fichier zip**. Sans le dépôt, les mises à jour ne sont pas automatiques et vStream doit être installé depuis son propre dépôt.
+Les zips sont aussi dans `packages/`. Installe d’abord `plugin.video.raketaflow`, puis `skin.raketaflow`, avec **Installer depuis un fichier zip**. Sans le dépôt, les mises à jour ne sont pas automatiques ; l’assistant installe quand même le dépôt de vStream et vStream, mais les modules dont vStream a besoin doivent alors venir du dépôt officiel de Kodi.

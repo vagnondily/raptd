@@ -1,0 +1,15 @@
+# Modules copiés du dépôt officiel de Kodi
+
+vStream a besoin de `script.module.qrcode` et `script.module.requests`, et Trakt (`script.trakt`) de
+`script.module.dateutil` : ils viennent
+normalement du dépôt officiel de Kodi. Quand ce dépôt ne répond pas (box neuve, réseau lent,
+dépôt désactivé), Kodi refuse d'installer vStream : « la dépendance … n'a pas pu être satisfaite ».
+
+Une copie de ces modules est donc aussi publiée dans le dépôt Raketa Flow. Ils viennent tels quels
+de https://github.com/xbmc/repo-scripts (branche `matrix`, valable pour Kodi 19 à 21) ; chaque
+dossier garde sa licence d'origine. Kodi prend toujours la version la plus récente, que ce soit
+celle du dépôt officiel ou celle-ci.
+
+`script.module.pil` n'est pas copié : il est livré avec Kodi.
+
+Mise à jour : recopier les dossiers depuis repo-scripts, puis `python3 tools/build_repo.py`.

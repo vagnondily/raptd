@@ -4,6 +4,7 @@
 Les mises en page sont dans resources/skins/default/1080i/ (le skin Raketa Flow peut les
 remplacer en fournissant un fichier du même nom).
 """
+import xbmc
 import xbmcgui
 
 from . import kodi
@@ -132,3 +133,170 @@ class ResumeDialog(_Base):
             self.finish('resume')
         elif control_id == 3302:
             self.finish('restart')
+
+
+class TracksPanel(_Base):
+    """Audio et sous-titres façon Netflix : trois colonnes, le choix s'applique tout de suite."""
+    xml = 'raketa-tracks.xml'
+
+    start = 'audio'
+    LISTS = {'audio': 4101, 'subs': 4102, 'settings': 4103}
+
+    def onInit(self):
+        from . import tracks
+        self.tracks = tracks
+        self.props = tracks.state()
+        self.fill()
+        self.setFocusId(self.LISTS.get(self.start, 4101))
+        import threading
+        threading.Thread(target=self._close_when_stopped).start()
+
+    def _close_when_stopped(self):
+        """La vidéo se termine ou s'arrête : le panneau ne doit pas rester seul à l'écran."""
+        monitor = xbmc.Monitor()
+        while not self.closed and not monitor.waitForAbort(1):
+            if not xbmc.Player().isPlayingVideo():
+                self.finish(None)
+                break
+
+    def fill(self):
+        rows = {4101: self.tracks.audio_rows(self.props), 4102: self.tracks.subtitle_rows(self.props),
+                4103: self.tracks.setting_rows(self.props)}
+        self.setProperty('has_audio', 'true' if rows[4101] else '')
+        for control_id, entries in rows.items():
+            control = self.getControl(control_id)
+            position = control.getSelectedPosition() if control.size() else -1
+            items = []
+            chosen = 0
+            for number, row in enumerate(entries):
+                item = xbmcgui.ListItem(row['label'], row['label2'])
+                item.setProperty('index', str(row['index']))
+                item.setProperty('selected', 'true' if row['selected'] else '')
+                if row['selected']:
+                    chosen = number
+                items.append(item)
+            control.reset()
+            control.addItems(items)
+            if items:
+                control.selectItem(position if 0 <= position < len(items) else chosen)
+
+    def refresh(self):
+        xbmc.sleep(250)
+        self.props = self.tracks.state(self.props.get('playerid'))
+        self.fill()
+
+    def onClick(self, control_id):
+        if control_id not in (4101, 4102, 4103):
+            return
+        item = self.getControl(control_id).getSelectedItem()
+        if not item:
+            return
+        index = item.getProperty('index')
+        playerid = self.props.get('playerid', 1)
+        if control_id == 4101:
+            self.tracks.set_audio(playerid, index)
+            self.refresh()
+        elif control_id == 4102 and index == 'search':
+            self.finish('subsearch')
+        elif control_id == 4102:
+            self.tracks.set_subtitle(playerid, index)
+            self.refresh()
+        else:
+            self.finish(index)
+
+
+class InstallScreen(_Base):
+    """Installation des modules : étapes à gauche, diaporama des fonctions à droite.
+
+    La télécommande reste active : ← → changent d'image, OK ou Retour continuent en arrière-plan
+    pendant l'installation, puis « Terminer » ou « Réessayer ce qui manque ».
+    """
+    xml = 'raketa-install.xml'
+
+    job = None
+    slides = ()
+    SLIDE_SECONDS = 7
+
+    def onInit(self):
+        from .kodi import T
+        self.T = T
+        self.slide = 0
+        self.ticks = 0
+        self.shown = 0
+        self.setProperty('title', T(32850))
+        self.setProperty('hint', T(32851))
+        self.items = self.getControl(5100)
+        self._show_slide(0)
+        self.render()
+        self.setFocusId(5301)
+        import threading
+        worker = threading.Thread(target=self._loop)
+        worker.daemon = True
+        worker.start()
+
+    def _loop(self):
+        monitor = xbmc.Monitor()
+        while not self.closed and not monitor.abortRequested():
+            self.render()
+            self.ticks += 1
+            if self.ticks >= self.SLIDE_SECONDS * 2:
+                self._show_slide(self.slide + 1)
+            monitor.waitForAbort(0.5)
+
+    def _show_slide(self, index):
+        if not self.slides:
+            return
+        self.ticks = 0
+        self.slide = index % len(self.slides)
+        image, title, text = self.slides[self.slide]
+        self.setProperty('slide.image', image)
+        self.setProperty('slide.title', self.T(title))
+        self.setProperty('slide.text', self.T(text))
+        self.setProperty('slide.count', '%d / %d      ←  →' % (self.slide + 1, len(self.slides)))
+
+    def render(self):
+        job = self.job
+        if job is None:
+            return
+        steps = list(job.steps)
+        try:
+            if self.items.size() != len(steps):
+                self.items.reset()
+                self.items.addItems([xbmcgui.ListItem(s['name']) for s in steps])
+            for index, step in enumerate(steps):
+                item = self.items.getListItem(index)
+                item.setLabel(step['name'])
+                item.setLabel2(step['note'] or '')
+                item.setProperty('state', step['state'])
+            running = [i for i, s in enumerate(steps) if s['state'] == 'run']
+            if running and running[0] != self.shown:
+                self.shown = running[0]
+                self.items.selectItem(running[0])
+            self.getControl(5303).setPercent(max(1, job.pct))
+        except (RuntimeError, TypeError):
+            return
+        self.setProperty('pct', '%d %%' % job.pct)
+        self.setProperty('status', job.status)
+        if job.done:
+            ready, missing = job.counts()
+            self.setProperty('title', self.T(32864) if not missing else self.T(32863) % (ready, missing))
+            self.setProperty('hint', self.T(32888))
+            self.setProperty('button', self.T(32853))
+            self.setProperty('retry', self.T(32854) if missing else '')
+        else:
+            self.setProperty('button', self.T(32852))
+            self.setProperty('retry', '')
+
+    def onAction(self, action):
+        action_id = action.getId()
+        if action_id in (1, 2) and self.getFocusId() in (5301, 5302, 5300):
+            self._show_slide(self.slide + (1 if action_id == 2 else -1))
+            return
+        if action_id in ACTION_BACK:
+            self.finish('done' if self.job and self.job.done else 'background')
+
+    def onClick(self, control_id):
+        if control_id == 5301:
+            self.finish('done' if self.job and self.job.done else 'background')
+        elif control_id == 5302:
+            self.finish('retry')

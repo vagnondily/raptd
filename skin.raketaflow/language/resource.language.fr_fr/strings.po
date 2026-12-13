@@ -587,3 +587,175 @@ msgstr "Français · English"
 msgctxt "#31158"
 msgid "Intro"
 msgstr "Intro"
+
+msgctxt "#31160"
+msgid "← → to adjust  ·  OK or Back to close"
+msgstr "← → pour régler  ·  OK ou Retour pour fermer"
+
+msgctxt "#31161"
+msgid "This video already has subtitles"
+msgstr "Cette vidéo a déjà des sous-titres"
+
+msgctxt "#31162"
+msgid "SYNC"
+msgstr "SYNCHRO"
+
+msgctxt "#31163"
+msgid "HI"
+msgstr "SME"
+
+msgctxt "#31164"
+msgid "Technical info"
+msgstr "Infos techniques"
+
+msgctxt "#31165"
+msgid "Video"
+msgstr "Vidéo"
+
+msgctxt "#31166"
+msgid "Decoder"
+msgstr "Décodeur"
+
+msgctxt "#31167"
+msgid "Picture"
+msgstr "Image"
+
+msgctxt "#31168"
+msgid "Stream"
+msgstr "Flux"
+
+msgctxt "#31169"
+msgid "Audio"
+msgstr "Audio"
+
+msgctxt "#31170"
+msgid "Buffer"
+msgstr "Mémoire tampon"
+
+msgctxt "#31171"
+msgid "Box"
+msgstr "Box"
+
+msgctxt "#31172"
+msgid "Processor"
+msgstr "Processeur"
+
+msgctxt "#31173"
+msgid "Memory"
+msgstr "Mémoire"
+
+msgctxt "#31174"
+msgid "Screen"
+msgstr "Écran"
+
+msgctxt "#31175"
+msgid "hardware"
+msgstr "matériel"
+
+msgctxt "#31176"
+msgid "software"
+msgstr "logiciel"
+
+msgctxt "#31177"
+msgid "loaded"
+msgstr "chargé"
+
+msgctxt "#31178"
+msgid "free"
+msgstr "libre"
+
+msgctxt "#31180"
+msgid "All Kodi settings"
+msgstr "Tous les réglages de Kodi"
+
+msgctxt "#31181"
+msgid "Player, media, TV, network…"
+msgstr "Lecteur, médias, TV, réseau…"
+
+msgctxt "#31182"
+msgid "Add-ons (install, update)"
+msgstr "Extensions (installer, mettre à jour)"
+
+msgctxt "#31183"
+msgid "File manager"
+msgstr "Gestionnaire de fichiers"
+
+msgctxt "#31184"
+msgid "System information"
+msgstr "Informations système"
+
+msgctxt "#31185"
+msgid "Event log"
+msgstr "Journal des événements"
+
+msgctxt "#31186"
+msgid "Power (quit, restart…)"
+msgstr "Alimentation (quitter, redémarrer…)"
+
+msgctxt "#31187"
+msgid "Opens Kodi's own settings, styled like Raketa Flow: player, media, live TV, services, interface and system. Everything stays reachable."
+msgstr "Ouvre les réglages de Kodi lui-même, à l’apparence de Raketa Flow : lecteur, médias, TV en direct, services, interface et système. Tout reste accessible."
+
+msgctxt "#31188"
+msgid "Every installed add-on, the ones waiting for an update, and installing from a repository or a zip file. Raketa Flow and vStream update by themselves."
+msgstr "Toutes les extensions installées, celles qui attendent une mise à jour, et l’installation depuis un dépôt ou un fichier zip. Raketa Flow et vStream se mettent à jour tout seuls."
+
+msgctxt "#31189"
+msgid "Copy files between the box, a USB key and the network: handy for a playlist, a TV guide or a backup."
+msgstr "Copier des fichiers entre la box, une clé USB et le réseau : pratique pour une liste de chaînes, un guide TV ou une sauvegarde."
+
+msgctxt "#31190"
+msgid "Free memory, storage, network address, Kodi version and processor load."
+msgstr "Mémoire libre, stockage, adresse réseau, version de Kodi et charge du processeur."
+
+msgctxt "#31191"
+msgid "What Kodi did recently (updates, errors, installations), to understand a problem."
+msgstr "Ce que Kodi a fait récemment (mises à jour, erreurs, installations), pour comprendre un problème."
+
+msgctxt "#31192"
+msgid "Quit Kodi, restart the box or set a sleep timer."
+msgstr "Quitter Kodi, redémarrer la box ou programmer une mise en veille."
+
+msgctxt "#31193"
+msgid "OK opens a section  ·  Back returns to Raketa Flow settings"
+msgstr "OK ouvre une rubrique  ·  Retour revient aux réglages de Raketa Flow"
+
+msgctxt "#31194"
+msgid "Raketa look"
+msgstr "Apparence Raketa"
+
+msgctxt "#31195"
+msgid "Select a file then open the menu (Menu key or long press on OK) to copy, move or delete"
+msgstr "Choisis un fichier puis ouvre le menu (touche Menu ou appui long sur OK) pour copier, déplacer ou supprimer"
+
+msgctxt "#31196"
+msgid "items"
+msgstr "éléments"
+
+msgctxt "#31197"
+msgid "updated"
+msgstr "mis à jour"
+
+msgctxt "#31198"
+msgid "Power"
+msgstr "Alimentation"
+
+msgctxt "#31199"
+msgid "Playback and sources"
+msgstr "Lecture et sources"
+
+msgctxt "#31200"
+msgid "Files"
+msgstr "Fichiers"
+
+msgctxt "#31201"
+msgid "Install or repair the modules"
+msgstr "Installer ou réparer les modules"
+
+msgctxt "#31202"
+msgid "vStream, Elementum, Trakt, TV…"
+msgstr "vStream, Elementum, Trakt, TV…"
+
+msgctxt "#31203"
+msgid "Checks that vStream, Elementum, Trakt, live TV and subtitles are installed, and installs what is missing. The remote stays active during the installation."
+msgstr "Vérifie que vStream, Elementum, Trakt, la TV et les sous-titres sont installés, et installe ce qui manque. La télécommande reste active pendant l’installation."

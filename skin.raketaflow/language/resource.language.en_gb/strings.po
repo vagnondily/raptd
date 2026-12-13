@@ -587,3 +587,175 @@ msgstr ""
 msgctxt "#31158"
 msgid "Intro"
 msgstr ""
+
+msgctxt "#31160"
+msgid "← → to adjust  ·  OK or Back to close"
+msgstr ""
+
+msgctxt "#31161"
+msgid "This video already has subtitles"
+msgstr ""
+
+msgctxt "#31162"
+msgid "SYNC"
+msgstr ""
+
+msgctxt "#31163"
+msgid "HI"
+msgstr ""
+
+msgctxt "#31164"
+msgid "Technical info"
+msgstr ""
+
+msgctxt "#31165"
+msgid "Video"
+msgstr ""
+
+msgctxt "#31166"
+msgid "Decoder"
+msgstr ""
+
+msgctxt "#31167"
+msgid "Picture"
+msgstr ""
+
+msgctxt "#31168"
+msgid "Stream"
+msgstr ""
+
+msgctxt "#31169"
+msgid "Audio"
+msgstr ""
+
+msgctxt "#31170"
+msgid "Buffer"
+msgstr ""
+
+msgctxt "#31171"
+msgid "Box"
+msgstr ""
+
+msgctxt "#31172"
+msgid "Processor"
+msgstr ""
+
+msgctxt "#31173"
+msgid "Memory"
+msgstr ""
+
+msgctxt "#31174"
+msgid "Screen"
+msgstr ""
+
+msgctxt "#31175"
+msgid "hardware"
+msgstr ""
+
+msgctxt "#31176"
+msgid "software"
+msgstr ""
+
+msgctxt "#31177"
+msgid "loaded"
+msgstr ""
+
+msgctxt "#31178"
+msgid "free"
+msgstr ""
+
+msgctxt "#31180"
+msgid "All Kodi settings"
+msgstr ""
+
+msgctxt "#31181"
+msgid "Player, media, TV, network…"
+msgstr ""
+
+msgctxt "#31182"
+msgid "Add-ons (install, update)"
+msgstr ""
+
+msgctxt "#31183"
+msgid "File manager"
+msgstr ""
+
+msgctxt "#31184"
+msgid "System information"
+msgstr ""
+
+msgctxt "#31185"
+msgid "Event log"
+msgstr ""
+
+msgctxt "#31186"
+msgid "Power (quit, restart…)"
+msgstr ""
+
+msgctxt "#31187"
+msgid "Opens Kodi's own settings, styled like Raketa Flow: player, media, live TV, services, interface and system. Everything stays reachable."
+msgstr ""
+
+msgctxt "#31188"
+msgid "Every installed add-on, the ones waiting for an update, and installing from a repository or a zip file. Raketa Flow and vStream update by themselves."
+msgstr ""
+
+msgctxt "#31189"
+msgid "Copy files between the box, a USB key and the network: handy for a playlist, a TV guide or a backup."
+msgstr ""
+
+msgctxt "#31190"
+msgid "Free memory, storage, network address, Kodi version and processor load."
+msgstr ""
+
+msgctxt "#31191"
+msgid "What Kodi did recently (updates, errors, installations), to understand a problem."
+msgstr ""
+
+msgctxt "#31192"
+msgid "Quit Kodi, restart the box or set a sleep timer."
+msgstr ""
+
+msgctxt "#31193"
+msgid "OK opens a section  ·  Back returns to Raketa Flow settings"
+msgstr ""
+
+msgctxt "#31194"
+msgid "Raketa look"
+msgstr ""
+
+msgctxt "#31195"
+msgid "Select a file then open the menu (Menu key or long press on OK) to copy, move or delete"
+msgstr ""
+
+msgctxt "#31196"
+msgid "items"
+msgstr ""
+
+msgctxt "#31197"
+msgid "updated"
+msgstr ""
+
+msgctxt "#31198"
+msgid "Power"
+msgstr ""
+
+msgctxt "#31199"
+msgid "Playback and sources"
+msgstr ""
+
+msgctxt "#31200"
+msgid "Files"
+msgstr ""
+
+msgctxt "#31201"
+msgid "Install or repair the modules"
+msgstr ""
+
+msgctxt "#31202"
+msgid "vStream, Elementum, Trakt, TV…"
+msgstr ""
+
+msgctxt "#31203"
+msgid "Checks that vStream, Elementum, Trakt, live TV and subtitles are installed, and installs what is missing. The remote stays active during the installation."
+msgstr ""

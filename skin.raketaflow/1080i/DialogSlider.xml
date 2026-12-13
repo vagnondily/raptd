@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Curseur (décalage audio, décalage des sous-titres, volume d'amplification…) : en haut, la vidéo reste visible.
+     10 = titre, 12 = valeur, 11 = curseur (gauche / droite). -->
+<window>
+  <defaultcontrol always="true">11</defaultcontrol>
+  <depth>0.10</depth>
+  <animation effect="fade" start="0" end="100" time="150">WindowOpen</animation>
+  <animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
+  <controls>
+    <control type="group">
+      <centerleft>50%</centerleft><top>40</top><width>1000</width>
+      <control type="image">
+        <left>0</left><top>0</top><width>1000</width><height>170</height>
+        <texture border="16">rounded.png</texture><colordiffuse>F2111523</colordiffuse>
+      </control>
+      <control type="label" id="10">
+        <left>40</left><top>20</top><width>640</width><height>50</height>
+        <font>font13_semi</font><textcolor>text</textcolor>
+      </control>
+      <control type="label" id="12">
+        <left>600</left><top>20</top><width>360</width><height>50</height>
+        <align>right</align><font>font13_semi</font><textcolor>accent</textcolor>
+      </control>
+      <control type="image">
+        <left>36</left><top>94</top><width>30</width><height>30</height>
+        <texture flipx="true" colordiffuse="dim">icons/chevron.png</texture>
+      </control>
+      <control type="image">
+        <left>80</left><top>104</top><width>840</width><height>10</height>
+        <texture border="5,0,5,0">slider_bar.png</texture><colordiffuse>line</colordiffuse>
+      </control>
+      <control type="slider" id="11">
+        <left>80</left><top>96</top><width>840</width><height>26</height>
+        <texturesliderbar colordiffuse="00FFFFFF">slider_nib.png</texturesliderbar>
+        <textureslidernib colordiffuse="accent">slider_nib.png</textureslidernib>
+        <textureslidernibfocus colordiffuse="focus">slider_nib.png</textureslidernibfocus>
+        <orientation>horizontal</orientation>
+        <onup>11</onup><ondown>11</ondown>
+      </control>
+      <control type="image">
+        <left>934</left><top>94</top><width>30</width><height>30</height>
+        <texture colordiffuse="dim">icons/chevron.png</texture>
+      </control>
+      <control type="label">
+        <left>40</left><top>130</top><width>920</width><height>34</height>
+        <font>font10</font><textcolor>mute</textcolor><align>center</align>
+        <label>$LOCALIZE[31160]</label>
+      </control>
+    </control>
+  </controls>
+</window>

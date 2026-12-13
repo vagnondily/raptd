@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Choix d'une couleur (couleur des sous-titres…) : 6 = couleurs, 7 = annuler. -->
+<window>
+  <defaultcontrol always="true">6</defaultcontrol>
+  <depth>0.40</depth>
+  <controls>
+    <control type="group">
+      <left>360</left><top>140</top>
+      <include content="DialogFrame">
+        <param name="width" value="1200" />
+        <param name="height" value="800" />
+      </include>
+      <control type="label">
+        <left>50</left><top>30</top><width>1100</width><height>60</height>
+        <font>font20_title</font><textcolor>text</textcolor>
+        <label>$INFO[Container(6).ListItem.Label]</label>
+      </control>
+      <control type="panel" id="6">
+        <left>50</left><top>110</top><width>1100</width><height>560</height>
+        <onup>6</onup><ondown>9001</ondown><onleft>6</onleft><onright>6</onright>
+        <pagecontrol>61</pagecontrol>
+        <itemlayout height="110" width="137">
+          <control type="image">
+            <left>10</left><top>10</top><width>117</width><height>90</height>
+            <texture border="16" colordiffuse="$INFO[ListItem.Label2]">rounded.png</texture>
+          </control>
+        </itemlayout>
+        <focusedlayout height="110" width="137">
+          <control type="image">
+            <left>2</left><top>2</top><width>133</width><height>106</height>
+            <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+          </control>
+          <control type="image">
+            <left>10</left><top>10</top><width>117</width><height>90</height>
+            <texture border="16" colordiffuse="$INFO[ListItem.Label2]">rounded.png</texture>
+          </control>
+        </focusedlayout>
+      </control>
+      <control type="scrollbar" id="61">
+        <left>1160</left><top>110</top><width>8</width><height>560</height>
+        <orientation>vertical</orientation><showonepage>false</showonepage>
+      </control>
+      <control type="grouplist" id="9001">
+        <left>50</left><top>700</top><width>1100</width><height>72</height>
+        <orientation>horizontal</orientation><align>right</align><onup>6</onup>
+        <control type="button" id="7">
+          <width>300</width><height>72</height><align>center</align><label>$LOCALIZE[222]</label>
+        </control>
+      </control>
+    </control>
+  </controls>
+</window>

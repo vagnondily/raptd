@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fiche d'une extension : description, version, état, et les boutons de Kodi
+     (12 lancer, 9 configurer, 8 mettre à jour, 14 versions, 6 installer / désinstaller, 7 activer / désactiver,
+     10 dépendances, 13 mise à jour automatique). -->
+<window>
+  <defaultcontrol always="true">9000</defaultcontrol>
+  <depth>0.30</depth>
+  <animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
+  <animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
+  <controls>
+    <control type="group">
+      <left>120</left><top>80</top>
+      <include content="DialogFrame">
+        <param name="width" value="1680" />
+        <param name="height" value="920" />
+      </include>
+      <control type="image">
+        <left>50</left><top>50</top><width>220</width><height>220</height>
+        <aspectratio>keep</aspectratio><texture background="true">$INFO[ListItem.Icon]</texture>
+      </control>
+      <control type="label">
+        <left>310</left><top>60</top><width>1300</width><height>70</height>
+        <font>font30_title</font><textcolor>text</textcolor><label>$INFO[ListItem.AddonName]</label>
+      </control>
+      <control type="label">
+        <left>310</left><top>140</top><width>1300</width><height>40</height>
+        <font>font12</font><textcolor>accent</textcolor>
+        <label>$INFO[ListItem.AddonVersion,v]$INFO[ListItem.AddonCreator,  ·  ]$INFO[ListItem.AddonType,  ·  ]$INFO[ListItem.AddonSize,  ·  ]</label>
+      </control>
+      <control type="label">
+        <left>310</left><top>190</top><width>1300</width><height>40</height>
+        <font>font12</font><textcolor>dim</textcolor>
+        <label>$INFO[ListItem.Property(Addon.Status)]$INFO[ListItem.AddonOrigin,  ·  ]</label>
+      </control>
+      <control type="textbox">
+        <left>50</left><top>300</top><width>1100</width><height>580</height>
+        <font>font13</font><textcolor>dim</textcolor>
+        <label>$INFO[ListItem.AddonSummary,[B],[/B][CR][CR]]$INFO[ListItem.AddonDescription]$INFO[ListItem.AddonDisclaimer,[CR][CR][I],[/I]]</label>
+        <autoscroll time="3000" delay="6000" repeat="6000">true</autoscroll>
+      </control>
+      <control type="grouplist" id="9000">
+        <left>1250</left><top>300</top><width>380</width><height>600</height>
+        <orientation>vertical</orientation><itemgap>10</itemgap>
+        <onleft>9000</onleft><onright>9000</onright>
+        <control type="button" id="12">
+          <width>380</width><height>70</height><label>$LOCALIZE[518]</label>
+          <align>center</align><textoffsetx>10</textoffsetx>
+          <visible>Control.IsEnabled(12)</visible>
+        </control>
+        <control type="button" id="9">
+          <width>380</width><height>70</height><label>$LOCALIZE[24020]</label>
+          <align>center</align><textoffsetx>10</textoffsetx>
+          <visible>Control.IsEnabled(9)</visible>
+        </control>
+        <control type="button" id="8">
+          <width>380</width><height>70</height><label>$LOCALIZE[24138]</label>
+          <align>center</align><textoffsetx>10</textoffsetx>
+          <visible>Control.IsEnabled(8)</visible>
+        </control>
+        <control type="button" id="14">
+          <width>380</width><height>70</height><label>$LOCALIZE[24069]</label>
+          <align>center</align><textoffsetx>10</textoffsetx>
+          <visible>Control.IsEnabled(14)</visible>
+        </control>
+        <control type="button" id="6">
+          <width>380</width><height>70</height>
+          <align>center</align><textoffsetx>10</textoffsetx>
+          <visible>Control.IsEnabled(6)</visible>
+        </control>
+        <control type="button" id="7">
+          <width>380</width><height>70</height>
+          <align>center</align><textoffsetx>10</textoffsetx>
+          <visible>Control.IsEnabled(7)</visible>
+        </control>
+        <control type="button" id="10">
+          <width>380</width><height>70</height><label>$LOCALIZE[39024]</label>
+          <align>center</align><textoffsetx>10</textoffsetx>
+          <visible>Control.IsEnabled(10)</visible>
+        </control>
+        <control type="radiobutton" id="13">
+          <width>380</width><height>70</height>
+          <visible>Control.IsEnabled(13)</visible>
+        </control>
+      </control>
+    </control>
+  </controls>
+</window>

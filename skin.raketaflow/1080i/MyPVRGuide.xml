@@ -85,7 +85,7 @@
       <rulerunit>6</rulerunit>
       <onleft>9000</onleft>
       <viewtype label="$LOCALIZE[31078]">list</viewtype>
-      <progresstexture border="2" colordiffuse="1AF5F7FA">white.png</progresstexture>
+      <progresstexture border="2" colordiffuse="1FE8323C">white.png</progresstexture>
       <rulerlayout height="48" width="1460">
         <control type="label">
           <left>0</left><top>0</top><width>292</width><height>48</height>

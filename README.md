@@ -110,7 +110,13 @@ Raketa Flow ne fournit **aucune liste de chaînes privée** :
 
 ### Installation complète au premier lancement
 
-L’assistant démarre seul la première fois. Tu le retrouves dans **Réglages → Assistant d’installation**. Il :
+L’assistant démarre seul la première fois. Tu le retrouves dans **Réglages → Assistant d’installation**, et **Réglages → Installer ou réparer les modules** installe ce qui manque sans reposer de questions.
+
+Pendant l’installation, un écran montre chaque module (en attente, en cours, prêt, indisponible) avec la progression, et présente les fonctions de Raketa Flow en images (**← →** pour les faire défiler). La télécommande reste active : **Retour** laisse l’installation finir en arrière-plan. Un module introuvable est signalé tout de suite au lieu de faire attendre.
+
+vStream, ses modules (`qrcode`, `requests`…) et Trakt sont aussi publiés dans le dépôt Raketa Flow (dossier `mirror/`) : ils s’installent même quand le dépôt officiel de Kodi ne répond pas.
+
+L’assistant :
 
 1. ajoute les dépôts nécessaires (vStream, Elementum, TMDb Helper) ;
 2. installe la langue de Kodi, vStream, IPTV Simple, InputStream Adaptive, InputStream FFmpeg Direct et a4kSubtitles, puis les extras que tu choisis (YouTube, Catch-up TV & More, Trakt, Elementum + Burst, TMDb Helper) ;
@@ -170,6 +176,7 @@ plugin.video.raketaflow/    l’extension (resources/lib/raketa/ ; fenêtres du 
 repository.raketaflow/      le dépôt Kodi
 packages/, addons.xml       les paquets générés (ne pas modifier à la main)
 partners.json               extensions conseillées et leurs dépôts (lu en ligne par l’assistant)
+mirror/                     copies de modules du dépôt officiel de Kodi (vStream, Trakt), voir mirror/README.md
 docs/captures/              captures d’écran
 tests/                      tests de l’extension (pytest)
 tools/                      outils de génération

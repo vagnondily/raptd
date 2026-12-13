@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Liste des chaînes pendant le direct (panneau à gauche) : OK change de chaîne, la vidéo continue derrière.
+     2 = groupe, 11 = chaînes, 60 = barre de défilement. -->
+<window>
+  <defaultcontrol always="true">11</defaultcontrol>
+  <depth>0.20</depth>
+  <animation effect="slide" start="-800,0" end="0,0" time="220" tween="cubic" easing="out">WindowOpen</animation>
+  <animation effect="slide" start="0,0" end="-800,0" time="180" tween="cubic" easing="in">WindowClose</animation>
+  <controls>
+    <control type="group">
+      <control type="image">
+        <left>0</left><top>0</top><width>780</width><height>1080</height>
+        <texture>white.png</texture><colordiffuse>F2111523</colordiffuse>
+      </control>
+      <control type="image">
+        <left>774</left><top>0</top><width>6</width><height>1080</height>
+        <texture>white.png</texture><colordiffuse>live</colordiffuse>
+      </control>
+      <control type="image">
+        <left>50</left><top>58</top><width>16</width><height>16</height>
+        <texture>pill.png</texture><colordiffuse>live</colordiffuse>
+      </control>
+      <control type="label">
+        <left>80</left><top>40</top><width>640</width><height>50</height>
+        <font>font13_semi</font><textcolor>live</textcolor><label>$LOCALIZE[31018]</label>
+      </control>
+      <control type="label" id="2">
+        <left>50</left><top>92</top><width>680</width><height>40</height>
+        <font>font12</font><textcolor>mute</textcolor>
+      </control>
+      <control type="list" id="11">
+        <left>30</left><top>150</top><width>720</width><height>880</height>
+        <onleft>Dialog.Close(pvrosdchannels)</onleft><onright>60</onright><onup>11</onup><ondown>11</ondown>
+        <pagecontrol>60</pagecontrol><scrolltime tween="cubic" easing="out">200</scrolltime>
+        <itemlayout height="110" width="720">
+          <control type="image">
+            <left>0</left><top>4</top><width>720</width><height>102</height>
+            <texture>white.png</texture><colordiffuse>panel2</colordiffuse>
+          </control>
+          <control type="label">
+            <left>14</left><top>4</top><width>60</width><height>102</height>
+            <aligny>center</aligny><align>center</align><font>font12</font><textcolor>mute</textcolor>
+            <label>$INFO[ListItem.ChannelNumberLabel]</label>
+          </control>
+          <control type="image">
+            <left>84</left><top>18</top><width>110</width><height>74</height>
+            <aspectratio>keep</aspectratio>
+            <texture background="true">$INFO[ListItem.ChannelLogo]</texture>
+          </control>
+          <control type="label">
+            <left>210</left><top>12</top><width>490</width><height>40</height>
+            <font>font13_semi</font><textcolor>text</textcolor><label>$INFO[ListItem.ChannelName]</label>
+          </control>
+          <control type="label">
+            <left>210</left><top>52</top><width>490</width><height>36</height>
+            <font>font12</font><textcolor>dim</textcolor><label>$INFO[ListItem.Title]</label>
+          </control>
+          <control type="progress">
+            <left>210</left><top>92</top><width>490</width><height>4</height>
+            <info>ListItem.Progress</info>
+            <midtexture colordiffuse="live">white.png</midtexture>
+            <visible>ListItem.HasEpg</visible>
+          </control>
+          <control type="image">
+            <left>0</left><top>4</top><width>6</width><height>102</height>
+            <texture>white.png</texture><colordiffuse>live</colordiffuse>
+            <visible>ListItem.IsPlaying</visible>
+          </control>
+        </itemlayout>
+        <focusedlayout height="110" width="720">
+          <control type="image">
+            <left>0</left><top>4</top><width>720</width><height>102</height>
+            <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+          </control>
+          <control type="label">
+            <left>14</left><top>4</top><width>60</width><height>102</height>
+            <aligny>center</aligny><align>center</align><font>font12</font><textcolor>focustext</textcolor>
+            <label>$INFO[ListItem.ChannelNumberLabel]</label>
+          </control>
+          <control type="image">
+            <left>84</left><top>18</top><width>110</width><height>74</height>
+            <aspectratio>keep</aspectratio>
+            <texture background="true">$INFO[ListItem.ChannelLogo]</texture>
+          </control>
+          <control type="label">
+            <left>210</left><top>12</top><width>490</width><height>40</height>
+            <font>font13_semi</font><textcolor>focustext</textcolor><label>$INFO[ListItem.ChannelName]</label>
+          </control>
+          <control type="label">
+            <left>210</left><top>52</top><width>490</width><height>36</height>
+            <font>font12</font><textcolor>FF3A4155</textcolor><label>$INFO[ListItem.Title]</label><scroll>true</scroll>
+          </control>
+          <control type="progress">
+            <left>210</left><top>92</top><width>490</width><height>4</height>
+            <info>ListItem.Progress</info>
+            <texturebg colordiffuse="33000000">white.png</texturebg>
+            <midtexture colordiffuse="live">white.png</midtexture>
+            <visible>ListItem.HasEpg</visible>
+          </control>
+        </focusedlayout>
+      </control>
+      <control type="scrollbar" id="60">
+        <left>756</left><top>150</top><width>8</width><height>880</height>
+        <orientation>vertical</orientation><showonepage>false</showonepage>
+        <onleft>11</onleft>
+      </control>
+    </control>
+  </controls>
+</window>

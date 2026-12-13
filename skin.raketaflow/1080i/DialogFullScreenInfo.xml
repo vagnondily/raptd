@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Touche « Info » pendant la lecture : on affiche simplement les commandes du lecteur. -->
+<window>
+  <defaultcontrol always="true">999</defaultcontrol>
+  <controls>
+    <control type="button" id="999">
+      <left>-100</left><top>-100</top><width>1</width><height>1</height>
+      <texturefocus /><texturenofocus />
+      <onclick>Dialog.Close(fullscreeninfo)</onclick>
+      <onclick>OSD</onclick>
+    </control>
+  </controls>
+  <onload>Dialog.Close(fullscreeninfo)</onload>
+  <onload>ActivateWindow(videoosd)</onload>
+</window>

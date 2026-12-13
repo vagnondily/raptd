@@ -247,3 +247,89 @@
 32774	Close	Fermer
 32775	Season %d · Episode %d	Saison %d · Épisode %d
 32776	%d min left	Encore %d min
+32800	Audio and subtitles	Audio et sous-titres
+32801	Audio	Audio
+32802	Subtitles	Sous-titres
+32803	Settings	Réglages
+32804	OK applies right away  ·  Back returns to the video	OK applique tout de suite  ·  Retour revient à la vidéo
+32806	This video has a single audio track.	Cette vidéo n’a qu’une piste audio.
+32807	Off	Désactivés
+32808	OpenSubtitles, Addic7ed, Podnapisi…	OpenSubtitles, Addic7ed, Podnapisi…
+32809	In sync	Synchronisé
+32810	Audio delay (offset)	Décalage audio
+32811	Subtitle delay (offset)	Décalage des sous-titres
+32812	Search subtitles online	Chercher des sous-titres en ligne
+32813	Subtitle look (size, colour)	Apparence des sous-titres (taille, couleur)
+32814	More audio settings	Plus de réglages audio
+32815	Picture (zoom, brightness…)	Image (zoom, luminosité…)
+32816	Technical info	Infos techniques
+32817	Unknown	Inconnue
+32818	Hearing impaired	Malentendants
+32819	Forced	Forcés
+32820	French	Français
+32821	English	Anglais
+32822	Japanese	Japonais
+32823	Spanish	Espagnol
+32824	German	Allemand
+32825	Italian	Italien
+32826	Portuguese	Portugais
+32827	Arabic	Arabe
+32828	Korean	Coréen
+32829	Chinese	Chinois
+32830	Russian	Russe
+32831	Malagasy	Malgache
+32832	Hindi	Hindi
+32833	Turkish	Turc
+32834	Dutch	Néerlandais
+32805	Search online…	Chercher en ligne…
+32835	More subtitle settings	Plus de réglages des sous-titres
+32836	Size: %s	Taille : %s
+32837	Colour: %s	Couleur : %s
+32838	Background: %s	Fond : %s
+32840	Small	Petite
+32841	Normal	Normale
+32842	Large	Grande
+32843	Very large	Très grande
+32844	White	Blanc
+32845	Yellow	Jaune
+32846	Cyan	Cyan
+32847	Outline only	Contour seul
+32848	Shadow	Ombre
+32849	Dark band	Bandeau sombre
+32850	Installing Raketa Flow	Installation de Raketa Flow
+32851	The remote stays active: ← → to see the features, Back to keep installing in the background.	La télécommande reste active : ← → pour voir les fonctions, Retour pour continuer l’installation en arrière-plan.
+32852	Continue in the background	Continuer en arrière-plan
+32853	Done	Terminer
+32854	Retry what is missing	Réessayer ce qui manque
+32855	waiting	en attente
+32856	installing… %d s	installation… %d s
+32857	ready	prêt
+32858	already installed	déjà installé
+32859	not available	indisponible
+32860	failed	échec
+32861	%s repository	Dépôt %s
+32862	Raketa Flow settings	Réglages de Raketa Flow
+32863	Done: %d ready, %d missing	Terminé : %d prêts, %d manquants
+32864	Everything is ready. Enjoy!	Tout est prêt. Bonne séance !
+32865	Some modules are missing: check the connection, then “Retry”. Raketa Flow works without them.	Il manque des modules : vérifie la connexion puis « Réessayer ». Raketa Flow marche sans eux.
+32866	Reading the repositories…	Lecture des dépôts…
+32867	Raketa Flow installation	Installation de Raketa Flow
+32870	Your whole catalogue, Netflix-style	Tout le catalogue, comme sur Netflix
+32871	Movies, series and anime from vStream, in rows. The menu is on the left, and so is search.	Films, séries et animés de vStream, rangés en rangées. Le menu est à gauche, la recherche aussi.
+32872	One click and it plays	Un clic, ça se lance
+32873	Raketa Flow picks the best source: French or multi-language, HD first. A dead link? It moves to the next one by itself.	Raketa Flow choisit la meilleure source : VF ou multi-langues, HD d’abord. Un lien mort ? Il passe tout seul au suivant.
+32874	Pick up where you left off	Reprendre où vous étiez
+32875	Back stops the video. Later, “Resume” starts at the right minute, or choose “From the beginning”.	Retour arrête la vidéo. Ensuite, « Reprendre » repart à la bonne minute, ou « Depuis le début ».
+32876	Next episode, automatically	Épisode suivant automatique
+32877	The next episode is ready before the end. On the last episode, the Next button goes away.	Le prochain épisode est prêt avant la fin. Au dernier épisode, le bouton Suivant disparaît.
+32878	Skip the intro	Passer l’intro
+32879	Like on Crunchyroll: one button to skip the opening of anime.	Comme sur Crunchyroll : un bouton pour sauter le générique des animés.
+32880	Languages and subtitles	Langues et sous-titres
+32881	In the player: choose the language, the subtitles, their size and their delay.	Dans le lecteur : choisissez la langue, les sous-titres, leur taille et leur décalage.
+32882	Live TV	La TV en direct
+32883	Up to 6 IPTV lists: only channels that work, in good quality, are kept.	Jusqu’à 6 listes IPTV : seules les chaînes qui marchent, en bonne qualité, sont gardées.
+32884	The TV guide	Le guide des programmes
+32885	What is on now and next, channel by channel.	Ce qui passe maintenant et ensuite, chaîne par chaîne.
+32886	Install or repair the modules (vStream, Elementum, Trakt…)	Installer ou réparer les modules (vStream, Elementum, Trakt…)
+32887	The installation continues in the background.	L’installation continue en arrière-plan.
+32888	Everything that could be installed is in place. ← → to see the features again.	Tout ce qui pouvait être installé est en place. ← → pour revoir les fonctions.

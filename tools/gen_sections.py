@@ -220,11 +220,17 @@ def timers():
            '  <timer>',
            '    <name>raketa_home_focus</name>',
            '    <description>Focus sur la première rangée de l\'accueil</description>',
-           '    <start reset="true">Window.IsActive(Home) + String.IsEmpty(System.CurrentControlId)'
+           # (ou focus resté sur « Lancer l'assistant », caché dès que vStream est installé)
+           '    <start reset="true">Window.IsActive(Home) + [String.IsEmpty(System.CurrentControlId)'
+           ' | [Control.HasFocus(7000) + System.HasAddon(plugin.video.vstream)]]'
            ' + !Window.IsActive(DialogBusy.xml)</start>',
-           '    <stop>!String.IsEmpty(System.CurrentControlId) | !Window.IsActive(Home)'
+           '    <stop>[!String.IsEmpty(System.CurrentControlId) + !Control.HasFocus(7000)] | !Window.IsActive(Home)'
            ' | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_home_focus),0)</stop>',
            '    <onstart>SetFocus(5000)</onstart>',
+           # Aucune rangée ne peut prendre le focus (catalogue vide ou en panne) : le menu de
+           # gauche, sinon la télécommande ne ferait plus rien sur l'accueil.
+           '    <onstop condition="Window.IsActive(Home) + [String.IsEmpty(System.CurrentControlId)'
+           ' | [Control.HasFocus(7000) + System.HasAddon(plugin.video.vstream)]]">SetFocus(9000)</onstop>',
            '  </timer>',
            # Changement de section : une image plus tard (rangées affichées/masquées à jour),
            # on va sur la première rangée visible, en haut comme sur Netflix.

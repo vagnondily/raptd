@@ -1,0 +1,267 @@
+# -*- coding: utf-8 -*-
+"""Panneau « Audio et sous-titres » du lecteur, façon Netflix.
+
+Trois colonnes : la langue audio, les sous-titres (dont « Désactivés » et « Chercher en ligne »),
+puis les réglages (décalages audio et sous-titres, taille des sous-titres, image, infos techniques).
+"""
+import xbmc
+
+from . import kodi
+
+T = kodi.T
+
+# Noms de langues lisibles (les flux n'ont souvent qu'un code ISO 639-2).
+LANGUAGES = {
+    'fre': (32820, 'French'), 'fra': (32820, 'French'), 'fr': (32820, 'French'),
+    'eng': (32821, 'English'), 'en': (32821, 'English'),
+    'jpn': (32822, 'Japanese'), 'ja': (32822, 'Japanese'),
+    'spa': (32823, 'Spanish'), 'es': (32823, 'Spanish'),
+    'ger': (32824, 'German'), 'deu': (32824, 'German'), 'de': (32824, 'German'),
+    'ita': (32825, 'Italian'), 'it': (32825, 'Italian'),
+    'por': (32826, 'Portuguese'), 'pt': (32826, 'Portuguese'),
+    'ara': (32827, 'Arabic'), 'ar': (32827, 'Arabic'),
+    'kor': (32828, 'Korean'), 'ko': (32828, 'Korean'),
+    'chi': (32829, 'Chinese'), 'zho': (32829, 'Chinese'), 'zh': (32829, 'Chinese'),
+    'rus': (32830, 'Russian'), 'ru': (32830, 'Russian'),
+    'mlg': (32831, 'Malagasy'), 'mg': (32831, 'Malagasy'),
+    'hin': (32832, 'Hindi'), 'hi': (32832, 'Hindi'),
+    'tur': (32833, 'Turkish'), 'tr': (32833, 'Turkish'),
+    'dut': (32834, 'Dutch'), 'nld': (32834, 'Dutch'), 'nl': (32834, 'Dutch'),
+}
+CHANNELS = {1: '1.0', 2: '2.0', 3: '2.1', 6: '5.1', 7: '6.1', 8: '7.1'}
+CODECS = {'eac3': 'Dolby Digital+', 'ac3': 'Dolby Digital', 'dca': 'DTS', 'dts': 'DTS', 'truehd': 'Dolby TrueHD',
+          'aac': 'AAC', 'mp3': 'MP3', 'opus': 'Opus', 'flac': 'FLAC', 'ass': 'ASS', 'ssa': 'SSA',
+          'subrip': 'SRT', 'srt': 'SRT', 'webvtt': 'WebVTT', 'pgs': 'PGS', 'hdmv_pgs_subtitle': 'PGS',
+          'dvd_subtitle': 'VobSub', 'mov_text': 'Texte'}
+
+# Réglages de la 3e colonne : (clé, texte, commande Kodi lancée une fois le panneau fermé).
+SETTINGS = [
+    ('audiodelay', 32810, 'action:audiodelay'),
+    ('subdelay', 32811, 'action:subtitledelay'),
+    ('substyle', 32813, 'raketa:substyle'),
+    ('submore', 32835, 'ActivateWindow(OSDSubtitleSettings)'),
+    ('audiomore', 32814, 'ActivateWindow(OSDAudioSettings)'),
+    ('video', 32815, 'ActivateWindow(OSDVideoSettings)'),
+    ('info', 32816, 'ActivateWindow(PlayerProcessInfo)'),
+]
+
+
+def language_name(code, fallback=''):
+    """« fre » → « Français » (dans la langue de l'interface), sinon le nom anglais de Kodi."""
+    code = (code or '').strip().lower()
+    known = LANGUAGES.get(code) or LANGUAGES.get(code.split('-')[0])
+    if known:
+        return T(known[0]) or known[1]
+    if code and code not in ('und', 'unk', 'mis', 'zxx'):
+        try:
+            name = xbmc.convertLanguage(code, xbmc.ENGLISH_NAME)
+        except Exception:      # noqa: BLE001 - code inconnu de Kodi
+            name = ''
+        if name:
+            return name
+    return fallback or T(32817)
+
+
+def clean_name(name, codec=''):
+    """Kodi ajoute « - AC3 5.1 » au nom de la piste : on garde seulement le titre donné par la vidéo."""
+    name = (name or '').strip()
+    if ' - ' in name:
+        name = name.split(' - ')[0].strip()
+    codec = (codec or '').lower()
+    if codec and name.lower().startswith(codec):
+        return ''
+    return name
+
+
+def describe_audio(stream):
+    """(« Français », « Dolby Digital 5.1 · VF ») pour la liste audio."""
+    title = language_name(stream.get('language'), stream.get('name'))
+    details = [CODECS.get((stream.get('codec') or '').lower(), (stream.get('codec') or '').upper())]
+    details.append(CHANNELS.get(stream.get('channels') or 0, ''))
+    name = clean_name(stream.get('name'), stream.get('codec'))
+    if name and name.lower() not in title.lower():
+        details.append(name)
+    if stream.get('isimpaired'):
+        details.append(T(32818))
+    return title, '  ·  '.join(d for d in details if d)
+
+
+def describe_subtitle(stream):
+    title = language_name(stream.get('language'), stream.get('name'))
+    details = []
+    name = clean_name(stream.get('name'), stream.get('codec'))
+    if name and name.lower() not in title.lower():
+        details.append(name)
+    if stream.get('isforced'):
+        details.append(T(32819))
+    if stream.get('isimpaired'):
+        details.append(T(32818))
+    codec = (stream.get('codec') or '').lower()
+    if codec in CODECS:
+        details.append(CODECS[codec])
+    return title, '  ·  '.join(details)
+
+
+def player_id():
+    """Identifiant du lecteur vidéo actif (souvent 1, mais pas toujours)."""
+    for active in kodi.jsonrpc('Player.GetActivePlayers') or []:
+        if active.get('type') == 'video':
+            return active.get('playerid', 1)
+    return 1
+
+
+def state(playerid=None):
+    playerid = player_id() if playerid is None else playerid
+    props = kodi.jsonrpc('Player.GetProperties', {
+        'playerid': playerid,
+        'properties': ['audiostreams', 'currentaudiostream', 'subtitles', 'currentsubtitle', 'subtitleenabled'],
+    }) or {}
+    delay = kodi.jsonrpc('Player.GetAudioDelay') or {}
+    props['audiodelay'] = delay.get('offset', 0.0)
+    props['playerid'] = playerid
+    return props
+
+
+def format_delay(seconds):
+    seconds = float(seconds or 0)
+    text = ('%+.3f' % seconds).replace('.', ',').rstrip('0').rstrip(',')
+    return T(32809) if abs(seconds) < 0.0005 else text + ' s'
+
+
+def audio_rows(props):
+    current = (props.get('currentaudiostream') or {}).get('index')
+    rows = []
+    for stream in props.get('audiostreams') or []:
+        title, details = describe_audio(stream)
+        rows.append({'label': title, 'label2': details, 'index': stream.get('index'),
+                     'selected': stream.get('index') == current})
+    return rows
+
+
+def subtitle_rows(props):
+    enabled = props.get('subtitleenabled')
+    current = (props.get('currentsubtitle') or {}).get('index')
+    rows = [{'label': T(32807), 'label2': '', 'index': 'off', 'selected': not enabled}]
+    for stream in props.get('subtitles') or []:
+        title, details = describe_subtitle(stream)
+        rows.append({'label': title, 'label2': details, 'index': stream.get('index'),
+                     'selected': bool(enabled) and stream.get('index') == current})
+    rows.append({'label': T(32805), 'label2': T(32808), 'index': 'search', 'selected': False})
+    return rows
+
+
+def setting_rows(props):
+    rows = []
+    for key, string_id, _command in SETTINGS:
+        label2 = format_delay(props.get('audiodelay')) if key == 'audiodelay' else ''
+        rows.append({'label': T(string_id), 'label2': label2, 'index': key, 'selected': False})
+    return rows
+
+
+COMMANDS = dict((key, command) for key, _string_id, command in SETTINGS)
+COMMANDS['subsearch'] = 'ActivateWindow(SubtitleSearch)'
+
+
+def command_for(key):
+    return COMMANDS.get(key, '')
+
+
+
+def set_audio(playerid, index):
+    kodi.jsonrpc('Player.SetAudioStream', {'playerid': playerid, 'stream': int(index)})
+
+
+def set_subtitle(playerid, index):
+    if index == 'off':
+        kodi.jsonrpc('Player.SetSubtitle', {'playerid': playerid, 'subtitle': 'off'})
+    else:
+        kodi.jsonrpc('Player.SetSubtitle', {'playerid': playerid, 'subtitle': int(index), 'enable': True})
+
+
+def open_panel(focus='audio'):
+    """Ouvre le panneau ; une action longue (recherche, décalage…) part une fois le panneau fermé."""
+    if not xbmc.Player().isPlayingVideo():
+        return
+    from . import windows
+    panel = windows.TracksPanel.create(start=focus)
+    panel.doModal()
+    command = command_for(panel.result) if isinstance(panel.result, str) else ''
+    del panel
+    if command:
+        xbmc.executebuiltin('Dialog.Close(videoosd)')
+        # Attendre que le panneau ait fini de se fermer, sinon c'est lui qui reçoit l'action.
+        for _ in range(20):
+            if not xbmc.getCondVisibility('Window.IsVisible(videoosd) | Window.IsActive(%s)' % 'DialogBusy.xml'):
+                break
+            xbmc.sleep(50)
+        xbmc.sleep(400)
+        if command == 'raketa:substyle':
+            subtitle_style()
+        elif command.startswith('action:'):
+            # Le curseur de décalage n'apparaît que si l'action passe par le lecteur (pas par Action()).
+            kodi.jsonrpc('Input.ExecuteAction', {'action': command[7:]})
+        else:
+            xbmc.executebuiltin(command)
+
+
+# --- Apparence des sous-titres (taille, couleur, fond), appliquée tout de suite -----------
+
+SIZES = [(34, 32840), (42, 32841), (52, 32842), (62, 32843)]
+COLORS = [('FFFFFFFF', 32844), ('FFFFFF00', 32845), ('FF2EDEF0', 32846)]
+BACKGROUNDS = [(0, 32847), (1, 32848), (2, 32849)]     # contour seul, ombre, bandeau sombre
+
+
+def _get(setting, default):
+    result = kodi.jsonrpc('Settings.GetSettingValue', {'setting': setting}) or {}
+    return result.get('value', default)
+
+
+def _set(setting, value):
+    kodi.jsonrpc('Settings.SetSettingValue', {'setting': setting, 'value': value})
+
+
+def _nearest(options, value):
+    try:
+        return min(range(len(options)), key=lambda i: abs(options[i][0] - int(value)))
+    except (TypeError, ValueError):
+        return 1
+
+
+def _label(options, value, numeric=True):
+    if numeric:
+        return T(options[_nearest(options, value)][1])
+    for option, string_id in options:
+        if str(option).upper() == str(value).upper():
+            return T(string_id)
+    return str(value)
+
+
+def subtitle_style():
+    """Menu façon Netflix : Taille / Couleur / Fond. Retour revient à la vidéo."""
+    import xbmcgui
+    dialog = xbmcgui.Dialog()
+    while True:
+        size = _get('subtitles.fontsize', 42)
+        color = _get('subtitles.colorpick', 'FFFFFFFF')
+        background = _get('subtitles.backgroundtype', 0)
+        entries = [T(32836) % _label(SIZES, size), T(32837) % _label(COLORS, color, False),
+                   T(32838) % _label(BACKGROUNDS, background)]
+        choice = dialog.select(T(32813), entries)
+        if choice < 0:
+            return
+        if choice == 0:
+            picked = dialog.select(T(32836) % '', [T(i) for _v, i in SIZES], preselect=_nearest(SIZES, size))
+            if picked >= 0:
+                _set('subtitles.fontsize', SIZES[picked][0])
+        elif choice == 1:
+            current = [c for c, _i in COLORS].index(color.upper()) if color.upper() in [c for c, _i in COLORS] else 0
+            picked = dialog.select(T(32837) % '', [T(i) for _v, i in COLORS], preselect=current)
+            if picked >= 0:
+                _set('subtitles.colorpick', COLORS[picked][0])
+        else:
+            picked = dialog.select(T(32838) % '', [T(i) for _v, i in BACKGROUNDS],
+                                   preselect=_nearest(BACKGROUNDS, background))
+            if picked >= 0:
+                _set('subtitles.backgroundtype', BACKGROUNDS[picked][0])
+                if BACKGROUNDS[picked][0] == 2:
+                    _set('subtitles.bgopacity', 60)

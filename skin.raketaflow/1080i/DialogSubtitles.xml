@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Recherche de sous-titres en ligne : services à gauche (150), résultats au centre (120), recherche manuelle (160).
+     100 = nom du service, 110 = logo, 130 = « sous-titres déjà présents », 140 = état de la recherche. -->
+<window>
+  <defaultcontrol always="true">120</defaultcontrol>
+  <depth>0.30</depth>
+  <animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
+  <animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
+  <controls>
+    <control type="group" id="250">
+      <left>80</left><top>70</top>
+      <include content="DialogFrame">
+        <param name="width" value="1760" />
+        <param name="height" value="940" />
+      </include>
+      <control type="label">
+        <left>50</left><top>30</top><width>1100</width><height>60</height>
+        <font>font20_title</font><textcolor>text</textcolor>
+        <label>$ADDON[plugin.video.raketaflow 32812]</label>
+      </control>
+      <control type="label">
+        <left>50</left><top>88</top><width>1660</width><height>36</height>
+        <font>font12</font><textcolor>mute</textcolor>
+        <label>$INFO[VideoPlayer.TVShowTitle,,  ·  ]$INFO[VideoPlayer.Title]</label>
+      </control>
+
+      <!-- Services -->
+      <control type="label" id="100">
+        <left>50</left><top>150</top><width>380</width><height>40</height>
+        <font>font13_semi</font><textcolor>accent</textcolor>
+      </control>
+      <control type="list" id="150">
+        <left>50</left><top>200</top><width>380</width><height>540</height>
+        <onleft>160</onleft><onright>120</onright><onup>150</onup><ondown>160</ondown>
+        <scrolltime>150</scrolltime>
+        <include content="SimpleListLayout">
+          <param name="list_id" value="150" /><param name="width" value="380" /><param name="label2" value="" />
+        </include>
+      </control>
+      <control type="button" id="160">
+        <left>50</left><top>760</top><width>380</width><height>72</height>
+        <label>$LOCALIZE[24120]</label><align>center</align><textoffsetx>10</textoffsetx>
+        <onup>150</onup><onright>120</onright>
+      </control>
+      <control type="image" id="110">
+        <left>50</left><top>846</top><width>380</width><height>70</height>
+        <aspectratio>keep</aspectratio><fadetime>200</fadetime>
+      </control>
+
+      <!-- Résultats -->
+      <control type="label" id="140">
+        <left>480</left><top>150</top><width>1230</width><height>40</height>
+        <font>font12</font><textcolor>dim</textcolor><align>right</align>
+      </control>
+      <control type="list" id="120">
+        <left>480</left><top>200</top><width>1210</width><height>716</height>
+        <onleft>150</onleft><onright>73</onright><onup>120</onup><ondown>120</ondown>
+        <pagecontrol>73</pagecontrol><scrolltime>150</scrolltime>
+        <itemlayout height="92" width="1210">
+          <control type="image">
+            <left>0</left><top>2</top><width>1210</width><height>88</height>
+            <texture>white.png</texture><colordiffuse>panel2</colordiffuse>
+          </control>
+          <control type="label">
+            <left>20</left><top>2</top><width>150</width><height>88</height>
+            <aligny>center</aligny><font>font12</font><textcolor>accent</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <left>180</left><top>2</top><width>880</width><height>88</height>
+            <aligny>center</aligny><font>font12</font><textcolor>text</textcolor>
+            <label>$INFO[ListItem.Label2]</label>
+          </control>
+          <control type="label">
+            <left>1060</left><top>2</top><width>130</width><height>88</height>
+            <aligny>center</aligny><align>right</align><font>font10</font><textcolor>ok</textcolor>
+            <label>$VAR[SubtitleBadges]</label>
+          </control>
+        </itemlayout>
+        <focusedlayout height="92" width="1210">
+          <control type="image">
+            <left>0</left><top>2</top><width>1210</width><height>88</height>
+            <texture>white.png</texture><colordiffuse>line</colordiffuse>
+          </control>
+          <control type="image">
+            <left>0</left><top>2</top><width>1210</width><height>88</height>
+            <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+            <visible>Control.HasFocus(120)</visible>
+          </control>
+          <control type="label">
+            <left>20</left><top>2</top><width>150</width><height>88</height>
+            <aligny>center</aligny><font>font12</font><textcolor>accent</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+            <visible>!Control.HasFocus(120)</visible>
+          </control>
+          <control type="label">
+            <left>20</left><top>2</top><width>150</width><height>88</height>
+            <aligny>center</aligny><font>font12</font><textcolor>focustext</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+            <visible>Control.HasFocus(120)</visible>
+          </control>
+          <control type="label">
+            <left>180</left><top>2</top><width>880</width><height>88</height>
+            <aligny>center</aligny><font>font12</font><textcolor>text</textcolor><scroll>true</scroll>
+            <label>$INFO[ListItem.Label2]</label>
+            <visible>!Control.HasFocus(120)</visible>
+          </control>
+          <control type="label">
+            <left>180</left><top>2</top><width>880</width><height>88</height>
+            <aligny>center</aligny><font>font12</font><textcolor>focustext</textcolor><scroll>true</scroll>
+            <label>$INFO[ListItem.Label2]</label>
+            <visible>Control.HasFocus(120)</visible>
+          </control>
+          <control type="label">
+            <left>1060</left><top>2</top><width>130</width><height>88</height>
+            <aligny>center</aligny><align>right</align><font>font10</font><textcolor>FF1F8A4C</textcolor>
+            <label>$VAR[SubtitleBadges]</label>
+          </control>
+        </focusedlayout>
+      </control>
+      <control type="scrollbar" id="73">
+        <left>1700</left><top>200</top><width>10</width><height>716</height>
+        <orientation>vertical</orientation><showonepage>false</showonepage>
+        <onleft>120</onleft><onright>150</onright>
+      </control>
+      <control type="grouplist" id="130">
+        <left>480</left><top>860</top><width>1230</width><height>50</height>
+        <orientation>horizontal</orientation><itemgap>12</itemgap>
+        <control type="label">
+          <width>1230</width><height>50</height>
+          <font>font12</font><textcolor>ok</textcolor>
+          <label>$LOCALIZE[31161]</label>
+        </control>
+      </control>
+    </control>
+  </controls>
+</window>

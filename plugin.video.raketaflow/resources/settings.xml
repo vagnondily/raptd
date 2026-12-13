@@ -88,6 +88,7 @@
   </category>
   <category label="32100">
     <setting type="action" label="32101" action="RunPlugin(plugin://plugin.video.raketaflow/?a=setup)" />
+    <setting type="action" label="32886" action="RunPlugin(plugin://plugin.video.raketaflow/?a=repair)" />
     <setting type="action" label="32760" action="RunPlugin(plugin://plugin.video.raketaflow/?a=language)" />
     <setting type="action" label="32761" action="ActivateWindow(Videos,plugin://plugin.video.raketaflow/?a=addons,return)" />
     <setting type="action" label="32407" action="RunPlugin(plugin://plugin.video.raketaflow/?a=custom_rows)" />
@@ -95,5 +96,6 @@
     <setting type="action" label="32762" action="RunPlugin(plugin://plugin.video.raketaflow/?a=estuary)" />
     <setting id="ui_language" type="text" label="32503" default="" visible="false" />
     <setting id="setup_done" type="bool" label="32103" default="false" visible="false" />
+    <setting id="setup_groups" type="text" label="32103" default="core,plus,torrent" visible="false" />
   </category>
 </settings>
