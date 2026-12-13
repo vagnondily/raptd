@@ -16,7 +16,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import iptv, iptvorg, kodi
+from . import iptv, iptvorg, tvtools, kodi
 from .kodi import T
 
 SLOTS = 6
@@ -370,8 +370,8 @@ def _iptv_scan(background=False, interactive=False):
             early['done'] = done_count[0] >= total
             early['at'] = done_count[0] + EARLY_MIN
             return
-        iptv.write_m3u(arrange(found), m3u_path, '')
-        _mark_favourites(m3u_path)
+        iptv.write_m3u(arrange(found), tvtools.all_path(), '')
+        tvtools.publish()             # sans les chaînes masquées ni les pays décochés
         configure_pvr(m3u_path, '')
         kodi.notify(T(32456) % len(found), ms=5000)
         kodi.log('Analyse TV : %d premières chaînes publiées' % len(found))
@@ -421,8 +421,8 @@ def _iptv_scan(background=False, interactive=False):
     kept = arrange(kept)
     epg = kodi.setting('iptv_epg').strip() or (guides[0] if guides else '')
     before = _read_text(m3u_path)
-    iptv.write_m3u(kept, m3u_path, epg)
-    _mark_favourites(m3u_path)
+    iptv.write_m3u(kept, tvtools.all_path(), epg)     # toutes les chaînes qui marchent
+    tvtools.publish()                                   # la TV : sans les chaînes masquées ni les pays décochés
     screen.set(97, T(32976))
     screen.poll()
     try:
@@ -455,18 +455,6 @@ def _iptv_scan(background=False, interactive=False):
     quality = ', '.join('%d %s' % (n, q) for q, n in sorted(stats['by_quality'].items()))
     kodi.notify(T(32608) % (stats['kept'], stats['total'], quality), ms=6000)
     return True
-
-
-def _mark_favourites(m3u_path):
-    """Chaînes favorites en tête et dans le groupe « ★ Favoris »."""
-    try:
-        from . import tvfav
-        names = tvfav.favourites().names()
-        if names:
-            text = tvfav.mark_m3u(_read_text(m3u_path), names, tvfav.group_label())
-            iptv.write_text(m3u_path, text)
-    except Exception as error:          # un favori illisible ne doit pas gâcher la liste
-        kodi.log('Favoris TV : %s' % error, xbmc.LOGWARNING)
 
 
 _TIGHT = {'since': 0}

@@ -17,12 +17,12 @@
     </control>
 
     <control type="label">
-      <left>160</left><top>36</top><width>860</width><height>60</height>
+      <left>160</left><top>36</top><width>380</width><height>60</height>
       <font>font20_title</font><textcolor>text</textcolor>
       <label>$LOCALIZE[31016]</label>
     </control>
     <control type="label">
-      <left>160</left><top>92</top><width>900</width><height>36</height>
+      <left>160</left><top>92</top><width>380</width><height>36</height>
       <font>font12</font><textcolor>mute</textcolor>
       <label>$INFO[Container(50).NumItems,, $LOCALIZE[31019]]$INFO[Container(11).ListItem.Label,  ·  ]</label>
       <visible>PVR.HasTVChannels</visible>
@@ -38,7 +38,22 @@
       <left>1060</left><top>36</top><width>300</width><height>70</height>
       <label>$LOCALIZE[31078]</label><align>center</align><textoffsetx>10</textoffsetx>
       <onclick>ActivateWindow(TVGuide)</onclick>
-      <onleft>9000</onleft><onright>7001</onright><ondown>11</ondown>
+      <onleft>7006</onleft><onright>7001</onright><ondown>11</ondown>
+      <visible>PVR.HasTVChannels</visible>
+    </control>
+    <!-- Rechercher une chaîne, et « Mes chaînes » : principales, à afficher ou masquer, pays affichés. -->
+    <control type="button" id="7005">
+      <left>560</left><top>36</top><width>230</width><height>70</height>
+      <label>$LOCALIZE[31107]</label><align>center</align><textoffsetx>10</textoffsetx>
+      <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=tv_search)</onclick>
+      <onleft>9000</onleft><onright>7006</onright><ondown>11</ondown>
+      <visible>PVR.HasTVChannels</visible>
+    </control>
+    <control type="button" id="7006">
+      <left>810</left><top>36</top><width>230</width><height>70</height>
+      <label>$LOCALIZE[31329]</label><align>center</align><textoffsetx>10</textoffsetx>
+      <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=tv_tools)</onclick>
+      <onleft>7005</onleft><onright>7004</onright><ondown>11</ondown>
       <visible>PVR.HasTVChannels</visible>
     </control>
 

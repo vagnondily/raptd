@@ -1,0 +1,385 @@
+# -*- coding: utf-8 -*-
+"""Mes chaînes : rechercher une chaîne, choisir ses chaînes principales, les chaînes à afficher ou
+à masquer et les pays affichés.
+
+L'analyse écrit toutes les chaînes qui marchent dans raketa-all.m3u ; la TV lit raketa.m3u, la
+même liste sans les chaînes masquées ni les pays décochés. Changer un choix réécrit raketa.m3u
+tout de suite, sans nouvelle analyse, et la TV la relit dès qu'aucune chaîne n'est regardée.
+Les chaînes principales (favoris ★) restent toujours visibles.
+"""
+import json
+import re
+import time
+
+from . import iptv, iptvorg, textmatch, tvfav
+
+UNKNOWN = '-'        # « pays inconnu » dans le filtre
+
+
+# --- Sans Kodi ----------------------------------------------------------------------------------
+
+def parse_blocks(text):
+    """(lignes d'en-tête, [blocs]) : un bloc = #EXTINF, ses lignes #…, puis l'adresse."""
+    header, blocks, current = [], [], None
+    for line in (text or '').splitlines():
+        if line.startswith('#EXTINF'):
+            current = [line]
+            blocks.append(current)
+        elif current is None:
+            header.append(line)
+        else:
+            current.append(line)
+            if line.strip() and not line.startswith('#'):
+                current = None
+    return header, blocks
+
+
+def block_info(block):
+    """Nom, attributs, pays et premier groupe d'un bloc."""
+    attrs_text, name = iptv.split_extinf(block[0])
+    attrs = dict(re.findall(r'([\w-]+)="([^"]*)"', attrs_text))
+    # le groupe des favoris (« ★ Favoris ») n'est pas un vrai groupe : celui d'après l'est
+    groups = [g for g in (attrs.get('group-title') or '').split(';')
+              if g and not g.startswith(u'\u2605') and g not in tvfav.OLD_GROUPS]
+    return {'name': name.strip(), 'attrs': attrs, 'country': iptvorg.country_of({'attrs': attrs}) or UNKNOWN,
+            'group': groups[0] if groups else '', 'key': tvfav.key(name)}
+
+
+def channels_of(text):
+    return [dict(block_info(b), block=b) for b in parse_blocks(text)[1]]
+
+
+def filter_m3u(text, hidden=(), countries=(), keep=()):
+    """La liste sans les chaînes masquées ni celles des pays non choisis.
+
+    hidden : noms des chaînes masquées ; countries : codes des pays gardés (vide = tous ;
+    UNKNOWN pour les chaînes sans pays) ; keep : noms toujours gardés (chaînes principales)."""
+    hidden = set(tvfav.key(n) for n in hidden)
+    keep = set(tvfav.key(n) for n in keep)
+    countries = set(c.lower() for c in countries if c)
+    header, blocks = parse_blocks(text)
+    out = list(header)
+    for block in blocks:
+        info = block_info(block)
+        if info['key'] in keep or (info['key'] not in hidden
+                                   and (not countries or info['country'] in countries)):
+            out.extend(block)
+    return '\n'.join(out) + '\n'
+
+
+def country_counts(channels, lang='fr'):
+    """[(code, libellé, nombre)] : les pays présents, Madagascar et les plus fournis d'abord."""
+    names = dict(iptvorg.COUNTRIES)
+    counts = {}
+    for channel in channels:
+        counts[channel['country']] = counts.get(channel['country'], 0) + 1
+    unknown = 'Sans pays' if lang == 'fr' else 'No country'
+    ordered = sorted(counts.items(), key=lambda kv: (kv[0] != 'mg', kv[0] == UNKNOWN, -kv[1], kv[0]))
+    return [(code, unknown if code == UNKNOWN else names.get(code, code.upper()), n) for code, n in ordered]
+
+
+def group_counts(channels):
+    """[(groupe, nombre)] dans l'ordre de la liste."""
+    counts, order = {}, []
+    for channel in channels:
+        group = channel['group'] or '?'
+        if group not in counts:
+            order.append(group)
+            counts[group] = 0
+        counts[group] += 1
+    return [(g, counts[g]) for g in order]
+
+
+def search(channels, query):
+    """Chaînes dont le nom (ou le groupe) contient tous les mots cherchés, sans accents."""
+    words = textmatch.fold(query).split()
+    if not words:
+        return []
+    found = []
+    for channel in channels:
+        text = textmatch.fold('%s %s' % (channel['name'], channel['group']))
+        name = textmatch.fold(channel['name'])
+        if all(w in text for w in words):
+            # le nom qui commence par la recherche, puis le nom qui la contient, puis le groupe seul
+            rank = 0 if name.startswith(words[0]) else 1 if all(w in name for w in words) else 2
+            found.append((rank, channel))
+    return [c for _, c in sorted(found, key=lambda entry: entry[0])]
+
+
+class Choices(object):
+    """Chaînes masquées et pays affichés, dans un fichier JSON commun à la maison."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def load(self):
+        try:
+            with open(self.path, encoding='utf-8') as handle:
+                data = json.load(handle)
+        except (OSError, ValueError):
+            data = {}
+        if not isinstance(data, dict):
+            data = {}
+        return {'hidden': [n for n in data.get('hidden') or [] if isinstance(n, str)],
+                'countries': [c for c in data.get('countries') or [] if isinstance(c, str)]}
+
+    def save(self, data):
+        from .store import _write
+        _write(self.path, {'hidden': sorted(set(data.get('hidden') or []), key=lambda n: n.lower()),
+                           'countries': list(data.get('countries') or [])})
+
+
+def set_visible(hidden, channels, visible_keys):
+    """Masquées après un choix fait dans un groupe : celles du groupe non cochées le deviennent,
+    celles cochées ne le sont plus ; les autres groupes ne changent pas."""
+    shown = set(visible_keys)
+    in_group = set(c['key'] for c in channels)
+    kept = [n for n in hidden if tvfav.key(n) not in in_group]
+    return kept + [c['name'] for c in channels if c['key'] not in shown]
+
+
+# --- Côté Kodi ----------------------------------------------------------------------------------
+
+def _kodi():
+    import xbmc
+    import xbmcgui
+    from . import iptvkodi, kodi
+    return xbmc, xbmcgui, iptvkodi, kodi
+
+
+def all_path():
+    from . import kodi
+    return kodi.profile_path('iptv', 'raketa-all.m3u')
+
+
+def choices():
+    from . import kodi
+    return Choices(kodi.profile_path('tv_choices.json'))
+
+
+def _all_text():
+    """Toutes les chaînes de la dernière analyse (avant 2.7 : la liste de la TV elle-même)."""
+    _, _, iptvkodi, _ = _kodi()
+    text = iptvkodi._read_text(all_path())
+    if text and text.strip():
+        return text
+    # Box mise à jour depuis une version d'avant : la liste de la TV devient la liste complète
+    # (sans le groupe des favoris), pour qu'une chaîne masquée puisse revenir plus tard.
+    text = iptvkodi._read_text(iptvkodi._paths()[0]) or ''
+    if text.strip():
+        text = tvfav.mark_m3u(text, [], tvfav.group_label())
+        iptv.write_text(all_path(), text)
+    return text
+
+
+def publish():
+    """raketa.m3u = raketa-all.m3u moins les chaînes masquées et les pays décochés, favoris en tête.
+    Renvoie le nombre de chaînes de la TV."""
+    _, _, iptvkodi, _ = _kodi()
+    m3u_path = iptvkodi._paths()[0]
+    text = _all_text()
+    if not text.strip():
+        return 0
+    data = choices().load()
+    names = tvfav.favourites().names()
+    filtered = filter_m3u(text, data['hidden'], data['countries'], keep=names)
+    if not parse_blocks(filtered)[1]:
+        # Tout est masqué : une TV sans aucune chaîne resterait bloquée au démarrage (« PVR manager
+        # is starting up »). Les choix sont gardés mais pas appliqués.
+        kodi_log('Mes chaînes : tout serait masqué, la liste complète est gardée')
+        filtered = text
+    if names:
+        filtered = tvfav.mark_m3u(filtered, names, tvfav.group_label())
+    iptv.write_text(m3u_path, filtered)
+    return len(parse_blocks(filtered)[1])
+
+
+def kodi_log(message):
+    try:
+        from . import kodi
+        kodi.log(message)
+    except Exception:
+        pass
+
+
+def apply_now():
+    """Choix changé : la liste de la TV est réécrite et relue dès qu'aucune chaîne n'est regardée."""
+    xbmc, _, _, kodi = _kodi()
+    count = publish()
+    kodi.HOME.setProperty(tvfav.RELOAD_PROPERTY, str(time.time() + 2))
+    kodi.notify(kodi.T(33199) % count)
+    return count
+
+
+def _lang():
+    xbmc, _, _, _ = _kodi()
+    return 'fr' if (xbmc.getLanguage(xbmc.ISO_639_1) or 'fr') == 'fr' else 'en'
+
+
+def tools_menu():
+    """Bouton « Mes chaînes » de la page TV."""
+    _, xbmcgui, iptvkodi, kodi = _kodi()
+    T = kodi.T
+    data = choices().load()
+    countries = T(33193) if not data['countries'] else T(33194) % len(data['countries'])
+    entries = [
+        (T(33190), search_dialog),
+        (T(33191), pick_main),
+        ('%s  [COLOR mute]%s[/COLOR]' % (T(33192), T(33195) % len(data['hidden']) if data['hidden'] else ''),
+         pick_hidden),
+        ('%s  [COLOR mute]%s[/COLOR]' % (T(33196), countries), pick_countries),
+        (T(32627), iptvkodi.iptv_pick),
+        (T(32068), lambda: iptvkodi.iptv_scan(background=True, interactive=True)),
+        (T(32069), iptvkodi.iptv_report),
+    ]
+    picked = xbmcgui.Dialog().select(T(33197), [label for label, _ in entries])
+    if picked >= 0:
+        entries[picked][1]()
+
+
+def _channels_or_warn():
+    _, xbmcgui, _, kodi = _kodi()
+    channels = channels_of(_all_text())
+    if not channels:
+        xbmcgui.Dialog().ok(kodi.NAME, kodi.T(33198))
+    return channels
+
+
+def search_dialog(query=None):
+    """Clavier, puis les chaînes trouvées dans le design Raketa Flow."""
+    xbmc, xbmcgui, _, kodi = _kodi()
+    if query is None:
+        keyboard = xbmc.Keyboard('', kodi.T(33190))
+        keyboard.doModal()
+        if not keyboard.isConfirmed():
+            return
+        query = keyboard.getText().strip()
+    if not query:
+        return
+    from .catalog import plugin_url
+    xbmc.executebuiltin('ActivateWindow(Videos,%s,return)' % plugin_url(a='tv_search', q=query))
+
+
+def _pick_group(channels, heading, counts_label):
+    """Choix d'un groupe (Madagascar, Info, Sport…) ; renvoie ses chaînes, ou None si Retour."""
+    _, xbmcgui, _, kodi = _kodi()
+    groups = group_counts(channels)
+    labels = [counts_label(g, n) for g, n in groups]
+    picked = xbmcgui.Dialog().select(heading, labels)
+    if picked < 0:
+        return None
+    group = groups[picked][0]
+    return [c for c in channels if (c['group'] or '?') == group]
+
+
+def pick_hidden():
+    """Chaînes à afficher ou masquer, groupe par groupe (cochées = affichées)."""
+    _, xbmcgui, _, kodi = _kodi()
+    T = kodi.T
+    channels = _channels_or_warn()
+    if not channels:
+        return
+    store = choices()
+    changed = False
+    while True:
+        data = store.load()
+        hidden = set(tvfav.key(n) for n in data['hidden'])
+        group = _pick_group(channels, T(33192), lambda g, n: '%s  [COLOR mute]%d[/COLOR]' % (g, n))
+        if group is None:
+            break
+        labels = ['%s  [COLOR mute]%s[/COLOR]' % (c['name'], c['attrs'].get('raketa-quality', '').strip('?'))
+                  for c in group]
+        preselect = [i for i, c in enumerate(group) if c['key'] not in hidden]
+        picked = xbmcgui.Dialog().multiselect(T(33192), labels, preselect=preselect)
+        if picked is None:
+            continue
+        data['hidden'] = set_visible(data['hidden'], group, [group[i]['key'] for i in picked])
+        store.save(data)
+        changed = True
+    if changed:
+        apply_now()
+
+
+def pick_countries():
+    """Pays affichés (tous cochés = pas de filtre). Les chaînes principales restent toujours."""
+    _, xbmcgui, _, kodi = _kodi()
+    T = kodi.T
+    channels = _channels_or_warn()
+    if not channels:
+        return
+    store = choices()
+    data = store.load()
+    countries = country_counts(channels, _lang())
+    chosen = set(data['countries'])
+    labels = ['%s  [COLOR mute]%d[/COLOR]' % (label, n) for _, label, n in countries]
+    preselect = [i for i, (code, _, _) in enumerate(countries) if not chosen or code in chosen]
+    picked = xbmcgui.Dialog().multiselect(T(33196), labels, preselect=preselect)
+    if picked is None:
+        return
+    if not picked:
+        xbmcgui.Dialog().ok(kodi.NAME, T(33200))
+        return
+    data['countries'] = [] if len(picked) == len(countries) else [countries[i][0] for i in picked]
+    store.save(data)
+    apply_now()
+
+
+def pick_main():
+    """Mes chaînes principales (★) : en tête de la TV, de l'accueil et de la recherche, toujours
+    visibles. Choisies groupe par groupe ; Madagascar est en premier."""
+    _, xbmcgui, _, kodi = _kodi()
+    T = kodi.T
+    channels = _channels_or_warn()
+    if not channels:
+        return
+    favourites = tvfav.favourites()
+    changed = False
+    while True:
+        current = favourites.items()
+        keys = set(tvfav.key(e['name']) for e in current)
+        group = _pick_group(channels, T(33191), lambda g, n: '%s  [COLOR mute]%d[/COLOR]' % (g, n))
+        if group is None:
+            break
+        labels = [c['name'] for c in group]
+        preselect = [i for i, c in enumerate(group) if c['key'] in keys]
+        picked = xbmcgui.Dialog().multiselect(T(33191), labels, preselect=preselect)
+        if picked is None:
+            continue
+        wanted = set(group[i]['key'] for i in picked)
+        in_group = set(c['key'] for c in group)
+        items = [e for e in current if tvfav.key(e['name']) not in in_group or tvfav.key(e['name']) in wanted]
+        have = set(tvfav.key(e['name']) for e in items)
+        items += [{'name': group[i]['name'], 'logo': group[i]['attrs'].get('tvg-logo', '')}
+                  for i in picked if group[i]['key'] not in have]
+        favourites._save(items)
+        changed = True
+    if changed:
+        apply_now()
+        try:
+            tvfav._reload_home_row()
+        except Exception:
+            pass
+
+
+def list_search(handle, query):
+    """Résultats de « Rechercher une chaîne » : chaînes de la TV, lues par leur numéro Kodi."""
+    import xbmcplugin
+    _, _, _, kodi = _kodi()
+    from . import discover
+    found = discover.channels(query)
+    if not found:
+        # TV pas encore prête : les chaînes de la liste, lues directement
+        for channel in search(channels_of(_all_text()), query)[:200]:
+            logo = channel['attrs'].get('tvg-logo', '')
+            found.append({'label': channel['name'], 'title': channel['name'], 'kind': 'channel',
+                          'art': {'thumb': logo, 'icon': logo, 'landscape': logo},
+                          'path': channel['block'][-1].strip()})
+    from .router import _listitem, _end
+    xbmcplugin.setPluginCategory(handle, '%s : %s' % (kodi.T(33190), query))
+    for entry in found:
+        item = _listitem(entry)
+        item.setProperty(tvfav.NAME_PROPERTY, entry['label'].lstrip(u'★ '))
+        xbmcplugin.addDirectoryItem(handle, entry['path'], item, False)
+    if not found:
+        kodi.notify(kodi.T(33201) % query)
+    _end(handle, 'videos', False)

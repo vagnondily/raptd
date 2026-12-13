@@ -2659,3 +2659,51 @@ msgstr "Liste Raketa Flow"
 msgctxt "#33186"
 msgid "Re-test the Raketa Flow list on this box"
 msgstr "Retester la liste Raketa Flow sur cette box"
+
+msgctxt "#33190"
+msgid "Search for a channel"
+msgstr "Rechercher une chaîne"
+
+msgctxt "#33191"
+msgid "My main channels"
+msgstr "Mes chaînes principales"
+
+msgctxt "#33192"
+msgid "Channels to show or hide"
+msgstr "Chaînes à afficher ou masquer"
+
+msgctxt "#33193"
+msgid "all countries"
+msgstr "tous les pays"
+
+msgctxt "#33194"
+msgid "%d countries"
+msgstr "%d pays"
+
+msgctxt "#33195"
+msgid "%d hidden"
+msgstr "%d masquées"
+
+msgctxt "#33196"
+msgid "Countries shown"
+msgstr "Pays affichés"
+
+msgctxt "#33197"
+msgid "My channels"
+msgstr "Mes chaînes"
+
+msgctxt "#33198"
+msgid "No channels yet: scan the channels first (Settings → TV)."
+msgstr "Pas encore de chaînes : lance d’abord l’analyse des chaînes (Réglages → TV)."
+
+msgctxt "#33199"
+msgid "Live TV now has %d channels."
+msgstr "La TV a maintenant %d chaînes."
+
+msgctxt "#33200"
+msgid "Tick at least one country."
+msgstr "Coche au moins un pays."
+
+msgctxt "#33201"
+msgid "No channel found for “%s”."
+msgstr "Aucune chaîne trouvée pour « %s »."

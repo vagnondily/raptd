@@ -71,6 +71,11 @@
         <label>$LOCALIZE[31082]</label>
         <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_pick)</onclick>
       </control>
+      <control type="button" id="125">
+        <width>1000</width><height>84</height>
+        <label>$LOCALIZE[31329]</label>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=tv_tools)</onclick>
+      </control>
       <control type="button" id="102">
         <width>1000</width><height>84</height>
         <label>$LOCALIZE[31031]</label><label2>$LOCALIZE[31151]</label2>

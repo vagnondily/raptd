@@ -142,15 +142,13 @@ def group_label():
 
 def apply_to_list():
     """Réécrit la liste M3U de Raketa Flow et demande à la TV de la relire bientôt."""
-    from . import iptvkodi, kodi
+    from . import iptvkodi, kodi, tvtools
     m3u_path, _ = iptvkodi._paths()
     if not os.path.exists(m3u_path):
         return False
     text = iptvkodi._read_text(m3u_path)
-    marked = mark_m3u(text, favourites().names(), group_label())
-    if marked != text:
-        with open(m3u_path, 'w', encoding='utf-8') as handle:
-            handle.write(marked)
+    tvtools.publish()          # favoris en tête, et toujours visibles même dans un pays décoché
+    if iptvkodi._read_text(m3u_path) != text:
         kodi.HOME.setProperty(RELOAD_PROPERTY, str(time.time() + RELOAD_DELAY))
     return True
 
@@ -169,7 +167,7 @@ def reload_if_due():
     epg = kodi.setting('iptv_epg').strip()
     guide = iptvkodi._guide_path()
     iptvkodi.configure_pvr(m3u_path, guide if os.path.exists(guide) else epg)
-    kodi.log('Favoris TV : liste relue par la TV')
+    kodi.log('TV : liste relue (favoris, chaînes masquées ou pays affichés)')
 
 
 def toggle_from_context():

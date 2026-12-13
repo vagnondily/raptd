@@ -489,6 +489,16 @@ def run(argv):
         play_channel(params.get('id', ''))
     elif action == 'tv_row':
         list_tv_row(handle, widget)
+    elif action == 'tv_search':
+        from . import tvtools
+        if params.get('q'):
+            tvtools.list_search(handle, params['q'])
+        else:
+            tvtools.search_dialog()
+    elif action in ('tv_tools', 'tv_main', 'tv_hide', 'tv_countries'):
+        from . import tvtools
+        {'tv_tools': tvtools.tools_menu, 'tv_main': tvtools.pick_main, 'tv_hide': tvtools.pick_hidden,
+         'tv_countries': tvtools.pick_countries}[action]()
     elif action == 'list':
         list_list(handle, params.get('n', ''), widget)
     elif action == 'lists_row':
