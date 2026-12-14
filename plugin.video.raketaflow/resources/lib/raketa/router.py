@@ -357,6 +357,25 @@ def list_saga(handle, saga_id, exclude, widget):
     _end(handle, 'movies' if not widget else 'videos', widget)
 
 
+def list_info_saga(handle, tmdb, kind='movie'):
+    """Fiche d'un film : toute sa saga (1, 2, 3…) dans l'ordre de sortie, lui compris."""
+    from . import discover
+    # (une série n'a pas de saga : son numéro TMDB n'est pas celui d'un film)
+    saga = discover.saga_of(tmdb) if kind in ('', 'movie') and str(tmdb or '').isdigit() else {}
+    entries = discover.saga_entries(saga['id']) if saga else []
+    _add(handle, entries if len(entries) > 1 else [])          # un film seul n'est pas une saga
+    _end(handle, 'videos', True)
+
+
+def list_info_similar(handle, kind, tmdb):
+    """Fiche d'un titre : « Tu pourrais aimer » (recommandations TMDB du même genre de titre)."""
+    from . import recommend
+    kind = 'show' if kind in ('tvshow', 'show', 'season', 'episode', 'tv') else 'movie'
+    entries = recommend.similar({'kind': kind, 'tmdb': tmdb}, limit=20) if str(tmdb or '').isdigit() else []
+    _add(handle, entries)
+    _end(handle, 'videos', True)
+
+
 def list_list(handle, name, widget):
     """Une liste de lecture (ou la file « À suivre ») : « Tout lire » puis ses titres."""
     from . import lists
@@ -602,6 +621,10 @@ def _run(argv, handle, params):
         discover.open_saga(params.get('id'), params.get('t', ''))
     elif action == 'saga_row':
         list_saga(handle, params.get('id', ''), params.get('x', ''), widget)
+    elif action == 'info_saga':
+        list_info_saga(handle, params.get('id', ''), params.get('k', 'movie'))
+    elif action == 'info_similar':
+        list_info_similar(handle, params.get('k', ''), params.get('id', ''))
     elif action == 'tv':
         play_channel(params.get('id', ''))
     elif action == 'tv_row':

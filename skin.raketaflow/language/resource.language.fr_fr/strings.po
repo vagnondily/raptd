@@ -1271,3 +1271,19 @@ msgstr "Animés mystère et suspense"
 msgctxt "#31351"
 msgid "Family anime"
 msgstr "Animés pour toute la famille"
+
+msgctxt "#31352"
+msgid "See the seasons"
+msgstr "Voir les saisons"
+
+msgctxt "#31353"
+msgid "Seasons"
+msgstr "Saisons"
+
+msgctxt "#31354"
+msgid "The whole saga"
+msgstr "Toute la saga"
+
+msgctxt "#31355"
+msgid "You might also like"
+msgstr "Tu pourrais aimer"

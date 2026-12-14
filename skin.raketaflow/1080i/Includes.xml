@@ -200,6 +200,14 @@
     </definition>
   </include>
 
+  <!-- Page d'un titre : les saisons ne se chargent que pour une série (l'adresse d'un film lance
+       sa lecture : chargée comme dossier, elle démarrerait la recherche des liens). -->
+  <variable name="InfoSeasonsPath">
+    <value condition="String.IsEqual(ListItem.DBType,tvshow) + !String.Contains(ListItem.FolderPath,a=play)">$INFO[ListItem.FolderPath]</value>
+  </variable>
+  <variable name="InfoEpisodesPath">
+    <value condition="String.IsEqual(ListItem.DBType,tvshow) + Container(5010).ListItem.IsFolder + !String.Contains(Container(5010).ListItem.FolderPath,a=play)">$INFO[Container(5010).ListItem.FolderPath]</value>
+  </variable>
   <variable name="FocusFanart">
     <!-- Tuile (plateforme de « Mes listes », rangée « Explorer ») : son image est un nom écrit,
          pas une image de fond. -->

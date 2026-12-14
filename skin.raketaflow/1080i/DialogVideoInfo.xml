@@ -1,58 +1,226 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Fiche d'un film ou d'une série (touche Info). 8 = lire, 9 = reprendre, 11 = bande-annonce. -->
+<!-- Page d'un titre (appui long › Informations, ou touche Info).
+     Haut : affiche, titre, infos, résumé et boutons (8 = lire, 9 = reprendre, 11 = bande-annonce).
+     Dessous, en descendant :
+       série : les saisons (5010, pastilles) puis les épisodes de la saison choisie (5020) ;
+       film  : toute la saga, 1, 2, 3… (5030) ;
+       tous  : « Tu pourrais aimer » (5040).
+     Chaque rangée n'apparaît que si elle a quelque chose à montrer. La page défile (50). -->
 <window>
-  <defaultcontrol always="true">8</defaultcontrol>
+  <defaultcontrol always="true">100</defaultcontrol>
   <controls>
     <include>Background</include>
     <include content="FanartBackdrop"><param name="art" value="$VAR[FocusFanart]" /></include>
     <control type="image">
-      <left>160</left><top>150</top><width>340</width><height>510</height>
-      <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture>white.png</texture><colordiffuse>B00A0A0D</colordiffuse>
+      <visible>!ControlGroup(100).HasFocus</visible>
+      <animation effect="fade" start="0" end="100" time="250">Visible</animation>
+      <animation effect="fade" start="100" end="0" time="250">Hidden</animation>
     </control>
-    <control type="image">
-      <left>160</left><top>150</top><width>340</width><height>510</height>
-      <texture diffuse="mask_poster.png" background="true">$VAR[PosterArt]</texture>
-      <aspectratio>scale</aspectratio>
-    </control>
-    <control type="group">
-      <left>560</left><top>150</top>
-      <control type="label">
-        <left>0</left><top>0</top><width>1240</width><height>90</height>
-        <font>font30_title</font><textcolor>text</textcolor>
-        <label>$INFO[ListItem.Title]</label>
+    <control type="grouplist" id="50">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <orientation>vertical</orientation><itemgap>0</itemgap>
+      <scrolltime tween="quadratic" easing="out">300</scrolltime>
+      <usecontrolcoords>true</usecontrolcoords>
+
+      <!-- Haut de la page -->
+      <control type="group" id="60">
+        <width>1920</width><height>660</height>
+        <defaultcontrol>100</defaultcontrol>
+        <control type="image">
+          <left>140</left><top>120</top><width>320</width><height>480</height>
+          <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+        </control>
+        <control type="image">
+          <left>140</left><top>120</top><width>320</width><height>480</height>
+          <texture diffuse="mask_poster.png" background="true">$VAR[PosterArt]</texture>
+          <aspectratio>scale</aspectratio>
+        </control>
+        <control type="label">
+          <left>520</left><top>110</top><width>1280</width><height>90</height>
+          <font>font30_title</font><textcolor>text</textcolor>
+          <label>$INFO[ListItem.Title]</label>
+        </control>
+        <control type="label">
+          <left>520</left><top>204</top><width>1280</width><height>44</height>
+          <font>font13_semi</font><textcolor>accent</textcolor>
+          <label>$VAR[MetaLine]</label>
+        </control>
+        <control type="textbox">
+          <left>520</left><top>262</top><width>1180</width><height>220</height>
+          <font>font13</font><textcolor>dim</textcolor>
+          <label>$INFO[ListItem.Plot]</label>
+          <autoscroll delay="6000" time="2000" repeat="8000">true</autoscroll>
+        </control>
+        <control type="grouplist" id="100">
+          <left>520</left><top>510</top><width>1300</width><height>84</height>
+          <orientation>horizontal</orientation><itemgap>16</itemgap>
+          <ondown>5010</ondown>
+          <control type="button" id="8">
+            <width>300</width><height>80</height>
+            <label>$LOCALIZE[31010]</label><align>center</align><textoffsetx>10</textoffsetx>
+            <visible>!String.IsEqual(ListItem.DBType,tvshow) + !String.IsEqual(ListItem.DBType,season)</visible>
+          </control>
+          <control type="button" id="9">
+            <width>300</width><height>80</height>
+            <label>$LOCALIZE[31011]</label><align>center</align><textoffsetx>10</textoffsetx>
+            <visible>ListItem.IsResumable</visible>
+          </control>
+          <control type="button" id="20">
+            <width>340</width><height>80</height>
+            <label>$LOCALIZE[31352]</label><align>center</align><textoffsetx>10</textoffsetx>
+            <onclick>SetFocus(5010)</onclick>
+            <visible>String.IsEqual(ListItem.DBType,tvshow)</visible>
+          </control>
+          <control type="button" id="11">
+            <width>320</width><height>80</height>
+            <label>$LOCALIZE[31012]</label><align>center</align><textoffsetx>10</textoffsetx>
+            <visible>!String.IsEmpty(ListItem.Trailer)</visible>
+          </control>
+        </control>
       </control>
-      <control type="label">
-        <left>0</left><top>96</top><width>1240</width><height>44</height>
-        <font>font13_semi</font><textcolor>dim</textcolor>
-        <label>$VAR[MetaLine]</label>
+
+      <!-- Série : saisons -->
+      <control type="group" id="61">
+        <width>1920</width><height>150</height>
+        <defaultcontrol>5010</defaultcontrol>
+        <visible>String.IsEqual(ListItem.DBType,tvshow) + [Integer.IsGreater(Container(5010).NumItems,0) | Container(5010).IsUpdating]</visible>
+        <control type="label">
+          <left>140</left><top>10</top><width>1200</width><height>44</height>
+          <font>font14_bold</font><textcolor>text</textcolor>
+          <label>$LOCALIZE[31353]</label>
+        </control>
+        <control type="list" id="5010">
+          <left>130</left><top>60</top><width>1700</width><height>76</height>
+          <orientation>horizontal</orientation>
+          <onup>100</onup><ondown>5020</ondown>
+          <scrolltime tween="quadratic">200</scrolltime>
+          <onclick>SetFocus(5020)</onclick>
+          <content>$VAR[InfoSeasonsPath]</content>
+          <itemlayout width="236" height="76">
+            <control type="image">
+              <left>10</left><top>6</top><width>216</width><height>64</height>
+              <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+            </control>
+            <control type="label">
+              <left>10</left><top>6</top><width>216</width><height>64</height>
+              <font>font13_semi</font><textcolor>dim</textcolor><align>center</align><aligny>center</aligny>
+              <label>$INFO[ListItem.Label]</label>
+            </control>
+          </itemlayout>
+          <focusedlayout width="236" height="76">
+            <control type="image">
+              <left>10</left><top>6</top><width>216</width><height>64</height>
+              <texture border="16">rounded.png</texture><colordiffuse>accent</colordiffuse>
+              <visible>Control.HasFocus(5010)</visible>
+            </control>
+            <control type="image">
+              <left>10</left><top>6</top><width>216</width><height>64</height>
+              <texture border="16">rounded.png</texture><colordiffuse>line</colordiffuse>
+              <visible>!Control.HasFocus(5010)</visible>
+            </control>
+            <control type="label">
+              <left>10</left><top>6</top><width>216</width><height>64</height>
+              <font>font13_semi</font><align>center</align><aligny>center</aligny>
+              <textcolor>focustext</textcolor>
+              <label>$INFO[ListItem.Label]</label>
+              <visible>Control.HasFocus(5010)</visible>
+            </control>
+            <control type="label">
+              <left>10</left><top>6</top><width>216</width><height>64</height>
+              <font>font13_semi</font><align>center</align><aligny>center</aligny>
+              <textcolor>text</textcolor>
+              <label>$INFO[ListItem.Label]</label>
+              <visible>!Control.HasFocus(5010)</visible>
+            </control>
+          </focusedlayout>
+        </control>
       </control>
-      <control type="textbox">
-        <left>0</left><top>160</top><width>1200</width><height>330</height>
-        <font>font13</font><textcolor>dim</textcolor>
-        <label>$INFO[ListItem.Plot]</label>
-        <autoscroll delay="6000" time="2000" repeat="8000">true</autoscroll>
+
+      <!-- Série : épisodes de la saison choisie -->
+      <control type="group" id="62">
+        <width>1920</width><height>380</height>
+        <defaultcontrol>5020</defaultcontrol>
+        <!-- Visible dès qu'il y a des saisons : Kodi ne charge jamais une rangée cachée, donc les
+             épisodes de la saison choisie ne viendraient pas si la rangée attendait d'en avoir. -->
+        <visible>String.IsEqual(ListItem.DBType,tvshow) + Integer.IsGreater(Container(5010).NumItems,0)</visible>
+        <control type="label">
+          <left>140</left><top>4</top><width>1200</width><height>44</height>
+          <font>font14_bold</font><textcolor>text</textcolor>
+          <label>$INFO[Container(5010).ListItem.Label]</label>
+        </control>
+        <control type="list" id="5020">
+          <left>120</left><top>44</top><width>1720</width><height>330</height>
+          <orientation>horizontal</orientation>
+          <onup>5010</onup><ondown>5030</ondown>
+          <!-- Kodi laisserait cette page par-dessus la vidéo : on la ferme, puis on ouvre ou on lit. -->
+          <onclick>Dialog.Close(movieinformation)</onclick>
+          <onclick condition="ListItem.IsFolder">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath],return)</onclick>
+          <onclick condition="!ListItem.IsFolder">PlayMedia($ESCINFO[ListItem.FolderPath])</onclick>
+          <scrolltime tween="quadratic">200</scrolltime>
+          <content>$VAR[InfoEpisodesPath]</content>
+          <itemlayout width="424" height="330">
+            <include content="WideTile" />
+          </itemlayout>
+          <focusedlayout width="424" height="330">
+            <include content="WideTile"><param name="focused" value="Control.HasFocus(5020)" /></include>
+          </focusedlayout>
+        </control>
       </control>
-      <control type="label">
-        <left>0</left><top>500</top><width>1200</width><height>40</height>
-        <font>font12</font><textcolor>mute</textcolor>
-        <label>$INFO[ListItem.Director,Réalisation : ]</label>
+
+      <!-- Film : toute la saga -->
+      <control type="group" id="63">
+        <width>1920</width><height>400</height>
+        <defaultcontrol>5030</defaultcontrol>
+        <visible>String.IsEqual(ListItem.DBType,movie) + [Integer.IsGreater(Container(5030).NumItems,0) | Container(5030).IsUpdating]</visible>
+        <control type="label">
+          <left>140</left><top>4</top><width>1200</width><height>44</height>
+          <font>font14_bold</font><textcolor>text</textcolor>
+          <label>$LOCALIZE[31354]</label>
+        </control>
+        <control type="list" id="5030">
+          <left>120</left><top>50</top><width>1720</width><height>340</height>
+          <orientation>horizontal</orientation>
+          <onup>5020</onup><ondown>5040</ondown>
+          <!-- Kodi laisserait cette page par-dessus la vidéo : on la ferme, puis on ouvre ou on lit. -->
+          <onclick>Dialog.Close(movieinformation)</onclick>
+          <onclick condition="ListItem.IsFolder">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath],return)</onclick>
+          <onclick condition="!ListItem.IsFolder">PlayMedia($ESCINFO[ListItem.FolderPath])</onclick>
+          <scrolltime tween="quadratic">200</scrolltime>
+          <content>plugin://plugin.video.raketaflow/?a=info_saga&amp;k=$INFO[ListItem.DBType]&amp;id=$INFO[ListItem.UniqueID(tmdb)]</content>
+          <itemlayout width="240" height="340"><include content="PosterTile" /></itemlayout>
+          <focusedlayout width="240" height="340">
+            <include content="PosterTile"><param name="focused" value="Control.HasFocus(5030)" /></include>
+          </focusedlayout>
+        </control>
       </control>
-    </control>
-    <control type="grouplist" id="100">
-      <left>560</left><top>720</top><width>1300</width><height>84</height>
-      <orientation>horizontal</orientation><itemgap>16</itemgap>
-      <control type="button" id="8">
-        <width>300</width><height>80</height>
-        <label>$LOCALIZE[31010]</label><align>center</align><textoffsetx>10</textoffsetx>
-      </control>
-      <control type="button" id="9">
-        <width>300</width><height>80</height>
-        <label>$LOCALIZE[31011]</label><align>center</align><textoffsetx>10</textoffsetx>
-      </control>
-      <control type="button" id="11">
-        <width>320</width><height>80</height>
-        <label>$LOCALIZE[31012]</label><align>center</align><textoffsetx>10</textoffsetx>
-        <visible>!String.IsEmpty(ListItem.Trailer)</visible>
+
+      <!-- Tous : « Tu pourrais aimer » -->
+      <control type="group" id="64">
+        <width>1920</width><height>420</height>
+        <defaultcontrol>5040</defaultcontrol>
+        <visible>Integer.IsGreater(Container(5040).NumItems,0) | Container(5040).IsUpdating</visible>
+        <control type="label">
+          <left>140</left><top>4</top><width>1200</width><height>44</height>
+          <font>font14_bold</font><textcolor>text</textcolor>
+          <label>$LOCALIZE[31355]</label>
+        </control>
+        <control type="list" id="5040">
+          <left>120</left><top>50</top><width>1720</width><height>340</height>
+          <orientation>horizontal</orientation>
+          <onup>5030</onup>
+          <!-- Kodi laisserait cette page par-dessus la vidéo : on la ferme, puis on ouvre ou on lit. -->
+          <onclick>Dialog.Close(movieinformation)</onclick>
+          <onclick condition="ListItem.IsFolder">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath],return)</onclick>
+          <onclick condition="!ListItem.IsFolder">PlayMedia($ESCINFO[ListItem.FolderPath])</onclick>
+          <scrolltime tween="quadratic">200</scrolltime>
+          <content>plugin://plugin.video.raketaflow/?a=info_similar&amp;k=$INFO[ListItem.DBType]&amp;id=$INFO[ListItem.UniqueID(tmdb)]</content>
+          <itemlayout width="240" height="340"><include content="PosterTile" /></itemlayout>
+          <focusedlayout width="240" height="340">
+            <include content="PosterTile"><param name="focused" value="Control.HasFocus(5040)" /></include>
+          </focusedlayout>
+        </control>
       </control>
     </control>
     <include content="TouchClose" />
