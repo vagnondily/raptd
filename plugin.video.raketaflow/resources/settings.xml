@@ -66,7 +66,9 @@
     <setting id="cache_hours" type="slider" option="int" range="1,1,24" label="32041" default="6" />
     <setting type="action" label="32042" action="RunPlugin(plugin://plugin.video.raketaflow/?a=clear_cache)" />
     <setting type="lsep" label="33331" />
+    <setting id="sync_state" type="text" label="33355" default="" enable="false" />
     <setting type="action" label="33346" action="RunPlugin(plugin://plugin.video.raketaflow/?a=sync)" />
+    <setting id="sync_box_name" type="text" label="33367" default="" visible="false" />
     <setting id="sync_links" type="bool" label="33344" default="true" />
     <setting id="sync_token" type="text" label="33331" default="" visible="false" />
     <setting id="sync_gist" type="text" label="33331" default="" visible="false" />

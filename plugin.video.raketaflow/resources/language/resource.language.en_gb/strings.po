@@ -3153,7 +3153,7 @@ msgid "Boxes linked: %d shared links"
 msgstr ""
 
 msgctxt "#33335"
-msgid "Linked to %s · %d links · %d torrents"
+msgid "Linked · %s · %d links · last exchange %s"
 msgstr ""
 
 msgctxt "#33336"
@@ -3201,7 +3201,7 @@ msgid "Link or manage my boxes…"
 msgstr ""
 
 msgctxt "#33347"
-msgid "Sharing code of your boxes:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Write it down: each other box asks for it once (it stays visible in « Share between my boxes »)."
+msgid "Sharing code of your boxes:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]To link another box: on it, Link or manage my boxes… → Link this box, same GitHub account, then enter this code."
 msgstr ""
 
 msgctxt "#33348"
@@ -3230,4 +3230,48 @@ msgstr ""
 
 msgctxt "#33354"
 msgid "Linking with GitHub failed (%s). Try again; if it happens again, send a photo of the Raketa Flow log."
+msgstr ""
+
+msgctxt "#33355"
+msgid "Sharing status"
+msgstr ""
+
+msgctxt "#33359"
+msgid "This box is linked.[CR]GitHub account %s · %d box(es) linked · %d shared links.[CR]The status stays visible in the settings: « Sharing status »."
+msgstr ""
+
+msgctxt "#33360"
+msgid "Box"
+msgstr ""
+
+msgctxt "#33361"
+msgid "Phone"
+msgstr ""
+
+msgctxt "#33362"
+msgid "Linked · account %s · %d box(es) · %d links"
+msgstr ""
+
+msgctxt "#33363"
+msgid "Not linked"
+msgstr ""
+
+msgctxt "#33364"
+msgid "My linked boxes (%d)"
+msgstr ""
+
+msgctxt "#33365"
+msgid "(this box)"
+msgstr ""
+
+msgctxt "#33366"
+msgid "last exchange %s"
+msgstr ""
+
+msgctxt "#33367"
+msgid "Rename this box"
+msgstr ""
+
+msgctxt "#33368"
+msgid "Name of this box (e.g. Living room, Bedroom, Phone)"
 msgstr ""

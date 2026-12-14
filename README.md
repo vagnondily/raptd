@@ -215,6 +215,7 @@ Tes box (et ton téléphone) se passent les liens qui marchent : un film trouvé
 - **Lien mort** : s'il ne démarre plus, il est retiré pour toutes tes box et la recherche normale prend le relais.
 - **Sûr** : une box n'accepte que des données chiffrées et signées avec ton code, et seulement des liens de lecture vStream et des torrents ordinaires. Un gist abîmé, modifié sans le code ou illisible est ignoré sans rien effacer.
 - **Tes règles d'abord** : un lien venu d'une autre box n'est utilisé que s'il respecte les règles de cette box (langue, qualité minimale et maximale). Sinon, la recherche normale se fait.
+- **Savoir si la box est reliée** : la ligne **État du partage** (réglages de l'extension, onglet **Reprise et mémoire**) affiche par exemple « Reliée · compte moi · 2 box · 15 liens », ou « Non reliée ». Le menu **Relier ou gérer mes box…** montre aussi l'heure du dernier échange et **Mes box reliées**, la liste de tes box avec le dernier échange de chacune. **Renommer cette box** lui donne un nom clair (Salon, Chambre, Téléphone…).
 - **Où le régler** : réglages de l'extension, onglet **Reprise et mémoire**, partie **Partage entre mes box**. **Relier ou gérer mes box…** ouvre le menu du partage. **Utiliser les liens trouvés par mes autres box** se coupe à tout moment ; **Délier cette box** l'arrête sur cette box seulement.
 
 **Relier une box** :
@@ -222,7 +223,8 @@ Tes box (et ton téléphone) se passent les liens qui marchent : un film trouvé
 1. Sur la box : **Relier ou gérer mes box… → Relier cette box**.
 2. Sur ton téléphone, ouvre **github.com/login/device** et tape le code affiché par la box. L'appli GitHub « Raketa Flow » ne demande que l'accès aux gists.
    **Connecte-toi avec le même compte GitHub sur toutes tes box** : le gist est rangé dans ce compte. N'importe quel compte convient, pas forcément celui qui a créé l'appli.
-3. **Première box** : elle affiche le code de partage, note-le. **Autres box** : tape ce code.
+3. **Première box** : elle affiche le code de partage, note-le. **Autres box** : tape ce code. Il reste visible sur une box déjà reliée, dans **Relier ou gérer mes box… → Voir le code de partage**.
+4. Un message confirme « Cette box est reliée », et la ligne **État du partage** passe à « Reliée ». La nouvelle box apparaît dans **Mes box reliées** sur toutes tes box.
 
 Si la box affiche « Cette box n'est pas reliée » juste après la connexion GitHub, mets Raketa Flow à jour (2.14.3 ou plus récent) et refais « Relier cette box » : les versions d'avant ne gardaient pas la connexion faite depuis la fenêtre des réglages.
 
@@ -393,7 +395,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 462 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 464 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
@@ -424,6 +426,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - la 2.10.0 (`tests/test_tv_update.py`, `tests/test_iptv_clean.py`) : mise à jour rapide (impossible sans première analyse, sans GitHub, avec « tout retester » ou la liste désactivée ; nouvelle liste reprise avec tes propres chaînes ; chaînes trop vieilles écartées ; rien de téléchargé quand la liste n’a pas changé), TV relue tout de suite à la demande mais jamais pendant une chaîne, relecture différée (vidéo, page TV, télécommande en main), guide du jour relu, ligne d’état de la page TV ; chaînes testées publiées par GitHub (mortes et doublons qui marchent), chaînes mortes écartées sans test, Madagascar et chaînes ★ toujours testées, chaînes mortes de la box retestées au bout de 3 jours et pas notées quand presque tout a échoué, fichier GitHub trop vieux ignoré, analyse complète qui saute les chaînes connues sauf avec « tout retester ».
   - la 2.8.0 (`tests/test_elementum.py`, `tests/test_iptv_clean.py`, `tests/test_tv_start.py`) : règles d’Elementum et de Burst tirées des réglages et écrites seulement quand elles changent, lecture Elementum reconnue après un redémarrage d’Elementum, série retrouvée par son nom, épisode suivant confié à Elementum quand vStream n’a rien ; liste Raketa Flow toujours présente sans prendre de case, chaînes vérifiées par GitHub hors de la limite, listes déjà vérifiées par GitHub reconnues ; accueil rechargé après la fermeture de « Qui regarde ? » ; « Annuler » des rappels de chaîne.
 - **Kodi 21.2 (Omega)** sur PC, interface en français, avec un vStream simulé. Ont été vérifiés :
+  - en 2.14.4 (avec un faux GitHub local) : ligne « État du partage » dans la fenêtre des réglages, menu du partage, « Mes box reliées », « Renommer cette box » puis envoi au gist, « Délier cette box » puis « Relier cette box » avec le code de partage et le message « Cette box est reliée » ;
   - en 2.14.0 (avec un faux GitHub local) : **Relier cette box**, code à taper sur github.com/login/device, gist créé et chiffré, code de partage affiché, puis « Relié à … · liens · torrents » ; un torrent puis un lien vStream partagés ; relancés sur une « autre box » (sans lien enregistré sur la box) sans aucune recherche, le lien vStream en 3 s ;
   - la navigation et le défilement continu ;
   - la lecture en un clic, avec passage au lien suivant ;

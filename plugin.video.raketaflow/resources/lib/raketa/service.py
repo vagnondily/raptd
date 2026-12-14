@@ -782,6 +782,11 @@ class Service(object):
         restarted = bool(kodi.HOME.getProperty(BOOT_DONE))     # posé à la fin du démarrage de Kodi
         kodi.log('Service relancé par Kodi (Kodi tournait déjà)' if restarted else 'Service démarré')
         try:
+            from . import sync
+            sync.publish_state()           # « État du partage » à jour dans les réglages
+        except Exception as error:
+            kodi.log('Partage, état : %s' % error, xbmc.LOGWARNING)
+        try:
             from . import updater
             updater.note_update(restarted)  # mise à jour faite : on le dira quand rien ne jouera
         except Exception as error:

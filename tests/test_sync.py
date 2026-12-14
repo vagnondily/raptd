@@ -154,7 +154,9 @@ def test_second_box_types_the_code_and_launches_the_link_without_search(tmp_path
     assert _login(second, monkeypatch, github, codes=['111122223333', told[0]])
     assert len(github.gists) == 1 and second.values['sync_gist'] == 'g1'
     assert second.values['sync_code'] == told[0]
-    assert sync.pull(force=True) is False                        # rien de plus à renvoyer
+    assert sync.pull(force=True) is True                         # la box s'annonce aux autres…
+    sync.push()
+    assert sync.pull(force=True) is False                        # …puis rien de plus à renvoyer
     shared = sync.shared_link('movie:tmdb438631:2021')
     assert shared == {'path': LINK % 7, 'info': {'host': 'voe', 'lang': 'multi', 'height': 2160, 'hdr': 'dv'}}
 
@@ -234,6 +236,7 @@ def test_dead_shared_link_is_dropped_for_every_box(tmp_path, monkeypatch, github
 def test_unchanged_gist_is_not_downloaded_again(tmp_path, monkeypatch, github):
     _login(Box(tmp_path, 'a'), monkeypatch, github)
     sync.pull(force=True)
+    sync.push()
     github.calls[:] = []
     assert sync.pull() is False
     assert github.calls == [('GET', sync.API + 'gists/g1')]      # réponse 304 : rien de neuf
@@ -631,3 +634,32 @@ def test_no_code_at_hand_offers_to_start_again(tmp_path, monkeypatch, github):
     assert _login(box_b, monkeypatch, github, codes=[], told=told, reset=True)
     assert len(told) == 1                                        # nouveau code, montré une fois
     assert not _login(Box(tmp_path, 'c'), monkeypatch, github, codes=[], reset=False)
+
+
+def test_each_box_shows_up_in_my_linked_boxes(tmp_path, monkeypatch, github):
+    told = []
+    first = Box(tmp_path, 'a')
+    _login(first, monkeypatch, github, told=told)
+    first.values['sync_box_name'] = 'Salon'
+    sync.pull(force=True)
+    sync.push()
+    github.next_token = 'tok-b'
+    second = Box(tmp_path, 'b')
+    _login(second, monkeypatch, github, codes=[told[0]])
+    sync.pull(force=True)
+    sync.push()
+    boxes = sync.linked_boxes()
+    assert [b['name'] for b in boxes].count('Salon') == 1 and len(boxes) == 2
+    assert sum(1 for b in boxes if b['here']) == 1
+    # Une box qui se délie sort de la liste des autres.
+    sync.push(leaving=True)
+    first.use(monkeypatch)
+    sync.pull(force=True)
+    assert [b['name'] for b in sync.linked_boxes()] == ['Salon']
+
+
+def test_box_names_from_the_gist_are_plain_text():
+    data = sync._clean({'boxes': {'ab12': {'name': '[COLOR red]Pirate[/COLOR]\n' + 'x' * 90, 'at': 5},
+                                  'bad id!': {'name': 'x', 'at': 5}, 'cd34': {'name': 'ok', 'at': 'inf'}}})
+    assert list(data['boxes']) == ['ab12']
+    assert '[' not in data['boxes']['ab12']['name'] and len(data['boxes']['ab12']['name']) <= 40

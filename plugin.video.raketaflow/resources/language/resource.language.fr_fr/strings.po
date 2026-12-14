@@ -3153,8 +3153,8 @@ msgid "Boxes linked: %d shared links"
 msgstr "Box reliées : %d liens partagés"
 
 msgctxt "#33335"
-msgid "Linked to %s · %d links · %d torrents"
-msgstr "Relié à %s · %d liens · %d torrents"
+msgid "Linked · %s · %d links · last exchange %s"
+msgstr "Reliée · %s · %d liens · échange %s"
 
 msgctxt "#33336"
 msgid "Sync now"
@@ -3201,8 +3201,8 @@ msgid "Link or manage my boxes…"
 msgstr "Relier ou gérer mes box…"
 
 msgctxt "#33347"
-msgid "Sharing code of your boxes:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Write it down: each other box asks for it once (it stays visible in « Share between my boxes »)."
-msgstr "Code de partage de tes box :[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Note-le : chaque autre box le demandera une fois (il reste visible dans « Partage entre mes box »)."
+msgid "Sharing code of your boxes:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]To link another box: on it, Link or manage my boxes… → Link this box, same GitHub account, then enter this code."
+msgstr "Code de partage de tes box :[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Pour relier une autre box : sur elle, Relier ou gérer mes box… → Relier cette box, le même compte GitHub, puis tape ce code."
 
 msgctxt "#33348"
 msgid "Sharing code (12 digits, shown on a box already linked)"
@@ -3231,3 +3231,47 @@ msgstr "Code oublié ? Recommencer le partage avec un nouveau code ? Les liens d
 msgctxt "#33354"
 msgid "Linking with GitHub failed (%s). Try again; if it happens again, send a photo of the Raketa Flow log."
 msgstr "Le lien avec GitHub n'a pas marché (%s). Réessaie ; si ça recommence, envoie une photo du Journal de Raketa Flow."
+
+msgctxt "#33355"
+msgid "Sharing status"
+msgstr "État du partage"
+
+msgctxt "#33359"
+msgid "This box is linked.[CR]GitHub account %s · %d box(es) linked · %d shared links.[CR]The status stays visible in the settings: « Sharing status »."
+msgstr "Cette box est reliée.[CR]Compte GitHub %s · %d box reliée(s) · %d liens partagés.[CR]L'état reste visible dans les réglages : « État du partage »."
+
+msgctxt "#33360"
+msgid "Box"
+msgstr "Box"
+
+msgctxt "#33361"
+msgid "Phone"
+msgstr "Téléphone"
+
+msgctxt "#33362"
+msgid "Linked · account %s · %d box(es) · %d links"
+msgstr "Reliée · compte %s · %d box · %d liens"
+
+msgctxt "#33363"
+msgid "Not linked"
+msgstr "Non reliée"
+
+msgctxt "#33364"
+msgid "My linked boxes (%d)"
+msgstr "Mes box reliées (%d)"
+
+msgctxt "#33365"
+msgid "(this box)"
+msgstr "(cette box)"
+
+msgctxt "#33366"
+msgid "last exchange %s"
+msgstr "dernier échange %s"
+
+msgctxt "#33367"
+msgid "Rename this box"
+msgstr "Renommer cette box"
+
+msgctxt "#33368"
+msgid "Name of this box (e.g. Living room, Bedroom, Phone)"
+msgstr "Nom de cette box (ex. Salon, Chambre, Téléphone)"

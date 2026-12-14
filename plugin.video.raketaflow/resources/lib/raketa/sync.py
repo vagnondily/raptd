@@ -53,6 +53,7 @@ TORRENTS_MAX = 200
 BAD_KEYS_MAX = 300
 BAD_IDS_MAX = 80             # comme sur la box (player.mark_bad)
 HOSTS_MAX = 60
+BOXES_MAX = 20                  # box et téléphones reliés, montrés dans « Mes box reliées »
 LINK_MAX_AGE = 60 * 24 * 3600
 BAD_MAX_AGE = 60 * 24 * 3600
 GONE_MAX_AGE = LINK_MAX_AGE      # « ce lien ne marche plus » : gardé aussi longtemps qu'un lien
@@ -91,7 +92,17 @@ class CodeError(SyncError):
 # --- Données partagées (pur, sans réseau ni Kodi) -----------------------------------------------
 
 def empty():
-    return {'v': VERSION, 'links': {}, 'torrents': {}, 'bad': {}, 'hosts': {}}
+    return {'v': VERSION, 'links': {}, 'torrents': {}, 'bad': {}, 'hosts': {}, 'boxes': {}}
+
+
+_LABEL_DROP = re.compile(r'[\x00-\x1f\x7f\[\]]')
+
+
+def _label(value):
+    """Nom d'une box venu du gist : texte simple et court (affiché tel quel dans Kodi)."""
+    if not isinstance(value, str):
+        return ''
+    return _LABEL_DROP.sub('', value).strip()[:40]
 
 
 def _when(value):
@@ -208,6 +219,14 @@ def _clean(data):
                 continue
             if any(v != v or abs(v) > 1e9 for v in out['hosts'][host].values()):
                 del out['hosts'][host]                 # NaN ou valeur absurde : ignoré
+    for box, entry in (data.get('boxes') or {}).items() if isinstance(data.get('boxes'), dict) else ():
+        if not (isinstance(box, str) and 0 < len(box) <= 16 and box.isalnum()) or not isinstance(entry, dict):
+            continue
+        if not _when(entry.get('at')):
+            continue
+        out['boxes'][box] = {'name': _label(entry.get('name')) or 'Box', 'at': _when(entry.get('at'))}
+        if entry.get('off'):
+            out['boxes'][box]['off'] = 1
     return out
 
 
@@ -263,9 +282,10 @@ def prune(data, now=None):
     if len(bad) > BAD_KEYS_MAX:
         keep = sorted(bad, key=lambda k: max(bad[k].values()), reverse=True)[:BAD_KEYS_MAX]
         bad = dict((k, bad[k]) for k in keep)
+    boxes = dict((k, e) for k, e in data.get('boxes', {}).items() if e['at'] >= now - LINK_MAX_AGE)
     return {'v': VERSION, 'links': _keep_newest(links, LINKS_MAX),
             'torrents': _keep_newest(torrents, TORRENTS_MAX), 'bad': bad,
-            'hosts': _keep_newest(dict(data['hosts']), HOSTS_MAX)}
+            'hosts': _keep_newest(dict(data['hosts']), HOSTS_MAX), 'boxes': _keep_newest(boxes, BOXES_MAX)}
 
 
 def merge(first, second, now=None):
@@ -280,7 +300,8 @@ def merge(first, second, now=None):
                     target[ident] = at
     return prune({'v': VERSION, 'links': _newest(first['links'], second['links'], 'links'),
                   'torrents': _newest(first['torrents'], second['torrents'], 'torrents'), 'bad': bad,
-                  'hosts': _newest(first['hosts'], second['hosts'])}, now)
+                  'hosts': _newest(first['hosts'], second['hosts']),
+                  'boxes': _newest(first['boxes'], second['boxes'])}, now)
 
 
 def same_content(first, second):
@@ -406,6 +427,37 @@ def _remember_code(code, salt):
 def with_hosts(data, hosts, now=None):
     """Hébergeurs de cette box ajoutés à l'envoi (les plus récents gagnent)."""
     return merge(data, {'hosts': hosts or {}}, now)
+
+
+def with_box(data, now=None, leaving=False):
+    """Cette box (son nom, son dernier échange) ajoutée à l'envoi : « Mes box reliées »."""
+    entry = {'name': box_name(), 'at': int(now or time.time())}
+    if leaving:
+        entry['off'] = 1
+        known = (data.get('boxes') or {}).get(_box_id()) or {}
+        entry['at'] = max(entry['at'], known.get('at', 0) + 1)   # le départ gagne, même à la même seconde
+    return merge(data, {'boxes': {_box_id(): entry}}, now)
+
+
+def _box_due(data, now):
+    """Cette box absente de la liste du gist, renommée, ou plus annoncée depuis un jour."""
+    entry = (data.get('boxes') or {}).get(_box_id())
+    return (not entry or bool(entry.get('off')) or entry.get('name') != box_name()
+            or now - entry.get('at', 0) >= HOSTS_EVERY)
+
+
+def box_name():
+    """Nom de cette box dans « Mes box reliées » : choisi par l'utilisateur, sinon « Box 3F2A »."""
+    name = _label(settings.get('sync_box_name'))
+    if name:
+        return name
+    try:
+        import xbmc
+        from .kodi import T
+        base = T(33361) if xbmc.getCondVisibility('Skin.HasSetting(raketa_touch)') else T(33360)
+    except Exception:
+        base = ''
+    return '%s %s' % (_label(base) or 'Box', _box_id()[:4].upper())
 
 
 def fill_hosts(local, shared):
@@ -749,10 +801,10 @@ def pull(force=False, now=None):
         with store.locked(shared_path):
             local = load_shared()
             if remote is None:                   # rien de neuf sur GitHub
-                merged, differs = local, False
+                merged, differs = local, _box_due(local, now)
             else:
                 merged = merge(remote, local, now)
-                differs = not same_content(merged, remote)
+                differs = not same_content(merged, remote) or _box_due(remote, now)
             _save_shared(merged)
     meta = _update_meta(lambda current: current.update(
         etag=etag, pulled_at=now, error='', links=len(merged['links']), torrents=len(merged['torrents']),
@@ -760,8 +812,9 @@ def pull(force=False, now=None):
     return bool(meta.get('dirty'))
 
 
-def push(now=None):
-    """Ce que cette box a appris -> le gist (fusionné avec ce qu'il contient déjà)."""
+def push(now=None, leaving=False):
+    """Ce que cette box a appris -> le gist (fusionné avec ce qu'il contient déjà). leaving : la
+    box se délie, elle sort de « Mes box reliées »."""
     if not linked():
         return False
     from . import store
@@ -774,9 +827,9 @@ def push(now=None):
         with store.locked(shared_path):
             merged = merge(remote, load_shared(), now)
         hosts_due = now - (meta.get('hosts_at') or 0) >= HOSTS_EVERY
-        outgoing = with_hosts(merged, _local_hosts(), now)
+        outgoing = with_box(with_hosts(merged, _local_hosts(), now), now, leaving)
         hosts_at = meta.get('hosts_at', 0)
-        if not same_content(outgoing, remote) or hosts_due:
+        if not same_content(outgoing, remote) or hosts_due or leaving or _box_due(remote, now):
             key, salt = _secret()
             if not key:
                 raise CodeError('code de partage inconnu sur cette box')
@@ -941,6 +994,7 @@ def run_due(job):
         elif job == 'push':
             push()
         kodi.HOME.clearProperty(DIRTY)
+        publish_state()
     except Exception as error:
         status = getattr(error, 'status', 0)
         _save_meta(failed_at=int(time.time()), error=str(error)[:120])
@@ -951,6 +1005,45 @@ def run_due(job):
         elif isinstance(error, CodeError):
             unlink()                                 # partage recommencé ailleurs avec un autre code
             kodi.notify(kodi.T(33351), ms=8000)
+        publish_state()
+
+
+def linked_boxes():
+    """Box et téléphones reliés : [{'id', 'name', 'at', 'here'}], cette box d'abord."""
+    here = _box_id()
+    boxes = dict((k, e) for k, e in load_shared().get('boxes', {}).items() if not e.get('off'))
+    if here not in boxes:
+        boxes[here] = {'name': box_name(), 'at': 0}
+    out = [{'id': k, 'name': e['name'], 'at': e['at'], 'here': k == here} for k, e in boxes.items()]
+    out.sort(key=lambda b: (not b['here'], -b['at']))
+    return out
+
+
+def _alive_links():
+    return sum(1 for entry in load_shared()['links'].values() if entry.get('path'))
+
+
+def publish_state():
+    """« État du partage » dans les réglages : reliée ou non, compte, nombre de box et de liens."""
+    try:
+        from .kodi import T
+        if linked():
+            text = T(33362) % (settings.get('sync_user') or 'GitHub', len(linked_boxes()), _alive_links())
+        else:
+            text = T(33363)
+        if settings.get('sync_state') != text:
+            settings.put('sync_state', text)
+    except Exception as error:
+        _log('Partage, état : %s' % error)
+
+
+def _when_text(at):
+    if not at:
+        return '-'
+    stamp = time.localtime(at)
+    if time.strftime('%Y%m%d', stamp) == time.strftime('%Y%m%d'):
+        return time.strftime('%H:%M', stamp)
+    return time.strftime('%d/%m %H:%M', stamp)
 
 
 # --- Fenêtre « Partage entre mes box » ----------------------------------------------------------
@@ -971,15 +1064,31 @@ def manage():
                 continue
             return
         meta = _meta()
-        state = T(33335) % (settings.get('sync_user') or 'GitHub', meta.get('links', 0), meta.get('torrents', 0))
-        choice = xbmcgui.Dialog().select(T(33331), [state, T(33350), T(33336), T(33337)])
+        boxes = linked_boxes()
+        last = max(meta.get('pulled_at') or 0, meta.get('pushed_at') or 0)
+        state = T(33335) % (settings.get('sync_user') or 'GitHub', _alive_links(), _when_text(last))
+        options = [state, T(33364) % len(boxes), T(33350), T(33367), T(33336), T(33337)]
+        choice = xbmcgui.Dialog().select(T(33331), options)
         if choice < 0:
             return
-        if choice == 1:
-            xbmcgui.Dialog().ok(T(33331), T(33347) % show_code(settings.get('sync_code')))
+        if choice in (0, 1):
+            lines = ['%s%s · %s' % (box['name'], ' ' + T(33365) if box['here'] else '',
+                                    T(33366) % _when_text(box['at'])) for box in boxes]
+            xbmcgui.Dialog().select(T(33364) % len(boxes), lines)
         elif choice == 2:
+            xbmcgui.Dialog().ok(T(33331), T(33347) % show_code(settings.get('sync_code')))
+        elif choice == 3:
+            name = _label(xbmcgui.Dialog().input(T(33368), box_name()))
+            if name and name != box_name():
+                settings.put('sync_box_name', name)
+                _sync_now()
+        elif choice == 4:
             _sync_now()
-        elif choice == 3 and xbmcgui.Dialog().yesno(T(33331), T(33338)):
+        elif choice == 5 and xbmcgui.Dialog().yesno(T(33331), T(33338)):
+            try:
+                push(leaving=True)           # les autres box ne la montrent plus
+            except Exception as error:
+                _log('Partage, départ : %s' % error)
             unlink()
             kodi.notify(T(33341))
 
@@ -1011,7 +1120,6 @@ def link_box():
     """Code sur github.com/login/device (sauf accès GitHub encore valable), puis gist trouvé
     (autre box) ou créé, puis échange."""
     import xbmcgui
-    from . import kodi
     from .kodi import T
     user = _still_logged_in()
     if not user and not _device_login():
@@ -1039,8 +1147,9 @@ def link_box():
         push()
     except Exception as error:
         _log('Partage, premier échange : %s' % error)
-    meta = _meta()
-    kodi.notify(T(33334) % meta.get('links', 0), ms=6000)
+    publish_state()
+    xbmcgui.Dialog().ok(T(33331), T(33359) % (settings.get('sync_user') or 'GitHub', len(linked_boxes()),
+                                              _alive_links()))
     return True
 
 
@@ -1097,11 +1206,11 @@ def _sync_now():
     try:
         pull(force=True)
         push()
-        meta = _meta()
-        kodi.notify(T(33334) % meta.get('links', 0), ms=5000)
+        kodi.notify(T(33334) % _alive_links(), ms=5000)
     except Exception as error:
         _log('Partage : %s' % error)
         xbmcgui.Dialog().ok(T(33331), T(33343))
+    publish_state()
 
 
 def unlink():
@@ -1115,6 +1224,7 @@ def _forget_code():
     """Code de partage et liens partagés oubliés sur cette box (l'accès GitHub, lui, reste)."""
     for key in ('sync_gist', 'sync_code', 'sync_key', 'sync_salt'):
         settings.put(key, '')
+    box = _meta().get('box')                 # la box garde son identifiant (et son nom)
     for path in _paths():
         try:
             os.remove(path)
@@ -1122,3 +1232,6 @@ def _forget_code():
             pass
     with _MEMO_LOCK:
         _MEMO.clear()
+    if box:
+        _save_meta(box=box)
+    publish_state()

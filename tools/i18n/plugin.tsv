@@ -786,7 +786,7 @@
 33332	Link this box (code to type on your phone)	Relier cette box (code à taper sur le téléphone)
 33333	On your phone, open [B]%s[/B] and enter the code:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Use the same GitHub account on all your boxes.	Sur ton téléphone, ouvre [B]%s[/B] et tape le code :[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Le même compte GitHub sur toutes tes box.
 33334	Boxes linked: %d shared links	Box reliées : %d liens partagés
-33335	Linked to %s · %d links · %d torrents	Relié à %s · %d liens · %d torrents
+33335	Linked · %s · %d links · last exchange %s	Reliée · %s · %d liens · échange %s
 33336	Sync now	Synchroniser maintenant
 33337	Unlink this box	Délier cette box
 33338	This box will stop sharing links. Your other boxes keep sharing. Continue?	Cette box n'échangera plus de liens. Tes autres box continuent. Continuer ?
@@ -798,7 +798,7 @@
 33344	Use the links found by my other boxes	Utiliser les liens trouvés par mes autres box
 33345	Starting the link found by your other box…	Lancement du lien trouvé par ton autre box…
 33346	Link or manage my boxes…	Relier ou gérer mes box…
-33347	Sharing code of your boxes:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Write it down: each other box asks for it once (it stays visible in « Share between my boxes »).	Code de partage de tes box :[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Note-le : chaque autre box le demandera une fois (il reste visible dans « Partage entre mes box »).
+33347	Sharing code of your boxes:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]To link another box: on it, Link or manage my boxes… → Link this box, same GitHub account, then enter this code.	Code de partage de tes box :[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Pour relier une autre box : sur elle, Relier ou gérer mes box… → Relier cette box, le même compte GitHub, puis tape ce code.
 33348	Sharing code (12 digits, shown on a box already linked)	Code de partage (12 chiffres, visible sur une box déjà reliée)
 33349	Wrong code: try again (12 digits)	Code incorrect : réessaie (12 chiffres)
 33350	Show the sharing code	Voir le code de partage
@@ -806,3 +806,14 @@
 33352	This box is not linked: it needs the sharing code shown by your first box (Raketa Flow settings → Resume and memory → Link or manage my boxes… → Show the sharing code).	Cette box n'est pas reliée : il faut le code de partage affiché par ta première box (réglages de Raketa Flow → Reprise et mémoire → Relier ou gérer mes box… → Voir le code de partage).
 33353	Forgot the code? Start sharing again with a new code? Links already shared are erased and your other boxes must be linked again.	Code oublié ? Recommencer le partage avec un nouveau code ? Les liens déjà partagés seront effacés et tes autres box devront être reliées à nouveau.
 33354	Linking with GitHub failed (%s). Try again; if it happens again, send a photo of the Raketa Flow log.	Le lien avec GitHub n'a pas marché (%s). Réessaie ; si ça recommence, envoie une photo du Journal de Raketa Flow.
+33355	Sharing status	État du partage
+33359	This box is linked.[CR]GitHub account %s · %d box(es) linked · %d shared links.[CR]The status stays visible in the settings: « Sharing status ».	Cette box est reliée.[CR]Compte GitHub %s · %d box reliée(s) · %d liens partagés.[CR]L'état reste visible dans les réglages : « État du partage ».
+33360	Box	Box
+33361	Phone	Téléphone
+33362	Linked · account %s · %d box(es) · %d links	Reliée · compte %s · %d box · %d liens
+33363	Not linked	Non reliée
+33364	My linked boxes (%d)	Mes box reliées (%d)
+33365	(this box)	(cette box)
+33366	last exchange %s	dernier échange %s
+33367	Rename this box	Renommer cette box
+33368	Name of this box (e.g. Living room, Bedroom, Phone)	Nom de cette box (ex. Salon, Chambre, Téléphone)
