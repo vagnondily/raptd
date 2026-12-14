@@ -620,3 +620,14 @@ def test_absurd_numbers_from_the_gist_do_not_break_sync():
                         'hosts': {'voe': {'ok': 'inf', 'tries': 'inf', 'at': 5},
                                   'uq': {'ok': 'nan', 'tries': 2, 'at': 5}}})
     assert data['links'] == {} and data['hosts'] == {}
+
+
+def test_no_code_at_hand_offers_to_start_again(tmp_path, monkeypatch, github):
+    # Box qui n'a jamais vu le code (premier essai raté) : au lieu de trois codes faux, la question
+    # « Code oublié ? » vient dès que le code est laissé vide.
+    _login(Box(tmp_path, 'a'), monkeypatch, github)
+    box_b = Box(tmp_path, 'b')
+    told = []
+    assert _login(box_b, monkeypatch, github, codes=[], told=told, reset=True)
+    assert len(told) == 1                                        # nouveau code, montré une fois
+    assert not _login(Box(tmp_path, 'c'), monkeypatch, github, codes=[], reset=False)

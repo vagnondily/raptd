@@ -74,8 +74,8 @@ def setup(first=False):
 
 def repair():
     """Réinstalle ce qui manque (vStream absent, extension désinstallée…), sans reposer les questions."""
-    groups = [g for g in (kodi.ADDON.getSetting('setup_groups') or 'core,plus,torrent').split(',') if g in GROUPS]
-    language = kodi.ADDON.getSetting('ui_language') or 'fr'
+    groups = [g for g in (kodi.get_setting('setup_groups') or 'core,plus,torrent').split(',') if g in GROUPS]
+    language = kodi.get_setting('ui_language') or 'fr'
     job = run_install(groups or ['core'], language)
     refresh_home(job)
 

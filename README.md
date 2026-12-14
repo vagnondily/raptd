@@ -224,6 +224,8 @@ Tes box (et ton téléphone) se passent les liens qui marchent : un film trouvé
    **Connecte-toi avec le même compte GitHub sur toutes tes box** : le gist est rangé dans ce compte. N'importe quel compte convient, pas forcément celui qui a créé l'appli.
 3. **Première box** : elle affiche le code de partage, note-le. **Autres box** : tape ce code.
 
+Si la box affiche « Cette box n'est pas reliée » juste après la connexion GitHub, mets Raketa Flow à jour (2.14.3 ou plus récent) et refais « Relier cette box » : les versions d'avant ne gardaient pas la connexion faite depuis la fenêtre des réglages.
+
 Code oublié : sur une box non reliée, après trois codes faux, Raketa Flow propose de **recommencer le partage avec un nouveau code**. Les liens déjà partagés sont effacés et tes autres box devront être reliées à nouveau.
 
 ### TV en direct et guide des programmes
@@ -391,7 +393,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 455 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 462 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;

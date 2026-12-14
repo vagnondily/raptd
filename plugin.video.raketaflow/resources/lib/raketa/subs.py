@@ -144,7 +144,7 @@ def _kodi():
 
 def ui_lang():
     from . import kodi
-    return 'en' if (kodi.ADDON.getSetting('ui_language') or 'fr') == 'en' else 'fr'
+    return 'en' if (kodi.get_setting('ui_language') or 'fr') == 'en' else 'fr'
 
 
 def configure_a4k():
@@ -165,7 +165,7 @@ def configure_a4k():
     for name in fresh:
         wanted['%s.enabled' % name] = 'true'
     for ours, theirs in A4K_ACCOUNTS:
-        value = kodi.ADDON.getSetting(ours).strip()
+        value = kodi.get_setting(ours).strip()
         if value:
             wanted[theirs] = value
     changed = 0

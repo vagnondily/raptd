@@ -3221,9 +3221,13 @@ msgid "Box sharing: the sharing code changed, link this box again"
 msgstr "Partage entre box : le code de partage a changé, relie cette box à nouveau"
 
 msgctxt "#33352"
-msgid "This box is not linked: it needs the sharing code of your other boxes."
-msgstr "Cette box n'est pas reliée : il faut le code de partage de tes autres box."
+msgid "This box is not linked: it needs the sharing code shown by your first box (Raketa Flow settings → Resume and memory → Link or manage my boxes… → Show the sharing code)."
+msgstr "Cette box n'est pas reliée : il faut le code de partage affiché par ta première box (réglages de Raketa Flow → Reprise et mémoire → Relier ou gérer mes box… → Voir le code de partage)."
 
 msgctxt "#33353"
 msgid "Forgot the code? Start sharing again with a new code? Links already shared are erased and your other boxes must be linked again."
 msgstr "Code oublié ? Recommencer le partage avec un nouveau code ? Les liens déjà partagés seront effacés et tes autres box devront être reliées à nouveau."
+
+msgctxt "#33354"
+msgid "Linking with GitHub failed (%s). Try again; if it happens again, send a photo of the Raketa Flow log."
+msgstr "Le lien avec GitHub n'a pas marché (%s). Réessaie ; si ça recommence, envoie une photo du Journal de Raketa Flow."

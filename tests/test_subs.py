@@ -167,6 +167,7 @@ def test_subtitle_providers_are_turned_on_once_only(monkeypatch):
     fake_kodi = types.SimpleNamespace(
         has_addon=lambda addon_id: True,
         setting=lambda key, default='': ours.get(key) or default,
+        get_setting=lambda key: ours.get(key, ""),
         set_setting=lambda key, value: ours.__setitem__(key, value),
         ADDON=FakeAddon(ours), log=lambda *a: None)
     monkeypatch.setattr(subs, '_kodi', lambda: (None, fake_kodi))

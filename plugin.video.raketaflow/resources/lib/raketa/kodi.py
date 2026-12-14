@@ -16,6 +16,26 @@ HOME = xbmcgui.Window(10000)
 PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo('profile'))
 
 
+# Réglages écrits par ce processus pendant que la fenêtre des réglages était ouverte. Kodi ne les
+# donne alors qu'à cette fenêtre (rien sur le disque avant sa fermeture) : sans cette copie, une
+# action lancée depuis les réglages (relier la box, compte premium…) ne relit pas ce qu'elle vient
+# d'écrire. Ils sont aussi notés dans PENDING : le service les remet si la fenêtre est annulée.
+_WRITTEN = {}
+PENDING = 'settings-pending.json'
+_closed_since = [None]
+
+
+def settings_window_open():
+    return bool(xbmc.getCondVisibility('Window.IsActive(addonsettings)'))
+
+
+def get_setting(key):
+    """Valeur brute d'un réglage de Raketa Flow ('' si vide)."""
+    if key in _WRITTEN:
+        return _WRITTEN[key]
+    return ADDON.getSetting(key)
+
+
 def set_setting(key, value):
     """Écrit un réglage de Raketa Flow sans écraser ceux que l'utilisateur vient de changer.
 
@@ -23,15 +43,90 @@ def set_setting(key, value):
     démarré avant un changement fait dans la fenêtre des réglages, remettrait les anciennes
     valeurs. On repart donc d'une copie fraîche, relue sur le disque."""
     global ADDON
+    value = '' if value is None else value
     fresh = xbmcaddon.Addon(ADDON_ID)
+    if settings_window_open():
+        _note_pending(key, fresh.getSetting(key), value)
+        _WRITTEN[key] = value
+    else:
+        _WRITTEN.pop(key, None)
     fresh.setSetting(key, value)
     ADDON = fresh
+
+
+def _pending_path():
+    return os.path.join(PROFILE, PENDING)
+
+
+def _note_pending(key, old, new):
+    path = _pending_path()
+    try:
+        with open(path, encoding='utf-8') as handle:
+            pending = json.load(handle)
+    except (OSError, ValueError):
+        pending = {}
+    if not isinstance(pending, dict):
+        pending = {}
+    entry = pending.get(key) if isinstance(pending.get(key), dict) else {'old': old}
+    entry['new'] = new
+    pending[key] = entry
+    try:
+        os.makedirs(PROFILE, exist_ok=True)
+        with open(path + '.tmp', 'w', encoding='utf-8') as handle:
+            json.dump(pending, handle)
+        os.replace(path + '.tmp', path)
+    except OSError:
+        pass
+
+
+def apply_pending(now=None):
+    """Service : fenêtre des réglages refermée depuis 2 s, ce que Raketa Flow y avait écrit est
+    vérifié sur le disque. Fenêtre enregistrée : déjà en place. Annulée : remis. Changé à la main
+    entre-temps : laissé tel quel. True si un réglage a été remis."""
+    global ADDON
+    import time
+    path = _pending_path()
+    if not os.path.exists(path):
+        _closed_since[0] = None
+        return False
+    now = now or time.time()
+    if settings_window_open():
+        _closed_since[0] = None
+        return False
+    if _closed_since[0] is None:
+        _closed_since[0] = now
+    if now - _closed_since[0] < 2:
+        return False
+    _closed_since[0] = None
+    try:
+        with open(path, encoding='utf-8') as handle:
+            pending = json.load(handle)
+    except (OSError, ValueError):
+        pending = {}
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+    fresh = xbmcaddon.Addon(ADDON_ID)
+    restored = False
+    for key, entry in (pending.items() if isinstance(pending, dict) else ()):
+        if not isinstance(entry, dict) or 'new' not in entry:
+            continue
+        current = fresh.getSetting(key)
+        _WRITTEN.pop(key, None)
+        if current != entry['new'] and current == entry.get('old', ''):
+            fresh.setSetting(key, entry['new'])
+            restored = True
+    ADDON = fresh
+    return restored
 
 
 def reload_settings():
     """Relit les réglages (le service tourne longtemps : sinon il garde les anciennes valeurs)."""
     global ADDON
     ADDON = xbmcaddon.Addon(ADDON_ID)
+    if not settings_window_open():
+        _WRITTEN.clear()
 
 
 def settings_monitor():
@@ -47,18 +142,18 @@ def log(message, level=xbmc.LOGINFO):
 
 
 def setting(key, default=''):
-    value = ADDON.getSetting(key)
+    value = get_setting(key)
     return value if value != '' else default
 
 
 def setting_bool(key, default=False):
-    value = ADDON.getSetting(key)
+    value = get_setting(key)
     return default if value == '' else value == 'true'
 
 
 def setting_int(key, default=0):
     try:
-        return int(float(ADDON.getSetting(key)))
+        return int(float(get_setting(key)))
     except (TypeError, ValueError):
         return default
 

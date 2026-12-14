@@ -506,7 +506,7 @@ def _box_id():
 class _Settings(object):
     def get(self, key):
         from . import kodi
-        return kodi.ADDON.getSetting(key)
+        return kodi.get_setting(key)
 
     def put(self, key, value):
         from . import kodi
@@ -699,7 +699,7 @@ def join_or_create(ask_code, tell_code, reset_ok=lambda: False, tries=3):
             for attempt in range(tries):
                 code = clean_code(ask_code(attempt))
                 if not code:
-                    return False
+                    break                         # pas de code : « code oublié ? » ci-dessous
                 try:
                     unseal(text, derive_key(code, salt))
                 except CodeError:
@@ -993,11 +993,61 @@ def _ask_client_id():
     return bool(value.strip())
 
 
+def _still_logged_in():
+    """Nom du compte si l'accès GitHub gardé sur la box marche encore, sinon ''."""
+    if not settings.get('sync_token'):
+        return ''
+    try:
+        return account_name()
+    except SyncError as error:
+        if error.status in (401, 403):
+            settings.put('sync_token', '')
+        return ''
+    except Exception:
+        return ''
+
+
 def link_box():
-    """Code sur github.com/login/device, puis gist trouvé (autre box) ou créé, puis échange."""
-    import xbmc
+    """Code sur github.com/login/device (sauf accès GitHub encore valable), puis gist trouvé
+    (autre box) ou créé, puis échange."""
     import xbmcgui
     from . import kodi
+    from .kodi import T
+    user = _still_logged_in()
+    if not user and not _device_login():
+        return False
+    try:
+        settings.put('sync_user', user or account_name())
+        settings.put('sync_gist', '')
+        ready = join_or_create(
+            ask_code=lambda attempt: xbmcgui.Dialog().numeric(0, T(33348) if not attempt else T(33349)),
+            tell_code=lambda code: xbmcgui.Dialog().ok(T(33331), T(33347) % show_code(code)),
+            reset_ok=lambda: xbmcgui.Dialog().yesno(T(33331), T(33353)))
+    except Exception as error:
+        _log('Partage, gist : %s' % error)
+        if getattr(error, 'status', 0) in (401, 403):
+            settings.put('sync_token', '')
+        _forget_code()
+        xbmcgui.Dialog().ok(T(33331), T(33354) % str(error)[:80])
+        return False
+    if not ready:
+        _forget_code()                    # l'accès GitHub reste : la prochaine fois, juste le code
+        xbmcgui.Dialog().ok(T(33331), T(33352))
+        return False
+    try:
+        pull(force=True)
+        push()
+    except Exception as error:
+        _log('Partage, premier échange : %s' % error)
+    meta = _meta()
+    kodi.notify(T(33334) % meta.get('links', 0), ms=6000)
+    return True
+
+
+def _device_login():
+    """Code à taper sur github.com/login/device ; True quand l'accès GitHub est donné."""
+    import xbmc
+    import xbmcgui
     from .kodi import T
     if not client_id():
         xbmcgui.Dialog().ok(T(33331), T(33342))
@@ -1037,29 +1087,7 @@ def link_box():
         dialog.close()
     if not done:
         xbmcgui.Dialog().ok(T(33331), T(33343))
-        return False
-    try:
-        settings.put('sync_user', account_name())
-        settings.put('sync_gist', '')
-        ready = join_or_create(
-            ask_code=lambda attempt: xbmcgui.Dialog().numeric(0, T(33348) if not attempt else T(33349)),
-            tell_code=lambda code: xbmcgui.Dialog().ok(T(33331), T(33347) % show_code(code)),
-            reset_ok=lambda: xbmcgui.Dialog().yesno(T(33331), T(33353)))
-    except Exception as error:
-        _log('Partage, gist : %s' % error)
-        ready = False
-    if not ready:
-        unlink()
-        xbmcgui.Dialog().ok(T(33331), T(33352))
-        return False
-    try:
-        pull(force=True)
-        push()
-    except Exception as error:
-        _log('Partage, premier échange : %s' % error)
-    meta = _meta()
-    kodi.notify(T(33334) % meta.get('links', 0), ms=6000)
-    return True
+    return done
 
 
 def _sync_now():
@@ -1078,7 +1106,14 @@ def _sync_now():
 
 def unlink():
     """La box n'échange plus rien ; le gist reste sur GitHub pour les autres box."""
-    for key in ('sync_token', 'sync_gist', 'sync_user', 'sync_code', 'sync_key', 'sync_salt'):
+    settings.put('sync_token', '')
+    settings.put('sync_user', '')
+    _forget_code()
+
+
+def _forget_code():
+    """Code de partage et liens partagés oubliés sur cette box (l'accès GitHub, lui, reste)."""
+    for key in ('sync_gist', 'sync_code', 'sync_key', 'sync_salt'):
         settings.put(key, '')
     for path in _paths():
         try:

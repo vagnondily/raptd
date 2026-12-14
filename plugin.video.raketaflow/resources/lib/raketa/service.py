@@ -978,6 +978,11 @@ class Service(object):
             if waited >= next_sync:
                 next_sync = waited + 10
                 self._sync_if_due()
+            try:
+                if kodi.apply_pending():   # réglages écrits depuis une fenêtre des réglages annulée
+                    kodi.log('Réglages remis après une fenêtre des réglages annulée')
+            except Exception as error:
+                kodi.log('Réglages en attente : %s' % error, xbmc.LOGWARNING)
             if waited >= 10 and self._update_waiting():
                 self._ask_update()
             step = 1.0 if self.session or waited < 15 or self.freeze_watching() else 5.0

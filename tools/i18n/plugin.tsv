@@ -803,5 +803,6 @@
 33349	Wrong code: try again (12 digits)	Code incorrect : réessaie (12 chiffres)
 33350	Show the sharing code	Voir le code de partage
 33351	Box sharing: the sharing code changed, link this box again	Partage entre box : le code de partage a changé, relie cette box à nouveau
-33352	This box is not linked: it needs the sharing code of your other boxes.	Cette box n'est pas reliée : il faut le code de partage de tes autres box.
+33352	This box is not linked: it needs the sharing code shown by your first box (Raketa Flow settings → Resume and memory → Link or manage my boxes… → Show the sharing code).	Cette box n'est pas reliée : il faut le code de partage affiché par ta première box (réglages de Raketa Flow → Reprise et mémoire → Relier ou gérer mes box… → Voir le code de partage).
 33353	Forgot the code? Start sharing again with a new code? Links already shared are erased and your other boxes must be linked again.	Code oublié ? Recommencer le partage avec un nouveau code ? Les liens déjà partagés seront effacés et tes autres box devront être reliées à nouveau.
+33354	Linking with GitHub failed (%s). Try again; if it happens again, send a photo of the Raketa Flow log.	Le lien avec GitHub n'a pas marché (%s). Réessaie ; si ça recommence, envoie une photo du Journal de Raketa Flow.
