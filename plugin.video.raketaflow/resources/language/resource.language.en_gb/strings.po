@@ -3431,3 +3431,23 @@ msgstr ""
 msgctxt "#33408"
 msgid "Films"
 msgstr ""
+
+msgctxt "#33409"
+msgid "Live TV module turned back on: %s"
+msgstr ""
+
+msgctxt "#33410"
+msgid "Live TV restarted on the Raketa Flow channel list"
+msgstr ""
+
+msgctxt "#33411"
+msgid "A Live TV module was turned off: it is back on. Try the channel again."
+msgstr ""
+
+msgctxt "#33412"
+msgid "Several channels showed no picture: Live TV has been restarted. Try again in a few seconds."
+msgstr ""
+
+msgctxt "#33413"
+msgid "This channel is not responding (stream down at the source). Try another one."
+msgstr ""

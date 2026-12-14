@@ -144,7 +144,8 @@ class EndScreen(_Base):
         items = []
         for entry in self.entries[:10]:
             item = xbmcgui.ListItem(entry.get('title') or entry.get('label', ''))
-            item.setArt(entry.get('art') or {})
+            from .catalog import clean_art
+            item.setArt(clean_art(entry.get('art')))
             item.setProperty('path', entry.get('path', ''))
             item.setProperty('folder', 'true' if entry.get('folder') else 'false')
             item.setProperty('year', str(entry.get('year') or ''))

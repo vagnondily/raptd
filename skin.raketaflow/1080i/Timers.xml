@@ -360,8 +360,8 @@
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),replay)">SetProperty(raketa.section,replay,home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),replay)">SetProperty(raketa.jump,1,home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),replay)">ActivateWindow(Home)</onstart>
-    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),guide) + [System.HasPVRAddon]">ActivateWindow(TVGuide)</onstart>
-    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),guide) + [!System.HasPVRAddon]">RunPlugin(plugin://plugin.video.raketaflow/?a=tv_wait&amp;window=TVGuide)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),guide) + [System.HasPVRAddon + PVR.HasTVChannels]">ActivateWindow(TVGuide)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),guide) + [!System.HasPVRAddon | !PVR.HasTVChannels]">RunPlugin(plugin://plugin.video.raketaflow/?a=tv_wait&amp;window=TVGuide)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),vstream)">SetProperty(raketa.title,"$LOCALIZE[31224]",home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),vstream)">SetProperty(raketa.depth,1,home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),vstream)">SetProperty(raketa.touchmax,5,home)</onstart>

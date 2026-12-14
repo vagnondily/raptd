@@ -131,11 +131,11 @@ class _Clock(object):
         return self.now
 
 
-def _watch(quit_wanted=True, aborting=lambda: False):
+def _watch(quit_wanted=True, aborting=lambda: False, busy=lambda: False):
     clock, notes, quits = _Clock(), [], []
     watch = recover.FreezeWatch(aborting, probe=lambda: None, clock=clock, sleep=lambda s: None,
                                 quit=lambda: quits.append(clock.now), note=lambda s, c: notes.append((s, c)),
-                                quit_wanted=lambda: quit_wanted)
+                                quit_wanted=lambda: quit_wanted, busy=busy)
     return watch, clock, notes, quits
 
 
@@ -148,7 +148,7 @@ def test_answering_kodi_is_never_taken_for_frozen():
     assert notes == [] and quits == []
 
 
-def test_frozen_kodi_is_noted_then_closed_after_two_minutes(monkeypatch):
+def test_frozen_kodi_is_noted_then_closed_after_three_minutes(monkeypatch):
     monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
     watch, clock, notes, quits = _watch()
     watch.calling = clock.now               # la question est partie… et Kodi ne répond plus
@@ -156,10 +156,22 @@ def test_frozen_kodi_is_noted_then_closed_after_two_minutes(monkeypatch):
     assert watch.check() == '' and notes == []
     clock.now += 15
     assert watch.check() == 'noted' and notes[-1] == (25, False)
-    clock.now += 60
+    clock.now += 100
     assert watch.check() == 'noted' and quits == []
-    clock.now += 40
-    assert watch.check() == 'quit' and quits and notes[-1] == (125, True)
+    clock.now += 60
+    assert watch.check() == 'quit' and quits and notes[-1] == (185, True)
+
+
+def test_never_closed_while_a_video_or_a_channel_opens(monkeypatch):
+    # Une chaîne morte peut faire attendre Kodi longtemps : ce n'est pas un plantage.
+    monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
+    playing = [True]
+    watch, clock, notes, quits = _watch(busy=lambda: playing[0])
+    watch.calling = clock.now
+    clock.now += 600
+    assert watch.check() == 'noted' and quits == []
+    playing[0] = False
+    assert watch.check() == 'quit' and quits
 
 
 def test_kodi_answering_again_clears_the_freeze_note():

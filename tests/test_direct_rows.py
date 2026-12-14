@@ -175,3 +175,14 @@ def test_series_seasons_and_episodes_read_directly():
     assert entry['kind'] == 'episode' and (entry['season'], entry['episode']) == (1, 1)
     assert entry['title'] == 'Le départ' and entry['art']['thumb'] == direct.IMG + 'w300/e1.jpg'
     assert 'a=play' in entry['path'] and 'an=1' in entry['path'] and entry['plot'] == 'Tout commence.'
+
+
+def test_false_images_never_reach_kodi():
+    # Un site de vStream met False à la place d'une image : Kodi cherchait un fichier « False ».
+    from raketa import catalog
+    assert catalog.clean_art({'thumb': 'False', 'poster': 'http://x/p.jpg', 'fanart': None,
+                              'icon': '', 'banner': 'none'}) == {'poster': 'http://x/p.jpg'}
+    item = {'label': 'Film', 'path': 'plugin://plugin.video.vstream/?site=x&function=y&sThumb=False',
+            'art': {'thumb': 'False'}, 'folder': True}
+    out = catalog.convert(item)
+    assert 'False' not in out['art'].values() and not out['art'].get('poster')

@@ -442,8 +442,9 @@ def _listitem(work_info, path, start=0):
     item = xbmcgui.ListItem(work_info.get('title', ''), path=path)
     if start:
         item.setProperty('StartOffset', str(max(0, start - 5)))
-    if work_info.get('art'):
-        item.setArt(work_info['art'])
+    art = catalog.clean_art(work_info.get('art'))
+    if art:
+        item.setArt(art)
     kodi.set_info(item, {
         'title': work_info.get('name') or work_info.get('title'), 'year': work_info.get('year'),
         'tvshowtitle': work_info.get('show'), 'season': work_info.get('season'),

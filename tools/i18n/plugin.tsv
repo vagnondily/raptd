@@ -856,3 +856,8 @@
 33406	Mystery	Mystère
 33407	Family	Famille
 33408	Films	Films
+33409	Live TV module turned back on: %s	Module de la TV rallumé : %s
+33410	Live TV restarted on the Raketa Flow channel list	TV relancée sur la liste de chaînes de Raketa Flow
+33411	A Live TV module was turned off: it is back on. Try the channel again.	Un module de la TV était éteint : il est rallumé. Relance la chaîne.
+33412	Several channels showed no picture: Live TV has been restarted. Try again in a few seconds.	Plusieurs chaînes restaient sans image : la TV a été relancée. Réessaie dans quelques secondes.
+33413	This channel is not responding (stream down at the source). Try another one.	Cette chaîne ne répond pas (flux en panne à la source). Essaie-en une autre.

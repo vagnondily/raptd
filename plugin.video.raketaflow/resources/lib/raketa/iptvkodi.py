@@ -598,15 +598,54 @@ def _read_text(path):
 
 
 def _pvr_uses(m3u_path, guide=''):
-    """IPTV Simple lit-il déjà cette liste et ce guide (instance « Raketa TV » active) ?"""
+    """IPTV Simple lit-il déjà cette liste et ce guide (instance « Raketa TV » active) ?
+    Une instance éteinte (par Kodi après une erreur, ou à la main) ne compte pas : la TV est vide."""
     if not kodi.has_addon(PVR_ID) or not xbmc.getCondVisibility('System.AddonIsEnabled(%s)' % PVR_ID):
         return False
     folder = xbmcvfs.translatePath('special://profile/addon_data/%s/' % PVR_ID)
     for path in _instance_files(folder).values():
         text = _read_text(path) or ''
-        if '>%s<' % INSTANCE_NAME in text and m3u_path in text and (not guide or _escape(guide) in text):
+        if ('>%s<' % INSTANCE_NAME in text and m3u_path in text and (not guide or _escape(guide) in text)
+                and '>false<' not in _enabled_line(text)):
             return True
     return False
+
+
+# Modules de lecture dont IPTV Simple se sert pour certaines chaînes (HLS, flux à en-têtes…).
+# Kodi peut les désactiver après une erreur ou une mise à jour ratée : la TV échoue alors en
+# silence (« OpenDemuxStream » dans le journal).
+TV_MODULES = ('inputstream.ffmpegdirect', 'inputstream.adaptive', 'inputstream.rtmp')
+
+
+def repair_modules():
+    """Rallume les modules de lecture de la TV éteints. Renvoie la liste de ceux rallumés."""
+    fixed = []
+    for addon_id in TV_MODULES:
+        try:
+            if kodi.has_addon(addon_id) and not kodi.addon_enabled(addon_id):
+                kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': addon_id, 'enabled': True})
+                fixed.append(addon_id)
+        except Exception as error:
+            kodi.log('Module TV %s : %s' % (addon_id, error), xbmc.LOGWARNING)
+    if fixed:
+        kodi.log('Modules de la TV rallumés : %s' % ', '.join(fixed))
+        from . import problems
+        problems.note_fix(T(33409) % ', '.join(fixed))
+    return fixed
+
+
+def restart_tv(reason=''):
+    """IPTV Simple relancé sur la liste de Raketa Flow (instance réécrite et rallumée)."""
+    if not has_channels() or pvr_has_own_list():
+        return False
+    repair_modules()
+    m3u_path, _ = _paths()
+    done = configure_pvr(m3u_path, current_guide())
+    if done:
+        kodi.log('TV relancée%s' % (' : ' + reason if reason else ''))
+        from . import problems
+        problems.note_fix(T(33410))
+    return done
 
 
 def _enabled_line(text):
@@ -1215,9 +1254,13 @@ def tv_gate():
     la TV est réparée."""
     if has_channels():
         m3u_path, report_path = _paths()
+        repair_modules()
         if kodi.has_addon(PVR_ID) and not _pvr_uses(m3u_path) and not _repair_would_disturb():
-            kodi.log('IPTV Simple ne lisait pas la liste de Raketa Flow : TV réparée')
+            kodi.log('IPTV Simple ne lisait pas la liste de Raketa Flow (éteint ou instance éteinte) : '
+                     'TV réparée')
             configure_pvr(m3u_path, current_guide())
+            from . import problems
+            problems.note_fix(T(33410))
         return False
     if pvr_has_own_list():
         return False
@@ -1244,10 +1287,22 @@ def tv_wait(window='TVChannels', wait=20):
         tv_gate()                        # liste prête : IPTV Simple est réglé et rallumé
         kodi.notify(T(33181), ms=4000)
         monitor = kodi.monitor()
-        for _ in range(wait * 2):
-            if xbmc.getCondVisibility('PVR.HasTVChannels') or monitor.waitForAbort(0.5):
+        aborted = False
+        for attempt in range(2):
+            for _ in range(wait * 2):
+                if xbmc.getCondVisibility('PVR.HasTVChannels'):
+                    break
+                if monitor.waitForAbort(0.5):
+                    aborted = True
+                    break
+            if xbmc.getCondVisibility('PVR.HasTVChannels') or aborted or attempt:
                 break
+            # Toujours aucune chaîne : IPTV Simple est allumé mais bloqué. Relancé une fois.
+            restart_tv('aucune chaîne après %d s' % wait)
         xbmc.executebuiltin('ActivateWindow(%s)' % window)
+        return 'opened'
+    if pvr_has_own_list() and kodi.addon_enabled(PVR_ID):
+        xbmc.executebuiltin('ActivateWindow(%s)' % window)   # sa propre liste : elle charge encore
         return 'opened'
     iptv_scan(background=True, interactive=True)    # pas de liste : en ajouter ; sinon analyser
     return 'scan'

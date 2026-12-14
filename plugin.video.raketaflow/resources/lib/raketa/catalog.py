@@ -210,6 +210,20 @@ def _from_elementum(item, out, an):
     return None                                    # actions d'Elementum (réglages, recherche…)
 
 
+_NO_IMAGE = ('', 'false', 'none', 'null', '0', 'true')
+
+
+def clean_art(art):
+    """Images d'un élément sans valeurs vides ou absurdes. Certains sites de vStream mettent
+    False à la place d'une image : Kodi l'écrit « False » et cherche un fichier de ce nom
+    (« Direct texture file loading failed for False » dans le journal, place vide à l'écran)."""
+    out = {}
+    for key, value in (art or {}).items():
+        if isinstance(value, str) and value.strip().lower() not in _NO_IMAGE:
+            out[key] = value
+    return out
+
+
 def convert(item, widget=False, anime=False):
     """Transforme un élément vStream en élément Raketa (dict sérialisable) ou None.
 
@@ -218,9 +232,9 @@ def convert(item, widget=False, anime=False):
     params = item.get('params') or vstream.params_of(item.get('path'))
     site, function = params.get('site', ''), params.get('function', '')
     label = textmatch.strip_tags(item.get('label', ''))
-    art = dict(item.get('art') or {})
-    poster = art.get('poster') or art.get('thumb') or params.get('sThumb', '')
-    fanart = art.get('fanart') or params.get('sFanart', '')
+    art = clean_art(item.get('art'))
+    poster = art.get('poster') or art.get('thumb') or clean_art({'p': params.get('sThumb')}).get('p', '')
+    fanart = art.get('fanart') or clean_art({'f': params.get('sFanart')}).get('f', '')
     if poster:
         art.setdefault('poster', poster)
         art.setdefault('thumb', poster)

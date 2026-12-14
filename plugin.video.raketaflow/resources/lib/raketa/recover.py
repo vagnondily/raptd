@@ -27,7 +27,7 @@ RECENT = 120                       # s : fichiers plus récents = de la session 
 VSTREAM_CACHE = 'special://home/userdata/addon_data/plugin.video.vstream/video_cache.db'
 PROBE_EVERY = 5                    # s entre deux questions à Kodi (« réponds-tu ? »)
 FREEZE_NOTE = 20                   # s sans réponse : noté pour le rapport
-FREEZE_QUIT = 120                  # s sans réponse : Kodi est fermé (réglage « freeze_quit »)
+FREEZE_QUIT = 180                  # s sans réponse : Kodi est fermé (réglage « freeze_quit »)
 BIG_JSON = 30 * 1048576            # gros fichiers (liste de chaînes) : pas relus après un plantage
 
 
@@ -248,7 +248,7 @@ class FreezeWatch(object):
     L'horloge est monotone : une box mise en veille (télé éteinte) ne compte pas comme figée."""
 
     def __init__(self, aborting, probe=None, clock=None, sleep=time.sleep, quit=None, note=None,
-                 quit_wanted=None):
+                 quit_wanted=None, busy=None):
         import xbmc
         self.aborting = aborting
         self.probe = probe or (lambda: xbmc.getInfoLabel('System.Time'))
@@ -257,6 +257,9 @@ class FreezeWatch(object):
         self.quit = quit or (lambda: os._exit(3))
         self.note = note or _note_frozen
         self.quit_wanted = quit_wanted or (lambda: kodi.setting_bool('freeze_quit', True))
+        # Une vidéo ou une chaîne s'ouvre ou joue : Kodi peut attendre longtemps un serveur lent
+        # (chaîne TV morte) sans être planté. Jamais fermé dans ce cas, seulement noté.
+        self.busy = busy or (lambda: False)
         self.calling = 0.0               # heure du début de la question en cours (0 : aucune)
         self.noted = 0
         self.stopped = False
@@ -303,7 +306,7 @@ class FreezeWatch(object):
         if int(frozen) // 10 != self.noted // 10:
             self.noted = int(frozen)
             self.note(int(frozen), False)
-        if frozen >= FREEZE_QUIT and self.quit_wanted() and not self._done():
+        if frozen >= FREEZE_QUIT and self.quit_wanted() and not self.busy() and not self._done():
             self.note(int(frozen), True)
             kodi.log('Kodi ne répond plus depuis %d s (écran figé) : fermé par Raketa Flow' % int(frozen))
             self.quit()

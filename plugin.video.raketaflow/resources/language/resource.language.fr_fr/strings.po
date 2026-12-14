@@ -3431,3 +3431,23 @@ msgstr "Famille"
 msgctxt "#33408"
 msgid "Films"
 msgstr "Films"
+
+msgctxt "#33409"
+msgid "Live TV module turned back on: %s"
+msgstr "Module de la TV rallumé : %s"
+
+msgctxt "#33410"
+msgid "Live TV restarted on the Raketa Flow channel list"
+msgstr "TV relancée sur la liste de chaînes de Raketa Flow"
+
+msgctxt "#33411"
+msgid "A Live TV module was turned off: it is back on. Try the channel again."
+msgstr "Un module de la TV était éteint : il est rallumé. Relance la chaîne."
+
+msgctxt "#33412"
+msgid "Several channels showed no picture: Live TV has been restarted. Try again in a few seconds."
+msgstr "Plusieurs chaînes restaient sans image : la TV a été relancée. Réessaie dans quelques secondes."
+
+msgctxt "#33413"
+msgid "This channel is not responding (stream down at the source). Try another one."
+msgstr "Cette chaîne ne répond pas (flux en panne à la source). Essaie-en une autre."

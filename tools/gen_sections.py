@@ -228,10 +228,15 @@ ADULT_ONLY = ('docs', 'replay', 'vstream', 'extensions', 'livetv', 'guide', 'myl
 SEARCH = ('search', L(31107), 'search', ['RunPlugin(%sa=search)' % P])
 # Sans add-on TV allumé (aucune chaîne prête, analyse en cours), Kodi afficherait « Aucune extension
 # enregistreur vidéo activée » : l'extension dit plutôt où en est l'analyse, puis ouvre la TV.
-LIVETV = ('livetv', L(31016), 'livetv', [('System.HasPVRAddon', 'ActivateWindow(TVChannels)'),
-                                         ('!System.HasPVRAddon', 'RunPlugin(%sa=tv_wait&window=TVChannels)' % P)])
-GUIDE = ('guide', L(31078), 'guide', [('System.HasPVRAddon', 'ActivateWindow(TVGuide)'),
-                                      ('!System.HasPVRAddon', 'RunPlugin(%sa=tv_wait&window=TVGuide)' % P)])
+# TV allumée mais vide (IPTV Simple éteint par Kodi après une erreur, instance éteinte, module de
+# lecture éteint) : l'extension répare et relance la TV au lieu d'ouvrir une page vide.
+_TV_READY = 'System.HasPVRAddon + PVR.HasTVChannels'
+LIVETV = ('livetv', L(31016), 'livetv', [(_TV_READY, 'ActivateWindow(TVChannels)'),
+                                         ('!System.HasPVRAddon | !PVR.HasTVChannels',
+                                          'RunPlugin(%sa=tv_wait&window=TVChannels)' % P)])
+GUIDE = ('guide', L(31078), 'guide', [(_TV_READY, 'ActivateWindow(TVGuide)'),
+                                      ('!System.HasPVRAddon | !PVR.HasTVChannels',
+                                       'RunPlugin(%sa=tv_wait&window=TVGuide)' % P)])
 SETTINGS = ('settings', L(31027), 'settings', ['ActivateWindow(Settings)'])
 POWER = ('power', L(31204), 'power', ['ActivateWindow(ShutdownMenu)'])
 PROFILE = ('profile', '$INFO[Window(Home).Property(raketa.profile.label),,]', 'person',

@@ -83,6 +83,9 @@ class Tracker(xbmc.Player):
         xbmc.Player.__init__(self)
         self.service = service
 
+    def onPlayBackStarted(self):
+        self.service.opening()
+
     def onAVStarted(self):
         self.service.started()
 
@@ -97,6 +100,10 @@ class Tracker(xbmc.Player):
 
 
 class Service(object):
+    media_since = 0.0           # valeurs par défaut (aussi pour les services créés sans __init__)
+    opening_channel = None
+    tv_failures = ()
+    tv_restarted = 0.0
 
     def __init__(self):
         self.monitor = kodi.settings_monitor()
@@ -113,6 +120,10 @@ class Service(object):
         self.freeze_shown = ''
         self.playing_file = ''                 # adresse lue par Kodi (pour savoir si son serveur répond)
         self.tv_channel = None                 # chaîne TV en cours (relancée après une coupure)
+        self.media_since = 0.0                 # une lecture s'ouvre ou joue depuis (0 : aucune)
+        self.opening_channel = None            # chaîne en train de s'ouvrir (image pas encore là)
+        self.tv_failures = []                  # (heure, chaîne) des chaînes qui ne se sont pas ouvertes
+        self.tv_restarted = 0.0
         self.reconnect_cancel = threading.Event()
         self.reconnecting = False              # une lecture coupée attend le retour du réseau
         self.last_playback = 0.0                 # fin de la dernière lecture (question « mise à jour »)
@@ -120,9 +131,23 @@ class Service(object):
 
     # --- Début et fin de lecture ------------------------------------------------------------
 
+    def opening(self):
+        """Kodi commence à ouvrir une lecture (l'image n'est pas encore là)."""
+        if trailer.playing():
+            return
+        self.media_since = time.time()
+        try:
+            self.opening_channel = _current_channel()
+        except Exception:
+            self.opening_channel = None
+
     def started(self):
         if trailer.playing():
             return                      # bande-annonce de l'écran de recherche : pas une vraie lecture
+        self.media_since = self.media_since or time.time()
+        if self.opening_channel:
+            self.tv_failures = []        # une chaîne s'ouvre : la TV marche
+        self.opening_channel = None
         trailer.restore_sound()
         try:
             from . import audiosync
@@ -222,6 +247,21 @@ class Service(object):
     def ended(self, finished, error=False):
         if trailer.playing():
             return
+        failed_channel, self.opening_channel = self.opening_channel, None
+        opened_for = time.time() - self.media_since if self.media_since else 0
+        if error and not failed_channel and not self.session and not self.tv_channel:
+            # Flux mort : Kodi échoue avant même d'annoncer le début de la lecture. La chaîne est
+            # celle choisie sur la page TV (ou le Guide).
+            failed_channel = _focused_channel()
+        self.media_since = 0.0
+        if failed_channel:
+            # La chaîne s'est arrêtée avant d'afficher une image : flux mort, ou TV abîmée. Kodi
+            # annonce souvent un simple « arrêt », suivi de son message « Échec de lecture » :
+            # c'est ce message qui distingue un échec d'un Retour pendant l'ouverture.
+            sure = error or (finished and opened_for < 15)
+            worker = threading.Thread(target=self._tv_check_failed, args=(failed_channel, sure))
+            worker.daemon = True
+            worker.start()
         stalled = self.freeze.stalled_recently(time.time())
         self.freeze.reset()
         self._show_freeze('')
@@ -273,6 +313,45 @@ class Service(object):
         if not session.upcoming:
             player.clear_next()
             threading.Thread(target=self._end_screen, args=(session,)).start()
+
+    def _tv_check_failed(self, channel, sure):
+        """Attend (2 s au plus) le message « Échec de lecture » de Kodi : il est remplacé par une
+        explication claire, et la chaîne est comptée comme en panne."""
+        monitor = kodi.monitor()
+        heading = xbmc.getLocalizedString(16026)
+        for _ in range(8):
+            if (xbmc.getCondVisibility('Window.IsActive(okdialog)')
+                    and xbmc.getInfoLabel('Control.GetLabel(1)') == heading):
+                xbmc.executebuiltin('Dialog.Close(okdialog)')
+                sure = True
+                break
+            if monitor.waitForAbort(0.25):
+                return
+        if sure:
+            self._tv_failed(channel)
+
+    def _tv_failed(self, channel):
+        """Une chaîne ne s'est pas ouverte. Un module de la TV éteint est rallumé ; trois chaînes
+        différentes en échec en 10 min : c'est la TV, pas les chaînes, elle est relancée. Sinon le
+        flux de cette chaîne est en panne : on le dit clairement."""
+        from . import iptvkodi
+        now = time.time()
+        self.tv_failures = [(t, c) for t, c in list(self.tv_failures) if now - t < 600] + [(now, channel)]
+        kodi.log('Chaîne %s : pas d\'image (échec %d en 10 min)' % (channel, len(self.tv_failures)))
+        try:
+            if iptvkodi.repair_modules():
+                kodi.notify(T(33411), ms=7000)
+                return
+            distinct = set(c for _, c in self.tv_failures)
+            if len(distinct) >= 3 and now - self.tv_restarted > 1800:
+                self.tv_restarted = now
+                self.tv_failures = []
+                if iptvkodi.restart_tv('%d chaînes sans image' % len(distinct)):
+                    kodi.notify(T(33412), ms=8000)
+                    return
+            kodi.notify(T(33413), ms=6000)
+        except Exception as error:
+            kodi.log('Chaîne sans image : %s' % error, xbmc.LOGWARNING)
 
     # --- Mise à jour faite par Kodi ---------------------------------------------------------
 
@@ -871,7 +950,8 @@ class Service(object):
             kodi.log('Suivi des arrêts : %s' % error, xbmc.LOGWARNING)
         try:
             from . import recover
-            self.freeze_watch = recover.FreezeWatch(self.monitor.abortRequested)
+            self.freeze_watch = recover.FreezeWatch(self.monitor.abortRequested,
+                                                    busy=lambda: bool(self.media_since))
             self.freeze_watch.start()        # Kodi figé (écran noir) : noté, puis fermé au bout de 2 min
         except Exception as error:
             self.freeze_watch = None
@@ -1112,6 +1192,14 @@ class Service(object):
             crashwatch.stop()              # arrêt normal : rien à signaler au prochain démarrage
         except Exception as error:
             kodi.log('Suivi des arrêts : %s' % error, xbmc.LOGWARNING)
+
+
+def _focused_channel():
+    """Chaîne sélectionnée sur la page TV ou dans le Guide (son nom), ou None."""
+    if not xbmc.getCondVisibility('Window.IsActive(TVChannels) | Window.IsActive(TVGuide) | '
+                                  'Window.IsActive(TVSearch)'):
+        return None
+    return (xbmc.getInfoLabel('ListItem.ChannelName') or xbmc.getInfoLabel('ListItem.Label') or None)
 
 
 def _current_channel():

@@ -143,8 +143,8 @@
           <icon>icons/livetv.png</icon>
           <property name="section">livetv</property>
           <onclick>Dialog.Close(1181,true)</onclick>
-          <onclick condition="System.HasPVRAddon">ActivateWindow(TVChannels)</onclick>
-          <onclick condition="!System.HasPVRAddon">RunPlugin(plugin://plugin.video.raketaflow/?a=tv_wait&amp;window=TVChannels)</onclick>
+          <onclick condition="System.HasPVRAddon + PVR.HasTVChannels">ActivateWindow(TVChannels)</onclick>
+          <onclick condition="!System.HasPVRAddon | !PVR.HasTVChannels">RunPlugin(plugin://plugin.video.raketaflow/?a=tv_wait&amp;window=TVChannels)</onclick>
           <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
         </item>
         <item>
@@ -263,8 +263,8 @@
           <icon>icons/guide.png</icon>
           <property name="section">guide</property>
           <onclick>Dialog.Close(1181,true)</onclick>
-          <onclick condition="System.HasPVRAddon">ActivateWindow(TVGuide)</onclick>
-          <onclick condition="!System.HasPVRAddon">RunPlugin(plugin://plugin.video.raketaflow/?a=tv_wait&amp;window=TVGuide)</onclick>
+          <onclick condition="System.HasPVRAddon + PVR.HasTVChannels">ActivateWindow(TVGuide)</onclick>
+          <onclick condition="!System.HasPVRAddon | !PVR.HasTVChannels">RunPlugin(plugin://plugin.video.raketaflow/?a=tv_wait&amp;window=TVGuide)</onclick>
           <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
         </item>
         <item>

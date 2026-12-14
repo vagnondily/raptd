@@ -293,7 +293,11 @@ def test_menu_opens_kodi_tv_only_when_a_tv_add_on_runs():
     folder = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i')
     text = ''.join(open(os.path.join(folder, name), encoding='utf-8').read()
                    for name in ('Includes_Sections.xml', 'Timers.xml'))
-    assert '<onclick condition="System.HasPVRAddon">ActivateWindow(TVChannels)</onclick>' in text
+    # TV allumée mais vide (extension ou module éteint après une erreur) : réparée par l'extension
+    assert ('<onclick condition="System.HasPVRAddon + PVR.HasTVChannels">ActivateWindow(TVChannels)'
+            '</onclick>') in text
+    assert ('<onclick condition="!System.HasPVRAddon | !PVR.HasTVChannels">RunPlugin(plugin://'
+            'plugin.video.raketaflow/?a=tv_wait&amp;window=TVChannels)</onclick>') in text
     assert 'a=tv_wait&amp;window=TVChannels' in text and 'a=tv_wait&amp;window=TVGuide' in text
     assert '<onclick>ActivateWindow(TVChannels)</onclick>' not in text
 

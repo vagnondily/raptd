@@ -54,8 +54,9 @@ def _title_menu(entry):
 
 def _listitem(entry, resume=None, near_end=False, index=None, list_name=None, mark=None):
     item = xbmcgui.ListItem(entry.get('label') or entry.get('title', ''))
-    if entry.get('art'):
-        item.setArt(entry['art'])
+    art = catalog.clean_art(entry.get('art'))      # anciens éléments en cache : « False » écarté
+    if art:
+        item.setArt(art)
     kodi.set_info(item, {
         'title': entry.get('title') or entry.get('label'), 'plot': entry.get('plot'),
         'year': int(entry['year']) if str(entry.get('year') or '').isdigit() else None,
