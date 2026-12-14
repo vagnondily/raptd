@@ -18,8 +18,9 @@ except ImportError:  # pragma: no cover
 import xbmc
 import xbmcgui
 import xbmcplugin
+import xbmcaddon
 
-from . import catalog, crawler, debrid, details, kodi, linkcheck, nextup, sources, store, trailer, vstream
+from . import catalog, crawler, debrid, details, kodi, linkcheck, nextup, sources, store, torrents, trailer, vstream
 from .kodi import T
 
 PLAYING_PROPERTY = 'raketa.playing'
@@ -31,7 +32,8 @@ SEARCH_SHARE = 75      # la recherche des sites remplit les 3/4 de la barre, les
 SOURCES_MAX_AGE = 3 * 3600
 CHECK_TOP = 8           # sources vérifiées avant lecture
 ELEMENTUM_ID = 'plugin.video.elementum'
-TORRENT_TIMEOUT = 300   # recherche Burst + mise en mémoire du torrent
+TORRENT_TIMEOUT = 300   # mise en mémoire d'un torrent par Elementum
+TORRENT_TRIES = 3       # torrents essayés l'un après l'autre s'ils ne démarrent pas
 ELEMENTUM_PENDING = 'raketa.elementum.pending'
 PENDING_MAX_AGE = 900   # titre confié à Elementum : reconnu s'il démarre dans les 15 minutes
 
@@ -275,6 +277,8 @@ def _find_imdb(work_info):
         found = suggest.details_for(work_info.get('kind'), work_info.get('tmdb'))
         if found.get('imdb'):
             work_info['imdb'] = found['imdb']
+        if found.get('released'):
+            work_info['released'] = found['released']
         if found.get('art'):
             # Sans image (lancé depuis un dossier vStream ou une recherche) : celles de TMDB, pour
             # que « Continuer à regarder » ait son affiche.
@@ -852,7 +856,8 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
             return
         if not state.get('resolved'):
             _fail(handle, None)
-        offer_manual(work, ranked, work_info, resume_at)
+        if not state.get('told'):
+            offer_manual(work, ranked, work_info, resume_at)
         return
     if manual or not kodi.setting_bool('autoplay', True):
         clear_loading()
@@ -867,7 +872,8 @@ def _all_failed(work, ranked, work_info, resume_at):
     """Aucune source n'a démarré : Elementum (selon le réglage), sinon le choix à la main."""
     source_cache().put(work_info['key'], {'ranked': []})   # sources usées : nouvelle recherche la prochaine fois
     clear_loading()
-    if try_elementum(-1, work_info, resume_at):
+    state = {}
+    if try_elementum(-1, work_info, resume_at, state=state) or state.get('told'):
         return
     torrent = elementum_url(work_info) and kodi.setting_int('elementum_fallback', 0) == 2
     options = [T(32312), T(32313)] + ([T(32923)] if torrent else []) + [T(32314)]
@@ -883,59 +889,183 @@ def _all_failed(work, ranked, work_info, resume_at):
 # --- Elementum quand vStream ne trouve rien ----------------------------------------------------
 
 def elementum_url(work_info):
-    """Adresse de lecture d'Elementum (il cherche lui-même avec Burst, mêmes règles que vStream)."""
-    tmdb = str(work_info.get('tmdb') or '')
-    if not tmdb.isdigit() or not kodi.has_addon(ELEMENTUM_ID):
+    """Adresse de lecture d'Elementum pour l'œuvre (None sans Elementum ou sans id TMDB).
+
+    Route « /play » : Elementum choisit toujours seul (les routes « library/…/play » figent ce
+    choix au démarrage d'Elementum et peuvent ouvrir sa liste de sources)."""
+    if not kodi.has_addon(ELEMENTUM_ID):
         return None
-    if work_info.get('kind') == 'episode':
-        try:
-            season, episode = int(work_info.get('season')), int(work_info.get('episode'))
-        except (TypeError, ValueError):
-            return None
-        return 'plugin://%s/library/show/play/%s/%d/%d?doresume=false' % (ELEMENTUM_ID, tmdb, season, episode)
-    return 'plugin://%s/library/movie/play/%s?doresume=false' % (ELEMENTUM_ID, tmdb)
+    return torrents.direct_url(work_info)
+
+
+def _elementum_version():
+    try:
+        return xbmcaddon.Addon(ELEMENTUM_ID).getAddonInfo('version')
+    except RuntimeError:
+        return ''
+
+
+def _released_date(work_info):
+    """Date de sortie TMDB d'un film (fiche gardée en cache) : pour ne pas chercher un film
+    pas encore sorti, dont tous les « torrents » sont faux."""
+    if work_info.get('kind') == 'episode' or work_info.get('released'):
+        return work_info.get('released', '')
+    try:
+        from . import suggest
+        work_info['released'] = suggest.details_for('movie', work_info.get('tmdb')).get('released', '')
+    except Exception as error:          # pas de réseau : on cherche quand même
+        kodi.log('Date de sortie : %s' % error, xbmc.LOGDEBUG)
+    return work_info.get('released', '')
+
+
+def _torrent_search(work_info, dialog):
+    """Torrents trouvés par Elementum, sur l'écran de recherche de Raketa Flow (la barre avance
+    pendant que Burst interroge les sites). None : Elementum ne sait pas les donner en liste."""
+    if not torrents.has_list_mode(_elementum_version()):
+        return None
+    begin = time.time()
+
+    def stop():
+        elapsed = time.time() - begin
+        pct = SEARCH_SHARE + 2 + int(min(1.0, elapsed / 60.0) * 12)
+        dialog.update(set_progress(T(33312), pct, step=2), T(33312))
+        return dialog.iscanceled()
+
+    return torrents.fetch(work_info, should_stop=stop)
 
 
 def try_elementum(handle, work_info, resume_at=0, asked=False, state=None):
     """Réglage « Si vStream ne trouve rien » : chercher en torrent automatiquement, demander ou jamais.
 
-    Si Kodi attend encore la réponse (handle), c'est Elementum qui la reçoit : Kodi lui passe la main
-    au lieu d'afficher « Échec de la lecture » pendant que Burst cherche.
-    """
+    Mêmes règles que pour vStream, sans aucune liste de choix : Elementum cherche, Raketa Flow
+    classe les torrents (langue, qualité, pas de CAM, pas de faux fichier « .exe » ni d'archive)
+    et lance le meilleur, sur son écran de recherche ; s'il ne démarre pas, le suivant.
+    Si Kodi attend encore la réponse (handle), il reçoit le premier torrent essayé (pas de
+    « Échec de la lecture » pendant que le torrent se prépare)."""
     url = elementum_url(work_info)
     mode = kodi.setting_int('elementum_fallback', 0)
     if not url or (mode == 2 and not asked):
         return False
     if mode == 1 and not asked and not xbmcgui.Dialog().yesno(kodi.NAME, T(32920) % work_info.get('title', '')):
         return False
-    kodi.log('%s : recherche avec Elementum' % work_info.get('title', ''))
-    from . import perf
-    if not perf.elementum_wake():                  # endormi sur une petite box : réveillé d'abord
+    title = work_info.get('title', '')
+    if torrents.not_released({'kind': work_info.get('kind'), 'released': _released_date(work_info)}):
+        kodi.log('%s : pas encore sorti (%s), pas de recherche de torrents' % (title, work_info.get('released')))
+        kodi.notify(T(33313) % title, ms=7000)
+        _told(state)                               # dit clairement : pas d'autre question
         return False
+    kodi.log('%s : recherche avec Elementum' % title)
+    from . import perf
+    set_loading(work_info, T(33312))
+    dialog = xbmcgui.DialogProgress()
+    dialog.create(kodi.NAME, T(33312))
+    dialog.update(set_progress(T(32940), SEARCH_SHARE + 1, step=2), T(32940))
     try:
-        from . import setup
-        setup.apply_elementum_rules()              # langue, qualité, pas de CAM, choix automatique
-    except Exception as error:
-        kodi.log('Règles Elementum : %s' % error, xbmc.LOGWARNING)
-    kodi.notify(T(32921), ms=4000)
-    clear_loading()
-    watcher = _Watcher()
-    kodi.HOME.setProperty(PLAYING_PROPERTY, json.dumps(dict(work_info, source=url)))
-    remember_elementum(work_info)
-    item = _listitem(work_info, url, 0)
-    if handle is not None and handle >= 0:
-        xbmcplugin.setResolvedUrl(handle, True, item)
-        if state is not None:
-            state['resolved'] = True
+        if not perf.elementum_wake(should_stop=dialog.iscanceled):   # endormi sur une petite box
+            clear_loading()
+            if dialog.iscanceled():
+                _told(state)                       # Retour : l'utilisateur arrête, aucune question
+            else:
+                kodi.notify(T(32948), ms=5000)
+            return False
+        try:
+            from . import setup
+            if setup.apply_elementum_rules():      # langue, qualité, pas de CAM, faux fichiers bloqués
+                perf.elementum_settle(should_stop=dialog.iscanceled)   # relit ses réglages
+        except Exception as error:
+            kodi.log('Règles Elementum : %s' % error, xbmc.LOGWARNING)
+        found = _torrent_search(work_info, dialog)
+    finally:
+        dialog.close()
+    if found == 'stop':
+        clear_loading()
+        _told(state)
+        return False
+    if found is None:
+        attempts = [(url, '')]                     # ancienne version : Elementum choisit seul
     else:
-        watcher.play(url, item)
-    if _wait_for_torrent(watcher):
-        if resume_at:
-            _seek_to(resume_at)
-        return True
-    kodi.log('%s : Elementum n\'a rien lancé' % work_info.get('title', ''))
+        ranked, rejected, fakes = torrents.rank(found, prefs_from_settings(), work_info)
+        kodi.log('%s : %d torrents, %d gardés, %d écartés dont %d faux fichiers'
+                 % (title, len(found), len(ranked), rejected, fakes))
+        if not ranked:
+            clear_loading()
+            kodi.notify((T(33314) if fakes else T(33315)) % title, ms=7000)
+            if state is not None:
+                state['told'] = fakes > 0          # que des faux : rien d'autre à proposer
+            return False
+        attempts = [(torrents.play_url(cand, work_info), torrents.describe(cand))
+                    for cand in ranked[:TORRENT_TRIES]]
+    remember_elementum(work_info)
+    for index, (play, label) in enumerate(attempts):
+        if index and not _next_torrent_pause():
+            _told(state)
+            break                                  # Retour : on n'essaie pas le suivant
+        # Pendant la mise en mémoire, la fenêtre d'Elementum prend l'aspect de l'écran de Raketa
+        # Flow (même image, même résumé) : sa barre montre l'avancement.
+        set_loading(work_info, T(33316) % label if label else T(33317))
+        set_progress(T(33316) % label if label else T(33317), 95, step=3)
+        kodi.HOME.setProperty('raketa.loading.pct', '')
+        kodi.HOME.setProperty('raketa.loading.torrent', '1')
+        watcher = _Watcher()
+        kodi.HOME.setProperty(PLAYING_PROPERTY, json.dumps(dict(work_info, source=play)))
+        item = _listitem(work_info, play, 0)
+        if handle is not None and handle >= 0:
+            xbmcplugin.setResolvedUrl(handle, True, item)
+            handle = -1
+            if state is not None:
+                state['resolved'] = True
+        else:
+            watcher.play(play, item)
+        started = _wait_for_torrent(watcher)
+        kodi.HOME.clearProperty('raketa.loading.torrent')
+        if started:
+            playing = _playing_file()
+            if not torrents.is_video_path(playing):
+                # Le torrent annonçait un film mais contient un programme ou une archive.
+                kodi.log('%s : fichier qui n\'est pas une vidéo, écarté : %s' % (title, playing), xbmc.LOGWARNING)
+                xbmc.Player().stop()
+                kodi.notify(T(33318), ms=6000)
+                continue
+            clear_loading()
+            if resume_at:
+                _seek_to(resume_at)
+            return True
+        kodi.log('%s : le torrent %d (%s) n\'a pas démarré' % (title, index + 1, label or 'Elementum'))
+    clear_loading()
     kodi.HOME.clearProperty(PLAYING_PROPERTY)
     return False
+
+
+def _told(state):
+    """L'utilisateur a eu sa réponse (message clair) ou a arrêté avec Retour : pas d'autre question."""
+    if state is not None:
+        state['told'] = True
+
+
+def _playing_file():
+    monitor = xbmc.Monitor()
+    for _ in range(20):
+        try:
+            return xbmc.Player().getPlayingFile()
+        except RuntimeError:            # pas encore prêt
+            if monitor.waitForAbort(0.2):
+                break
+    return ''
+
+
+def _next_torrent_pause(seconds=3):
+    """Entre deux torrents : quelques secondes sur l'écran de Raketa Flow, Retour pour arrêter."""
+    dialog = xbmcgui.DialogProgress()
+    dialog.create(kodi.NAME, T(33319))
+    dialog.update(set_progress(T(33319), 95, step=3), T(33319))
+    monitor = xbmc.Monitor()
+    try:
+        for _ in range(int(seconds * 4)):
+            if dialog.iscanceled() or monitor.waitForAbort(0.25):
+                return False
+        return True
+    finally:
+        dialog.close()
 
 
 def elementum_for_next(info, next_info):

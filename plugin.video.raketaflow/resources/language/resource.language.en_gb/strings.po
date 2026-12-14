@@ -3059,3 +3059,35 @@ msgstr ""
 msgctxt "#33310"
 msgid "My list (Trakt)"
 msgstr ""
+
+msgctxt "#33312"
+msgid "Searching torrents (Elementum) with your rules…"
+msgstr ""
+
+msgctxt "#33313"
+msgid "%s is not out yet: the torrents announced for it are fakes. Nothing was played."
+msgstr ""
+
+msgctxt "#33314"
+msgid "Torrents found for %s were fakes (programs or archives, not videos): none was played."
+msgstr ""
+
+msgctxt "#33315"
+msgid "No torrent for %s matches your rules (language, quality, no CAM)."
+msgstr ""
+
+msgctxt "#33316"
+msgid "Loading the torrent: %s"
+msgstr ""
+
+msgctxt "#33317"
+msgid "Loading the torrent…"
+msgstr ""
+
+msgctxt "#33318"
+msgid "Fake file removed (not a video): trying the next torrent"
+msgstr ""
+
+msgctxt "#33319"
+msgid "Trying the next torrent… (Back: stop)"
+msgstr ""

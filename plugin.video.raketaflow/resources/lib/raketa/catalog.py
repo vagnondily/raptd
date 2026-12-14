@@ -7,6 +7,8 @@ try:
 except ImportError:  # pragma: no cover
     from urllib import urlencode
 
+import re
+
 from . import textmatch, vstream
 
 PLUGIN = 'plugin://plugin.video.raketaflow/'
@@ -153,6 +155,52 @@ def _first(*values):
     return ''
 
 
+ELEMENTUM_PREFIX = 'plugin://plugin.video.elementum/'
+_EL_MOVIE = re.compile(r'^/movie/(\d+)/(?:force)?(?:play|links)\b')
+_EL_EPISODE = re.compile(r'^/show/(\d+)/season/(\d+)/episode/(\d+)/(?:force)?(?:play|links)\b')
+_EL_SHOW = re.compile(r'^/show/(\d+)/seasons/?$')
+_EL_NEXT = re.compile(r'[?&]page=\d+$')
+
+
+def _from_elementum(item, out, an):
+    """Titre d'une liste d'Elementum (Trakt) : lu par Raketa Flow comme les autres (vStream puis,
+    s'il ne trouve rien, Elementum avec tes règles), jamais par la liste de sources d'Elementum."""
+    path = item.get('path') or ''
+    route = path[len(ELEMENTUM_PREFIX) - 1:].split('?')[0]
+    title = textmatch.strip_tags(item.get('title') or out['label'])
+    match = _EL_MOVIE.match(route)
+    if match:
+        year = item.get('year') or textmatch.find_year(out['label']) or ''
+        out.update(kind='movie', mediatype='movie', title=title, year=year, tmdb=match.group(1),
+                   path=plugin_url(a='play', k='movie', id=match.group(1), t=title, y=year, an=an))
+        return out
+    match = _EL_EPISODE.match(route)
+    if match:
+        show = textmatch.strip_tags(item.get('showtitle') or '') or title
+        show_id, season, episode = match.groups()
+        out.update(kind='episode', mediatype='episode', tvshowtitle=show, title=title,
+                   season=int(season), episode=int(episode),
+                   path=plugin_url(a='play', k='episode', id=show_id, t=show, s=season, e=episode, an=an))
+        return out
+    match = _EL_SHOW.match(route)
+    if match:
+        tmdb = match.group(1)
+        fanart = out['art'].get('fanart', '')
+        seasons = vstream.tmdb_url('showSeriesSaison', siteUrl='tv/%s' % tmdb, sMovieTitle=title,
+                                   sTmdbId=tmdb, sId=tmdb, sFanart=fanart)
+        out.update(kind='show', mediatype='tvshow', title=title, folder=True, tmdb=tmdb,
+                   path=plugin_url(a='browse', u=seasons, n=title, an=an))
+        return out
+    if item.get('folder') and _EL_NEXT.search(path):
+        out.update(kind='next', title=out['label'], folder=True, path=path)
+        return out
+    if item.get('folder'):
+        out.update(kind='folder', title=out['label'], folder=True,
+                   path=plugin_url(a='browse', u=path, n=out['label'], an=an))
+        return out
+    return None                                    # actions d'Elementum (réglages, recherche…)
+
+
 def convert(item, widget=False, anime=False):
     """Transforme un élément vStream en élément Raketa (dict sérialisable) ou None.
 
@@ -175,6 +223,8 @@ def convert(item, widget=False, anime=False):
            'duration': int(item.get('runtime') or 0)}
     tmdb = params.get('sTmdbId', '')
 
+    if (item.get('path') or '').startswith(ELEMENTUM_PREFIX):
+        return _from_elementum(item, out, an)
     if site == 'globalSearch':
         site_url = params.get('siteUrl', '')
         if params.get('sSeason') and params.get('sEpisode') and function == 'showSearch':

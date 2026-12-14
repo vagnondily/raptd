@@ -473,24 +473,23 @@
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.title,"$LOCALIZE[31106]",home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.depth,1,home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">ClearProperty(raketa.touchmax,home)</onstart>
-    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">RunPlugin(plugin://plugin.video.raketaflow/?a=elementum_wake)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r1.label,"$LOCALIZE[31139]",home)</onstart>
-    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r1.path,"plugin://plugin.video.elementum/shows/trakt/progress",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=browse&amp;w=1&amp;u=plugin%3A%2F%2Fplugin.video.elementum%2Fshows%2Ftrakt%2Fprogress",home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r1.style,poster,home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r2.label,"$LOCALIZE[31140]",home)</onstart>
-    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r2.path,"plugin://plugin.video.elementum/movies/trakt/watchlist",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=browse&amp;w=1&amp;u=plugin%3A%2F%2Fplugin.video.elementum%2Fmovies%2Ftrakt%2Fwatchlist",home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r2.style,poster,home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r3.label,"$LOCALIZE[31141]",home)</onstart>
-    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r3.path,"plugin://plugin.video.elementum/shows/trakt/watchlist",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r3.path,"plugin://plugin.video.raketaflow/?a=browse&amp;w=1&amp;u=plugin%3A%2F%2Fplugin.video.elementum%2Fshows%2Ftrakt%2Fwatchlist",home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r3.style,poster,home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r4.label,"$LOCALIZE[31142]",home)</onstart>
-    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r4.path,"plugin://plugin.video.elementum/movies/trakt/recommendations",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r4.path,"plugin://plugin.video.raketaflow/?a=browse&amp;w=1&amp;u=plugin%3A%2F%2Fplugin.video.elementum%2Fmovies%2Ftrakt%2Frecommendations",home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r4.style,poster,home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r5.label,"$LOCALIZE[31143]",home)</onstart>
-    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r5.path,"plugin://plugin.video.elementum/movies/trakt/trending",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r5.path,"plugin://plugin.video.raketaflow/?a=browse&amp;w=1&amp;u=plugin%3A%2F%2Fplugin.video.elementum%2Fmovies%2Ftrakt%2Ftrending",home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r5.style,poster,home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r6.label,"$LOCALIZE[31144]",home)</onstart>
-    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r6.path,"plugin://plugin.video.elementum/shows/trakt/trending",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r6.path,"plugin://plugin.video.raketaflow/?a=browse&amp;w=1&amp;u=plugin%3A%2F%2Fplugin.video.elementum%2Fshows%2Ftrakt%2Ftrending",home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r6.style,poster,home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r7.label,"",home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r7.path,"",home)</onstart>

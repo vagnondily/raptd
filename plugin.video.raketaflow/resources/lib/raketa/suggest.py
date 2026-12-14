@@ -124,7 +124,8 @@ def parse_details(data, language='fr'):
     runtime = data.get('runtime') or (data.get('episode_run_time') or [0])[0] or 0
     found.update(plot=data.get('overview') or '', year=date[:4], runtime=int(runtime or 0),
                  genres=[g.get('name') for g in data.get('genres') or [] if g.get('name')],
-                 rating=round(float(data.get('vote_average') or 0), 1))
+                 rating=round(float(data.get('vote_average') or 0), 1),
+                 released=data.get('release_date') or '')    # film pas encore sorti : pas de torrent
     saga = data.get('belongs_to_collection') or {}
     if saga.get('id'):
         # Film d'une saga (Dune, Harry Potter…) : de quoi montrer les autres films.
@@ -160,7 +161,7 @@ def details_for(kind, tmdb):
     if not tmdb.isdigit():
         return {}
     cache = store.Cache(os.path.dirname(kodi.profile_path('ids', 'x')))
-    key = 'd4:%s:%s' % ('tv' if kind in ('episode', 'show', 'tv', 'tvshow') else 'movie', tmdb)
+    key = 'd5:%s:%s' % ('tv' if kind in ('episode', 'show', 'tv', 'tvshow') else 'movie', tmdb)
     known = cache.get(key, 90 * 24 * 3600)
     if known is not None:
         return known

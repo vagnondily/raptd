@@ -54,6 +54,11 @@ def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False):
             refresh_queue().set(key, {'path': path, 'anime': anime, 'time': int(age)})
             return _unpack(cached)
     entries, hosters, next_page = [], [], None
+    if path.startswith(catalog.ELEMENTUM_PREFIX):
+        # Listes Trakt servies par Elementum : il dort peut-être (petite box), on le réveille.
+        from . import perf
+        if not perf.elementum_wake(wait=20, should_stop=lambda: not still_wanted()):
+            return (_unpack(cached) if cached is not None else ([], [], None))
     with gate.vstream_slot(still_wanted) as slot:
         if not slot.acquired:
             kodi.log('Liste abandonnée (plus affichée ou box occupée) : %s' % path)

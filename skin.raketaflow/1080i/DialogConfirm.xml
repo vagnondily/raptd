@@ -131,6 +131,15 @@
           <left>1024</left><top>40</top><width>160</width><height>44</height>
           <font>font14_bold</font><textcolor>accent</textcolor>
           <label>$INFO[Window(Home).Property(raketa.loading.pct)]</label>
+          <visible>String.IsEmpty(Window(Home).Property(raketa.loading.torrent))</visible>
+        </control>
+        <!-- Torrent lancé par Raketa Flow : la fenêtre « mise en mémoire » d'Elementum prend cet
+             aspect ; sa barre et son pourcentage sont ceux d'Elementum. -->
+        <control type="label">
+          <left>1024</left><top>40</top><width>160</width><height>44</height>
+          <font>font14_bold</font><textcolor>accent</textcolor>
+          <label>$INFO[System.Progressbar,, %]</label>
+          <visible>!String.IsEmpty(Window(Home).Property(raketa.loading.torrent))</visible>
         </control>
         <control type="label">
           <left>0</left><top>86</top><width>1680</width><height>40</height>

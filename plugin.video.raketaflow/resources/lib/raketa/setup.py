@@ -411,6 +411,9 @@ def elementum_rules():
         'choose_stream_auto_movie': auto, 'choose_stream_auto_show': auto, 'choose_stream_auto_search': auto,
         'silent_stream_start': auto,                        # aucune question avant la lecture
         'smart_episode_choose': 'false',                    # épisode suivant : la carte « À suivre » de Raketa
+        # Un torrent déjà choisi n'est pas repris en silence (il peut être mort ou faux) : Raketa
+        # Flow choisit à chaque fois avec ses règles.
+        'use_cache_selection': 'false',
         'sorting_mode_movies': sorting, 'sorting_mode_shows': sorting,
         'resolution_preference_movies': resolution, 'resolution_preference_shows': resolution,
     }
@@ -430,8 +433,20 @@ def elementum_rules():
         'filter_2k': 'false' if no_4k else 'true', 'filter_4k': 'false' if no_4k else 'true',
         'sort_by': '0' if quality_first else '3',           # résolution, sinon équilibré
         'language_priority': BURST_LANGUAGES[min(3, max(0, kodi.setting_int('lang_order', 0)))],
+        # Faux films (programmes « .exe », archives) écartés dès la recherche ; les mots que
+        # l'utilisateur a déjà mis dans « Bloquer » sont gardés.
+        'require_release_type': 'true', 'additional_filters': 'true', 'block': burst_block,
     }
     return {ELEMENTUM: elementum, BURST: burst}
+
+
+def burst_block(current):
+    """Filtre « Bloquer » de Burst : ses mots actuels, plus ceux des faux fichiers."""
+    from . import torrents
+    words = [w.strip() for w in (current or '').split(',') if w.strip()]
+    known = set(w.lower() for w in words)
+    words += [w for w in torrents.BURST_BLOCK if w not in known]
+    return ', '.join(words)
 
 
 def apply_elementum_rules():
@@ -447,7 +462,10 @@ def apply_elementum_rules():
         except RuntimeError:
             continue
         for key, value in values.items():
-            if addon.getSetting(key) != value:
+            current = addon.getSetting(key)
+            if callable(value):
+                value = value(current)
+            if current != value:
                 addon.setSetting(key, value)
                 changed += 1
     if changed:

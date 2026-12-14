@@ -211,6 +211,21 @@ def elementum_wake(wait=45, should_stop=lambda: False):
         kodi.set_activity('')
 
 
+def elementum_settle(wait=10, should_stop=lambda: False):
+    """Après un changement de réglages, Elementum relit sa configuration : on attend qu'il
+    réponde de nouveau avant de lui demander une recherche."""
+    monitor = xbmc.Monitor()
+    if monitor.waitForAbort(1):
+        return False
+    end = time.time() + wait
+    while time.time() < end and not should_stop():
+        if _daemon_answers(1):
+            return True
+        if monitor.waitForAbort(0.5):
+            break
+    return False
+
+
 def elementum_sleep_if_idle(force=False):
     """Endort Elementum quand il ne sert pas (il garde sinon 50 à 150 Mo de mémoire)."""
     if not elementum_on_demand() or not kodi.has_addon(ELEMENTUM) or xbmc.Player().isPlaying():
@@ -235,7 +250,7 @@ def reload_elementum_rows():
     stamp = str(int(time.time()))
     for n in range(1, SKIN_ROWS + 1):
         path = kodi.HOME.getProperty('raketa.r%d.path' % n)
-        if path.startswith('plugin://%s/' % ELEMENTUM):
+        if ELEMENTUM in path:                      # liste d'Elementum, directe ou lue par Raketa
             base = path.split('raketa_wake=')[0].rstrip('?&')
             kodi.HOME.setProperty('raketa.r%d.path' % n,
                                   base + ('&' if '?' in base else '?') + 'raketa_wake=' + stamp)

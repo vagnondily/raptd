@@ -82,6 +82,9 @@
       <visible>String.IsEmpty(Window(Home).Property(raketa.nextprep))</visible>
       <visible>!Window.IsActive(fullscreenvideo) + !Window.IsActive(videoosd) + !Window.IsActive(seekbar)</visible>
       <visible>!String.IsEqual(Control.GetLabel(30),$LOCALIZE[19235])</visible>
+      <!-- Écran de recherche de Raketa Flow affiché : les petites barres d'Elementum et de Burst
+           (recherche des torrents) n'apparaissent pas par-dessus ; l'écran montre l'avancement. -->
+      <visible>!$EXP[RaketaLoadingScreen]</visible>
       <animation effect="fade" time="200">VisibleChange</animation>
       <right>40</right><bottom>40</bottom><width>720</width><height>130</height>
       <control type="image">

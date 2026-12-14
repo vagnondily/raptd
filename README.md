@@ -128,7 +128,7 @@ Ensuite :
 - **Si aucune source n’atteint la qualité minimale**, Raketa Flow se rabat sur une qualité plus basse. Tu peux l’interdire : il ne lance alors rien et te propose de chercher toi-même.
 - **Recherche limitée dans le temps** : dès qu’une bonne source est trouvée, Raketa Flow n’attend pas les sites lents plus de 12 s (35 s au plus en tout).
 - **Si un lien ne démarre pas** ou n’a pas de vidéo, le suivant est essayé automatiquement (5 essais de 30 s au plus, réglables). Si tous échouent, une fenêtre le dit et propose de choisir une source ou de chercher dans vStream.
-- **Si vStream ne trouve rien**, Elementum cherche en torrent (automatiquement, après confirmation ou jamais, au choix). S’il ne trouve rien non plus, une fenêtre **« Aucune source pour … pour l’instant »** propose de **relancer la recherche** ou de **chercher dans vStream** toi-même, au lieu de relancer d’office toute la recherche de vStream.
+- **Si vStream ne trouve rien**, Elementum cherche en torrent (automatiquement, après confirmation ou jamais, au choix), avec les mêmes règles et sur l’écran de Raketa Flow : jamais de liste de sources à choisir. S’il ne trouve rien non plus, une fenêtre **« Aucune source pour … pour l’instant »** propose de **relancer la recherche** ou de **chercher dans vStream** toi-même, au lieu de relancer d’office toute la recherche de vStream.
 - **Retour pendant la recherche** : elle continue en arrière-plan (une petite barre l’indique) et le titre se lance dès qu’il est prêt. Si tu choisis un autre titre entre-temps, Raketa Flow demande s’il faut le **lire après** (il passe dans À suivre) ou **maintenant**.
 - **Qualité adaptative** : si la vidéo cale plusieurs fois, Raketa Flow passe à la source plus légère au même endroit. Quand la connexion redevient rapide pendant 10 minutes, il propose de revenir à la qualité d’origine. Désactivable dans les réglages.
 - Le lien qui a marché est retenu pour la fois suivante. Pour choisir toi-même : menu contextuel du titre (touche Menu ou appui long sur OK), puis **Choisir une source**.
@@ -268,7 +268,13 @@ Ce qu’offrent les abonnements « Premium » des grandes plateformes, réglable
 ### Trakt, Elementum, Burst et TMDb Helper
 
 - **Rangées Trakt** (tendances, populaires, box-office, animés, documentaires) : listes publiques, sans compte.
-- **Ma liste** : séries en cours, liste Trakt, recommandations et tendances. Elle passe par Elementum et n’apparaît qu’une fois Elementum relié à ton compte Trakt (**Réglages Raketa Flow → Torrents et Trakt → Connecter mon compte Trakt dans Elementum**). L’extension Trakt reliée pendant l’installation sert, elle, à noter ce que tu regardes (« scrobbling »).
+- **Ma liste** : séries en cours, liste Trakt, recommandations et tendances. Les listes viennent d’Elementum, mais un titre touché se lance par Raketa Flow comme partout (vStream d’abord, puis Elementum). Elle n’apparaît qu’une fois Elementum relié à ton compte Trakt (**Réglages Raketa Flow → Torrents et Trakt → Connecter mon compte Trakt dans Elementum**). L’extension Trakt reliée pendant l’installation sert, elle, à noter ce que tu regardes (« scrobbling »).
+- **Choix du torrent par Raketa Flow** (Elementum 0.1.115 ou plus récent) : Raketa Flow demande à Elementum la liste des torrents, sans afficher sa fenêtre, puis :
+  - écarte les faux fichiers (`.exe`, `.zip`, `.rar`… : n’ouvre jamais un tel fichier), les versions filmées en salle, la mauvaise année ou le mauvais épisode et les torrents avec moins de 3 sources ;
+  - classe le reste avec tes règles (langue, qualité, sources) et lance le meilleur, avec l’avancement de la mise en mémoire sur son écran ;
+  - si un torrent ne donne pas de vidéo, essaie le suivant (3 au plus) ;
+  - ne cherche pas en torrent un film qui n’est pas encore sorti (ce sont presque toujours des faux).
+  - avec une version plus ancienne d’Elementum, ses propres règles s’appliquent (lancement sans question quand la lecture automatique est active).
 - **Elementum + Burst** suivent les mêmes règles que vStream, réappliquées à chaque lecture et toutes les 10 minutes : ordre des langues (MULTI, VF, VOSTFR, VO), qualité minimale et maximale, pas de version filmée en salle (CAM, TS, screener), tri par langue ou par qualité, lancement sans question quand la lecture automatique est active.
 - **Épisode suivant avec Elementum** : une série lancée par Elementum (repli de Raketa Flow, TMDb Helper ou les menus d’Elementum) est reconnue ; le bouton **Suivant** et l’enchaînement automatique marchent, et l’épisode suivant est cherché par Elementum si vStream n’a rien. La série est retrouvée par son nom sur TMDB quand Elementum ne la donne pas.
 - **Sources de Burst**, au choix : toutes les sources publiques (par défaut), toutes les sources y compris les privées avec tes comptes, ou ne rien changer.
@@ -356,7 +362,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 402 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 414 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
@@ -367,6 +373,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - la recherche par catégories, les sagas, les listes de lecture, les rangées Trakt et l’ordre de test des grandes listes de chaînes ;
   - les favoris TV (ajout, retrait, ordre, groupe dans la liste M3U) ;
   - les réglages : Retour enregistre, aucune écriture avec une copie périmée, un fournisseur de sous-titres coupé reste coupé ;
+  - le choix des torrents d’Elementum (faux fichiers, année, épisode, classement) et la lecture des titres de « Mes listes » par Raketa Flow ;
   - le pack premium : titres à préparer, badge « Prêt », file des téléchargements, reprise d’un téléchargement coupé (serveur local), vidéos HLS assemblées, pause, repérage HDR / 5.1, filtre et profils Enfants.
   - l’audit 2.5.1 (`tests/test_audit.py`) : écritures simultanées des fichiers, reprise HLS sans morceau en double, changement de source pendant un téléchargement, disque plein, listes pleines, virgules et en-têtes des listes M3U, flux non-http, chaînes de deux pays, favoris testés en premier, guide renommé et interruptible, jeton Real-Debrid, verrou de vStream, titres à numéro (« Dune » / « Dune 2 »), langue lue dans le nom du lien et arrêt réel de la recherche de sources.
   - la 2.6.0 (`tests/test_sound_and_startup.py`) : calage du son (limites, application à chaque lecture, nouvel essai quand Kodi refuse, réglages audio conseillés, sons de navigation), pourcentage de la recherche des liens qui ne recule jamais avec le nom des sites, reprise de l’analyse des chaînes (point de reprise gardé, périmé après 2 jours, coupure réseau, veille de la box, vraie chaîne morte, serveur d’une liste en panne alors qu’Internet marche), préparation de l’accueil au démarrage (rangées manquantes d’abord, temps limite, rien à faire si tout est frais).
@@ -427,7 +434,7 @@ Le détail de l’audit 2.5.1 (ce qui a été vérifié, chaque défaut trouvé 
 - **Arrêts brusques** : la cause exacte des fermetures de Kodi sur la Mi Box n’est pas encore prouvée. Le prochain arrêt sera décrit dans le Journal de Raketa Flow. Une chaîne morte n’est abandonnée qu’au bout de 8 s ; depuis la 2.10.0, elle n’est plus retestée à chaque analyse.
 - La pause de l’analyse des chaînes quand la connexion tombe n’a été essayée que par les tests automatiques ; la reprise après la fermeture de Kodi, elle, a été essayée dans Kodi.
 - Le choix automatique repose sur ce que les sites écrivent dans le nom des liens (VF, MULTI, 1080p, CAM…). Un lien sans indication passe après les autres.
-- Pas encore essayés en vrai : les règles d’Elementum et de Burst et l’épisode suivant par Elementum (pas de sites de torrents depuis la machine de test, seulement les tests automatiques), les comptes premium, Elementum lancé à la demande, les suggestions TMDB pendant la recherche, la qualité adaptative sur une vraie connexion lente et l’appui long sur Retour avec une vraie télécommande.
+- Pas encore essayés en vrai : les règles d’Elementum et de Burst et l’épisode suivant par Elementum (pas de sites de torrents depuis la machine de test : le choix des torrents a été essayé dans Kodi avec un Elementum simulé), les comptes premium, Elementum lancé à la demande, les suggestions TMDB pendant la recherche, la qualité adaptative sur une vraie connexion lente et l’appui long sur Retour avec une vraie télécommande.
 - Les rangées Trakt, les sagas et les images TMDB de l’écran de recherche n’ont pas pu être essayées avec les vrais services : Trakt et TMDB ne sont pas joignables depuis la machine de test.
 - **Téléchargements** : les vidéos HLS chiffrées sont ignorées (Raketa Flow passe à la source suivante), et l’avancement affiché dans une liste se met à jour quand on y revient, pas en direct. Les liens vStream sont ouverts quand la box est au repos, car vStream ne sait pas travailler pendant une vidéo.
 - **Profil Enfants** : le tri repose sur les genres et la classification fournis par TMDB. Un titre mal classé chez TMDB peut passer ; un titre sans genre est écarté.

@@ -763,3 +763,11 @@
 33308	vStream catalogue	Catalogue vStream
 33309	My add-ons	Mes extensions
 33310	My list (Trakt)	Ma liste (Trakt)
+33312	Searching torrents (Elementum) with your rules…	Recherche des torrents (Elementum) avec tes règles…
+33313	%s is not out yet: the torrents announced for it are fakes. Nothing was played.	%s n’est pas encore sorti : les torrents annoncés sont des faux. Rien n’a été lancé.
+33314	Torrents found for %s were fakes (programs or archives, not videos): none was played.	Les torrents trouvés pour %s étaient des faux (programmes ou archives, pas des vidéos) : aucun n’a été lancé.
+33315	No torrent for %s matches your rules (language, quality, no CAM).	Aucun torrent pour %s ne respecte tes règles (langue, qualité, pas de CAM).
+33316	Loading the torrent: %s	Mise en mémoire du torrent : %s
+33317	Loading the torrent…	Mise en mémoire du torrent…
+33318	Fake file removed (not a video): trying the next torrent	Faux fichier écarté (pas une vidéo) : torrent suivant
+33319	Trying the next torrent… (Back: stop)	Essai du torrent suivant… (Retour : arrêter)

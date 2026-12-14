@@ -5,7 +5,6 @@ try:
 except ImportError:  # pragma: no cover
     from urlparse import parse_qsl
 
-import json
 
 import xbmc
 import xbmcgui
@@ -417,30 +416,26 @@ def root(handle):
 
 
 def play_torrent(handle, params):
-    """Lecteur « Elementum (Raketa) » de TMDb Helper : Elementum réveillé d'abord s'il dort."""
-    from . import perf
-    url = player.elementum_url({'kind': 'episode' if params.get('k') == 'episode' else 'movie',
-                                'tmdb': params.get('id'), 'season': params.get('s'),
-                                'episode': params.get('e')})
-    if url and perf.elementum_wake():
-        try:
-            from . import setup
-            setup.apply_elementum_rules()        # langue, qualité, pas de CAM, choix automatique
-        except Exception as error:
-            kodi.log('Règles Elementum : %s' % error, xbmc.LOGWARNING)
-        if params.get('t'):
-            # Titre connu : même lecteur Raketa Flow (épisode suivant, reprise) qu'avec vStream.
-            _, info = player.work_from_params(dict(params, k='episode' if params.get('k') == 'episode'
-                                                   else 'movie'))
-            info['source'] = url
-            kodi.HOME.setProperty(player.PLAYING_PROPERTY, json.dumps(info))
-            player.remember_elementum(info)
-        xbmcplugin.setResolvedUrl(handle, True, xbmcgui.ListItem(path=url.replace('doresume=false',
-                                                                                 'doresume=true')))
+    """Lecteur « Elementum (Raketa) » de TMDb Helper : mêmes règles et même écran que quand
+    vStream ne trouve rien (Raketa Flow choisit le torrent, jamais de liste de choix)."""
+    kind = 'episode' if params.get('k') == 'episode' else 'movie'
+    _, info = player.work_from_params(dict(params, k=kind))
+    if not player.elementum_url(info):
+        player._fail(handle, T(32948))
         return
-    kodi.notify(T(32948), ms=5000)
-    if handle >= 0:
-        xbmcplugin.setResolvedUrl(handle, False, xbmcgui.ListItem())
+    try:
+        player._gather_details(info)
+        player._complete_details(info)
+        resume_at = player._resume_position(info['key'], info)
+        if resume_at is None:                      # Retour à la question « Reprendre ? »
+            player._fail(handle, None)
+            return
+        state = {}
+        if not player.try_elementum(handle, info, resume_at, asked=True, state=state) \
+                and not state.get('resolved'):
+            player._fail(handle, None)
+    finally:
+        player.clear_loading()
 
 
 def trakt_menu(handle):
@@ -462,6 +457,9 @@ def trakt_menu(handle):
         folder = not path.endswith(('authorize', 'a=setup'))
         item = xbmcgui.ListItem(label)
         item.setArt({'icon': 'special://skin/media/icons/mylist.png'})
+        if folder and path.startswith(ELEMENTUM):
+            # Liste lue par Raketa Flow : ses titres suivent tes règles (vStream puis Elementum).
+            path = plugin_url(a='browse', u=path, n=label)
         xbmcplugin.addDirectoryItem(handle, path, item, folder)
     _end(handle, 'files', False)
 

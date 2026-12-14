@@ -6,6 +6,7 @@ Pour changer une rangée (titre, source, style), modifier SECTIONS ci-dessous pu
 """
 import os
 from xml.sax.saxutils import escape
+from urllib.parse import quote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'skin.raketaflow', '1080i', 'Includes_Sections.xml')
@@ -42,6 +43,12 @@ TOUCH_BACK = ['        <onback condition="!String.IsEqual(Window(Home).Property(
 
 def row(rid, extra=''):
     return P + 'a=row&id=%s&w=1%s' % (rid, extra)
+
+
+def trakt(route):
+    """Liste Trakt d'Elementum, lue par Raketa Flow : un clic suit les mêmes règles que le reste
+    (vStream, puis Elementum avec tes règles), jamais la liste de sources d'Elementum."""
+    return P + 'a=browse&w=1&u=' + quote(E + route, safe='')
 
 
 def L(sid):
@@ -173,12 +180,12 @@ SECTIONS = [
      # les rangées perso (masquées tant qu'elles sont vides) ensuite.
      [(L(31145), P + 'a=addons&w=1', 'wide')] + [custom(k) for k in range(1, CUSTOM + 1)]),
     ('mylist', L(31106), 'mylist', [
-        (L(31139), E + 'shows/trakt/progress', 'poster'),
-        (L(31140), E + 'movies/trakt/watchlist', 'poster'),
-        (L(31141), E + 'shows/trakt/watchlist', 'poster'),
-        (L(31142), E + 'movies/trakt/recommendations', 'poster'),
-        (L(31143), E + 'movies/trakt/trending', 'poster'),
-        (L(31144), E + 'shows/trakt/trending', 'poster'),
+        (L(31139), trakt('shows/trakt/progress'), 'poster'),
+        (L(31140), trakt('movies/trakt/watchlist'), 'poster'),
+        (L(31141), trakt('shows/trakt/watchlist'), 'poster'),
+        (L(31142), trakt('movies/trakt/recommendations'), 'poster'),
+        (L(31143), trakt('movies/trakt/trending'), 'poster'),
+        (L(31144), trakt('shows/trakt/trending'), 'poster'),
     ]),
 ]
 
