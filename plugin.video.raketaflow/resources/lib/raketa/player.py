@@ -1300,6 +1300,8 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_s
             state['told'] = fakes > 0              # que des faux : rien d'autre à proposer
         return False
     slim = [torrent_entry(cand, work_info) for cand in ranked[:20]]
+    # Épisode d'une série déjà lue en torrent : la même équipe (et la même langue) d'abord.
+    slim = linkpref.same_kind_first(slim, show_pref(work_info), torrent=True)
     if work_info.get('key'):
         # Pour « Changer de source » pendant la lecture (et « Mauvaise source » : le suivant).
         source_cache().put(torrent_cache_key(work_info['key']), {'ranked': slim})

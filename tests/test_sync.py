@@ -663,3 +663,24 @@ def test_box_names_from_the_gist_are_plain_text():
                                   'bad id!': {'name': 'x', 'at': 5}, 'cd34': {'name': 'ok', 'at': 'inf'}}})
     assert list(data['boxes']) == ['ab12']
     assert '[' not in data['boxes']['ab12']['name'] and len(data['boxes']['ab12']['name']) <= 40
+
+
+def test_next_episode_torrent_search_puts_the_same_team_first(monkeypatch):
+    # Épisode 2 lu avec l'équipe BON : à l'épisode 3, BON passe avant une autre équipe plus fournie.
+    player = _player(monkeypatch)
+    plays = []
+    _elementum_env(monkeypatch, player, plays)
+    monkeypatch.setattr(sync, 'shared_torrent', lambda key: None)
+    monkeypatch.setattr(player, '_known_torrent', lambda info, shared_too=True: None)
+    found = [{'name': 'Show.S01E03.FRENCH.1080p.WEB.x264-AUTRE', 'seeds': 900, 'height': 1080, 'lang': 'fr'},
+             {'name': 'Show.S01E03.FRENCH.1080p.WEB.x264-BON', 'seeds': 120, 'height': 1080, 'lang': 'fr'}]
+    monkeypatch.setattr(player, '_torrent_search', lambda info, dialog: found)
+    monkeypatch.setattr(player.torrents, 'rank', lambda found, prefs, info: (list(found), 0, 0))
+    monkeypatch.setattr(player.torrents, 'play_url', lambda cand, info: 'plugin://elementum/' + cand['name'])
+    monkeypatch.setattr(player.torrents, 'describe', lambda cand: cand['name'])
+    monkeypatch.setattr(player, 'without_bad', lambda cands, key, cache=None: list(cands))
+    monkeypatch.setattr(player, 'source_cache', lambda: type('C', (), {'put': lambda self, k, v: None})())
+    monkeypatch.setattr(player, 'show_pref',
+                        lambda info: {'kind': 'torrent', 'group': 'bon', 'lang': 'fr', 'height': 1080})
+    player.try_elementum(-1, {'key': 'ep:1:1:3', 'title': 'Show', 'kind': 'episode', 'show_key': 'show:1'})
+    assert [e['name'][-3:] for e in plays[0][1]] == ['BON', 'TRE']
