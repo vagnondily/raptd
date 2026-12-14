@@ -3145,7 +3145,7 @@ msgid "Link this box (code to type on your phone)"
 msgstr ""
 
 msgctxt "#33333"
-msgid "On your phone, open [B]%s[/B] and enter the code:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B]"
+msgid "On your phone, open [B]%s[/B] and enter the code:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Use the same GitHub account on all your boxes."
 msgstr ""
 
 msgctxt "#33334"

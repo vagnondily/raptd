@@ -219,6 +219,7 @@ Tes box (et ton téléphone) se passent les liens qui marchent : un film trouvé
 
 1. Sur la box : **Relier ou gérer mes box… → Relier cette box**.
 2. Sur ton téléphone, ouvre **github.com/login/device** et tape le code affiché par la box. L'appli GitHub « Raketa Flow » ne demande que l'accès aux gists.
+   **Connecte-toi avec le même compte GitHub sur toutes tes box** : le gist est rangé dans ce compte. N'importe quel compte convient, pas forcément celui qui a créé l'appli.
 3. **Première box** : elle affiche le code de partage, note-le. **Autres box** : tape ce code.
 
 Code oublié : sur une box non reliée, après trois codes faux, Raketa Flow propose de **recommencer le partage avec un nouveau code**. Les liens déjà partagés sont effacés et tes autres box devront être reliées à nouveau.

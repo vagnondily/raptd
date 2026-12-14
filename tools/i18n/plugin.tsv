@@ -784,7 +784,7 @@
 33330	Powerful box: look for torrents during the vStream search	Box puissante : chercher les torrents pendant la recherche vStream
 33331	Share between my boxes (GitHub)	Partage entre mes box (GitHub)
 33332	Link this box (code to type on your phone)	Relier cette box (code à taper sur le téléphone)
-33333	On your phone, open [B]%s[/B] and enter the code:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B]	Sur ton téléphone, ouvre [B]%s[/B] et tape le code :[CR][B][COLOR FF35D0E0]%s[/COLOR][/B]
+33333	On your phone, open [B]%s[/B] and enter the code:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Use the same GitHub account on all your boxes.	Sur ton téléphone, ouvre [B]%s[/B] et tape le code :[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Le même compte GitHub sur toutes tes box.
 33334	Boxes linked: %d shared links	Box reliées : %d liens partagés
 33335	Linked to %s · %d links · %d torrents	Relié à %s · %d liens · %d torrents
 33336	Sync now	Synchroniser maintenant

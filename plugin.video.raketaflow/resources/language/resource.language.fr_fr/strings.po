@@ -3145,8 +3145,8 @@ msgid "Link this box (code to type on your phone)"
 msgstr "Relier cette box (code à taper sur le téléphone)"
 
 msgctxt "#33333"
-msgid "On your phone, open [B]%s[/B] and enter the code:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B]"
-msgstr "Sur ton téléphone, ouvre [B]%s[/B] et tape le code :[CR][B][COLOR FF35D0E0]%s[/COLOR][/B]"
+msgid "On your phone, open [B]%s[/B] and enter the code:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Use the same GitHub account on all your boxes."
+msgstr "Sur ton téléphone, ouvre [B]%s[/B] et tape le code :[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Le même compte GitHub sur toutes tes box."
 
 msgctxt "#33334"
 msgid "Boxes linked: %d shared links"
