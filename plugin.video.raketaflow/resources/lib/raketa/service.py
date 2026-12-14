@@ -10,6 +10,7 @@
 - entretien d'une petite box (module perf) : catalogue préparé à l'avance puis rafraîchi quand la
   box ne fait rien, Elementum endormi quand il ne sert pas, stockage nettoyé chaque semaine.
 """
+import importlib
 import json
 import os
 import threading
@@ -22,6 +23,7 @@ from .kodi import T
 
 SCAN_AGES = (0, 24 * 3600, 7 * 24 * 3600)   # jamais, chaque jour, chaque semaine
 PREPARE_AFTER = 4                           # secondes de lecture avant de vérifier s'il y a une suite
+QUEUE_CHECK_EVERY = 30      # film : file « À suivre » regardée toutes les 30 s
 PREPARE_AT = 0.5                            # part de la vidéo vue avant de chercher les liens de la suite
 STILL_IDLE = 90 * 60                        # 1 h 30 sans toucher la télécommande
 DEBRID_EVERY = 3 * 3600                     # entretien des comptes premium
@@ -405,7 +407,7 @@ class Service(object):
             session.saved_at = time.time()
             self._checkpoint(session)
         if not session.prepare_started and session.position > PREPARE_AFTER \
-                and (session.is_episode or _queue_waiting()):
+                and (session.is_episode or self._queue_check(session)):
             # Dès le début : y a-t-il une suite ? Oui : bouton « Épisode suivant » (liens cherchés à
             # la moitié, ou tout de suite si on le presse). Non : pas de bouton.
             session.prepare_started = True
@@ -460,6 +462,16 @@ class Service(object):
             kodi.log('AniSkip (MAL %s) : %s' % (mal_id, ', '.join('%s %d-%d' % (s['type'], s['start'], s['end'])
                                                                    for s in segments)))
 
+    @staticmethod
+    def _queue_check(session, now=None, every=QUEUE_CHECK_EVERY):
+        """Film : une file « À suivre » attend-elle ? Le fichier des listes n'est relu que toutes
+        les 30 s (pas à chaque seconde du film sur une petite box)."""
+        now = time.time() if now is None else now
+        if now - getattr(session, 'queue_checked_at', 0) < every:
+            return False
+        session.queue_checked_at = now
+        return _queue_waiting()
+
     def _skip(self, session):
         segment = nextup.active_segment(session.segments, session.position)
         enabled = session.is_episode and session.position < nextup.INTRO_OFFER_UNTIL \
@@ -477,6 +489,11 @@ class Service(object):
                 dialog.close()
             self.skip_dialog = None
         if not segment or id(segment) in session.handled or segment['type'] == nextup.OUTRO:
+            return
+        if session.intro_done and segment['type'] == nextup.INTRO:
+            # Intro déjà passée avec le bouton du lecteur : son saut arrive (0,5 à 2 s sur une Mi
+            # Box) ; pas de seconde fenêtre « Passer l'intro » entre-temps.
+            session.handled.add(id(segment))
             return
         if not kodi.setting_bool('skip_button', True):
             session.handled.add(id(segment))
@@ -578,6 +595,7 @@ class Service(object):
                 dialog.close()
             setattr(self, name, None)
         self._publish_intro(('', ''))
+        kodi.HOME.clearProperty(nextup.INTRO_SKIPPED)    # « intro passée » ne vaut que pour cette vidéo
 
     def _publish_intro(self, offer):
         if offer != self.intro_offer:
@@ -828,6 +846,7 @@ class Service(object):
             iptvkodi.publish_status()          # « Chaînes mises à jour le … » sur la page TV
         except Exception as error:
             kodi.log('État de la TV : %s' % error, xbmc.LOGWARNING)
+        language = _republish_on_language('')        # langue au démarrage (titres déjà posés)
         while not self.monitor.abortRequested():
             try:
                 trailer.cleanup_stale()       # bande-annonce laissée par une recherche coupée net
@@ -876,6 +895,7 @@ class Service(object):
                     iptvkodi.reload_tv_if_due()        # nouvelle liste ou guide du jour : TV relue au repos
                 except Exception as error:
                     kodi.log('TV : %s' % error, xbmc.LOGWARNING)
+                language = _republish_on_language(language)
             if waited >= next_beat:
                 next_beat = waited + 60
                 try:
@@ -959,6 +979,29 @@ def _queue_waiting():
         return bool(lists.lists().head())
     except Exception:
         return False
+
+
+def _republish_on_language(seen, current=None):
+    """Langue de Kodi changée en cours de route : les titres que le service a posés sur l'accueil
+    (profil, listes, extensions, téléchargements, « Parce que tu as regardé… ») sont réécrits dans
+    la nouvelle langue, sans attendre un redémarrage. Renvoie la langue à retenir."""
+    if current is None:
+        current = xbmc.getLanguage(xbmc.ISO_639_1)
+    if not current or current == seen:
+        return seen
+    if seen:
+        kodi.log('Langue de Kodi : %s → %s, titres de l’accueil réécrits' % (seen, current))
+        for name in ('profiles', 'lists', 'extensions', 'downloads'):
+            try:
+                module = importlib.import_module('.' + name, __package__)
+                (module.publish_rows if name == 'extensions' else module.publish)()
+            except Exception as error:
+                kodi.log('Langue (%s) : %s' % (name, error), xbmc.LOGWARNING)
+        _publish_trakt()
+        worker = threading.Thread(target=_publish_rows)
+        worker.daemon = True
+        worker.start()
+    return current
 
 
 def _publish_rows():

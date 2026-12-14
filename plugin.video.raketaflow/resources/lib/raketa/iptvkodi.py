@@ -856,6 +856,11 @@ def reload_tv_if_due(idle=None):
     kodi.HOME.clearProperty(TV_RELOAD)
     if not has_channels():
         return False
+    from . import tvfav
+    # Favoris changés juste avant (relecture prévue par tvfav) : la liste est déjà écrite, cette
+    # relance la lit aussi ; pas de seconde relance d'IPTV Simple quelques secondes après.
+    kodi.HOME.clearProperty(tvfav.RELOAD_PROPERTY)
+    kodi.HOME.clearProperty(tvfav.REASON_PROPERTY)
     configure_pvr(_paths()[0], current_guide())
     kodi.log('TV : liste et guide relus (%s)' % reason)
     return True
@@ -1119,6 +1124,15 @@ def has_channels(m3u_path=None):
     return '#EXTINF' in (_read_text(m3u_path or _paths()[0]) or '')
 
 
+def _repair_would_disturb():
+    """Réparer la TV redémarre IPTV Simple. Jamais pendant une lecture ; sur une page TV seulement
+    si elle est vide : il n'y a alors rien à faire défiler, la TV est justement cassée (c'est là
+    que l'utilisateur attend la réparation)."""
+    if xbmc.getCondVisibility('Player.HasMedia'):
+        return True
+    return bool(xbmc.getCondVisibility('PVR.HasTVChannels')) and tv_in_use()
+
+
 def tv_gate():
     """IPTV Simple allumé sans liste prête laisse la TV de Kodi bloquée sur « PVR manager is
     starting up » (elle réessaie chaque seconde, sans fin), ce qui alourdit la box pendant
@@ -1129,7 +1143,7 @@ def tv_gate():
     la TV est réparée."""
     if has_channels():
         m3u_path, report_path = _paths()
-        if kodi.has_addon(PVR_ID) and not _pvr_uses(m3u_path) and not tv_in_use():
+        if kodi.has_addon(PVR_ID) and not _pvr_uses(m3u_path) and not _repair_would_disturb():
             kodi.log('IPTV Simple ne lisait pas la liste de Raketa Flow : TV réparée')
             configure_pvr(m3u_path, current_guide())
         return False

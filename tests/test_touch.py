@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Mode tactile (sans Kodi) : détection d'un téléphone ou d'une tablette Android.
+"""Mode tactile (sans Kodi) : détection d'un téléphone ou d'une tablette (Android, iPhone, iPad).
 python3 -m pytest tests"""
 import os
 import sys
@@ -50,3 +50,31 @@ def test_detect_touch_runs_once(monkeypatch):
     calls[:] = []
     assert perf.detect_touch() is False          # déjà fait : on ne retouche plus le choix
     assert calls == []
+
+
+def test_iphone_and_ipad_are_always_touch():
+    # Kodi pour iOS : l'iPhone en paysage (19.5:9) comme l'iPad (4:3) sont tactiles.
+    assert perf.looks_like_phone(2532, 1170, android=False, ios=True)
+    assert perf.looks_like_phone(2048, 1536, android=False, ios=True)
+    # Un iPad Pro branché en 16:9 sur une TV reste tactile : c'est l'appareil qui compte.
+    assert perf.looks_like_phone(1920, 1080, android=False, ios=True)
+    assert not perf.looks_like_phone('', '', android=False, ios=True)
+
+
+def test_detect_touch_on_an_iphone(monkeypatch):
+    state = {'Skin.HasSetting(raketa_touch_checked)': False, 'System.Platform.IOS': True}
+    calls = []
+
+    def builtin(cmd):
+        calls.append(cmd)
+        if cmd == 'Skin.SetBool(raketa_touch_checked)':
+            state['Skin.HasSetting(raketa_touch_checked)'] = True
+
+    labels = {'System.ScreenWidth': '2532', 'System.ScreenHeight': '1170'}
+    monkeypatch.setattr(perf.xbmc, 'getCondVisibility', lambda e: state.get(e, False), raising=False)
+    monkeypatch.setattr(perf.xbmc, 'getInfoLabel', lambda key: labels.get(key, ''), raising=False)
+    monkeypatch.setattr(perf.xbmc, 'executebuiltin', builtin, raising=False)
+    monkeypatch.setattr(perf.kodi, 'notify', lambda *a, **k: calls.append('notify'), raising=False)
+    monkeypatch.setattr(perf.kodi, 'log', lambda *a, **k: None, raising=False)
+    assert perf.detect_touch() is True
+    assert 'Skin.SetBool(raketa_touch)' in calls

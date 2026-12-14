@@ -296,30 +296,36 @@ TOUCH_SETTING = 'raketa_touch'
 TOUCH_CHECKED = 'raketa_touch_checked'
 
 
-def looks_like_phone(width, height, android=True):
+def looks_like_phone(width, height, android=True, ios=False):
     """Téléphone ou tablette : Android sur un écran qui n'est pas en 16:9 (box et TV le sont toutes).
-    20:9, 19.5:9 pour les téléphones, 16:10 ou 4:3 pour les tablettes."""
+    20:9, 19.5:9 pour les téléphones, 16:10 ou 4:3 pour les tablettes.
+    iPhone et iPad (Kodi pour iOS) : toujours tactiles. L'Apple TV est « tvOS », pas « iOS »."""
     try:
         width, height = int(width), int(height)
     except (TypeError, ValueError):
         return False
-    if not android or width <= 0 or height <= 0:
+    if width <= 0 or height <= 0:
+        return False
+    if ios:
+        return True
+    if not android:
         return False
     return abs(float(width) / height - 16.0 / 9) > 0.06
 
 
 def detect_touch():
-    """Une seule fois : allume le mode tactile sur un téléphone ou une tablette Android.
+    """Une seule fois : allume le mode tactile sur un téléphone ou une tablette (Android, iPhone, iPad).
     Le réglage reste modifiable dans Réglages (Raketa Flow) ; on ne le retouche plus ensuite."""
     if xbmc.getCondVisibility('Skin.HasSetting(%s)' % TOUCH_CHECKED):
         return False
     android = xbmc.getCondVisibility('System.Platform.Android')
+    ios = xbmc.getCondVisibility('System.Platform.IOS')
     width = xbmc.getInfoLabel('System.ScreenWidth')
     height = xbmc.getInfoLabel('System.ScreenHeight')
     if not width or not height:
         return False                      # écran pas encore connu : on réessaiera
     xbmc.executebuiltin('Skin.SetBool(%s)' % TOUCH_CHECKED)
-    if looks_like_phone(width, height, android):
+    if looks_like_phone(width, height, android, ios):
         xbmc.executebuiltin('Skin.SetBool(%s)' % TOUCH_SETTING)
         kodi.log('Mode tactile allumé (écran %sx%s)' % (width, height))
         kodi.notify(T(33210))

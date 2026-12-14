@@ -143,7 +143,7 @@
         <control type="label" id="1">
           <left>12</left><top>6</top><height>66</height>
           <font>font13_semi</font><textcolor>focustext</textcolor><aligny>center</aligny>
-          <label>$INFO[ListItem.Label]</label>
+          <label>$VAR[GuideBlockLabel]</label>
         </control>
       </focusedlayout>
     </control>

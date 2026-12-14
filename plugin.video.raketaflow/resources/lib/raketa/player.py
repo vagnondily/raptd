@@ -1137,6 +1137,11 @@ def find_upcoming(info, should_stop=lambda: False):
         clear_next()
         return None
     set_next(upcoming, 'waiting')
+    if should_stop():
+        # La vidéo a changé pile entre le regard ci-dessus et l'écriture : la nouvelle a déjà
+        # effacé le bouton (son arrêt précède cet effacement) ; on retire celui qu'on vient de poser.
+        clear_next()
+        return None
     return upcoming
 
 

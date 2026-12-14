@@ -101,6 +101,19 @@ def main():
     save(white_alpha(ring), MEDIA, 'focus_ring.png')
     save(white_alpha(rounded_mask((200, 300), 14)), MEDIA, 'mask_poster.png')
     save(white_alpha(rounded_mask((320, 180), 12)), MEDIA, 'mask_landscape.png')
+    save(channel_fallback(), MEDIA, 'channel_fallback.png')
+
+
+def channel_fallback():
+    """Logo de chaîne qui ne se charge pas (lien mort, site lent) : petite TV grise au centre de la
+    case au lieu d'une case vide. Couleur « mute » du skin déjà appliquée (le logo, lui, n'est pas
+    teinté) ; le nom de la chaîne reste écrit sous la case."""
+    glyph = Image.open(os.path.join(MEDIA, 'icons', 'livetv.png')).convert('RGBA').resize((72, 72), Image.LANCZOS)
+    alpha = glyph.split()[3].point(lambda a: a * 150 // 255)
+    tinted = Image.merge('RGBA', [Image.new('L', glyph.size, c) for c in (0x6B, 0x72, 0x89)] + [alpha])
+    canvas = Image.new('RGBA', (240, 138), (0, 0, 0, 0))
+    canvas.paste(tinted, ((240 - 72) // 2, (138 - 72) // 2), tinted)
+    return canvas
 
 if __name__ == '__main__':
     main()

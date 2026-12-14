@@ -286,3 +286,32 @@ def test_no_next_episode_no_button_during_raketa_playback():
     button = _control(_osd(), 120)
     visible = button.find('visible').text
     assert '[Player.HasNext + String.IsEmpty(Window(Home).Property(raketa.playing))]' in visible
+
+
+def test_bottom_row_labels_fit_their_button_in_english_and_french():
+    # « Synchro son » était coupé en « Synchro s... » dans des cases de 140.
+    ImageFont = __import__('pytest').importorskip('PIL.ImageFont')
+    import re
+    base = os.path.join(os.path.dirname(__file__), '..')
+    fonts = open(os.path.join(base, 'skin.raketaflow', '1080i', 'Font.xml'), encoding='utf-8').read()
+    name, size = re.search(r'<name>font12</name>\s*<filename>([^<]+)</filename>\s*<size>(\d+)</size>',
+                           fonts).groups()
+    font = ImageFont.truetype(os.path.join(base, 'skin.raketaflow', 'fonts', name), int(size))
+    strings = {}
+    for line in open(os.path.join(base, 'tools', 'i18n', 'skin.tsv'), encoding='utf-8'):
+        parts = line.rstrip('\n').split('\t')
+        if len(parts) >= 3 and parts[0].isdigit():
+            strings[parts[0]] = parts[1:3]
+    row = _control(_osd(), 100)
+    width = int(row.find('itemlayout').get('width'))
+    label = [c for c in row.find('itemlayout').iter('control') if c.get('type') == 'label'][0]
+    assert int(label.find('width').text) == width
+    ids = re.findall(r'\$LOCALIZE\[(\d+)\]', ' '.join(_texts(row.find('content'), 'label')))
+    assert len(ids) >= 12
+    for string_id in ids:
+        for text in strings[string_id]:
+            assert font.getlength(text) <= width - 4, (string_id, text)
+    # Centrage : le décalage suit la largeur des cases.
+    for anim in row.findall('animation'):
+        count = int(re.search(r'NumItems,(\d+)\)', anim.get('condition')).group(1))
+        assert anim.get('end') == '%d,0' % ((1680 - count * width) // 2)

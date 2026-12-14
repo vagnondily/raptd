@@ -24,7 +24,7 @@
     <control type="label">
       <left>160</left><top>92</top><width>380</width><height>36</height>
       <font>font12</font><textcolor>mute</textcolor>
-      <label>$INFO[Container(50).NumItems,, $LOCALIZE[31019]]$INFO[Container(11).ListItem.Label,  ·  ]</label>
+      <label>$INFO[Container(50).NumItems,, $LOCALIZE[31019]]$INFO[Container(11).ListItem.Label, · ]</label>
       <visible>PVR.HasTVChannels</visible>
     </control>
     <control type="button" id="7001">
@@ -67,7 +67,8 @@
       </control>
       <control type="image">
         <left>40</left><top>30</top><width>280</width><height>160</height>
-        <texture background="true">$INFO[Container(50).ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+        <texture background="true" fallback="channel_fallback.png">$INFO[Container(50).ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+        <visible>String.Contains(Container(50).ListItem.Icon,%2f)</visible>
       </control>
       <control type="textbox">
         <left>30</left><top>20</top><width>300</width><height>180</height>
@@ -112,43 +113,45 @@
       </control>
     </control>
 
-    <!-- Groupes : Toutes, Infos, Sport… (les groupes des listes IPTV). -->
+    <!-- Groupes : Toutes, Infos, Sport… (les groupes des listes IPTV). Cases de 340 :
+         « Toutes les chaînes » tient en entier ; un nom plus long défile quand il est choisi. -->
     <control type="list" id="11">
       <left>150</left><top>404</top><width>1720</width><height>72</height>
       <orientation>horizontal</orientation>
       <scrolltime>160</scrolltime>
       <onleft>9000</onleft><onup>7004</onup><ondown>50</ondown>
       <visible>PVR.HasTVChannels</visible>
-      <itemlayout width="300" height="72">
+      <itemlayout width="340" height="72">
         <control type="image">
-          <left>10</left><top>6</top><width>280</width><height>60</height>
+          <left>10</left><top>6</top><width>320</width><height>60</height>
           <texture border="30">pill.png</texture><colordiffuse>panel2</colordiffuse>
         </control>
         <control type="label">
-          <left>30</left><top>6</top><width>240</width><height>60</height>
+          <left>30</left><top>6</top><width>280</width><height>60</height>
           <font>font13_semi</font><textcolor>dim</textcolor><align>center</align><aligny>center</aligny>
           <label>$INFO[ListItem.Label]</label>
         </control>
       </itemlayout>
-      <focusedlayout width="300" height="72">
+      <focusedlayout width="340" height="72">
         <control type="image">
-          <left>10</left><top>6</top><width>280</width><height>60</height>
+          <left>10</left><top>6</top><width>320</width><height>60</height>
           <texture border="30">pill.png</texture><colordiffuse>focus</colordiffuse>
           <visible>Control.HasFocus(11)</visible>
         </control>
         <control type="image">
-          <left>10</left><top>6</top><width>280</width><height>60</height>
+          <left>10</left><top>6</top><width>320</width><height>60</height>
           <texture border="30">pill.png</texture><colordiffuse>line</colordiffuse>
           <visible>!Control.HasFocus(11)</visible>
         </control>
         <control type="label">
-          <left>30</left><top>6</top><width>240</width><height>60</height>
+          <left>30</left><top>6</top><width>280</width><height>60</height>
           <font>font13_semi</font><textcolor>focustext</textcolor><selectedcolor>focustext</selectedcolor><align>center</align><aligny>center</aligny>
           <label>$INFO[ListItem.Label]</label>
+          <scroll>true</scroll>
           <visible>Control.HasFocus(11)</visible>
         </control>
         <control type="label">
-          <left>30</left><top>6</top><width>240</width><height>60</height>
+          <left>30</left><top>6</top><width>280</width><height>60</height>
           <font>font13_semi</font><textcolor>text</textcolor><align>center</align><aligny>center</aligny>
           <label>$INFO[ListItem.Label]</label>
           <visible>!Control.HasFocus(11)</visible>

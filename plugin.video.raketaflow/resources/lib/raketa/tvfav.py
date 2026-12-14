@@ -176,6 +176,9 @@ def reload_if_due(in_use=None):
     reason = kodi.HOME.getProperty(REASON_PROPERTY) or 'liste changée'
     kodi.HOME.clearProperty(REASON_PROPERTY)
     m3u_path, _ = iptvkodi._paths()
+    # Une analyse finie pendant la visite de la TV attendait aussi sa relecture : celle-ci lit la
+    # même liste et le même guide, donc une seule relance d'IPTV Simple (lourde sur une Mi Box).
+    kodi.HOME.clearProperty(iptvkodi.TV_RELOAD)
     iptvkodi.configure_pvr(m3u_path, iptvkodi.current_guide())
     kodi.log('TV : liste relue (%s)' % reason)
     return True

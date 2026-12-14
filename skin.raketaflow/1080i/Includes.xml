@@ -213,6 +213,11 @@
     <value condition="Player.Process(videohwdecoder)">  ·  $LOCALIZE[31175]</value>
     <value condition="!String.IsEmpty(Player.Process(videodecoder))">  ·  $LOCALIZE[31176]</value>
   </variable>
+  <!-- Case sélectionnée du guide : un créneau sans programme (chaîne sans guide) le dit au lieu d'un bloc blanc vide. -->
+  <variable name="GuideBlockLabel">
+    <value condition="String.IsEmpty(ListItem.Label)">$LOCALIZE[31099]</value>
+    <value>$INFO[ListItem.Label]</value>
+  </variable>
   <variable name="GuideGenre">
     <value condition="String.IsEmpty(ListItem.Genre) | String.IsEqual(ListItem.Genre,$LOCALIZE[19499])"></value>
     <value>$INFO[ListItem.Genre,  ·  ]</value>
@@ -314,7 +319,7 @@
     <value condition="!String.IsEmpty(Window(Home).Property(raketa.loading.fanart))">$INFO[Window(Home).Property(raketa.loading.fanart)]</value>
     <value>background.jpg</value>
   </variable>
-  <expression name="SidebarCurrent">[String.IsEqual(ListItem.Property(section),Window(Home).Property(raketa.section)) + !Window.IsActive(TVChannels) + !Window.IsActive(SkinSettings) + !Window.IsActive(Settings)] | [Window.IsActive(TVChannels) + String.IsEqual(ListItem.Property(section),livetv)] | [[Window.IsActive(SkinSettings) | Window.IsActive(Settings)] + String.IsEqual(ListItem.Property(section),settings)]</expression>
+  <expression name="SidebarCurrent">[String.IsEqual(ListItem.Property(section),Window(Home).Property(raketa.section)) + !Window.IsActive(TVChannels) + !Window.IsActive(TVGuide) + !Window.IsActive(SkinSettings) + !Window.IsActive(Settings)] | [Window.IsActive(TVChannels) + String.IsEqual(ListItem.Property(section),livetv)] | [Window.IsActive(TVGuide) + String.IsEqual(ListItem.Property(section),guide)] | [[Window.IsActive(SkinSettings) | Window.IsActive(Settings)] + String.IsEqual(ListItem.Property(section),settings)]</expression>
 
   <!-- ===== Menu latéral (liste 9000) ===== -->
   <include name="SidebarBackdrop">
@@ -594,9 +599,11 @@
         <left>12</left><top>12</top><width>330</width><height>186</height>
         <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
       </control>
+      <!-- Logo qui ne se charge pas (lien mort, site lent) : petite TV grise plutôt qu'une case vide. -->
       <control type="image">
         <left>57</left><top>36</top><width>240</width><height>138</height>
-        <texture background="true">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+        <texture background="true" fallback="channel_fallback.png">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+        <visible>String.Contains(ListItem.Icon,%2f)</visible>
       </control>
       <control type="label">
         <left>30</left><top>12</top><width>294</width><height>186</height>

@@ -58,11 +58,110 @@ def test_menu_is_tidied_once_per_opening_and_waits_for_its_buttons(monkeypatch):
         calls.append(len(calls))
         return next(ready)
     monkeypatch.setattr(ctxmenu, 'tidy', tidy)
-    monkeypatch.setattr(ctxmenu.xbmc if hasattr(ctxmenu, 'xbmc') else sys.modules['xbmc'],
-                        'getCondVisibility', lambda cond: states.pop(0) if states else False, raising=False)
+
+    def cond(expr):
+        if expr == ctxmenu.CHANNEL_PAGES:
+            return True                   # on est sur une page TV
+        return states.pop(0) if states else False
+    monkeypatch.setattr(sys.modules['xbmc'], 'getCondVisibility', cond, raising=False)
     turns = iter(range(len(states)))
     ctxmenu.watch(lambda: next(turns, None) is None, clock=lambda: 0.0, sleep=lambda s: None)
     assert len(calls) == 3            # 1re ouverture : un essai sans boutons puis un vrai ; 2e : un
+
+
+def test_menu_watcher_rests_away_from_channel_pages(monkeypatch):
+    # Pendant une vidéo ou dans les réglages : une seule question par tour, et des tours lents.
+    asked, slept = [], []
+
+    def cond(expr):
+        asked.append(expr)
+        return False
+    monkeypatch.setattr(sys.modules['xbmc'], 'getCondVisibility', cond, raising=False)
+    monkeypatch.setattr(ctxmenu, 'tidy', lambda: (_ for _ in ()).throw(AssertionError('pas de menu')))
+    turns = iter(range(20))
+    ctxmenu.watch(lambda: next(turns, None) is None, clock=lambda: 0.0, sleep=slept.append)
+    assert asked == [ctxmenu.CHANNEL_PAGES] * 20
+    assert slept == [ctxmenu.IDLE] * 20 and ctxmenu.IDLE >= 0.5
+
+
+class _Button(object):
+    def __init__(self, label, menu):
+        self.label, self.menu, self.visible = label, menu, True
+
+    def _alive(self):
+        _event(self.menu)
+        assert not self.menu['freed'], 'bouton touché après la fermeture du menu'
+
+    def getLabel(self):
+        self._alive()
+        return self.label
+
+    def setVisible(self, value):
+        self._alive()
+        self.visible = value
+
+    def setLabel(self, value):
+        self._alive()
+        self.label = value
+
+
+def _event(menu):
+    """Une étape de plus. Le menu commence à se fermer à l'étape close_after ; comme dans Kodi, ses
+    boutons ne sont libérés que deux étapes plus tard (fin du fondu de fermeture)."""
+    menu['step'] += 1
+    start = menu['close_after']
+    if start is not None and menu['step'] > start:
+        menu['open'] = False
+        menu['freed'] = menu['step'] > start + 2
+
+
+def _menu(monkeypatch, labels, close_after=None):
+    """Menu factice : close_after = nombre d'étapes avant que le menu commence à se fermer."""
+    menu = {'open': True, 'freed': False, 'step': 0, 'close_after': close_after}
+    buttons = dict((1001 + i, _Button(label, menu)) for i, label in enumerate(labels))
+
+    class _Window(object):
+        def __init__(self, window_id):
+            pass
+
+        def getControl(self, control_id):
+            _event(menu)
+            assert not menu['freed'], 'bouton cherché après la fermeture du menu'
+            if control_id not in buttons:
+                raise RuntimeError('no control')
+            return buttons[control_id]
+
+        def setFocusId(self, control_id):
+            menu['focus'] = control_id
+
+    def is_open():
+        _event(menu)
+        return menu['open']
+    useless = {14076: ADD, 14077: REMOVE, 10008: 'Lire ensuite', 13347: 'Placer en file d\'attente'}
+    monkeypatch.setattr(sys.modules['xbmcgui'], 'Window', _Window, raising=False)
+    monkeypatch.setattr(sys.modules['xbmc'], 'getLocalizedString', lambda n: useless.get(n, ''), raising=False)
+    monkeypatch.setattr(sys.modules['xbmc'], 'getInfoLabel', lambda key: '1002', raising=False)
+    monkeypatch.setattr(ctxmenu, 'is_favourite', lambda: False)
+    names = {32462: OURS, 33239: 'Ajouter aux favoris TV', 33240: 'Retirer des favoris TV'}
+    monkeypatch.setattr(kodi, 'T', lambda number: names.get(number, str(number)))
+    return buttons, is_open
+
+
+LABELS = ['Lire', ADD, 'Lire ensuite', 'Placer en file d\'attente', 'Gérer…', OURS]
+
+
+def test_tidy_hides_kodi_favourite_and_names_ours(monkeypatch):
+    buttons, is_open = _menu(monkeypatch, LABELS)
+    assert ctxmenu.tidy(is_open) is True
+    assert [b.visible for _, b in sorted(buttons.items())] == [True, False, False, False, True, True]
+    assert buttons[1006].label == 'Ajouter aux favoris TV'
+
+
+def test_tidy_never_touches_a_button_once_the_menu_closes(monkeypatch):
+    # OK ou Retour tout de suite après l'appui long : Kodi libère les boutons à la fin du fondu.
+    for close_after in range(0, 40):
+        buttons, is_open = _menu(monkeypatch, LABELS, close_after)
+        assert ctxmenu.tidy(is_open) is True          # jamais d'accès à un bouton libéré
 
 
 def test_kodi_favourite_button_is_hidden_on_our_own_channel_lists():
