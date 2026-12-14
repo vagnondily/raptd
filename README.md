@@ -67,12 +67,16 @@ Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream 
 - **16 rangées par rubrique**, chargées au fur et à mesure :
   - **Films** : à l’affiche, Top 10, tendances, populaires et box-office Trakt, puis par genre (action, comédie, horreur, science-fiction, thriller, famille, romance) et films français ;
   - **Séries** : tendances et populaires Trakt, puis par genre (policier, drame, comédie, science-fiction, action, mystère), K-dramas et séries françaises ;
-  - **Animés** : tendances, populaires et films d’animation japonais (Trakt), action et films (TMDB) ;
+  - **Animés** : Top 10 des animés, tendances, populaires et films d’animation japonais (Trakt), puis **par genre** : action, comiques, fantastiques et SF, dramatiques, mystère et suspense, pour toute la famille ;
   - **Documentaires** : documentaires populaires (Trakt) en tête.
 
-  Les rangées Trakt viennent des listes publiques de Trakt, lues par vStream : **aucun compte n’est nécessaire**. Une rangée vide est simplement masquée.
+  Dans chaque rubrique, la rangée **Par genre** vient juste après le Top 10 (2.16.0). Les rangées Trakt viennent des listes publiques de Trakt : **aucun compte n’est nécessaire**. Depuis la 2.16.0, Raketa Flow lit lui-même les rangées TMDB et Trakt, en un seul appel, avec la clé de vStream (bien plus rapide sur une Mi Box 2) ; au moindre souci, la rangée repasse par vStream. Un dossier que tu ouvres passe avant les rangées qui se chargent en fond, et une rangée qui n’arrive pas affiche **Réessayer** au lieu d’un dossier vide. Une rangée vide est simplement masquée.
 - **Rubrique vStream** : tout le menu de vStream (Films, Séries, Japanimes, Documentaires, Dramas, sites…) dans le design Raketa Flow, sans quitter le skin.
 - **Recherche rangée par catégories** : Films, Séries, Animés, Sagas, Chaînes TV et « Sur les sites », chacune avec son nombre de résultats.
+- **Page d’un titre** (2.16.0) : appui long sur une affiche → **Informations**. En plus du résumé et des boutons :
+  - **film** : **Toute la saga** (Dune, Dune : Deuxième partie…), dans l’ordre de sortie ;
+  - **série ou animé** : les **Saisons** en pastilles, puis les **épisodes** de la saison choisie (OK lance l’épisode) ;
+  - **Tu pourrais aimer** : des titres proches (OK ouvre leur page ou les saisons).
 - **Sagas** : sur un film qui fait partie d’une saga (Dune, Harry Potter…), le menu contextuel propose **Voir la saga**, et la rangée « La saga … » de l’accueil montre les autres opus dans l’ordre de sortie.
 - **Mes listes** : tes listes de lecture (6 au plus), la file **À suivre** et la rangée **Plateformes** (voir plus bas). Le menu contextuel d’un titre propose **Lire ensuite** et **Ajouter à une liste**.
 - **Même habillage partout** : dans les dossiers de vStream, d’Elementum ou d’autres extensions, le menu et le design restent. Films, séries et saisons s’affichent en affiches, les épisodes en vignettes, les menus en liste.
@@ -133,7 +137,9 @@ Ensuite :
 - **Qualité adaptative** : si la vidéo cale plusieurs fois, Raketa Flow passe à la source plus légère au même endroit. Quand la connexion redevient rapide pendant 10 minutes, il propose de revenir à la qualité d’origine. Désactivable dans les réglages.
 - Le lien qui a marché est retenu pour la fois suivante. Pour choisir toi-même : menu contextuel du titre (touche Menu ou appui long sur OK), puis **Choisir une source**.
 - **Quelle source joue ?** Dans le lecteur, sous le titre : « Source : uqload · 1080p · MULTI » ou « Torrent : <nom du torrent> », puis « ✓ durée vérifiée » ou « ! durée bien plus courte que le titre ». Si la vidéo est bien plus courte que le titre (un extrait, une bande-annonce ou un faux), Raketa Flow te demande : **Garder cette vidéo** ou **Autre source**.
-- **Changer de source** : bouton **Source** dans la rangée du bas du lecteur. Il liste les autres liens et torrents, et **✕ Mauvaise source** écarte celle qui joue pour ce titre (sur toutes tes box reliées) et lance la suivante.
+- **Changer de source** : bouton **Source** dans la rangée du bas du lecteur. Depuis la 2.16.0, **la vidéo continue** pendant que Raketa Flow cherche les autres liens et torrents (petite jauge en haut à droite) ; quand ils sont prêts, la liste s’ouvre et tu choisis. Rien n’est lancé tant que Kodi attend encore un hébergeur (c’est ce qui faisait planter Kodi), et choisir la source qui joue déjà ne relance rien. **La source choisie est retenue** : c’est elle qui part la fois suivante, sur cette box et sur tes box reliées. **✕ Mauvaise source** écarte celle qui joue pour ce titre (sur toutes tes box reliées) et lance la suivante.
+- **Lien retenu qui ne marche plus** (le tien ou celui d’une autre box) : il est retiré tout de suite (pour toutes tes box reliées) et la recherche normale prend le relais, avec tes règles. Il n’y a rien à faire.
+- **Animés et torrents** : le lien ou le torrent qui a marché pour un épisode est retenu comme pour un film : le relancer ne refait pas la recherche. Pour l’épisode suivant, Raketa Flow cherche d’abord **le même genre de lien**, dans la même langue : le même site et le même hébergeur, ou un torrent de la même équipe (« [AnoZu] », « -ToonsHub »…) ; sinon, il passe aux autres, dans l’ordre habituel.
 - **Saisons** : la saison 1 d'abord, les épisodes spéciaux (saison 0) à la fin, sous le nom « Épisodes spéciaux ».
 
 ### Un lecteur complet
@@ -144,7 +150,8 @@ Ensuite :
 - **Épisode suivant préparé à l’avance, sans couper la vidéo** (2.11.0, bouton en haut à droite depuis la 2.11.2) :
   - dès le début de l’épisode, Raketa Flow vérifie s’il y a une suite. S’il y en a une, le bouton **Épisode suivant** s’affiche **en haut à droite**, sous l’heure (▲ depuis la barre de lecture) ; sélectionné, il montre l’épisode et son état (« Appuyer : se prépare pendant la vidéo », recherche en cours, prêt). Il est grisé si aucune source ne marche pour cet épisode ; **sans suite (dernier épisode), il n’y a pas de bouton** ;
   - **à la moitié de l’épisode**, Raketa Flow cherche tout seul un lien qui marche pour l’épisode suivant. Une jauge ronde s’affiche en haut à droite quelques secondes, puis se replie en une **fine barre presque invisible** en haut à droite ; elle revient en entier quand les commandes du lecteur sont ouvertes, et disparaît quand c’est prêt ;
-  - **Suivant pressé pendant l’épisode** (même avant la moitié) : la vidéo continue, la même jauge suit la recherche. Si la suite est trouvée tout de suite, elle se lance ; si la recherche a pris du temps, une petite carte « La suite est prête » propose **Lire maintenant** ou **Continuer à regarder** (le lien reste prêt : **Suivant** le relance aussitôt). Pendant que la suite remplace la vidéo, son écran de chargement s’affiche (image, résumé, étapes), pas l’accueil ;
+  - **Suivant pressé pendant l’épisode** (même avant la moitié) : la vidéo continue, la même jauge suit la recherche. **L’épisode n’est jamais coupé sans te demander** (2.16.0) : quand la suite est prête, une petite carte « La suite est prête » propose **Lire maintenant** ou **Continuer à regarder** (le lien reste prêt : **Suivant** le relance aussitôt). Pendant que la suite remplace la vidéo, son écran de chargement s’affiche (image, résumé, étapes), pas l’accueil ;
+  - **durée suspecte** (épisode bien plus court que prévu) : si tu ne réponds pas à la question, l’épisode continue au lieu de passer à une autre source ;
   - la question « épisode suivant ? » de vStream, qui arrivait avant la moitié de l’épisode, est coupée : Raketa Flow s’en occupe.
 - **Enchaînement automatique** : 40 s avant la fin, une carte « Épisode suivant » apparaît avec un compte à rebours de 10 s, **Lire maintenant** et **Voir le générique**. Après 3 épisodes d’affilée sans toucher la télécommande, Raketa Flow demande « Tu regardes toujours ? ».
 - **Passer l’intro** (séries et animés seulement, jamais pour un film ni la TV) :
@@ -268,6 +275,7 @@ Code oublié : sur une box non reliée, après trois codes faux, Raketa Flow pro
   - le résultat est branché sur IPTV Simple.
 
   Le **rapport** dit ce qui a été gardé et pourquoi le reste a été écarté. L’analyse peut se refaire seule chaque jour ou chaque semaine.
+- **TV réparée toute seule** (2.16.0) : si l’extension IPTV Simple, son instance Raketa Flow ou un module de Kodi dont elle a besoin (comme inputstream.adaptive ou ffmpegdirect) a été éteint après une erreur, Raketa Flow le rallume à l’ouverture de la TV et le dit. Si plusieurs chaînes restent sans image, la TV est relancée sur la liste de Raketa Flow. Une chaîne dont le flux est en panne à la source affiche « Cette chaîne ne répond pas » au lieu de l’écran noir.
 - **TV qui démarre une fois prête** : IPTV Simple reste éteint tant qu’aucune chaîne n’est prête, sinon Kodi tourne en boucle sur « PVR manager is starting up ». Il est allumé une seule fois, dès les premières chaînes. L’instance vide qu’IPTV Simple crée tout seul est reprise par Raketa Flow ou éteinte, et la TV est réparée au démarrage si des chaînes sont prêtes mais qu’IPTV Simple ne les lisait pas. Pendant l’analyse, **TV en direct** et **Guide TV** affichent l’avancement au lieu de l’erreur « aucune extension enregistreur » de Kodi, et la page TV montre où en est l’analyse.
 - **Analyse toujours en arrière-plan** : une fois tes listes choisies, l’analyse démarre sans bloquer l’écran. Une petite barre en bas à droite montre l’avancement et tu peux utiliser Kodi. Elle se met en pause pendant une vidéo ou une chaîne, se cache en plein écran, et IPTV Simple n’est relancé que si la liste a changé. Une seule analyse tourne à la fois.
 - **Reprise après une coupure** : l’avancement est noté sur la box toutes les 20 s. Si la télé s’éteint, si la box se met en veille ou si Kodi est fermé, l’analyse **reprend toute seule** au démarrage suivant de Kodi (environ 40 s après), là où elle s’était arrêtée, sans retester les chaînes déjà faites. Si la connexion tombe pendant l’analyse, elle attend son retour, et les chaînes testées pendant la coupure sont retestées au lieu d’être jugées mortes. Si seul le serveur d’une liste est en panne alors qu’Internet marche, ses chaînes sont jugées mortes et l’analyse continue.
@@ -390,7 +398,11 @@ L’interface existe en **français** et en **anglais**, au choix dans **Réglag
 
 ## Réglages
 
-**Réglages** (en bas du menu) ouvre tous les réglages de Kodi, avec en tête **Apparence Raketa** et **Lecture et sources** (les réglages de Raketa Flow), puis Extensions, Interface, Lecteur, Médias, Enregistreur / TV, Services, Système, Fichiers, Infos sur le système et Évènements. Les réglages de Raketa Flow regroupent :
+**Réglages** (en bas du menu) ouvre tous les réglages de Kodi, avec en tête **Apparence Raketa** et **Lecture et sources** (les réglages de Raketa Flow), puis Extensions, Interface, Lecteur, Médias, Enregistreur / TV, Services, Système, Fichiers, Infos sur le système et Évènements.
+
+**Apparence Raketa** est rangée en **5 rubriques** à gauche (2.16.0) : **Lecture**, **TV**, **Extensions**, **Interface** et **Kodi**. ← et → passent des rubriques aux réglages ; une aide à droite explique la rubrique ou le réglage sélectionné.
+
+Les réglages de Raketa Flow regroupent :
 
 - les réglages de l’extension, en 9 onglets : Lecture, Lecteur, Reprise et mémoire, TV en direct, Torrents et Trakt, Comptes premium, Premium, Box et performances, Installation ;
 - pour la TV : les listes iptv-org, l’analyse des chaînes, son rapport et le guide ;
@@ -403,9 +415,11 @@ L’interface existe en **français** et en **anglais**, au choix dans **Réglag
 
 Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changements, comme **OK**. Seul **Annuler** les oublie. C’est vrai aussi pour vStream, Elementum et les autres extensions.
 
+**Téléchargements** (réglages de l’extension → onglet **Premium**) : **Proposer « Télécharger »** ajoute **Télécharger** au menu de l’appui long des films et des épisodes ; le changement compte tout de suite (2.16.0). **Ouvrir mes téléchargements** ferme les réglages (en gardant tes changements) et ouvre la liste ; si elle est vide, une fenêtre explique comment télécharger.
+
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 558 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 614 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
@@ -417,6 +431,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - les favoris TV (ajout, retrait, ordre, groupe dans la liste M3U) ;
   - les réglages : Retour enregistre, aucune écriture avec une copie périmée, un fournisseur de sous-titres coupé reste coupé ;
   - le choix des torrents d’Elementum (faux fichiers, année, épisode, classement) et la lecture des titres de « Mes listes » par Raketa Flow ;
+  - 2.16.0 : la page d’un titre (saga, saisons, épisodes, suggestions), la recherche d’autres sources derrière la vidéo, le même genre de lien pour l’épisode suivant, la réparation de la TV, les rubriques de la fenêtre Réglages et l’ouverture des téléchargements depuis les réglages ;
   - le pack premium : titres à préparer, badge « Prêt », file des téléchargements, reprise d’un téléchargement coupé (serveur local), vidéos HLS assemblées, pause, repérage HDR / 5.1, filtre et profils Enfants.
   - la 2.15.1 (`tests/test_playback_failed.py`) : réglages avancés de Kodi écrits une seule fois (fichier neuf, réglages et commentaires de l’utilisateur gardés, autre valeur remplacée une fois, fichier abîmé ou étranger laissé tel quel, fichier avec BOM, fichier illisible jamais réécrit), « actif » après le redémarrage, appelés par le service avant sa boucle ;
   - la 2.15.0 (`tests/test_search_crash.py`, `tests/test_recover.py`) : dates lues sans `datetime.strptime` (qui plante dans le Python de Kodi sur Android dès le 2ᵉ script), erreur de la préparation des torrents sans effet sur la recherche, bande-annonce arrêtée quand la recherche échoue, partage entre box qui ne fait jamais échouer une lecture, erreur imprévue notée et annoncée en clair, vidéo ramenée en plein écran après une bande-annonce ratée (et jamais pendant une fenêtre, une lecture audio ou la bande-annonce elle-même), extension TV qui échoue en boucle repérée et désactivée, résumé « EN BREF » du journal, vidage du cache après un plantage, mode prudent et Kodi figé ;
@@ -493,6 +508,7 @@ Le détail des audits (ce qui a été vérifié, chaque défaut trouvé et sa co
 - **AniSkip** et les recommandations demandent Internet. Sans réponse, le bouton Intro et l’apprentissage restent disponibles.
 - **Bande-annonce** : la correction de l’image noire sur Android (Mi Box) n’a pas pu être essayée sur une vraie box Android : sur PC, l’image passait déjà. Essayée dans Kodi avec une vidéo de test, pas avec la vraie extension YouTube (YouTube et TMDB ne sont pas joignables depuis la machine de test). Sans extension YouTube, ou si TMDB n’a pas de bande-annonce pour le titre, l’affiche reste à sa place. Elle prend un peu de connexion pendant la recherche : sur une connexion très lente, mets **Désactivée**.
 - **Redémarrer après une mise à jour** : Android ne permet pas à Kodi de se relancer lui-même. **Redémarrer** recharge donc Raketa Flow (apparence et touches) ; Kodi, lui, a déjà relancé le service avec la nouvelle version. Pour un vrai redémarrage, **Quitter → Redémarrer Kodi** reste disponible.
+- **2.16.0** : la page d’un titre, la lecture directe des rangées TMDB et Trakt et la réparation de la TV ont été essayées dans Kodi avec un TMDB, un vStream et des chaînes simulés, pas avec les vrais services ; le changement de source derrière la vidéo, avec des sources simulées.
 - Le **guide TV** n’affiche que ce que fournit le fichier XMLTV, et beaucoup de listes n’en ont pas.
 - Le dépôt Kodi et la liste des extensions conseillées sont lus sur la branche `main` de ce dépôt GitHub.
 
