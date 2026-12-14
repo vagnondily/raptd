@@ -385,7 +385,7 @@ def _wait_for_start(watcher, timeout, cancelled):
     """True dès que l'image arrive ; False si la source échoue, n'a pas de média ou traîne."""
     begin = time.time()
     idle_since = None
-    monitor = xbmc.Monitor()
+    monitor = kodi.monitor()
     while time.time() - begin < timeout:
         if watcher.started or watcher.is_running():
             return True
@@ -434,7 +434,7 @@ def _seek_to(position):
     """Reprise vérifiée : un saut demandé pendant l'ouverture du flux peut être ignoré."""
     player = xbmc.Player()
     target = max(0, position - 5)
-    monitor = xbmc.Monitor()
+    monitor = kodi.monitor()
 
     def now():
         try:
@@ -473,7 +473,7 @@ def _stop_current():
     if not current.isPlayingVideo():
         return
     current.stop()
-    monitor = xbmc.Monitor()
+    monitor = kodi.monitor()
     for _ in range(30):
         if not current.isPlaying() or monitor.waitForAbort(0.1):
             break
@@ -540,6 +540,8 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
         if work_info.get('key') and not work_info.get('downgraded_from') and not winner.get('offline'):
             # (une baisse de qualité passagère ne devient pas la source préférée du titre)
             info = dict((k, winner[k]) for k in ('host', 'lang', 'height', 'site', 'hdr', 'audio') if winner.get(k))
+            if winner.get('cam'):
+                info['cam'] = 1        # version filmée en salle : une box qui les bloque ne la prendra pas
             resume_store().update(work_info['key'], last_source=winner['path'], last_source_info=info,
                                   **_entry_fields(work_info))
             sync.note_link(work_info['key'], winner['path'], info)    # les autres box reliées aussi
@@ -575,6 +577,18 @@ def _resume_position(key, work_info=None):
             return None                          # Retour : on ne lance rien
         return position if choice == 'resume' else 0
     return position
+
+
+def _saved_resume(key):
+    """Position retenue, sans question (suite lancée par Elementum pendant une vidéo) ; 0 si aucune
+    ou si « ne jamais reprendre »."""
+    if not key or kodi.setting_int('resume_mode', 1) == 2:
+        return 0
+    try:
+        return resume_store().resume_point(key) or 0
+    except Exception as error:               # jamais bloquant pour la suite
+        kodi.log('Reprise : %s' % error, xbmc.LOGDEBUG)
+        return 0
 
 
 def _ask_resume(position, total, work_info):
@@ -619,6 +633,18 @@ def work_from_params(params):
     return work, info
 
 
+def rerank(cached):
+    """Liens gardés en cache, classés avec les réglages d'AUJOURD'HUI (langue, qualité, versions
+    filmées en salle changées depuis) ; les liens morts restent à la fin. Vide : nouvelle recherche."""
+    try:
+        ranked, _ = sources.rank(cached, prefs_from_settings())
+    except Exception as error:
+        kodi.log('Classement du cache : %s' % error, xbmc.LOGWARNING)
+        return cached
+    ranked = [dict((k, v) for k, v in c.items() if k != 'score_key') for c in ranked]
+    return linkcheck.reorder(ranked)[0]
+
+
 def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: False, check=True,
                 fresh=False):
     """Sources classées d'une œuvre : cache (préparé à l'avance) ou recherche dans vStream.
@@ -627,8 +653,10 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
     cache = source_cache()
     cached = cache.get(key, SOURCES_MAX_AGE) if key and not fresh else None
     if cached and cached.get('ranked'):
-        kodi.log('%s : %d sources en cache' % (work.title, len(cached['ranked'])))
-        return cached['ranked'], cached.get('results', []), cached.get('dropped', 0), True
+        ranked = rerank(cached['ranked'])
+        if ranked:
+            kodi.log('%s : %d sources en cache' % (work.title, len(ranked)))
+            return ranked, cached.get('results', []), cached.get('dropped', 0), True
     def search_progress(text, pct):
         # La recherche (5 à 90 %) occupe le début de la barre ; la vérification et les essais, la fin.
         progress(text, min(SEARCH_SHARE, int(pct * SEARCH_SHARE / 90.0)))
@@ -679,7 +707,7 @@ def _end_background(token):
 def _wait_for_user(token, wait=USER_WAIT, sleep=None):
     """Recherche finie en arrière-plan : on attend que l'utilisateur ait fini sa question ou sa fenêtre
     (sinon l'écran de lecture passerait devant et prendrait son clic). False s'il a choisi « Lire maintenant »."""
-    sleep = sleep or xbmc.Monitor().waitForAbort
+    sleep = sleep or kodi.monitor().waitForAbort
     end = time.time() + wait
     while time.time() < end:
         if kodi.HOME.getProperty(BG_TOKEN) != token:
@@ -734,10 +762,11 @@ def _play_queue_head():
 _PREVIEWS = []          # bande-annonce de la recherche en cours (arrêtée même si la recherche plante)
 
 
-def play_work(handle, params, kodi_resume_flag=False, manual=False):
-    """Lecture en un clic ; l'écran de chargement est toujours retiré, même en cas d'erreur."""
+def play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=None):
+    """Lecture en un clic ; l'écran de chargement est toujours retiré, même en cas d'erreur.
+    resume_at : déjà choisi (reprendre ou non) : la question n'est pas reposée."""
     try:
-        _play_work(handle, params, kodi_resume_flag, manual)
+        _play_work(handle, params, kodi_resume_flag, manual, resume_at)
     finally:
         while _PREVIEWS:
             preview = _PREVIEWS.pop()
@@ -752,7 +781,7 @@ def play_work(handle, params, kodi_resume_flag=False, manual=False):
             job.stop()                     # torrents préparés pour rien : Burst s'arrête
 
 
-def _play_work(handle, params, kodi_resume_flag=False, manual=False):
+def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=None):
     """Point d'entrée « a=play » : un film ou un épisode demandé depuis le catalogue."""
     work, work_info = work_from_params(params)
     _gather_details(work_info)
@@ -767,7 +796,8 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
     if not manual and not _while_searching(handle, work_info):
         return
     kodi.HOME.setProperty(LAST_REQUEST, '%.3f' % time.time())
-    resume_at = _resume_position(key, work_info)
+    if resume_at is None:
+        resume_at = _resume_position(key, work_info)
     if resume_at is None:
         _fail(handle, None)
         return
@@ -829,6 +859,8 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
         if try_elementum(handle, work_info, resume_at, state=quick, search=False):
             return
         if quick.get('told'):
+            if not quick.get('resolved'):
+                _fail(handle, '')              # Kodi attend encore sa réponse
             return                             # Retour pendant l'essai
         if quick.get('resolved'):
             handle = -1
@@ -1281,6 +1313,7 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
         kodi.log('%s : le torrent %d (%s) n\'a pas démarré' % (title, index + 1, label or 'Elementum'))
     clear_loading()
     kodi.HOME.clearProperty(PLAYING_PROPERTY)
+    kodi.HOME.clearProperty(ELEMENTUM_PENDING)     # rien n'est parti : une lecture Elementum plus tard n'est pas ce titre
     return False
 
 
@@ -1291,7 +1324,7 @@ def _told(state):
 
 
 def _playing_file():
-    monitor = xbmc.Monitor()
+    monitor = kodi.monitor()
     for _ in range(20):
         try:
             return xbmc.Player().getPlayingFile()
@@ -1306,7 +1339,7 @@ def _next_torrent_pause(seconds=3):
     dialog = xbmcgui.DialogProgress()
     dialog.create(kodi.NAME, T(33319))
     dialog.update(set_progress(T(33319), 95, step=3), T(33319))
-    monitor = xbmc.Monitor()
+    monitor = kodi.monitor()
     try:
         for _ in range(int(seconds * 4)):
             if dialog.iscanceled() or monitor.waitForAbort(0.25):
@@ -1373,7 +1406,7 @@ def _wait_for_torrent(watcher, timeout=TORRENT_TIMEOUT):
     """Elementum affiche ses propres fenêtres (recherche, choix, mise en mémoire) : on attend la fin."""
     begin = time.time()
     idle_since = None
-    monitor = xbmc.Monitor()
+    monitor = kodi.monitor()
     while time.time() - begin < timeout:
         if watcher.started or watcher.is_running():
             return True
@@ -1431,8 +1464,8 @@ def _fail(handle, message):
 
 def _settle_kodi_failure(seconds=3):
     """Comme _hide_kodi_failure, mais attend que le message de Kodi soit passé (refermé) avant de
-    continuer : rien ne doit démarrer pendant que Kodi termine la lecture qu'il abandonne."""
-    monitor = xbmc.Monitor()
+    continuer : rien ne doit démarrer pendant que Kodi termine la lecture qu'il abandonne.
+    Appelée aussi depuis le fil de la bande-annonce : pas de xbmc.Monitor ici (fil court)."""
     end = time.time() + seconds
     while time.time() < end:
         if xbmc.getCondVisibility('Window.IsVisible(okdialog)'):
@@ -1440,10 +1473,9 @@ def _settle_kodi_failure(seconds=3):
             for _ in range(20):
                 if not xbmc.getCondVisibility('Window.IsVisible(okdialog)'):
                     break
-                monitor.waitForAbort(0.1)
+                time.sleep(0.1)
             return True
-        if monitor.waitForAbort(0.1):
-            return False
+        time.sleep(0.1)
     return False
 
 
@@ -1614,7 +1646,10 @@ def play_next(auto=False):
     if kodi.HOME.getProperty(NEXT_PREFIX + 'via') == 'elementum':
         # La suite n'existe pas sur les sites vStream : directement Elementum, sans nouvelle recherche.
         _, next_info = work_from_params(dict(parse_qsl(urlsplit(url).query)))
-        if try_elementum(-1, next_info, asked=True):
+        resume_at = _resume_position(next_info.get('key'), next_info)   # déjà commencé : reprendre ?
+        if resume_at is None:
+            return                                   # Retour à la question : rien ne se lance
+        if try_elementum(-1, next_info, resume_at, asked=True):
             return
     play_url(url, behind=True, auto=auto)
 
@@ -1855,7 +1890,7 @@ def _play_behind(params, auto=False, player=None, sleep=None):
     if not kodi.has_addon(vstream.ADDON_ID):
         kodi.notify(T(32307), ms=5000)
         return
-    monitor = xbmc.Monitor()
+    monitor = kodi.monitor()
     sleep = sleep or monitor.waitForAbort
     since = time.time()
     token = '%s@%.3f' % (key, since)
@@ -1910,7 +1945,7 @@ def _play_behind(params, auto=False, player=None, sleep=None):
         if not instant and not ranked:
             gauge.close()
             _mark_next(work_info, 'none')   # bouton grisé : pas de carte « À suivre » qui ne lance rien
-            if not try_elementum(-1, work_info, 0):
+            if not try_elementum(-1, work_info, _saved_resume(key)):
                 kodi.notify(T(33236) % _prep_label(work_info), ms=6000)
             return
         if not auto and not instant and time.time() - search_started >= ASK_AFTER and current.playing():
@@ -1943,7 +1978,7 @@ def _play_behind(params, auto=False, player=None, sleep=None):
         if outcome.get('cancelled'):
             return                             # Retour : rien n'a échoué, le lien reste retenu
         _forget_instant(key, instant)
-        play_work(-1, params)               # lien mémorisé mort : recherche normale (la vidéo est arrêtée)
+        play_work(-1, params, resume_at=resume_at)   # lien mémorisé mort : recherche normale, sans reposer la question
         return
     if not play_candidates(-1, ranked, work_info, resume_at, stop_first=True):
         _all_failed(work, ranked, work_info, resume_at)
@@ -2063,6 +2098,33 @@ def _shared_torrent(work_info):
     return None
 
 
+JOB_INFO = 'raketa.job.%s'          # titre et position donnés par le service
+JOB_RESULT = 'raketa.job.%s.done'   # '1' : une autre source joue ; '0' : rien de lancé
+
+
+def run_job(do, token):
+    """Relance demandée par le service (a=job) : ici, dans le fil principal d'un appel de
+    l'extension, les xbmc.Player / xbmc.Monitor de la lecture sont sans danger."""
+    if not token:
+        return
+    raw = kodi.HOME.getProperty(JOB_INFO % token)
+    kodi.HOME.clearProperty(JOB_INFO % token)      # pris : le service sait que l'appel a démarré
+    done = False
+    try:
+        data = json.loads(raw) if raw else {}
+        info = data.get('info') or {}
+        if do in ('down', 'up'):
+            done = bool(switch_quality(info, do))
+        elif do == 'reject':
+            done = bool(reject_playing(info))
+        elif do == 'reconnect':
+            done = bool(reconnect(info, data.get('position') or 0))
+    except Exception as error:
+        kodi.log('Relance (%s) : %s' % (do, error), xbmc.LOGWARNING)
+    finally:
+        kodi.HOME.setProperty(JOB_RESULT % token, '1' if done else '0')
+
+
 def _playing_info():
     raw = kodi.HOME.getProperty(PLAYING_PROPERTY)
     try:
@@ -2115,6 +2177,9 @@ def switch_quality(info, direction):
         limit = now.get('height') or sources.UNKNOWN_HEIGHT
         backups = [c for c in ranked if c is not chosen and c.get('path') != current
                    and (c.get('height') or sources.UNKNOWN_HEIGHT) < limit]
+        # Rien de plus léger ne part : on revient à la source qui jouait (sinon plus rien ne joue).
+        if now or current:
+            backups.append(now or {'path': current})
     else:
         original = info.get('downgraded_from')
         chosen = next((c for c in ranked if c.get('path') == original), None)

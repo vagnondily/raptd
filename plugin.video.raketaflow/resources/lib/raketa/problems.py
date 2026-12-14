@@ -29,6 +29,11 @@ OUR_PVR = 'pvr.iptvsimple'    # la seule extension TV dont Raketa Flow se sert
 PVR_FAILS = 3                 # échecs de connexion (dans la fin du journal) avant de la désactiver
 
 PVR_LINE = re.compile(r'AddOnLog: (pvr\.[\w.]+): (.*)')
+# Connexion réussie après des échecs (Wi-Fi revenu après la veille) : les échecs d'avant ne comptent plus.
+PVR_SUCCESS = re.compile(r"(?<!not )(?<!n't )\b(connected to|connection (established|restored|successful)"
+                         r"|logged in|login successful|successfully connected)\b", re.I)
+PVR_SEEN = 'raketa.pvrguard.seen'   # heure de la dernière ligne du journal déjà regardée
+STAMP = re.compile(r'^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(\.\d+)?)')
 PVR_FAILURE = re.compile(r"(unable to|could not|couldn't|cannot|can't|failed to) (open|connect|reach|log ?in)"
                          r"|connection\b.{0,40}\b(refused|failed|timed out)|not reachable"
                          r"|didn't return a status line", re.I)
@@ -161,9 +166,25 @@ def failing_pvr(lines, minimum=PVR_FAILS):
     counts = {}
     for line in lines:
         found = PVR_LINE.search(line)
-        if found and found.group(1) != OUR_PVR and PVR_FAILURE.search(found.group(2)):
+        if not found or found.group(1) == OUR_PVR:
+            continue
+        if PVR_FAILURE.search(found.group(2)):
             counts[found.group(1)] = counts.get(found.group(1), 0) + 1
+        elif PVR_SUCCESS.search(found.group(2)):
+            counts.pop(found.group(1), None)        # elle s'est reconnectée : elle marche
     return dict((name, n) for name, n in counts.items() if n >= minimum)
+
+
+def _stamp(line):
+    found = STAMP.match(line)
+    return found.group(1) if found else ''
+
+
+def new_lines(lines, seen):
+    """Lignes écrites après la dernière vérification (heure en tête de chaque ligne du journal)."""
+    if not seen:
+        return list(lines)
+    return [line for line in lines if _stamp(line) > seen]
 
 
 def addon_name(addon_id):
@@ -176,11 +197,18 @@ def addon_name(addon_id):
 
 def check_foreign_pvr(lines=None):
     """Service : désactive une extension TV étrangère qui ne trouve pas son serveur. Rend les noms."""
-    if not kodi.setting_bool('pvr_guard', True):
-        return []
+    if not kodi.setting_bool('pvr_guard', True) or kodi.playing():
+        return []                         # rien pendant une vidéo ou une chaîne
     lines = read_tail(kodi_log_path(), 256 * 1024) if lines is None else lines
+    # Seulement les lignes nouvelles depuis la dernière vérification : des échecs anciens (avant
+    # une reconnexion, avant que l'utilisateur la rallume) ne l'éteignent pas de nouveau.
+    seen = kodi.HOME.getProperty(PVR_SEEN)
+    fresh = new_lines(lines, seen)
+    last = next((_stamp(line) for line in reversed(lines) if _stamp(line)), '')
+    if last and last > seen:
+        kodi.HOME.setProperty(PVR_SEEN, last)
     stopped = []
-    for addon_id, count in sorted(failing_pvr(lines).items()):
+    for addon_id, count in sorted(failing_pvr(fresh).items()):
         if not kodi.addon_enabled(addon_id):
             continue
         name = addon_name(addon_id)       # avant de l'éteindre : Kodi ne donne plus son nom après

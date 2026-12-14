@@ -3375,3 +3375,11 @@ msgstr "Désactiver une extension TV qui échoue sans cesse (autre que celle de 
 msgctxt "#33394"
 msgid "Something went wrong. Details: Settings › Box and performance › Raketa Flow log"
 msgstr "Un souci est survenu. Détails : Réglages › Box et performances › Journal de Raketa Flow"
+
+msgctxt "#33395"
+msgid "Stop following the profile %s"
+msgstr "Ne plus suivre le profil %s"
+
+msgctxt "#33396"
+msgid "Profile %s no longer followed (%d lists removed)"
+msgstr "Profil %s plus suivi (%d listes retirées)"

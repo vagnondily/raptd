@@ -270,6 +270,14 @@ def ask_restart(after=None, before=None):
             continue
         break
     if choice == 1:
+        if kodi.playing():
+            # Une vidéo est repartie sous la question (réseau revenu) : on ne la coupe pas, la
+            # question reviendra quand rien ne joue.
+            kodi.HOME.setProperty(PENDING, after)
+            kodi.HOME.setProperty(PENDING_FROM, before or '')
+            kodi.HOME.clearProperty(ASKED)
+            kodi.log('Redémarrage après la mise à jour : reporté (une vidéo joue)')
+            return False
         restart_soft()
         return True
     kodi.log('Redémarrage après la mise à jour : plus tard')
@@ -319,7 +327,7 @@ def place_zip(data, addon_id, addons_dir, temp_dir):
 
 
 def _wait_for(todo, seconds, dialog, start, end):
-    monitor = xbmc.Monitor()
+    monitor = kodi.monitor()
     waited = 0.0
     while waited < seconds and not monitor.abortRequested():
         if all(version_key(installed_version(k) or '0') >= version_key(v[1]) for k, v in todo.items()):

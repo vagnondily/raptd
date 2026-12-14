@@ -2,6 +2,8 @@
 """Petites aides autour de l'API Kodi."""
 import json
 import os
+import threading
+import time
 
 import xbmc
 import xbmcaddon
@@ -72,9 +74,10 @@ def _note_pending(key, old, new):
     pending[key] = entry
     try:
         os.makedirs(PROFILE, exist_ok=True)
-        with open(path + '.tmp', 'w', encoding='utf-8') as handle:
+        temp = '%s.%d.%d.tmp' % (path, os.getpid(), threading.get_ident())   # un fichier par fil
+        with open(temp, 'w', encoding='utf-8') as handle:
             json.dump(pending, handle)
-        os.replace(path + '.tmp', path)
+        os.replace(temp, path)
     except OSError:
         pass
 
@@ -130,11 +133,67 @@ def reload_settings():
 
 
 def settings_monitor():
-    """Moniteur du service : relit les réglages dès que l'utilisateur les enregistre."""
+    """Moniteur du service : relit les réglages dès que l'utilisateur les enregistre. Partagé avec
+    les fils du service (voir monitor())."""
     class SettingsMonitor(xbmc.Monitor):
         def onSettingsChanged(self):
             reload_settings()
-    return SettingsMonitor()
+    return share_monitor(SettingsMonitor())
+
+
+# Un xbmc.Monitor ou un xbmc.Player s'inscrit chez Kodi au nom du fil qui le crée : créé dans un
+# fil court, Kodi peut encore lui parler une fois ce fil fini (plantage possible, surtout sur
+# Android). Un seul moniteur par appel de l'extension, créé dans le fil principal (ou donné par le
+# service) et partagé ; un fil qui n'en a pas attend simplement avec time.sleep.
+_SHARED = {}
+_ENTRY_THREAD = threading.get_ident()      # fil qui a chargé l'extension : celui de l'appel de Kodi
+
+
+class _Sleeper(object):
+    """Même usage qu'un xbmc.Monitor (attente, arrêt de Kodi), sans rien inscrire chez Kodi."""
+
+    def abortRequested(self):
+        return False
+
+    def waitForAbort(self, timeout=None):
+        end = time.time() + (timeout if timeout is not None else 24 * 3600)
+        while True:
+            left = end - time.time()
+            if left <= 0:
+                return False
+            time.sleep(min(0.1, left))
+
+
+def share_monitor(monitor):
+    _SHARED['monitor'] = monitor
+    return monitor
+
+
+def monitor():
+    """Moniteur sûr dans n'importe quel fil (à utiliser à la place de xbmc.Monitor())."""
+    shared = _SHARED.get('monitor')
+    try:
+        current = shared is not None and isinstance(shared, xbmc.Monitor)
+    except TypeError:                      # (tests : xbmc.Monitor remplacé par une fonction)
+        current = False
+    if current:
+        return shared
+    if threading.get_ident() == _ENTRY_THREAD or threading.current_thread() is threading.main_thread():
+        # Fil de l'appel lui-même (Kodi le montre à Python comme un « Dummy » thread, pas comme le
+        # fil principal) : un vrai moniteur, qui fait aussi arriver les signaux du lecteur
+        # (onAVStarted…) pendant ses attentes.
+        return share_monitor(xbmc.Monitor())
+    return _Sleeper()
+
+
+def playing():
+    """xbmc.Player().isPlaying(), sans créer de Player (sûr dans un fil)."""
+    return bool(xbmc.getCondVisibility('Player.HasMedia'))
+
+
+def playing_video():
+    """xbmc.Player().isPlayingVideo(), sans créer de Player (sûr dans un fil)."""
+    return bool(xbmc.getCondVisibility('Player.HasVideo'))
 
 
 def log(message, level=xbmc.LOGINFO):

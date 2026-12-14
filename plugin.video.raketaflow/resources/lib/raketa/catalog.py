@@ -179,7 +179,7 @@ def _from_elementum(item, out, an):
         show = textmatch.strip_tags(item.get('showtitle') or '') or title
         show_id, season, episode = match.groups()
         out.update(kind='episode', mediatype='episode', tvshowtitle=show, title=title,
-                   season=int(season), episode=int(episode),
+                   season=int(season), episode=int(episode), tmdb=show_id,   # menu : liste, file
                    path=plugin_url(a='play', k='episode', id=show_id, t=show, s=season, e=episode, an=an))
         return out
     match = _EL_SHOW.match(route)
@@ -229,7 +229,7 @@ def convert(item, widget=False, anime=False):
         site_url = params.get('siteUrl', '')
         if params.get('sSeason') and params.get('sEpisode') and function == 'showSearch':
             show = _first(params.get('sMovieTitle'), params.get('searchtext'))
-            out.update(kind='episode', mediatype='episode', tvshowtitle=show,
+            out.update(kind='episode', mediatype='episode', tvshowtitle=show, tmdb=tmdb,
                        season=int(params['sSeason']), episode=int(params['sEpisode']),
                        path=plugin_url(a='play', k='episode', id=tmdb, t=show,
                                        s=params['sSeason'], e=params['sEpisode'], an=an))

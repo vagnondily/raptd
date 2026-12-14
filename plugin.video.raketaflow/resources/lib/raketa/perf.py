@@ -198,7 +198,7 @@ def elementum_wake(wait=45, should_stop=lambda: False):
     kodi.set_activity(T(32940))
     try:
         kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': ELEMENTUM, 'enabled': True})
-        monitor = xbmc.Monitor()
+        monitor = kodi.monitor()
         end = time.time() + wait
         while time.time() < end and not should_stop() and not monitor.abortRequested():
             if _daemon_answers(1):
@@ -214,7 +214,7 @@ def elementum_wake(wait=45, should_stop=lambda: False):
 def elementum_settle(wait=10, should_stop=lambda: False):
     """Après un changement de réglages, Elementum relit sa configuration : on attend qu'il
     réponde de nouveau avant de lui demander une recherche."""
-    monitor = xbmc.Monitor()
+    monitor = kodi.monitor()
     if monitor.waitForAbort(1):
         return False
     end = time.time() + wait
@@ -228,7 +228,7 @@ def elementum_settle(wait=10, should_stop=lambda: False):
 
 def elementum_sleep_if_idle(force=False):
     """Endort Elementum quand il ne sert pas (il garde sinon 50 à 150 Mo de mémoire)."""
-    if not elementum_on_demand() or not kodi.has_addon(ELEMENTUM) or xbmc.Player().isPlaying():
+    if not elementum_on_demand() or not kodi.has_addon(ELEMENTUM) or kodi.playing():
         return False
     try:
         used = int(kodi.HOME.getProperty('raketa.elementum.used') or 0)
@@ -614,7 +614,7 @@ def warm_now():
     def on_row(number, total):
         dialog.update(int(100 * (number - 1) / max(1, total)), kodi.NAME, T(32941) % (number, total))
     try:
-        ready = warm_catalog(xbmc.Monitor().abortRequested, force=True, on_row=on_row)
+        ready = warm_catalog(kodi.monitor().abortRequested, force=True, on_row=on_row)
     finally:
         dialog.close()
     kodi.notify(T(32943) % ready)

@@ -138,7 +138,8 @@ def list_path(handle, path, widget, params=None):
     if next_page and not more and not widget:
         item = xbmcgui.ListItem(T(32344))
         item.setArt({'icon': 'special://skin/media/icons/next.png'})
-        xbmcplugin.addDirectoryItem(handle, plugin_url(a='browse', u=next_page, n=params.get('n', '')), item, True)
+        xbmcplugin.addDirectoryItem(handle, plugin_url(a='browse', u=next_page, n=params.get('n', ''),
+                                                       an=params.get('an', '')), item, True)   # animés : saut d'intro
     _end(handle, catalog.content_type(entries), widget)
 
 
@@ -186,7 +187,11 @@ def list_continue(handle, widget):
             art = _repair_art(entry) or art
         listing_entry = {'label': label, 'title': label, 'art': art, 'path': url,
                          'kind': entry.get('kind'), 'key': entry['key'], 'year': entry.get('year'),
-                         'mediatype': 'episode' if entry.get('kind') == 'episode' else 'movie'}
+                         'mediatype': 'episode' if entry.get('kind') == 'episode' else 'movie',
+                         # Menu de l'appui long (liste, file, saga) : le titre de la série et son
+                         # numéro TMDB, pas « Dark S01E02 S00E00 » sans numéro.
+                         'tmdb': entry.get('tmdb'), 'tvshowtitle': entry.get('show'),
+                         'season': entry.get('season'), 'episode': entry.get('episode')}
         item = _listitem(listing_entry, (entry.get('position', 0), entry.get('total', 0)))
         if entry['key'] in offline and downloads.local_file(entry['key']):
             item.setProperty('raketa.offline', 'true')    # badge « Téléchargé » : sur la box, même sans internet
@@ -626,6 +631,8 @@ def _run(argv, handle, params):
     elif action == 'addons':
         from . import extensions
         extensions.list_addons(handle)
+    elif action == 'job':
+        player.run_job(params.get('do', ''), params.get('token', ''))
     elif action == 'next':
         player.play_next(auto=params.get('auto') == '1')
     elif action == 'episodes':

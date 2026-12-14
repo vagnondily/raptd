@@ -151,6 +151,9 @@ def fetch_details(kind, tmdb, api_key, language='fr-FR', timeout=5):
 
 # --- Côté Kodi ----------------------------------------------------------------------------------
 
+MISS_FOR = 30 * 60                     # une fiche TMDB introuvable n'est redemandée qu'après 30 min
+
+
 def details_for(kind, tmdb):
     """IMDb, images et saga d'un titre TMDB, gardés 90 jours (sous-titres, affiches, sagas)."""
     import os
@@ -165,6 +168,8 @@ def details_for(kind, tmdb):
     known = cache.get(key, 90 * 24 * 3600)
     if known is not None:
         return known
+    if cache.get('miss:' + key, MISS_FOR) is not None:
+        return {}                       # échec récent : pas 5 s d'attente à chaque affiche ou lecture
     try:
         api_key = xbmcaddon.Addon('plugin.video.vstream').getSetting('api_tmdb')
     except RuntimeError:
@@ -174,8 +179,9 @@ def details_for(kind, tmdb):
     language = xbmc.getLanguage(xbmc.ISO_639_1) or 'fr'
     try:
         found = fetch_details(kind, tmdb, api_key, '%s-%s' % (language, language.upper()))
-    except Exception as error:          # pas de réseau : on réessaiera la prochaine fois
+    except Exception as error:          # pas de réseau : on réessaiera dans un moment
         kodi.log('Fiche TMDB %s : %s' % (key, error), xbmc.LOGDEBUG)
+        cache.put('miss:' + key, 1)
         return {}
     cache.put(key, found)
     return found

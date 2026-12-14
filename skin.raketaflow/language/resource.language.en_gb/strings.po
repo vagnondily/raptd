@@ -1109,7 +1109,7 @@ msgid "Go to playlist"
 msgstr ""
 
 msgctxt "#31310"
-msgid "Show login screen on startup"
+msgid "Login screen on startup"
 msgstr ""
 
 msgctxt "#31311"

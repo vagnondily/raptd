@@ -78,7 +78,7 @@ def test_the_trailer_is_stopped_when_the_search_fails(monkeypatch):
         def stop(self, wait=True):
             stopped.append(wait)
 
-    def search_that_fails(handle, params, flag, manual):
+    def search_that_fails(handle, params, flag, manual, resume_at=None):
         player._PREVIEWS.append(_Preview())          # la bande-annonce est déjà partie
         raise TypeError("'NoneType' object is not callable")
     monkeypatch.setattr(player, '_play_work', search_that_fails)
@@ -195,6 +195,9 @@ def test_the_failing_tv_addon_is_turned_off_and_said_once(tmp_path, monkeypatch)
     monkeypatch.setattr(kodi, 'jsonrpc', rpc)
     monkeypatch.setattr(kodi, 'notify', lambda text, ms=0: told.append(text))
     monkeypatch.setattr(problems, 'addon_name', lambda addon: 'DVBViewer Client')
+    from test_elementum import _Home
+    monkeypatch.setattr(kodi, 'HOME', _Home())
+    monkeypatch.setattr(kodi, 'playing', lambda: False)
     lines = [DVB % s for s in (11, 21, 31)]
     assert problems.check_foreign_pvr(lines) == ['pvr.dvbviewer']
     assert calls == [('Addons.SetAddonEnabled', {'addonid': 'pvr.dvbviewer', 'enabled': False})]

@@ -842,3 +842,5 @@
 33392	DETAILS FOR DEVELOPERS (latest first)	DÉTAILS POUR LES DÉVELOPPEURS (les plus récents en haut)
 33393	Turn off a TV add-on that keeps failing (not Raketa Flow's)	Désactiver une extension TV qui échoue sans cesse (autre que celle de Raketa Flow)
 33394	Something went wrong. Details: Settings › Box and performance › Raketa Flow log	Un souci est survenu. Détails : Réglages › Box et performances › Journal de Raketa Flow
+33395	Stop following the profile %s	Ne plus suivre le profil %s
+33396	Profile %s no longer followed (%d lists removed)	Profil %s plus suivi (%d listes retirées)

@@ -5,7 +5,8 @@
      deux fois la fenêtre précédente, et l'écran reste noir. On note la demande ; le timer
      raketa_back_stop (Timers.xml) arrête la lecture juste après, une fois l'écran changé. -->
 <window>
-  <onunload condition="!Skin.HasSetting(back_keeps_playing) + Player.HasVideo">SetProperty(raketa.backstop,1,home)</onunload>
+  <onunload condition="!Skin.HasSetting(back_keeps_playing) + Player.HasVideo + String.IsEmpty(Window(Home).Property(raketa.nobackstop))">SetProperty(raketa.backstop,1,home)</onunload>
+  <onunload>ClearProperty(raketa.nobackstop,home)</onunload>
   <controls>
     <!-- Barre rapide pendant une avance / un retour, ou en pause. -->
     <control type="group">

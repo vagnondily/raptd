@@ -284,7 +284,7 @@ Code oublié : sur une box non reliée, après trois codes faux, Raketa Flow pro
 Raketa Flow ne fournit **aucune liste de chaînes privée** :
 
 - **Canal+** et son bouquet à Madagascar (**Novelas TV**, **Novegasy**, **GSTV**, A+…) demandent un abonnement : il n’en existe pas de version gratuite légale, et ces chaînes sont retirées de la liste Raketa Flow. Pour le replay et le direct gratuits et légaux, l’assistant propose **Catch-up TV & More**.
-- **Madagascar** : les listes publiques contiennent peu de flux malgaches, souvent hors ligne. La liste Raketa Flow garde ceux qui marchent le jour où elle passe, et son rapport dit quelles chaînes de `madagascar-channels.csv` ont été trouvées et lesquelles manquent.
+- **Madagascar** : les listes publiques contiennent peu de flux malgaches, souvent hors ligne. Plusieurs chaînes malgaches ont un nom porté aussi ailleurs (`iptv/madagascar-homonyms.txt`) : la « RTA » trouvée jusqu’à la 2.15.1 était la télévision d’État afghane. Pour ces chaînes, le nom ne suffit plus : il faut le pays MG, un `tvg-id` en « .mg », un serveur en .mg ou une liste de Madagascar. La liste Raketa Flow garde ceux qui marchent le jour où elle passe, et son rapport dit quelles chaînes de `madagascar-channels.csv` ont été trouvées et lesquelles manquent.
 
 ### Comptes premium
 
@@ -310,7 +310,7 @@ Ce qu’offrent les abonnements « Premium » des grandes plateformes, réglable
 - **Rangées Trakt** (tendances, populaires, box-office, animés, documentaires) : listes publiques, sans compte.
 - **Ma liste** : séries en cours, liste Trakt, recommandations et tendances. Les listes viennent d’Elementum, mais un titre touché se lance par Raketa Flow comme partout (vStream d’abord, puis Elementum). Elle n’apparaît qu’une fois Elementum relié à ton compte Trakt (**Réglages Raketa Flow → Torrents et Trakt → Connecter mon compte Trakt dans Elementum**). L’extension Trakt reliée pendant l’installation sert, elle, à noter ce que tu regardes (« scrobbling »).
 - **Choix du torrent par Raketa Flow** (Elementum 0.1.115 ou plus récent) : Raketa Flow demande à Elementum la liste des torrents, sans afficher sa fenêtre, puis :
-  - écarte les faux fichiers (`.exe`, `.zip`, `.rar`… : n’ouvre jamais un tel fichier), les versions filmées en salle, la mauvaise année ou le mauvais épisode et les torrents avec moins de 3 sources ;
+  - écarte les faux fichiers (`.exe`, `.zip`, `.rar`… : n’ouvre jamais un tel fichier), les versions filmées en salle, la mauvaise année ou le mauvais épisode et les torrents sans aucune source (ceux qui en ont moins de 3 sont essayés après les autres) ;
   - classe le reste avec tes règles (langue, qualité, sources) et lance le meilleur, avec l’avancement de la mise en mémoire sur son écran ;
   - si un torrent ne donne pas de vidéo, essaie le suivant (3 au plus) ;
   - ne cherche pas en torrent un film qui n’est pas encore sorti (ce sont presque toujours des faux).
@@ -405,7 +405,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 509 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 558 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
@@ -471,7 +471,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - en 2.10.0 : l’analyse lancée seule après la mise à jour, avec la vraie liste GitHub (4 709 chaînes) ; « Déjà à jour : liste Raketa Flow du 13/12 » ; une liste GitHub plus récente reprise sans analyse (TV relancée tout de suite à la demande, pas relancée quand les chaînes sont les mêmes) ; une relecture demandée pendant que la page TV est ouverte, faite seulement après le retour à l’accueil ; la ligne d’état en haut de la page TV ; une chaîne morte ajoutée à une liste, testée à la 1ʳᵉ analyse puis écartée sans test à la 2ᵉ.
   - en 2.8.0 : passage d’un profil adulte au profil Enfants, puis au profil principal protégé par un code (mauvais code puis bon code), et choix au démarrage, avec chaque fois les rangées du bon profil ; Gauche sur le premier profil qui ne saute plus sur « Ajouter un profil » ; un rappel de chaîne affiché à l’heure avec « Regarder | Annuler », **Annuler** qui le ferme sans qu’il revienne (le bouton d’origine de Kodi, lui, le recréait aussitôt) ; la liste Raketa Flow intégrée qui relance l’analyse au démarrage.
 
-Le détail de l’audit 2.5.1 (ce qui a été vérifié, chaque défaut trouvé et sa correction) est dans [`docs/AUDIT-2.5.1.md`](docs/AUDIT-2.5.1.md).
+Le détail des audits (ce qui a été vérifié, chaque défaut trouvé et sa correction) est dans [`docs/AUDIT-2.15.2.md`](docs/AUDIT-2.15.2.md) (41 défauts corrigés) et [`docs/AUDIT-2.5.1.md`](docs/AUDIT-2.5.1.md).
 
 ## Limites connues
 

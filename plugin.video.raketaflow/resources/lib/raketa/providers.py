@@ -288,6 +288,10 @@ def list_row(handle, widget):
         xbmcplugin.addDirectoryItem(handle, plugin_url(a='platform', id=list_key(info['path'])), item, False)
     item = xbmcgui.ListItem(kodi.T(ADD_TRAKT))
     item.setArt({'icon': 'special://skin/media/icons/list.png', 'thumb': 'special://skin/media/icons/list.png'})
+    # Profils suivis : pas de tuile à eux, on arrête de les suivre depuis l'appui long sur « Ajouter ».
+    item.addContextMenuItems([(kodi.T(33395) % info.get('name', info['path']),
+                               'RunPlugin(%s)' % plugin_url(a='trakt_list_remove', id=info['path']))
+                              for info in trakt_profiles()])
     xbmcplugin.addDirectoryItem(handle, plugin_url(a='trakt_list_add'), item, False)
     xbmcplugin.setContent(handle, 'videos')
     xbmcplugin.endOfDirectory(handle, cacheToDisc=False)
@@ -498,6 +502,15 @@ def remove_trakt_list(path):
     _, kodi = _kodi()
     lists = trakt_store()
     removed = lists.pop(path)
+    if isinstance(removed, dict) and removed.get('profile'):
+        # Ne plus suivre un profil : ses listes partent avec lui (plus de nouvelles demain).
+        gone = [key for key, item in lists.all().items()
+                if key != _META and isinstance(item, dict) and item.get('origin') == path]
+        for key in gone:
+            lists.pop(key)
+        kodi.notify(kodi.T(33396) % (removed.get('name', path), len(gone)), ms=4000)
+        refresh_row()
+        return
     if removed is not None:
         origin = removed.get('origin') if isinstance(removed, dict) else ''
         profile = lists.get(origin) if origin else None

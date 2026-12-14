@@ -64,6 +64,13 @@ def _request(method, url, data=None, headers=None, timeout=12):
 http = _request
 
 
+def _reachable(status, data):
+    """Serveur en panne ou trop sollicité (5xx, 429, page d'erreur qui n'est pas du JSON) : ce n'est
+    pas un refus de la clé. L'appelant garde le compte et réessaie plus tard."""
+    if status == 429 or status >= 500 or (status >= 400 and not data):
+        raise IOError('service injoignable (HTTP %s)' % status)
+
+
 class _Settings(object):
     """Réglages cachés de l'add-on (jetons, clés, nom du compte)."""
 
@@ -200,6 +207,7 @@ class RealDebrid(Provider):
 
     def account(self):
         status, user = self._call('GET', 'user')
+        _reachable(status, user)
         if status != 200 or not isinstance(user, dict):
             return None
         return {'user': user.get('username', ''), 'premium': user.get('type') == 'premium',
@@ -244,6 +252,7 @@ class AllDebrid(Provider):
 
     def account(self):
         status, data = self._get('user')
+        _reachable(status, data)
         user = (data.get('data') or {}).get('user') if isinstance(data, dict) else None
         if data.get('status') != 'success' or not user:
             return None
@@ -265,7 +274,8 @@ class Premiumize(Provider):
     key, name, site = 'pm', 'Premiumize', 'https://www.premiumize.me/account'
 
     def account(self):
-        _, data = http('GET', PM_API + 'account/info?' + urlencode({'apikey': self.secret()}))
+        status, data = http('GET', PM_API + 'account/info?' + urlencode({'apikey': self.secret()}))
+        _reachable(status, data)
         if data.get('status') != 'success':
             return None
         until = data.get('premium_until') or 0
@@ -290,6 +300,7 @@ class TorBox(Provider):
 
     def account(self):
         status, data = http('GET', TB_API + 'user/me', headers=self.headers())
+        _reachable(status, data)
         user = data.get('data') if isinstance(data, dict) else None
         if status != 200 or not user:
             return None
@@ -467,6 +478,22 @@ def push_to_vstream(vstream_settings=None):
 
 
 REFRESH_MARGIN = 4 * 3600      # plus que l'intervalle d'entretien du service (3 h)
+SOON = 15 * 60                 # renouvelé au moins 15 min avant l'expiration
+
+
+def next_maintain(default, now=None):
+    """Délai avant le prochain entretien : `default`, ou plus tôt si le jeton Real-Debrid expire avant.
+
+    Real-Debrid donne des jetons d'environ une heure : sans ça, vStream gardait un jeton périmé
+    pendant presque tout l'intervalle de 3 h entre deux entretiens."""
+    if not settings.get('rd_refresh') or not settings.get('rd_client_secret'):
+        return default
+    try:
+        expires = float(settings.get('rd_expires') or 0)
+    except ValueError:
+        return default
+    left = expires - (now or time.time()) - SOON
+    return max(300, min(default, left))
 
 
 def maintain():
@@ -475,9 +502,9 @@ def maintain():
     if not active():
         return
     try:
-        # Renouvelé s'il expire avant le prochain entretien (toutes les 3 h) : jamais d'écart
-        # où vStream garde un jeton périmé.
-        PROVIDERS[0].refresh(margin=REFRESH_MARGIN)
+        # Renouvelé s'il expire avant le prochain entretien, que le service place juste avant
+        # l'expiration (next_maintain) : jamais d'écart où vStream garde un jeton périmé.
+        PROVIDERS[0].refresh(margin=SOON + 120)
         push_to_vstream()
         supported_names()
     except Exception as error:

@@ -108,6 +108,10 @@ def slim(stream, channel_ids, channel_names, out_path, days=3, now=None, rename=
                         programmes += 1
                 root.clear()
         out.write(b'</tv>\n')
+    if not channels:
+        # Guide sans aucune de nos chaînes (source en panne, page d'erreur) : le guide d'avant reste.
+        os.remove(temp)
+        return channels, programmes
     os.replace(temp, out_path)
     return channels, programmes
 

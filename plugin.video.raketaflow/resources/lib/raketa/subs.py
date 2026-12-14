@@ -189,6 +189,15 @@ class Auto(object):
     def __init__(self):
         self.token = 0
         self.found = {}                    # vidéo -> fichier déjà téléchargé (changement de qualité)
+        self.player = None                 # celui du service (créé dans son fil principal)
+
+    def _player(self):
+        """Jamais de xbmc.Player() dans le fil de recherche : celui du service, sinon (panneau du
+        lecteur, fil principal de l'extension) un nouveau."""
+        if self.player is not None:
+            return self.player
+        import xbmc
+        return xbmc.Player()
 
     def start(self, info=None):
         import threading
@@ -199,7 +208,7 @@ class Auto(object):
         xbmc, _kodi_mod = _kodi()
         if token != self.token:
             return True
-        player = xbmc.Player()
+        player = self._player()
         try:
             return not player.isPlayingVideo() or player.getPlayingFile() != filename
         except RuntimeError:
@@ -208,10 +217,9 @@ class Auto(object):
     def _run(self, token, info):
         xbmc, kodi = _kodi()
         from . import tracks
-        monitor = xbmc.Monitor()
-        if monitor.waitForAbort(3) or token != self.token:       # Kodi choisit d'abord ses pistes
+        if kodi.monitor().waitForAbort(3) or token != self.token:    # Kodi choisit d'abord ses pistes
             return
-        player = xbmc.Player()
+        player = self._player()
         try:
             filename = player.getPlayingFile() if player.isPlayingVideo() else ''
         except RuntimeError:
@@ -244,7 +252,7 @@ class Auto(object):
         xbmc, kodi = _kodi()
         T = kodi.T
         from . import tracks
-        player = xbmc.Player()
+        player = self._player()
         if token is None:
             self.token += 1
             token = self.token

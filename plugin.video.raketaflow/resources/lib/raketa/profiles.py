@@ -178,14 +178,15 @@ def _ask_pin(profile):
     return False
 
 
-def switch(pid, startup=False):
-    """Passe au profil pid (code demandé s'il en a un), puis recharge l'accueil."""
+def switch(pid, startup=False, checked=False):
+    """Passe au profil pid (code demandé s'il en a un), puis recharge l'accueil. checked : le code
+    vient d'être donné."""
     import xbmc
     from . import kodi
     profile = store().get(pid)
     if not profile:
         return False
-    if pid != active_id() or startup:
+    if (pid != active_id() or startup) and not checked:
         if not _ask_pin(profile) and not (startup and pid == active_id() and not profile.get('pin')):
             return False
     kodi.set_setting('profile_id', pid)
@@ -216,7 +217,7 @@ def reload_home(tries=30):
     import xbmc
     import xbmcgui
     from . import kodi
-    monitor = xbmc.Monitor()
+    monitor = kodi.monitor()
     before = kodi.HOME.getProperty('raketa.r1.path')
     kodi.HOME.clearProperty('raketa.r1.path')      # reposée par l'accueil : preuve que c'est fait
     for _ in range(tries):
@@ -272,23 +273,34 @@ def choose(startup=False):
         kodi.HOME.clearProperty(PICKING)
 
 
+def _owner_ok():
+    """Au démarrage, personne n'est encore identifié : ajouter ou modifier un profil demande le
+    code du profil principal (sinon un enfant créerait un profil adulte sans code)."""
+    return _ask_pin(store().get(MAIN) or {})
+
+
 def _choose(startup=False):
     from . import windows
     profiles = store().all()
     if startup and len(profiles) < 2:
         publish()
         return
+    owner = not startup               # hors démarrage : le profil actif a déjà été ouvert
     while True:
         window = windows.ProfilesScreen.create(profiles=profiles, current=active_id())
         window.doModal()
         result = window.result
         del window
+        if result in ('manage', 'add') and not owner:
+            if not _owner_ok():
+                continue
+            owner = True
         if result == 'manage':
-            manage()
+            manage(owner_ok=startup)
             profiles = store().all()
             continue
         if result == 'add':
-            add()
+            add(owner_ok=startup)
             profiles = store().all()
             continue
         if result and result not in ('cancel',):
@@ -305,7 +317,7 @@ def _choose(startup=False):
         return
 
 
-def add():
+def add(owner_ok=False):
     import xbmcgui
     from . import kodi
     from .kodi import T
@@ -313,7 +325,7 @@ def add():
     if len(profiles.all()) >= MAX_PROFILES:
         kodi.notify(T(33104) % MAX_PROFILES, ms=3000)
         return None
-    if active().get('kids') and not _ask_pin(profiles.get(MAIN) or {}):
+    if active().get('kids') and not owner_ok and not _ask_pin(profiles.get(MAIN) or {}):
         return None                 # le profil Enfants ne crée pas de profil adulte sans le code
     name = xbmcgui.Dialog().input(T(33105))
     if not name:
@@ -346,7 +358,7 @@ def _set_pin(pid):
     return True
 
 
-def manage():
+def manage(owner_ok=False):
     """Gérer les profils : ajouter, renommer, Enfants oui/non, code, couleur, supprimer."""
     import xbmcgui
     from . import kodi
@@ -361,11 +373,13 @@ def manage():
         if picked < 0:
             return
         if picked >= len(profiles):
-            add()
+            add(owner_ok=owner_ok)
             continue
         profile = profiles[picked]
-        if active().get('kids') and not _ask_pin(store().get(MAIN) or {}):
-            return                  # depuis le profil Enfants : code du profil principal demandé
+        if active().get('kids') and not owner_ok:
+            if not _ask_pin(store().get(MAIN) or {}):
+                return              # depuis le profil Enfants : code du profil principal demandé
+            owner_ok = True
         # Un profil protégé ne se modifie (ni ne se supprime) qu'avec son code.
         unlocked = not profile.get('pin') or profile['id'] == active_id()
         if not unlocked:
@@ -396,11 +410,16 @@ def manage():
         elif action == 'color':
             store().update(profile['id'], color=(profile.get('color', 0) + 1) % len(COLORS))
         elif action == 'delete':
-            if xbmcgui.Dialog().yesno(kodi.NAME, T(33127) % profile['name']):
+            current = active_id() == profile['id']
+            # Supprimer le profil actif ramène au profil principal : son code d'abord (sinon la
+            # suppression ouvrirait le profil principal sans code).
+            main_ok = not current or _ask_pin(store().get(MAIN) or {})
+            if main_ok and xbmcgui.Dialog().yesno(kodi.NAME, T(33127) % profile['name']):
                 if store().remove(profile['id']):
                     folder = os.path.dirname(kodi.profile_path('profiles', profile['id'], 'x'))
                     shutil.rmtree(folder, ignore_errors=True)
-                    if active_id() == profile['id']:
-                        switch(MAIN)
+                    if current:
+                        switch(MAIN, checked=True)
+                        continue
         if profile['id'] == active_id():
             publish()

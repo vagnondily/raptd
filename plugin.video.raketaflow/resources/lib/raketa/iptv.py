@@ -430,6 +430,8 @@ def write_m3u(channels, path, epg_url=''):
             attrs['group-title'] = channel.get('source') or 'TV'
         quality = quality_label((channel.get('probe') or {}).get('height'))
         attrs['raketa-quality'] = quality
+        if channel.get('source'):
+            attrs['raketa-source'] = channel['source']      # liste injoignable un jour : chaînes reprises
         attr_text = ' '.join('%s="%s"' % (k, v.replace('"', "'")) for k, v in sorted(attrs.items()))
         lines.append('#EXTINF:-1 %s,%s' % (attr_text, channel['name']))
         lines.extend(channel.get('extras') or [])
@@ -470,7 +472,7 @@ def write_text(path, text):
     """Écriture d'un coup (fichier temporaire puis remplacement) : Kodi qui s'arrête au milieu ne
     laisse jamais une liste à moitié écrite."""
     import os
-    temp = '%s.%d.tmp' % (path, threading.get_ident())
+    temp = '%s.%d.%d.tmp' % (path, os.getpid(), threading.get_ident())
     with open(temp, 'w', encoding='utf-8') as handle:
         handle.write(text)
     os.replace(temp, path)

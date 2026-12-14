@@ -212,9 +212,9 @@ class TracksPanel(_Base):
 
     def _close_when_stopped(self):
         """La vidéo se termine ou s'arrête : le panneau ne doit pas rester seul à l'écran."""
-        monitor = xbmc.Monitor()
+        monitor = kodi.monitor()
         while not self.closed and not monitor.waitForAbort(1):
-            if not xbmc.Player().isPlayingVideo():
+            if not kodi.playing_video():
                 self.finish(None)
                 break
 
@@ -304,7 +304,7 @@ class InstallScreen(_Base):
     def _load_showcase(self):
         """Les vrais titres du moment, dès que vStream (qui porte la clé TMDb) est installé."""
         from . import kodi, showcase
-        monitor = xbmc.Monitor()
+        monitor = kodi.monitor()
         lang = 'en' if kodi.setting('ui_language', 'fr') == 'en' else 'fr'
         pools = showcase.load(lang, wait=lambda seconds: self.closed or monitor.waitForAbort(seconds))
         if self.closed or not pools:
@@ -316,7 +316,7 @@ class InstallScreen(_Base):
         self._show_slide(self.slide, keep_timer=True)
 
     def _loop(self):
-        monitor = xbmc.Monitor()
+        monitor = kodi.monitor()
         while not self.closed and not monitor.abortRequested():
             self.render()
             self.ticks += 1

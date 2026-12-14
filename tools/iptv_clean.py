@@ -52,8 +52,10 @@ def load_blocklist(path):
 
 
 def blocked(channel, patterns):
-    """Chaîne payante ? Le nom affiché et tvg-name sont tous deux vérifiés."""
-    names = (channel.get('name', ''), (channel.get('attrs') or {}).get('tvg-name', ''))
+    """Chaîne payante ? Le nom affiché, tvg-name et tvg-id (« CanalPlus.fr », « beINSports1.qa »)
+    sont vérifiés."""
+    attrs = channel.get('attrs') or {}
+    names = (channel.get('name', ''), attrs.get('tvg-name', ''), attrs.get('tvg-id', '').split('@')[0])
     return any(p.search(plain(n)) for p in patterns for n in names if n)
 
 
@@ -103,18 +105,51 @@ def url_country(url):
     return last if len(last) == 2 and last.isalpha() and last not in _GENERIC_TLDS else ''
 
 
-def is_madagascar(channel, mg_keys):
-    """Même nom qu'une chaîne du CSV et rien qui désigne un autre pays (TVM du Mozambique…)."""
-    if iptv.channel_key(channel['name']) not in mg_keys:
+def url_host(url):
+    return re.sub(r'^[a-z]+://', '', (url or '').lower()).split('/')[0].split(':')[0]
+
+
+def host_countries(channels):
+    """Pays déclarés des chaînes de chaque serveur : « rta-tv.akamaized.net » -> {'af'} (RTA Education)."""
+    found = {}
+    for channel in channels:
+        country = iptvorg.country_of(channel)
+        host = url_host(channel.get('url'))
+        if country and host:
+            found.setdefault(host, set()).add(country)
+    return found
+
+
+def load_homonyms(path):
+    """Clés des chaînes malgaches dont le nom existe ailleurs (RTA, TVM…), voir le fichier."""
+    if not path or not os.path.exists(path):
+        return set()
+    with io.open(path, encoding='utf-8') as handle:
+        return set(iptv.channel_key(line.strip()) for line in handle
+                   if line.strip() and not line.startswith('#'))
+
+
+def is_madagascar(channel, mg_keys, hosts=None, homonyms=(), source_country=''):
+    """Même nom qu'une chaîne du CSV et rien qui désigne un autre pays (TVM du Mozambique, RTA
+    d'Afghanistan…). Pour un nom qui existe aussi ailleurs, il faut une preuve qu'elle est malgache."""
+    key = iptv.channel_key(channel['name'])
+    if key not in mg_keys:
         return False
     country = iptvorg.country_of(channel)
     if country and country != 'mg':
         return False
     where = url_country(channel.get('url'))
-    return not where or where == 'mg'
+    if where and where != 'mg':
+        return False
+    on_host = (hosts or {}).get(url_host(channel.get('url'))) or set()
+    if len(on_host) == 1 and 'mg' not in on_host:
+        return False                  # serveur d'un seul autre pays (un serveur partagé ne prouve rien)
+    if key in homonyms:
+        return 'mg' in (country, where, source_country) or 'mg' in on_host
+    return True
 
 
-def collect(config, patterns, reference, read=read_source):
+def collect(config, patterns, reference, read=read_source, homonyms=()):
     """Chaînes de toutes les sources, sans adresse en double ni chaîne payante."""
     mg_keys = dict((iptv.channel_key(r['name']), r['name']) for r in reference)
     channels, seen, report, removed, guides = [], set(), [], [], []
@@ -130,18 +165,25 @@ def collect(config, patterns, reference, read=read_source):
             if blocked(channel, patterns):
                 removed.append(channel['name'])
                 continue
-            attrs = channel.setdefault('attrs', {})
-            if is_madagascar(channel, mg_keys):
-                attrs['tvg-country'] = 'MG'
-            elif not iptv.channel_country(channel):
-                country = url_country(channel.get('url')) or source.get('country', '')
-                if country:
-                    attrs['tvg-country'] = country.upper()
+            channel.setdefault('attrs', {})
+            channel['_source_country'] = (source.get('country') or '').lower()
             channels.append(channel)
             added += 1
         report.append({'name': source['name'], 'url': source.get('url', ''), 'read_from': origin,
                        'error': error if not origin or origin == 'file' else '',
                        'channels': len(found), 'added': added})
+    # Pays : une fois toutes les listes lues, pour voir les autres chaînes du même serveur.
+    hosts = host_countries(channels)
+    for channel in channels:
+        attrs, source_country = channel['attrs'], channel.pop('_source_country', '')
+        if is_madagascar(channel, mg_keys, hosts, homonyms, source_country):
+            attrs['tvg-country'] = 'MG'
+        elif not iptv.channel_country(channel):
+            on_host = hosts.get(url_host(channel.get('url'))) or set()
+            country = (url_country(channel.get('url')) or (list(on_host)[0] if len(on_host) == 1 else '')
+                       or source_country)
+            if country:
+                attrs['tvg-country'] = country.upper()
     return channels, report, sorted(set(removed), key=str.lower), guides
 
 
@@ -222,11 +264,13 @@ def group_counts(channels):
 
 
 def build(config, patterns, reference, out, workers=48, timeout=10, limit=None, today=None,
-          read=read_source, test=None, log=print):
+          read=read_source, test=None, log=print, homonyms=None):
     today = today or time.strftime('%Y-%m-%d', time.gmtime())
     favourites = config.get('favourite_countries') or ['mg']
     lang = config.get('lang') or 'fr'
-    channels, sources, removed, guides = collect(config, patterns, reference, read=read)
+    if homonyms is None:
+        homonyms = load_homonyms(os.path.join(ROOT, 'iptv', 'madagascar-homonyms.txt'))
+    channels, sources, removed, guides = collect(config, patterns, reference, read=read, homonyms=homonyms)
     log('%d chaînes dans les listes, %d payantes retirées' % (len(channels), len(removed)))
     limit = config.get('max_test', 4000) if limit is None else limit
     ordered, skipped = iptvorg.test_order(channels, favourites, lang, limit)

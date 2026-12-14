@@ -16,10 +16,22 @@ STALE_AFTER = 180       # place tenue plus longtemps : appel planté, on la repr
 def _aborting():
     """Kodi s'arrête : personne n'attend plus son tour."""
     try:
-        import xbmc
-        return xbmc.Monitor().abortRequested()
+        from . import kodi       # moniteur partagé : rien de créé dans un fil court
+        return kodi.monitor().abortRequested()
     except Exception:            # tests, hors de Kodi
         return False
+
+
+def _other_process(path):
+    """Place tenue par un Kodi d'avant (fermé net par Android pendant le chargement des rangées) :
+    tous les appels d'un même Kodi partagent son numéro de processus. Libre tout de suite, au lieu
+    de bloquer l'accueil 3 minutes."""
+    try:
+        with open(path, 'r') as handle:
+            owner = handle.read().split('.', 1)[0]
+    except (IOError, OSError):
+        return False
+    return owner.isdigit() and int(owner) != os.getpid()
 
 
 class Slot(object):
@@ -36,7 +48,8 @@ class Slot(object):
         for index in range(self.places):
             path = os.path.join(self.folder, 'slot%d' % index)
             try:
-                if os.path.exists(path) and now - os.path.getmtime(path) > STALE_AFTER:
+                if os.path.exists(path) and (now - os.path.getmtime(path) > STALE_AFTER
+                                             or _other_process(path)):
                     os.remove(path)
             except OSError:
                 pass

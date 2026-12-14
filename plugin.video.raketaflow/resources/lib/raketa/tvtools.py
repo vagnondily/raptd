@@ -372,8 +372,11 @@ def list_search(handle, query):
     from . import discover
     found = discover.channels(query)
     if not found:
-        # TV pas encore prête : les chaînes de la liste, lues directement
-        for channel in search(channels_of(_all_text()), query)[:200]:
+        # TV pas encore prête : les chaînes de la liste, lues directement (sans celles que tu as
+        # masquées ni les pays décochés, comme sur la TV)
+        data = choices().load()
+        text = filter_m3u(_all_text(), data['hidden'], data['countries'], keep=tvfav.favourites().names())
+        for channel in search(channels_of(text), query)[:200]:
             logo = channel['attrs'].get('tvg-logo', '')
             found.append({'label': channel['name'], 'title': channel['name'], 'kind': 'channel',
                           'art': {'thumb': logo, 'icon': logo, 'landscape': logo},

@@ -130,14 +130,15 @@ def test_cut_in_the_middle_keeps_the_position_and_relaunches_there(monkeypatch):
     session.upcoming = {'title': 'épisode suivant'}
     svc = _service(monkeypatch, session, stalled_ago=5)
     calls = []
-    monkeypatch.setattr(service.player, 'reconnect', lambda info, position: calls.append((info['key'], position)))
+    # La relance passe par un appel de l'extension (pas par un fil du service).
+    svc._run_job = lambda do, info, position=0: calls.append((do, info['key'], position))
     svc.ended(True)                          # Kodi annonce une « fin » à 10 min sur 50
     assert svc.saved == [False]              # pas marqué « vu »
     assert svc.next_played == []             # pas d'épisode suivant lancé
     relaunch, hosts = svc.reconnects[0]
     assert hosts == [('cdn.example.org', 80)]
     relaunch()
-    assert calls == [('movie:1', 600)]       # même titre, même endroit
+    assert calls == [('reconnect', 'movie:1', 600)]       # même titre, même endroit
 
 
 def test_real_end_is_not_mistaken_for_a_cut(monkeypatch):

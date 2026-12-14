@@ -64,8 +64,8 @@
       <control type="grouplist" id="9001">
         <left>910</left><top>110</top><width>550</width><height>800</height>
         <itemgap>10</itemgap><orientation>vertical</orientation><onleft>2</onleft>
-        <control type="radiobutton" id="4"><width>550</width><height>72</height><label>$LOCALIZE[31310]</label></control>
-        <control type="button" id="5"><width>550</width><height>72</height><label>$LOCALIZE[31311]</label></control>
+        <control type="radiobutton" id="4"><width>550</width><height>72</height><font>font12</font><label>$LOCALIZE[31310]</label></control>
+        <control type="button" id="5"><width>550</width><height>72</height><font>font12</font><label>$LOCALIZE[31311]</label></control>
       </control>
     </control>
     <include content="TouchClose"><param name="icon" value="back" /></include>

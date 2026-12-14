@@ -17,6 +17,10 @@ import threading
 import time
 
 try:
+    from http.client import HTTPException     # IncompleteRead : coupure au milieu d'une lecture
+except ImportError:  # pragma: no cover
+    from httplib import HTTPException
+try:
     from urllib.parse import parse_qsl, unquote, urljoin
     from urllib.request import Request, urlopen
     from urllib.error import HTTPError
@@ -87,7 +91,26 @@ def safe_name(entry):
         base = '%s (%s)' % (entry.get('title', ''), year) if year else entry.get('title', '')
     base = re.sub(r'[\\/:*?"<>|]+', ' ', base)
     base = re.sub(r'\s+', ' ', base).strip(' .') or 'video'
-    return base[:120]
+    tmdb = re.sub(r'[^0-9A-Za-z]', '', str(entry.get('tmdb') or ''))[:12]
+    # Deux titres de même nom (The Office US et UK, deux films de même titre et même année)
+    # n'écrivent jamais le même fichier : le numéro TMDB les distingue.
+    return '%s [%s]' % (base[:105], tmdb) if tmdb else base[:120]
+
+
+def adopt_parts(folder, old, new):
+    """Morceaux commencés avant la 2.15.2 (nom sans numéro TMDB) : renommés, pas perdus."""
+    if old == new:
+        return
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return
+    for item in names:
+        if item.startswith(old + '.') and item.endswith('.part'):
+            try:
+                os.rename(os.path.join(folder, item), os.path.join(folder, new + item[len(old):]))
+            except OSError:
+                pass
 
 
 def is_playlist(content_type, first_bytes):
@@ -265,7 +288,8 @@ class Fetcher(object):
         entry = self.store.get(self.key) or {}
         if entry.get('part_source') != source:
             drop_parts(folder, name)
-            self.store.update(self.key, part_source=source, segment=0, bytes=0, got=0, total=0, mode='')
+            self.store.update(self.key, part_source=source, segment=0, bytes=0, got=0, total=0, mode='',
+                              retries=0)
 
     def fetch(self, url, folder, name, source=None):
         """Télécharge ; renvoie le chemin du fichier.
@@ -378,7 +402,7 @@ class Fetcher(object):
                     return response.read()
                 finally:
                     response.close()
-            except (IOError, OSError, HTTPError):
+            except (IOError, OSError, HTTPError, HTTPException):
                 if attempt == tries - 1:
                     raise
                 time.sleep(2 * (attempt + 1))
@@ -571,7 +595,7 @@ def resolve(cand, wait=25.0):
     kodi.HOME.setProperty('raketa.dl.resolving', '1')     # cache la notification « Liste de lecture »
     try:
         xbmc.executebuiltin('RunPlugin(%s)' % path.replace('function=play', 'function=addToPlaylist', 1))
-        monitor = xbmc.Monitor()
+        monitor = kodi.monitor()
         deadline = time.time() + wait
         while time.time() < deadline and not monitor.abortRequested():
             if playlist.size():
@@ -591,18 +615,18 @@ class Worker(object):
         self.monitor = monitor
 
     def _paused(self):
-        import xbmc
         from . import kodi
         if self.monitor.abortRequested() or not kodi.setting_bool('dl_enabled', True):
             return True
-        if kodi.setting_bool('dl_pause_playing', True) and xbmc.Player().isPlaying():
+        if kodi.setting_bool('dl_pause_playing', True) and kodi.playing():
             return True
         return False
 
     @staticmethod
     def _idle():
         import xbmc
-        return not xbmc.Player().isPlaying() and xbmc.getGlobalIdleTime() >= IDLE_BEFORE_RESOLVE
+        from . import kodi
+        return not kodi.playing() and xbmc.getGlobalIdleTime() >= IDLE_BEFORE_RESOLVE
 
     def run(self):
         import xbmc
@@ -643,6 +667,7 @@ class Worker(object):
         # Sources sous la qualité choisie d'abord (fichier plus léger), les autres en secours.
         allowed = sorted(ranked, key=lambda c: 1 if (c.get('height') or 0) > max_height else 0)
         name = safe_name(job)
+        adopt_parts(target, safe_name(dict(job, tmdb='')), name)
 
         def progress(entry):
             kodi.HOME.setProperty('raketa.dl.now', '%s · %d %%' % (entry.get('title', ''), percent(entry)))
@@ -669,6 +694,18 @@ class Worker(object):
             allowed.sort(key=lambda c: 0 if source_id(c) == started else 1)
         fetcher = Fetcher(store(), key, should_stop, max_height, progress)
         last_error = ''
+
+        def keep_part(cand):
+            """Le morceau déjà téléchargé vient de cette source : elle est réessayée plus tard (3 fois
+            de suite au plus sans progrès) au lieu de jeter ce morceau pour une autre source."""
+            entry = store().get(key) or {}
+            if entry.get('part_source') != source_id(cand) or not (entry.get('got') or entry.get('bytes')):
+                return False
+            retries = int(entry.get('retries') or 0)
+            if retries >= RETRIES:
+                return False
+            store().update(key, state=QUEUED, retries=retries + 1, error='')
+            return True
         for cand in allowed[:MAX_SOURCES]:
             if self._paused() or (needs_vstream(cand) and not self._idle()):
                 # vStream passe par la liste de lecture de Kodi : jamais pendant une vidéo, et
@@ -678,6 +715,8 @@ class Worker(object):
             url = resolve(cand)
             if not url:
                 last_error = 'lien non résolu'
+                if keep_part(cand):
+                    return                              # (site lent pour l'instant : réessayé plus tard)
                 continue
             fetcher.received = 0
             try:
@@ -698,15 +737,16 @@ class Worker(object):
                 last_error = str(error)
                 kodi.log('Téléchargement %s : source écartée (%s)' % (job.get('title'), error))
                 continue
-            except (IOError, OSError, HTTPError) as error:
+            except (IOError, OSError, HTTPError, HTTPException) as error:
                 last_error = str(error)
                 kodi.log('Téléchargement %s : %s' % (job.get('title'), error), xbmc.LOGWARNING)
-                retries = int((store().get(key) or {}).get('retries') or 0)
-                if fetcher.received >= 1024 * 1024 and retries < RETRIES:
-                    # Coupure après un vrai progrès : on garde le morceau et on reprendra
-                    # avec cette même source au prochain tour.
-                    store().update(key, state=QUEUED, retries=retries + 1, error='')
+                if fetcher.received >= 1024 * 1024:
+                    # Coupure après un vrai progrès : on garde le morceau et on reprendra avec
+                    # cette même source au prochain tour (compteur remis à zéro : ça avance).
+                    store().update(key, state=QUEUED, retries=0, error='')
                     return
+                if keep_part(cand):
+                    return                              # erreur passagère (503…) : le morceau reste
                 continue
             size = os.path.getsize(path) if os.path.exists(path) else 0
             store().update(key, state=DONE, file=path, size=size, source=cand.get('host', ''),

@@ -84,7 +84,7 @@ def refresh_available(want=(), timeout=45, on_wait=None):
     S'arrête dès que tous les add-ons voulus sont proposés, ou quand la liste ne bouge plus.
     """
     xbmc.executebuiltin('UpdateAddonRepos', True)
-    monitor = xbmc.Monitor()
+    monitor = kodi.monitor()
     ids, last, stable, waited = set(), -1, 0, 0
     while waited <= timeout and not monitor.abortRequested():
         ids = available_ids()
@@ -192,7 +192,7 @@ def install_repo(entry):
         kodi.log('%s : aucun zip utilisable' % entry['id'], xbmc.LOGWARNING)
         return False
     xbmc.executebuiltin('UpdateLocalAddons', True)
-    monitor = xbmc.Monitor()
+    monitor = kodi.monitor()
     for _ in range(40):
         if installed(entry['id']):
             enable(entry['id'])
@@ -240,7 +240,7 @@ def install_addon(addon_id, timeout=420, on_wait=None, own_progress=False):
         enable(addon_id)
         return True
     xbmc.executebuiltin('InstallAddon(%s)' % addon_id)
-    monitor = xbmc.Monitor()
+    monitor = kodi.monitor()
     waited = idle = 0.0
     while waited < timeout and not monitor.abortRequested():
         # « Installer ? » de Kodi : accepté à la place de l'utilisateur seulement juste après la

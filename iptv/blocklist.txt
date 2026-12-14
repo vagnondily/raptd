@@ -1,26 +1,28 @@
 # Chaînes payantes : jamais dans la liste Raketa Flow, même si une liste publique les contient.
 # Une ligne = une expression (regex Python) cherchée dans le nom de la chaîne, en minuscules et
-# sans accents. Les lignes vides et celles qui commencent par # sont ignorées.
+# sans accents (aussi tvg-name et tvg-id). Pas de \b final : « beINSports1 », « Eurosport2 » sont aussi
+# des chaînes payantes. Les lignes vides et celles qui commencent par # sont ignorées.
 # Bouquet Canal+ (dont Canal+ Madagascar)
 canal\s*\+
 canal\s*plus
 canalplus
-\bnovelas?\s*tv\b
-\bnovegasy\b
-\bgstv\b
+\bnovelas?\s*tv
+\bnovegasy
+# GSTV de Madagascar (payante), pas « GS TV » d'Inde (gratuite, tvg-id GSTV.in)
+\bgstv(?!\.in)
 ^a\s*\+
-\bnollywood\s*tv\b
+\bnollywood\s*tv
 teletoon\s*\+
 piwi\s*\+
 planete\s*\+
 infosport\s*\+
 golf\s*\+
 cine\s*\+
-\bocs\b
+\bocs
 # Sport payant
-\bbein\b
-\bdazn\b
+\bbein
+\bdazn
 \brmc\s*sport
-\beurosport\b
-\bsky\s*(sport|sports|cinema|atlantic|max|showcase|one)\b
-\bsupersport\b
+\beurosport
+\bsky\s*(sport|sports|cinema|atlantic|max|showcase|one)
+\bsupersport

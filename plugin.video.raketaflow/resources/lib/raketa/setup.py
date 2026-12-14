@@ -126,7 +126,7 @@ def _run_install(groups, language, threading, windows):
             continue
         if not job.done:
             job.go_background()
-            monitor = xbmc.Monitor()
+            monitor = kodi.monitor()
             while worker.is_alive() and not monitor.abortRequested():
                 monitor.waitForAbort(1)
             kodi.notify(job.summary(), ms=6000)
@@ -207,7 +207,7 @@ class InstallJob(object):
             self._step(addon['id'], addon['name'])
         self._step('config', T(32862))
         self._step('catalog', T(32944))
-        monitor = xbmc.Monitor()
+        monitor = kodi.monitor()
 
         self._progress(T(32866), 3)
         todo = [a for a in wanted if not partners.installed(a['id'])]

@@ -278,3 +278,45 @@ def test_every_tested_channel_is_published_so_the_box_does_not_test_it_again(tmp
     # Doublon écarté de la liste (France 24 en 720p) : il marche, la box n'a pas à le retester.
     assert tested['alive'][iptv.url_key('http://tv.example/f24-b.m3u8')] == 720
     assert 'raketa-tested.json' in report['urls']['tested']
+
+
+def test_homonym_needs_proof_and_server_of_another_country_wins():
+    # « RTA » existe à Madagascar et en Afghanistan : la RTA afghane (serveur rta-tv, comme
+    # « RTA Education » marquée AF) ne doit plus être rangée dans Madagascar.
+    afghan = '''#EXTM3U
+#EXTINF:-1 tvg-id="a094542a" group-title="General",RTA
+https://rta-tv.akamaized.net/live/SD/RTA-1/RTA/RTA-1.m3u8
+#EXTINF:-1 tvg-country="AF" tvg-id="RTAEducation.af@SD",RTA Education
+https://rta-tv.akamaized.net/live/SD/RTA-4/RTA/RTA-4.m3u8
+#EXTINF:-1 group-title="General",Viva Madagascar
+https://cdn.shared.example/viva.m3u8
+#EXTINF:-1 tvg-country="FR",France 24
+https://cdn.shared.example/f24.m3u8
+#EXTINF:-1 tvg-country="BE",BX1
+https://cdn.shared.example/bx1.m3u8
+#EXTINF:-1 group-title="General",TVM
+https://tv.example/tvm-unknown.m3u8
+'''
+    config = {'sources': [{'name': 'Mondiale', 'url': 'http://lists.example/world.m3u'},
+                          {'name': 'Madagascar', 'url': 'http://lists.example/mg.m3u', 'country': 'mg'}]}
+    texts = {'http://lists.example/world.m3u': afghan,
+             'http://lists.example/mg.m3u': '#EXTM3U\n#EXTINF:-1,RTV\nhttp://mg.example/rtv.m3u8\n'}
+    reference = iptv_clean.load_reference(os.path.join(ROOT, 'iptv', 'madagascar-channels.csv'))
+    homonyms = iptv_clean.load_homonyms(os.path.join(ROOT, 'iptv', 'madagascar-homonyms.txt'))
+    assert {'rta', 'tvm', 'rtv'} <= homonyms
+    channels, _, _, _ = iptv_clean.collect(config, [], reference, homonyms=homonyms,
+                                           read=lambda s: (texts[s['url']], 'url', ''))
+    country = dict((c['name'], c['attrs'].get('tvg-country')) for c in channels)
+    assert country['RTA'] == 'AF'               # même serveur que RTA Education (Afghanistan)
+    assert country['TVM'] != 'MG'               # homonyme sans preuve
+    assert country['RTV'] == 'MG'               # homonyme, mais dans la liste de Madagascar
+    assert country['Viva Madagascar'] == 'MG'   # serveur partagé par plusieurs pays : ne prouve rien
+
+
+def test_pay_channels_are_found_by_brand_and_tvg_id():
+    patterns = iptv_clean.load_blocklist(os.path.join(ROOT, 'iptv', 'blocklist.txt'))
+    for name, attrs in [('beIN Sports 1', {}), ('Sport 1', {'tvg-id': 'beINSports1.qa@SD'}), ('Eurosport2', {}),
+                        ('Novelas TV2', {}), ('Canal', {'tvg-id': 'CanalPlus.fr'})]:
+        assert iptv_clean.blocked({'name': name, 'attrs': attrs}, patterns), name
+    for name, attrs in [('GS TV', {'tvg-id': 'GSTV.in@SD'}), ('France 24', {}), ('TVM', {'tvg-id': 'TVM.mg'})]:
+        assert not iptv_clean.blocked({'name': name, 'attrs': attrs}, patterns), name

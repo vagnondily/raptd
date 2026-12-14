@@ -70,7 +70,7 @@ DIRTY = 'raketa.sync.dirty'      # propriété de l'accueil : quelque chose est 
 LINK_PREFIX = 'plugin://plugin.video.vstream/'
 TORRENT_PREFIX = 'plugin://plugin.video.elementum/'
 TORRENT_PLAY = TORRENT_PREFIX + 'play?'
-INFO_KEYS = ('host', 'lang', 'height', 'site', 'hdr', 'audio')      # ce que player retient d'un lien
+INFO_KEYS = ('host', 'lang', 'height', 'site', 'hdr', 'audio', 'cam')   # ce que player retient d'un lien
 TORRENT_KEYS = ('name', 'provider', 'seeds', 'peers', 'size', 'height', 'lang', 'hash', 'uri', 'play', 'label')
 
 _MEMO = {}
@@ -80,9 +80,10 @@ _MEMO_LOCK = threading.Lock()
 class SyncError(Exception):
     """Réponse inattendue de GitHub (le message ne contient jamais la clé)."""
 
-    def __init__(self, message, status=0):
+    def __init__(self, message, status=0, refused=False):
         Exception.__init__(self, message)
         self.status = status
+        self.refused = refused        # GitHub refuse l'accès (pas une limite de débit passagère)
 
 
 class CodeError(SyncError):
@@ -613,8 +614,9 @@ def _api(method, path, data=None, etag=None):
     if etag:
         head['If-None-Match'] = etag
     status, answer, headers = http(method, API + path, data, head)
-    if status in (401, 403) and not (status == 403 and headers.get('x-ratelimit-remaining') == '0'):
-        raise SyncError('accès refusé par GitHub (%d)' % status, status)
+    limited = status == 403 and (headers.get('x-ratelimit-remaining') == '0' or headers.get('retry-after'))
+    if status in (401, 403) and not limited:
+        raise SyncError('accès refusé par GitHub (%d)' % status, status, refused=True)
     if status >= 400:
         raise SyncError('GitHub a répondu %d' % status, status)
     return status, answer, headers
@@ -1128,7 +1130,7 @@ def _still_logged_in():
     try:
         return account_name()
     except SyncError as error:
-        if error.status in (401, 403):
+        if error.refused:                 # une limite de débit (403 passager) garde l'accès
             settings.put('sync_token', '')
         return ''
     except Exception:
@@ -1152,7 +1154,7 @@ def link_box():
             reset_ok=lambda: xbmcgui.Dialog().yesno(T(33331), T(33353)))
     except Exception as error:
         _log('Partage, gist : %s' % error)
-        if getattr(error, 'status', 0) in (401, 403):
+        if getattr(error, 'refused', False):
             settings.put('sync_token', '')
         _forget_code()
         xbmcgui.Dialog().ok(T(33331), T(33354) % str(error)[:80])

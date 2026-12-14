@@ -121,9 +121,10 @@ class ResumeStore(object):
         return int(entry.get('position') or 0)
 
     def remove(self, key):
-        data = self._all()
-        if data.pop(key, None) is not None:
-            _write(self.path, data)
+        with locked(self.path):          # comme update : une écriture d'un autre appel n'est pas perdue
+            data = self._all()
+            if data.pop(key, None) is not None:
+                _write(self.path, data)
 
     def in_progress(self, limit=30):
         """Reprises en cours, la plus récente d'abord, un seul épisode par série.

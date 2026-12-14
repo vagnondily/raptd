@@ -1109,12 +1109,12 @@ msgid "Go to playlist"
 msgstr "Aller à la liste de lecture"
 
 msgctxt "#31310"
-msgid "Show login screen on startup"
-msgstr "Afficher l’écran d’identification au démarrage"
+msgid "Login screen on startup"
+msgstr "Écran de connexion au démarrage"
 
 msgctxt "#31311"
 msgid "Automatic login on startup"
-msgstr "Identification automatique au démarrage"
+msgstr "Connexion automatique au démarrage"
 
 msgctxt "#31312"
 msgid "Video playlist"

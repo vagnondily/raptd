@@ -198,7 +198,22 @@ def last_episode(tmdb):
 
 
 def next_url(entry):
-    return playable_url(entry, last_episode(entry.get('tmdb')) if entry.get('kind') == 'show' else None)
+    if entry.get('kind') != 'show':
+        return playable_url(entry)
+    last = last_episode(entry.get('tmdb'))
+    if last and last[2] and entry.get('tmdb'):
+        # Dernier épisode vu jusqu'au bout : le vrai suivant, saison suivante comprise (après le
+        # dernier épisode de la saison 1 vient S02E01, pas un S01E11 qui n'existe pas).
+        try:
+            from . import episodes
+            found = episodes.next_for({'kind': 'episode', 'tmdb': entry['tmdb'], 'show': entry.get('title', ''),
+                                       'season': last[0], 'episode': last[1], 'anime': entry.get('anime')})
+            if found and found.get('url'):
+                return found['url']
+        except Exception as error:
+            from . import kodi
+            kodi.log('Liste, épisode suivant : %s' % error)
+    return playable_url(entry, last)
 
 
 def publish():

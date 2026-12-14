@@ -192,7 +192,7 @@ def calibrate(test=None):
     """Fenêtre « Calage du son » par-dessus la vidéo en cours, ou par-dessus la vidéo de test
     s'il n'y a rien à l'écran. OK garde le réglage pour tout, Retour remet l'ancien."""
     from . import windows
-    monitor = xbmc.Monitor()
+    monitor = kodi.monitor()
     if test is None:
         test = not xbmc.getCondVisibility('Player.HasVideo')
     if test and not _start_test(monitor):

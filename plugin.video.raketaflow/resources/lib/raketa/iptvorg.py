@@ -117,14 +117,47 @@ def label_of(kind, code):
 _TVG_COUNTRY = re.compile(r'\.([a-z]{2})(?:@|$)', re.I)
 
 
+_SOURCE_COUNTRY = re.compile(r'/countries/([a-z]{2})\.m3u', re.I)
+
+
+_NAME_TO_CODE = None
+
+
+def country_from_group(group):
+    """« Madagascar », « France | Info »… -> code du pays si le groupe porte un nom de pays."""
+    global _NAME_TO_CODE
+    if _NAME_TO_CODE is None:
+        english = {'madagascar': 'mg', 'france': 'fr', 'reunion': 're', 'mauritius': 'mu', 'comoros': 'km',
+                   'seychelles': 'sc', 'belgium': 'be', 'switzerland': 'ch', 'morocco': 'ma',
+                   'algeria': 'dz', 'tunisia': 'tn', 'senegal': 'sn', 'ivory coast': 'ci',
+                   'cameroon': 'cm', 'south africa': 'za', 'united kingdom': 'gb', 'uk': 'gb',
+                   'usa': 'us', 'united states': 'us', 'germany': 'de', 'spain': 'es', 'italy': 'it'}
+        _NAME_TO_CODE = dict((_plain(name), code) for code, name in COUNTRY_NAMES.items())
+        _NAME_TO_CODE.update(english)
+    for part in re.split(r'[;|/]', group or ''):
+        code = _NAME_TO_CODE.get(_plain(part).strip())
+        if code and code != 'int':
+            return code
+    return ''
+
+
 def country_of(channel):
-    """Pays d'une chaîne : tvg-country, sinon le suffixe de tvg-id (« TVM.mg@SD » -> « mg »)."""
+    """Pays d'une chaîne : tvg-country, sinon le suffixe de tvg-id (« TVM.mg@SD » -> « mg »), sinon un
+    groupe au nom d'un pays (« Madagascar »), sinon le pays de la liste (countries/mg.m3u)."""
     attrs = channel.get('attrs') or {}
     country = (attrs.get('tvg-country') or '').split(';')[0].strip().lower()
     if country:
         return country
     match = _TVG_COUNTRY.search(attrs.get('tvg-id', ''))
-    return match.group(1).lower() if match else (channel.get('country') or '')
+    if match:
+        return match.group(1).lower()
+    return channel.get('country') or country_from_group(attrs.get('group-title'))
+
+
+def source_country(url):
+    """countries/mg.m3u d'iptv-org -> « mg » (les chaînes de la liste viennent de ce pays)."""
+    match = _SOURCE_COUNTRY.search(url or '')
+    return match.group(1).lower() if match else ''
 
 
 # Mots des groupes d'autres listes (« Actualités », « Movies HD », « Religious | Gospel »…) -> catégorie.

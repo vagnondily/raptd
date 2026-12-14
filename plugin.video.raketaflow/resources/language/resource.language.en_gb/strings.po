@@ -3375,3 +3375,11 @@ msgstr ""
 msgctxt "#33394"
 msgid "Something went wrong. Details: Settings › Box and performance › Raketa Flow log"
 msgstr ""
+
+msgctxt "#33395"
+msgid "Stop following the profile %s"
+msgstr ""
+
+msgctxt "#33396"
+msgid "Profile %s no longer followed (%d lists removed)"
+msgstr ""

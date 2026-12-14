@@ -1,0 +1,18 @@
+# Chaînes malgaches dont le nom existe aussi dans d'autres pays (base iptv-org, data/channels.csv,
+# relevé le 2026-12-14). Pour elles, le nom ne suffit pas : il faut une preuve qu'il s'agit bien de
+# la chaîne malgache (pays MG dans la liste, tvg-id en « .mg », serveur en .mg, ou liste de Madagascar).
+# Exemple : « RTA » est aussi la télévision d'État afghane (rta-tv.akamaized.net).
+CBN+
+Free TV
+GSTV
+MATV
+MBS
+MCTV
+Real TV
+RTA
+RTV
+TNTV
+TVM
+TVM 2
+Universal TV
+UP TV
