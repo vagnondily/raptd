@@ -6,6 +6,8 @@ except ImportError:  # pragma: no cover
     from urlparse import parse_qsl
 
 
+import time
+
 import xbmc
 import xbmcgui
 import xbmcplugin
@@ -184,6 +186,19 @@ def list_anime_genres(handle, widget):
     """Tuiles « Par genre » des Animés : chacune ouvre la liste complète du genre. Image : un titre
     du genre déjà chargé sur la box (rien n'est téléchargé pour ces tuiles)."""
     store_ = listing.cache()
+    missing = [catalog.ROWS[r] for r, _ in catalog.ANIME_GENRES
+               if store_.get_with_age('w:an:' + catalog.ROWS[r])[0] is None]
+    if missing:
+        # Première visite : les titres de chaque genre, lus directement (TMDB), donnent les images.
+        import threading
+        workers = [threading.Thread(target=listing.fetch, args=(p, True, True), kwargs={'direct_only': True})
+                   for p in missing]
+        for worker in workers:
+            worker.daemon = True
+            worker.start()
+        deadline = time.time() + 8
+        for worker in workers:
+            worker.join(max(0.1, deadline - time.time()))
     used = set()
     for row_id, text_id in catalog.ANIME_GENRES:
         path = catalog.ROWS[row_id]

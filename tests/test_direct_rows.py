@@ -152,3 +152,26 @@ def test_opened_folder_skips_the_queue_of_background_rows(tmp_path):
     for slot in (mine, background):
         slot.release()
     assert not [n for n in os.listdir(folder) if n.startswith('want.%d' % os.getpid())]
+
+
+def test_series_seasons_and_episodes_read_directly():
+    show = {'id': 202, 'name': 'Ambre', 'backdrop_path': '/f.jpg', 'poster_path': '/p.jpg',
+            'genres': [{'id': 16}], 'seasons': [
+                {'season_number': 0, 'episode_count': 2, 'name': 'Spéciaux'},
+                {'season_number': 1, 'episode_count': 12, 'poster_path': '/s1.jpg', 'air_date': '2019-01-01'}]}
+    path = vstream.tmdb_url('showSeriesSaison', siteUrl='tv/202', sMovieTitle='Ambre', sTmdbId='202', sId='202')
+    assert direct.supports(path)
+    conf, _ = _conf([('tv/202?', (show, {}))])
+    items, following = direct.read(path, conf)
+    seasons = catalog.order_seasons([catalog.convert(i, anime=True) for i in items], 'Épisodes spéciaux')
+    assert [s['season'] for s in seasons] == [1, 0] and seasons[0]['kind'] == 'season'
+    assert seasons[0]['art']['poster'] == direct.IMG + 'w500/s1.jpg' and following is None
+    episodes = {'episodes': [{'episode_number': 1, 'name': 'Le départ', 'overview': 'Tout commence.',
+                              'still_path': '/e1.jpg', 'air_date': '2019-01-01', 'vote_average': 8}]}
+    season_path = vstream.params_of(seasons[0]['path'])['u']
+    conf, calls = _conf([('tv/202/season/1', (episodes, {}))])
+    items, _ = direct.read(season_path, conf)
+    entry = catalog.convert(items[0], anime=True)
+    assert entry['kind'] == 'episode' and (entry['season'], entry['episode']) == (1, 1)
+    assert entry['title'] == 'Le départ' and entry['art']['thumb'] == direct.IMG + 'w300/e1.jpg'
+    assert 'a=play' in entry['path'] and 'an=1' in entry['path'] and entry['plot'] == 'Tout commence.'

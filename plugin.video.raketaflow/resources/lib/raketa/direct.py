@@ -10,6 +10,7 @@ vide), read() rend None et la rangée repasse par vStream comme avant.
 """
 import json
 import os
+import re
 import threading
 import time
 
@@ -157,10 +158,26 @@ def _trakt_plan(params):
     return site_url, params.get('sCat', '')
 
 
+_SEASONS = re.compile(r'^tv/(\d+)$')
+_EPISODES = re.compile(r'^tv/(\d+)/season/(\d+)$')
+
+
+def _series_plan(params):
+    """('seasons', id, None) ou ('episodes', id, saison) d'une série TMDB de vStream, ou None."""
+    site_url = params.get('siteUrl', '')
+    if params.get('function') == 'showSeriesSaison':
+        match = _SEASONS.match(site_url)
+        return ('seasons', match.group(1), None) if match else None
+    if params.get('function') == 'showSeriesEpisode':
+        match = _EPISODES.match(site_url)
+        return ('episodes', match.group(1), match.group(2)) if match else None
+    return None
+
+
 def supports(path):
     params = vstream.params_of(path)
     if params.get('site') == 'themoviedb_org':
-        return _tmdb_plan(params, False) is not None
+        return _tmdb_plan(params, False) is not None or _series_plan(params) is not None
     if params.get('site') == 'cTrakt':
         return _trakt_plan(params) is not None
     return False
@@ -216,6 +233,8 @@ def read(path, conf):
     params = vstream.params_of(path)
     try:
         if params.get('site') == 'themoviedb_org':
+            if _series_plan(params):
+                return _read_series(params, conf)
             return _read_tmdb(params, conf)
         if params.get('site') == 'cTrakt':
             return _read_trakt(params, conf)
@@ -244,6 +263,56 @@ def _read_tmdb(params, conf):
         function = 'showMovies' if kind == 'movie' else 'showSeries'
         following = vstream.tmdb_url(function, siteUrl=site_url, page=page + 1, term=term)
     return items, following
+
+
+def _read_series(params, conf):
+    """Saisons d'une série, ou épisodes d'une saison : mêmes éléments que vStream."""
+    kind, tmdb, season = _series_plan(params)
+    if not conf.api_key:
+        return None
+    title = params.get('sMovieTitle') or ''
+    fanart = params.get('sFanart') or ''
+    path = 'tv/%s' % tmdb if kind == 'seasons' else 'tv/%s/season/%s' % (tmdb, season)
+    answer = conf.get('%s%s?language=%s&api_key=%s' % (TMDB_API, path, conf.lang, conf.api_key))
+    if not answer or not isinstance(answer[0], dict):
+        return None
+    data = answer[0]
+    items = []
+    if kind == 'seasons':
+        title = title or data.get('name') or ''
+        fanart = fanart or conf.fanart(data.get('backdrop_path'))
+        show_poster = conf.poster(data.get('poster_path'))
+        for entry in data.get('seasons') or []:
+            number = entry.get('season_number')
+            if not isinstance(number, int):
+                continue
+            poster = conf.poster(entry.get('poster_path')) or show_poster
+            label = 'Saison %d (%s)' % (number, entry.get('episode_count') or 0)
+            url = vstream.tmdb_url('showSeriesEpisode', siteUrl='tv/%s/season/%d' % (tmdb, number),
+                                   sMovieTitle=title, sThumb=poster, sId=tmdb, sSeason=number, sFanart=fanart,
+                                   sTmdbId=tmdb)
+            info = dict(entry, genre_ids=[g.get('id') for g in data.get('genres') or [] if isinstance(g, dict)])
+            items.append(_item(url, label, poster, fanart, info, _year(entry.get('air_date'))))
+    else:
+        poster = params.get('sThumb') or ''
+        for entry in data.get('episodes') or []:
+            number = entry.get('episode_number')
+            if not isinstance(number, int):
+                continue
+            name = entry.get('name') or ''
+            label = 'S%s E%d %s' % (season, number, name)
+            url = vstream.url(site='globalSearch', function='showSearch',
+                              siteUrl='%s| S%02dE%02d' % (title, int(season), number), sMovieTitle=title,
+                              sThumb=poster, sTmdbId=tmdb, sSeason=season, sEpisode=number, type='serie',
+                              searchtext=title)
+            item = _item(url, label, poster, fanart, entry, _year(entry.get('air_date')))
+            still = (IMG + 'w300' + entry['still_path']) if entry.get('still_path') else ''
+            if still:
+                item['art'].update(thumb=still, landscape=still)
+            item['folder'] = False
+            item['title'] = name
+            items.append(item)
+    return (items, None) if items else None
 
 
 def _trakt_get(conf, site_url, page):

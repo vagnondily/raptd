@@ -36,7 +36,7 @@ def refresh_queue():
     return store.JsonDict(kodi.profile_path('cache', 'refresh_queue.json'))
 
 
-def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False):
+def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False, direct_only=False):
     """Une page vStream convertie. Renvoie (éléments Raketa, liens d'hébergeurs, page suivante).
 
     Rangées (widget) : la version gardée s'affiche tout de suite, même périmée ; le service la
@@ -68,6 +68,8 @@ def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False):
             items, direct_next = found
             kodi.log('Liste lue directement en %.1f s (%d titres)' % (time.time() - begin, len(items)),
                      kodi.xbmc.LOGDEBUG)
+    if items is None and direct_only:
+        return (_unpack(cached) if cached is not None else ([], [], None))
     if items is None:
         # Dossier ouvert à la main : il passe devant les rangées qui se chargent en fond.
         with gate.vstream_slot(still_wanted, priority=not widget) as slot:
