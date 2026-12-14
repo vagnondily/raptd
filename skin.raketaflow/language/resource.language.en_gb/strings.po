@@ -121,7 +121,7 @@ msgid "player"
 msgstr ""
 
 msgctxt "#31029"
-msgid "Playback and TV"
+msgid "Playback"
 msgstr ""
 
 msgctxt "#31030"
@@ -141,7 +141,7 @@ msgid "Back during a video: stop"
 msgstr ""
 
 msgctxt "#31034"
-msgid "Sources and add-ons"
+msgid "Add-ons"
 msgstr ""
 
 msgctxt "#31035"
@@ -669,7 +669,7 @@ msgid "All Kodi settings"
 msgstr ""
 
 msgctxt "#31181"
-msgid "Player, media, TV, network…"
+msgid "Player, TV, network…"
 msgstr ""
 
 msgctxt "#31182"
@@ -1286,4 +1286,24 @@ msgstr ""
 
 msgctxt "#31355"
 msgid "You might also like"
+msgstr ""
+
+msgctxt "#31356"
+msgid "How Raketa Flow picks and plays a stream, what Back does during a video, and all of Kodi's settings."
+msgstr ""
+
+msgctxt "#31357"
+msgid "Your channel lists, your channels (keep, hide, favourites), the channel scan and the TV guide."
+msgstr ""
+
+msgctxt "#31358"
+msgid "Setup, modules (vStream, Elementum, Trakt), premium accounts, built-in add-ons and their settings."
+msgstr ""
+
+msgctxt "#31359"
+msgid "Language of Raketa Flow, on-screen keyboard and touch mode for a phone or a tablet."
+msgstr ""
+
+msgctxt "#31360"
+msgid "Kodi itself: video player, language and region, system and network, add-ons, files, information, power."
 msgstr ""

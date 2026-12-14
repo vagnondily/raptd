@@ -2293,8 +2293,8 @@ msgid "Offline downloads"
 msgstr "Téléchargements hors connexion"
 
 msgctxt "#33083"
-msgid "Offer “Download” on movies and episodes"
-msgstr "Proposer « Télécharger » sur les films et épisodes"
+msgid "Offer “Download” (long press on a movie or episode)"
+msgstr "Proposer « Télécharger » (appui long sur un film ou un épisode)"
 
 msgctxt "#33084"
 msgid "Download folder (USB drive…)"
@@ -3451,3 +3451,11 @@ msgstr "Plusieurs chaînes restaient sans image : la TV a été relancée. Rées
 msgctxt "#33413"
 msgid "This channel is not responding (stream down at the source). Try another one."
 msgstr "Cette chaîne ne répond pas (flux en panne à la source). Essaie-en une autre."
+
+msgctxt "#33414"
+msgid "Downloads are turned off. Turn on “Offer Download” in Settings › Premium, then long press a movie or episode › Download."
+msgstr "Les téléchargements sont désactivés. Active « Proposer Télécharger » dans Réglages › Premium, puis fais un appui long sur un film ou un épisode › Télécharger."
+
+msgctxt "#33415"
+msgid "No downloads yet. To download a movie or an episode: long press on it (or the Menu key) › Download. It will then be here and plays even without internet."
+msgstr "Aucun téléchargement pour l’instant. Pour télécharger un film ou un épisode : appui long dessus (ou touche Menu) › Télécharger. Il apparaîtra ici et se lira même sans internet."

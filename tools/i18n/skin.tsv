@@ -28,12 +28,12 @@
 31026	Back: close	Retour : fermer
 31027	Settings	Réglages
 31028	player	lecteur
-31029	Playback and TV	Lecture et TV
+31029	Playback	Lecture
 31030	Languages, quality, player, IPTV playlists	Langues, qualité, lecteur, listes IPTV
 31031	Scan the TV channels	Analyser les chaînes TV
 31032	Last scan report	Rapport de la dernière analyse
 31033	Back during a video: stop	Retour pendant une vidéo : arrêter
-31034	Sources and add-ons	Sources et extensions
+31034	Add-ons	Extensions
 31035	Setup assistant	Assistant d’installation
 31036	Connect my Trakt account	Connecter mon compte Trakt
 31037	vStream settings	Réglages vStream
@@ -165,7 +165,7 @@
 31177	loaded	chargé
 31178	free	libre
 31180	All Kodi settings	Tous les réglages de Kodi
-31181	Player, media, TV, network…	Lecteur, médias, TV, réseau…
+31181	Player, TV, network…	Lecteur, TV, réseau…
 31182	Add-ons (install, update)	Extensions (installer, mettre à jour)
 31183	File manager	Gestionnaire de fichiers
 31184	System information	Informations système
@@ -320,3 +320,8 @@
 31353	Seasons	Saisons
 31354	The whole saga	Toute la saga
 31355	You might also like	Tu pourrais aimer
+31356	How Raketa Flow picks and plays a stream, what Back does during a video, and all of Kodi's settings.	Comment Raketa Flow choisit et lance un lien, ce que fait Retour pendant une vidéo, et tous les réglages de Kodi.
+31357	Your channel lists, your channels (keep, hide, favourites), the channel scan and the TV guide.	Tes listes de chaînes, tes chaînes (garder, masquer, favoris), l’analyse des chaînes et le guide TV.
+31358	Setup, modules (vStream, Elementum, Trakt), premium accounts, built-in add-ons and their settings.	Installation, modules (vStream, Elementum, Trakt), comptes premium, extensions intégrées et leurs réglages.
+31359	Language of Raketa Flow, on-screen keyboard and touch mode for a phone or a tablet.	Langue de Raketa Flow, clavier à l’écran et mode tactile pour un téléphone ou une tablette.
+31360	Kodi itself: video player, language and region, system and network, add-ons, files, information, power.	Kodi lui-même : lecteur vidéo, langue et région, système et réseau, extensions, fichiers, informations, alimentation.

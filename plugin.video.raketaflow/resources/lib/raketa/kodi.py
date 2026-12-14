@@ -130,6 +130,27 @@ def reload_settings():
     ADDON = xbmcaddon.Addon(ADDON_ID)
     if not settings_window_open():
         _WRITTEN.clear()
+    if menu_settings_changed():
+        try:
+            from . import perf
+            log('Réglages : menu des affiches changé, %d rangées relues' % perf.restamp_rows())
+        except Exception as error:
+            log('Réglages : rangées non relues (%s)' % error)
+
+
+# Réglages qui changent le menu (appui long) des affiches : les rangées déjà affichées sont relues.
+MENU_SETTINGS = ('dl_enabled',)
+_MENU_SEEN = {}
+
+
+def menu_settings_changed():
+    changed = False
+    for name in MENU_SETTINGS:
+        value = setting(name)
+        if name in _MENU_SEEN and _MENU_SEEN[name] != value:
+            changed = True
+        _MENU_SEEN[name] = value
+    return changed
 
 
 def settings_monitor():
@@ -138,6 +159,7 @@ def settings_monitor():
     class SettingsMonitor(xbmc.Monitor):
         def onSettingsChanged(self):
             reload_settings()
+    menu_settings_changed()                       # valeurs de départ
     return share_monitor(SettingsMonitor())
 
 

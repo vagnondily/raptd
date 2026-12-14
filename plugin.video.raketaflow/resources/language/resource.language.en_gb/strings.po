@@ -2293,7 +2293,7 @@ msgid "Offline downloads"
 msgstr ""
 
 msgctxt "#33083"
-msgid "Offer “Download” on movies and episodes"
+msgid "Offer “Download” (long press on a movie or episode)"
 msgstr ""
 
 msgctxt "#33084"
@@ -3450,4 +3450,12 @@ msgstr ""
 
 msgctxt "#33413"
 msgid "This channel is not responding (stream down at the source). Try another one."
+msgstr ""
+
+msgctxt "#33414"
+msgid "Downloads are turned off. Turn on “Offer Download” in Settings › Premium, then long press a movie or episode › Download."
+msgstr ""
+
+msgctxt "#33415"
+msgid "No downloads yet. To download a movie or an episode: long press on it (or the Menu key) › Download. It will then be here and plays even without internet."
 msgstr ""

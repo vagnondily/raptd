@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Réglages : tout ce qu'un utilisateur a besoin de toucher, au même endroit. -->
 <window>
-  <defaultcontrol always="true">100</defaultcontrol>
+  <defaultcontrol always="true">9100</defaultcontrol>
   <include>SidebarSelectSettings</include>
   <controls>
     <include>Background</include>
@@ -24,207 +24,277 @@
       <label>Raketa Flow $INFO[System.AddonVersion(skin.raketaflow)]$INFO[System.AddonVersion(plugin.video.raketaflow),  ·  $LOCALIZE[31028] ]</label>
     </control>
 
+    <!-- Rubriques : des titres que l'on peut choisir (avant, « TV » n'était qu'un titre décoratif). -->
+    <control type="list" id="9100">
+      <left>150</left><top>140</top><width>400</width><height>620</height>
+      <orientation>vertical</orientation>
+      <onleft>9000</onleft><onright>100</onright><onup>9100</onup><ondown>9100</ondown>
+      <scrolltime>160</scrolltime>
+      <itemlayout width="400" height="96">
+        <control type="image">
+          <left>26</left><top>28</top><width>40</width><height>40</height>
+          <texture colordiffuse="dim">$INFO[ListItem.Icon]</texture>
+        </control>
+        <control type="label">
+          <left>80</left><top>8</top><width>306</width><height>80</height>
+          <font>font14_bold</font><textcolor>dim</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="400" height="96">
+        <control type="image">
+          <left>0</left><top>8</top><width>390</width><height>80</height>
+          <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+          <visible>Control.HasFocus(9100)</visible>
+        </control>
+        <control type="image">
+          <left>0</left><top>8</top><width>390</width><height>80</height>
+          <texture border="16">rounded.png</texture><colordiffuse>line</colordiffuse>
+          <visible>!Control.HasFocus(9100)</visible>
+        </control>
+        <control type="image">
+          <left>0</left><top>22</top><width>6</width><height>52</height>
+          <texture border="3">rounded.png</texture><colordiffuse>accent</colordiffuse>
+        </control>
+        <control type="image">
+          <left>26</left><top>28</top><width>40</width><height>40</height>
+          <texture colordiffuse="focustext">$INFO[ListItem.Icon]</texture>
+          <visible>Control.HasFocus(9100)</visible>
+        </control>
+        <control type="image">
+          <left>26</left><top>28</top><width>40</width><height>40</height>
+          <texture colordiffuse="text">$INFO[ListItem.Icon]</texture>
+          <visible>!Control.HasFocus(9100)</visible>
+        </control>
+        <control type="label">
+          <left>80</left><top>8</top><width>306</width><height>80</height>
+          <font>font14_bold</font><textcolor>focustext</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>Control.HasFocus(9100)</visible>
+        </control>
+        <control type="label">
+          <left>80</left><top>8</top><width>306</width><height>80</height>
+          <font>font14_bold</font><textcolor>text</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>!Control.HasFocus(9100)</visible>
+        </control>
+      </focusedlayout>
+      <content>
+        <item><label>$LOCALIZE[31029]</label><icon>icons/play.png</icon><property name="cat">play</property><onclick>SetFocus(100)</onclick></item>
+        <item><label>$LOCALIZE[31155]</label><icon>icons/livetv.png</icon><property name="cat">tv</property><onclick>SetFocus(100)</onclick></item>
+        <item><label>$LOCALIZE[31034]</label><icon>icons/extension.png</icon><property name="cat">sources</property><onclick>SetFocus(100)</onclick></item>
+        <item><label>$LOCALIZE[31156]</label><icon>icons/grid.png</icon><property name="cat">ui</property><onclick>SetFocus(100)</onclick></item>
+        <item><label>$LOCALIZE[31040]</label><icon>icons/tune.png</icon><property name="cat">kodi</property><onclick>SetFocus(100)</onclick></item>
+      </content>
+    </control>
+
     <control type="grouplist" id="100">
-      <left>150</left><top>130</top><width>1000</width><height>920</height>
+      <left>580</left><top>140</top><width>780</width><height>900</height>
       <orientation>vertical</orientation><itemgap>10</itemgap>
       <scrolltime>160</scrolltime>
-      <onleft>9000</onleft>
-      <control type="label">
-        <width>1000</width><height>50</height>
-        <font>font13_semi</font><textcolor>accent</textcolor><label>$LOCALIZE[31029]</label>
-      </control>
+      <onleft>9100</onleft><onright>9100</onright>
       <control type="button" id="136">
-        <width>1000</width><height>84</height>
+        <width>780</width><height>84</height>
         <label>[COLOR FFE50914]•[/COLOR]  $LOCALIZE[31223]</label>
         <label2>$INFO[Window(Home).Property(raketa.update)]</label2>
         <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=update)</onclick>
         <visible>!String.IsEmpty(Window(Home).Property(raketa.update))</visible>
       </control>
       <control type="button" id="101">
-        <width>1000</width><height>84</height>
+        <width>780</width><height>84</height>
         <label>$LOCALIZE[31084]</label><label2>$LOCALIZE[31150]</label2>
         <onclick>Addon.OpenSettings(plugin.video.raketaflow)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),play)</visible>
       </control>
       <control type="button" id="130">
-        <width>1000</width><height>84</height>
+        <width>780</width><height>84</height>
         <label>$LOCALIZE[31180]</label><label2>$LOCALIZE[31181]</label2>
         <onclick>ActivateWindow(Settings)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),play)</visible>
       </control>
       <control type="radiobutton" id="104">
-        <width>1000</width><height>84</height>
+        <width>780</width><height>84</height>
         <label>$LOCALIZE[31033]</label>
         <selected>!Skin.HasSetting(back_keeps_playing)</selected>
         <onclick>Skin.ToggleSetting(back_keeps_playing)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),play)</visible>
       </control>
       <control type="radiobutton" id="135">
-        <width>1000</width><height>84</height>
+        <width>780</width><height>84</height>
         <label>$LOCALIZE[31222]</label>
         <selected>Skin.HasSetting(raketa_show_errors)</selected>
         <onclick>Skin.ToggleSetting(raketa_show_errors)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),play)</visible>
+      </control>
+      <control type="button" id="123">
+        <width>780</width><height>84</height>
+        <label>$LOCALIZE[31082]</label>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_pick)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),tv)</visible>
+      </control>
+      <control type="button" id="125">
+        <width>780</width><height>84</height>
+        <label>$LOCALIZE[31329]</label>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=tv_tools)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),tv)</visible>
+      </control>
+      <control type="button" id="102">
+        <width>780</width><height>84</height>
+        <label>$LOCALIZE[31031]</label><label2>$LOCALIZE[31151]</label2>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_scan)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),tv)</visible>
+      </control>
+      <control type="button" id="103">
+        <width>780</width><height>84</height>
+        <label>$LOCALIZE[31032]</label>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_report)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),tv)</visible>
+      </control>
+      <control type="button" id="124">
+        <width>780</width><height>84</height>
+        <label>$LOCALIZE[31078]</label>
+        <onclick>ActivateWindow(TVGuide)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),tv) + [PVR.HasTVChannels]</visible>
+      </control>
+      <control type="button" id="105">
+        <width>780</width><height>84</height>
+        <label>$LOCALIZE[31035]</label>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=setup)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),sources)</visible>
+      </control>
+      <control type="button" id="127">
+        <width>780</width><height>84</height>
+        <label>$LOCALIZE[31201]</label>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=repair)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),sources)</visible>
+      </control>
+      <control type="button" id="128">
+        <width>780</width><height>84</height>
+        <label>$LOCALIZE[31210]</label><label2>$INFO[Window(Home).Property(raketa.debrid)]</label2>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=debrid)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),sources)</visible>
+      </control>
+      <control type="button" id="121">
+        <width>780</width><height>84</height>
+        <label>$LOCALIZE[31083]</label>
+        <onclick>ActivateWindow(Videos,"plugin://plugin.video.raketaflow/?a=addons",return)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),sources)</visible>
+      </control>
+      <control type="button" id="122">
+        <width>780</width><height>84</height>
+        <label>$LOCALIZE[31081]</label>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=custom_rows)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),sources) + [Skin.HasSetting(raketa_has_custom)]</visible>
+      </control>
+      <control type="button" id="106">
+        <width>780</width><height>84</height>
+        <label>$LOCALIZE[31036]</label><label2>$LOCALIZE[31153]</label2>
+        <onclick>RunPlugin(plugin://plugin.video.elementum/trakt/authorize)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),sources) + [System.HasAddon(plugin.video.elementum)]</visible>
+      </control>
+      <control type="button" id="107">
+        <width>780</width><height>84</height>
+        <label>$LOCALIZE[31037]</label>
+        <onclick>Addon.OpenSettings(plugin.video.vstream)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),sources) + [System.HasAddon(plugin.video.vstream)]</visible>
+      </control>
+      <control type="button" id="108">
+        <width>780</width><height>84</height>
+        <label>$LOCALIZE[31038]</label>
+        <onclick>Addon.OpenSettings(plugin.video.elementum)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),sources) + [System.HasAddon(plugin.video.elementum)]</visible>
+      </control>
+      <control type="button" id="109">
+        <width>780</width><height>84</height>
+        <label>$LOCALIZE[31039]</label><label2>$LOCALIZE[31154]</label2>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=clear_cache)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),sources)</visible>
+      </control>
+      <control type="button" id="120">
+        <width>780</width><height>84</height>
+        <label>$LOCALIZE[31079]</label><label2>$LOCALIZE[31157]</label2>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=language)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),ui)</visible>
+      </control>
+      <control type="button" id="126">
+        <width>780</width><height>84</height>
+        <label>$LOCALIZE[31096]</label>
+        <onclick>ActivateWindow(InterfaceSettings)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),ui)</visible>
       </control>
       <control type="radiobutton" id="137">
-        <width>1000</width><height>84</height>
+        <width>780</width><height>84</height>
         <label>$LOCALIZE[31330]</label>
         <selected>Skin.HasSetting(raketa_touch)</selected>
         <onclick>Skin.ToggleSetting(raketa_touch)</onclick>
         <onclick>Skin.SetBool(raketa_touch_checked)</onclick>
         <onclick>ReloadSkin()</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),ui)</visible>
       </control>
       <control type="label">
-        <width>1000</width><height>50</height>
+        <width>780</width><height>50</height>
         <font>font12</font><textcolor>mute</textcolor><label>$LOCALIZE[31340]</label>
-      </control>
-      <control type="label">
-        <width>1000</width><height>60</height>
-        <font>font13_semi</font><textcolor>accent</textcolor><label>$LOCALIZE[31155]</label>
-      </control>
-      <control type="button" id="123">
-        <width>1000</width><height>84</height>
-        <label>$LOCALIZE[31082]</label>
-        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_pick)</onclick>
-      </control>
-      <control type="button" id="125">
-        <width>1000</width><height>84</height>
-        <label>$LOCALIZE[31329]</label>
-        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=tv_tools)</onclick>
-      </control>
-      <control type="button" id="102">
-        <width>1000</width><height>84</height>
-        <label>$LOCALIZE[31031]</label><label2>$LOCALIZE[31151]</label2>
-        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_scan)</onclick>
-      </control>
-      <control type="button" id="103">
-        <width>1000</width><height>84</height>
-        <label>$LOCALIZE[31032]</label>
-        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_report)</onclick>
-      </control>
-      <control type="button" id="124">
-        <width>1000</width><height>84</height>
-        <label>$LOCALIZE[31078]</label>
-        <onclick>ActivateWindow(TVGuide)</onclick>
-        <visible>PVR.HasTVChannels</visible>
-      </control>
-      <control type="label">
-        <width>1000</width><height>60</height>
-        <font>font13_semi</font><textcolor>accent</textcolor><label>$LOCALIZE[31034]</label>
-      </control>
-      <control type="button" id="105">
-        <width>1000</width><height>84</height>
-        <label>$LOCALIZE[31035]</label><label2>$LOCALIZE[31152]</label2>
-        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=setup)</onclick>
-      </control>
-      <control type="button" id="127">
-        <width>1000</width><height>84</height>
-        <label>$LOCALIZE[31201]</label><label2>$LOCALIZE[31202]</label2>
-        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=repair)</onclick>
-      </control>
-      <control type="button" id="128">
-        <width>1000</width><height>84</height>
-        <label>$LOCALIZE[31210]</label><label2>$INFO[Window(Home).Property(raketa.debrid)]</label2>
-        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=debrid)</onclick>
-      </control>
-      <control type="button" id="121">
-        <width>1000</width><height>84</height>
-        <label>$LOCALIZE[31083]</label>
-        <onclick>ActivateWindow(Videos,"plugin://plugin.video.raketaflow/?a=addons",return)</onclick>
-      </control>
-      <control type="button" id="122">
-        <width>1000</width><height>84</height>
-        <label>$LOCALIZE[31081]</label>
-        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=custom_rows)</onclick>
-        <visible>Skin.HasSetting(raketa_has_custom)</visible>
-      </control>
-      <control type="button" id="106">
-        <width>1000</width><height>84</height>
-        <label>$LOCALIZE[31036]</label><label2>$LOCALIZE[31153]</label2>
-        <onclick>RunPlugin(plugin://plugin.video.elementum/trakt/authorize)</onclick>
-        <visible>System.HasAddon(plugin.video.elementum)</visible>
-      </control>
-      <control type="button" id="107">
-        <width>1000</width><height>84</height>
-        <label>$LOCALIZE[31037]</label>
-        <onclick>Addon.OpenSettings(plugin.video.vstream)</onclick>
-        <visible>System.HasAddon(plugin.video.vstream)</visible>
-      </control>
-      <control type="button" id="108">
-        <width>1000</width><height>84</height>
-        <label>$LOCALIZE[31038]</label>
-        <onclick>Addon.OpenSettings(plugin.video.elementum)</onclick>
-        <visible>System.HasAddon(plugin.video.elementum)</visible>
-      </control>
-      <control type="button" id="109">
-        <width>1000</width><height>84</height>
-        <label>$LOCALIZE[31039]</label><label2>$LOCALIZE[31154]</label2>
-        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=clear_cache)</onclick>
-      </control>
-      <control type="label">
-        <width>1000</width><height>60</height>
-        <font>font13_semi</font><textcolor>accent</textcolor><label>$LOCALIZE[31156]</label>
-      </control>
-      <control type="button" id="120">
-        <width>1000</width><height>84</height>
-        <label>$LOCALIZE[31079]</label><label2>$LOCALIZE[31157]</label2>
-        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=language)</onclick>
-      </control>
-      <control type="button" id="126">
-        <width>1000</width><height>84</height>
-        <label>$LOCALIZE[31096]</label>
-        <onclick>ActivateWindow(InterfaceSettings)</onclick>
-      </control>
-      <control type="label">
-        <width>1000</width><height>60</height>
-        <font>font13_semi</font><textcolor>accent</textcolor><label>$LOCALIZE[31040]</label>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),ui)</visible>
       </control>
       <control type="button" id="110">
-        <width>1000</width><height>84</height>
+        <width>780</width><height>84</height>
         <label>$LOCALIZE[31041]</label>
         <onclick>ActivateWindow(PlayerSettings)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),kodi)</visible>
       </control>
       <control type="button" id="111">
-        <width>1000</width><height>84</height>
+        <width>780</width><height>84</height>
         <label>$LOCALIZE[31042]</label>
         <onclick>ActivateWindow(InterfaceSettings)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),kodi)</visible>
       </control>
       <control type="button" id="112">
-        <width>1000</width><height>84</height>
+        <width>780</width><height>84</height>
         <label>$LOCALIZE[31043]</label>
         <onclick>ActivateWindow(SystemSettings)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),kodi)</visible>
       </control>
       <control type="button" id="131">
-        <width>1000</width><height>84</height>
+        <width>780</width><height>84</height>
         <label>$LOCALIZE[31182]</label>
         <onclick>ActivateWindow(AddonBrowser)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),kodi)</visible>
       </control>
       <control type="button" id="132">
-        <width>1000</width><height>84</height>
+        <width>780</width><height>84</height>
         <label>$LOCALIZE[31183]</label>
         <onclick>ActivateWindow(FileManager)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),kodi)</visible>
       </control>
       <control type="button" id="133">
-        <width>1000</width><height>84</height>
+        <width>780</width><height>84</height>
         <label>$LOCALIZE[31184]</label>
         <onclick>ActivateWindow(SystemInfo)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),kodi)</visible>
       </control>
       <control type="button" id="134">
-        <width>1000</width><height>84</height>
+        <width>780</width><height>84</height>
         <label>$LOCALIZE[31185]</label>
         <onclick>ActivateWindow(EventLog)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),kodi)</visible>
       </control>
       <control type="button" id="113">
-        <width>1000</width><height>84</height>
+        <width>780</width><height>84</height>
         <label>$LOCALIZE[31044]</label>
         <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=estuary)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),kodi)</visible>
       </control>
       <control type="button" id="114">
-        <width>1000</width><height>84</height>
+        <width>780</width><height>84</height>
         <label>$LOCALIZE[31186]</label>
         <onclick>ActivateWindow(ShutdownMenu)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),kodi)</visible>
       </control>
     </control>
 
     <!-- Aide sur l'élément sélectionné. -->
     <control type="textbox">
-      <left>1240</left><top>150</top><width>620</width><height>700</height>
+      <left>1410</left><top>150</top><width>450</width><height>800</height>
       <font>font13</font><textcolor>dim</textcolor>
       <label>$VAR[SettingsHelp]</label>
     </control>

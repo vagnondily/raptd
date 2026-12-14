@@ -570,7 +570,7 @@
 33080	Delete	Supprimer
 33081	Downloads (%d/%d ready)	Téléchargements (%d/%d prêts)
 33082	Offline downloads	Téléchargements hors connexion
-33083	Offer “Download” on movies and episodes	Proposer « Télécharger » sur les films et épisodes
+33083	Offer “Download” (long press on a movie or episode)	Proposer « Télécharger » (appui long sur un film ou un épisode)
 33084	Download folder (USB drive…)	Dossier des téléchargements (clé USB…)
 33085	Download quality	Qualité des téléchargements
 33086	1080p (large file)	1080p (gros fichier)
@@ -861,3 +861,5 @@
 33411	A Live TV module was turned off: it is back on. Try the channel again.	Un module de la TV était éteint : il est rallumé. Relance la chaîne.
 33412	Several channels showed no picture: Live TV has been restarted. Try again in a few seconds.	Plusieurs chaînes restaient sans image : la TV a été relancée. Réessaie dans quelques secondes.
 33413	This channel is not responding (stream down at the source). Try another one.	Cette chaîne ne répond pas (flux en panne à la source). Essaie-en une autre.
+33414	Downloads are turned off. Turn on “Offer Download” in Settings › Premium, then long press a movie or episode › Download.	Les téléchargements sont désactivés. Active « Proposer Télécharger » dans Réglages › Premium, puis fais un appui long sur un film ou un épisode › Télécharger.
+33415	No downloads yet. To download a movie or an episode: long press on it (or the Menu key) › Download. It will then be here and plays even without internet.	Aucun téléchargement pour l’instant. Pour télécharger un film ou un épisode : appui long dessus (ou touche Menu) › Télécharger. Il apparaîtra ici et se lira même sans internet.

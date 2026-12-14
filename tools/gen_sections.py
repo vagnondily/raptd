@@ -1137,7 +1137,7 @@ def sidebar_select():
             '  </include>',
             '  <include name="SidebarSelectSettings">',
             '    <onload>SetFocus(9000,%d,absolute)</onload>' % index['settings'],
-            '    <onload>SetFocus(100)</onload>',
+            '    <onload>SetFocus(9100)</onload>',          # rubriques des réglages (Lecture, TV…)
             '  </include>']
     # Mode tactile : le menu 9000 est caché (rail de gros boutons) ; ne pas le sélectionner.
     for i, line in enumerate(out):

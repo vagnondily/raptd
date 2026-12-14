@@ -569,6 +569,27 @@ def skip_forward(seconds=85):
         player.intro_memory().remember(info['show_key'], position, position + seconds)
 
 
+def _open_downloads(wait=3.0):
+    """« Ouvrir mes téléchargements » (réglages de l'extension). Les réglages sont une fenêtre
+    modale : la liste s'ouvrait derrière eux et rien ne semblait se passer. On les ferme d'abord
+    (OK : les changements sont gardés), puis on montre la liste, ou on dit pourquoi elle est vide."""
+    from . import downloads
+    if kodi.settings_window_open():
+        xbmc.executebuiltin('SendClick(addonsettings,28)')
+        end = time.time() + wait
+        watch = kodi.monitor()
+        while kodi.settings_window_open() and time.time() < end:
+            if watch.waitForAbort(0.1):
+                return
+    if not kodi.setting_bool('dl_enabled', True):
+        xbmcgui.Dialog().ok(T(33090), T(33414))
+        return
+    if not downloads.store().all():
+        xbmcgui.Dialog().ok(T(33090), T(33415))
+        return
+    xbmc.executebuiltin('ActivateWindow(Videos,%s,return)' % plugin_url(a='dl_row'))
+
+
 def run(argv):
     """Entrée de l'extension. Aucune erreur ne remonte à Kodi (son « Raketa Flow error — Check
     the log » ne dit rien d'utile) : elle est gardée en clair dans le Journal de Raketa Flow."""
@@ -686,7 +707,7 @@ def _run(argv, handle, params):
     elif action in ('dl_add', 'dl_remove', 'dl_pause', 'dl_row', 'dl_manage', 'dl_open'):
         from . import downloads
         if action == 'dl_open':
-            xbmc.executebuiltin('ActivateWindow(Videos,%s,return)' % plugin_url(a='dl_row'))
+            _open_downloads()
         elif action == 'dl_add':
             query = params.get('u', '').split('?', 1)[-1]
             downloads.add_from_params(dict(parse_qsl(query)))

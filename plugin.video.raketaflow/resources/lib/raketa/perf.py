@@ -605,6 +605,30 @@ def reload_rows(row_ids):
     return set()
 
 
+def row_properties():
+    """Adresses des rangées de l'accueil qui montrent des titres de Raketa Flow."""
+    names = ['raketa.r%d.path' % n for n in range(1, SKIN_ROWS + 1)]
+    names += ['raketa.lists.r%d.path' % n for n in range(1, SKIN_ROWS + 1)]
+    names += ['raketa.foryou.r%d.path' % n for n in range(1, SKIN_ROWS + 1)]
+    names += ['raketa.%s.path' % one for one in ('queue', 'saga', 'because', 'downloads', 'foryou')]
+    return names
+
+
+def restamp_rows():
+    """Toutes les rangées relues : leur menu (appui long) dépend d'un réglage qui vient de changer,
+    comme « Proposer Télécharger ». Kodi garde sinon les affiches déjà affichées telles quelles."""
+    stamp = str(int(time.time()))
+    count = 0
+    for name in row_properties():
+        path = kodi.HOME.getProperty(name)
+        if not path.startswith('plugin://plugin.video.raketaflow/'):
+            continue
+        base = path.split('raketa_opt=')[0].rstrip('?&')
+        kodi.HOME.setProperty(name, base + ('&' if '?' in base else '?') + 'raketa_opt=' + stamp)
+        count += 1
+    return count
+
+
 def warm_now():
     """Réglages > « Préparer le catalogue maintenant » (avec une barre de progression)."""
     import xbmcgui

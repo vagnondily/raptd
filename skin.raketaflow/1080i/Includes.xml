@@ -326,6 +326,11 @@
   </variable>
 
   <variable name="SettingsHelp">
+    <value condition="Control.HasFocus(9100) + String.IsEqual(Container(9100).ListItem.Property(cat),play)">$LOCALIZE[31356]</value>
+    <value condition="Control.HasFocus(9100) + String.IsEqual(Container(9100).ListItem.Property(cat),tv)">$LOCALIZE[31357]</value>
+    <value condition="Control.HasFocus(9100) + String.IsEqual(Container(9100).ListItem.Property(cat),sources)">$LOCALIZE[31358]</value>
+    <value condition="Control.HasFocus(9100) + String.IsEqual(Container(9100).ListItem.Property(cat),ui)">$LOCALIZE[31359]</value>
+    <value condition="Control.HasFocus(9100) + String.IsEqual(Container(9100).ListItem.Property(cat),kodi)">$LOCALIZE[31360]</value>
     <value condition="Control.HasFocus(101)">$LOCALIZE[31058]</value>
     <value condition="Control.HasFocus(102)">$LOCALIZE[31059]</value>
     <value condition="Control.HasFocus(103)">$LOCALIZE[31060]</value>

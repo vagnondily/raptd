@@ -121,8 +121,8 @@ msgid "player"
 msgstr "lecteur"
 
 msgctxt "#31029"
-msgid "Playback and TV"
-msgstr "Lecture et TV"
+msgid "Playback"
+msgstr "Lecture"
 
 msgctxt "#31030"
 msgid "Languages, quality, player, IPTV playlists"
@@ -141,8 +141,8 @@ msgid "Back during a video: stop"
 msgstr "Retour pendant une vidéo : arrêter"
 
 msgctxt "#31034"
-msgid "Sources and add-ons"
-msgstr "Sources et extensions"
+msgid "Add-ons"
+msgstr "Extensions"
 
 msgctxt "#31035"
 msgid "Setup assistant"
@@ -669,8 +669,8 @@ msgid "All Kodi settings"
 msgstr "Tous les réglages de Kodi"
 
 msgctxt "#31181"
-msgid "Player, media, TV, network…"
-msgstr "Lecteur, médias, TV, réseau…"
+msgid "Player, TV, network…"
+msgstr "Lecteur, TV, réseau…"
 
 msgctxt "#31182"
 msgid "Add-ons (install, update)"
@@ -1287,3 +1287,23 @@ msgstr "Toute la saga"
 msgctxt "#31355"
 msgid "You might also like"
 msgstr "Tu pourrais aimer"
+
+msgctxt "#31356"
+msgid "How Raketa Flow picks and plays a stream, what Back does during a video, and all of Kodi's settings."
+msgstr "Comment Raketa Flow choisit et lance un lien, ce que fait Retour pendant une vidéo, et tous les réglages de Kodi."
+
+msgctxt "#31357"
+msgid "Your channel lists, your channels (keep, hide, favourites), the channel scan and the TV guide."
+msgstr "Tes listes de chaînes, tes chaînes (garder, masquer, favoris), l’analyse des chaînes et le guide TV."
+
+msgctxt "#31358"
+msgid "Setup, modules (vStream, Elementum, Trakt), premium accounts, built-in add-ons and their settings."
+msgstr "Installation, modules (vStream, Elementum, Trakt), comptes premium, extensions intégrées et leurs réglages."
+
+msgctxt "#31359"
+msgid "Language of Raketa Flow, on-screen keyboard and touch mode for a phone or a tablet."
+msgstr "Langue de Raketa Flow, clavier à l’écran et mode tactile pour un téléphone ou une tablette."
+
+msgctxt "#31360"
+msgid "Kodi itself: video player, language and region, system and network, add-ons, files, information, power."
+msgstr "Kodi lui-même : lecteur vidéo, langue et région, système et réseau, extensions, fichiers, informations, alimentation."

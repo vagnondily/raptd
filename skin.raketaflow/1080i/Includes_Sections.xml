@@ -1078,7 +1078,7 @@
   </include>
   <include name="SidebarSelectSettings">
     <onload condition="!Skin.HasSetting(raketa_touch)">SetFocus(9000,8,absolute)</onload>
-    <onload>SetFocus(100)</onload>
+    <onload>SetFocus(9100)</onload>
   </include>
   <variable name="Row1Label">
     <value condition="String.IsEqual(Window(Home).Property(raketa.r1.path),@because)">$INFO[Window(Home).Property(raketa.because.label)]</value>
