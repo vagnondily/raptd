@@ -112,7 +112,6 @@ def _torrent_flow(monkeypatch, torrents=None, pref=None):
     monkeypatch.setattr(player, 'elementum_url', lambda info: 'plugin://plugin.video.elementum/library/show/play/1/1/6')
     monkeypatch.setattr(player.kodi, 'setting_int', lambda key, default=0: default)
     base._cards(monkeypatch, 'play')
-    monkeypatch.setattr(player, 'ASK_AFTER', -1)
     return flow
 
 

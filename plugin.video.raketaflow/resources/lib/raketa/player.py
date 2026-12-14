@@ -1827,7 +1827,6 @@ PREP_KEYS = (PREP, PREP_HEAD, PREP_PCT, PREP_ARC, PREP_STEP, PREP_TOKEN, PREP_BE
              PREP_BAR)
 PREP_ALIVE = 30         # secondes sans signe de vie : la préparation a disparu
 COLLAPSE_AFTER = 6      # secondes de jauge complète avant de la replier en fine barre
-ASK_AFTER = 4           # suite prête après plus de 4 s : on demande avant de couper l'épisode en cours
 ASK_FOR = 30            # secondes laissées pour répondre ; sans réponse, la vidéo continue
 SERVICE_ALIVE = 30      # idem pour la préparation faite par le service
 NEAR_END = 90           # vidéo arrêtée à moins de 90 s de la fin : elle s'est finie d'elle-même
@@ -2084,7 +2083,6 @@ def _play_behind(params, auto=False, player=None, sleep=None):
         instant = _instant_source(key)
         ranked = []
         torrent_list = []
-        search_started = time.time()
 
         def torrent_progress(pct, text):
             gauge.update(pct, text)
@@ -2124,10 +2122,9 @@ def _play_behind(params, auto=False, player=None, sleep=None):
             _mark_next(work_info, 'none')   # bouton grisé : pas de carte « À suivre » qui ne lance rien
             kodi.notify(T(33236) % _prep_label(work_info), ms=6000)
             return
-        quick = instant or (torrent_list and torrent_list[0].get('mine'))   # déjà joué : rien à demander
-        if not auto and not quick and time.time() - search_started >= ASK_AFTER and current.playing():
-            # La suite a demandé un moment : l'épisode en cours a continué, on ne le coupe pas
-            # sans demander. Prête tout de suite (liens déjà préparés) : elle part directement.
+        if not auto and current.playing():
+            # « Suivant » pendant l'épisode : la suite s'est préparée derrière lui. On ne le coupe
+            # jamais sans demander, même quand le lien était déjà connu (« La suite est prête »).
             if not _ask_switch(gauge, work_info, current, cancelled, sleep):
                 _mark_next(work_info, 'ready')
                 kodi.log('%s : suite prête, l’épisode en cours continue' % work.title)

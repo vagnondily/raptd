@@ -359,6 +359,7 @@ def test_automatic_preparation_steps_aside_when_next_was_pressed(monkeypatch):
 
 def test_pressing_next_takes_over_the_automatic_gauge(monkeypatch):
     flow = _Flow(monkeypatch)
+    _cards(monkeypatch, 'play')                  # « La suite est prête » : Lire maintenant
     player.set_next(dict(UPCOMING), 'searching')
     player._service_progress('Analyse des sites : 1/4', 30)
     auto = player._Gauge('%s@auto1' % NEXT_KEY, 'Préparation', 'S1E6', mode='auto')
@@ -382,21 +383,23 @@ def test_switching_shows_the_next_episode_loading_screen_not_the_home(monkeypatc
     # L'épisode en cours s'arrête pour la suite : pendant l'essai des liens, l'écran de chargement
     # de la suite (image, résumé, étape) et pas l'accueil avec une simple barre.
     flow = _Flow(monkeypatch)
+    _cards(monkeypatch, 'play')                  # « La suite est prête » : Lire maintenant
     flow.run()
     assert flow.started and flow.started[0]['stop_first'] and flow.started[0]['loading']
 
 
-def test_next_ready_at_once_switches_without_asking(monkeypatch):
+def test_next_ready_at_once_still_asks_before_cutting_the_episode(monkeypatch):
+    # « Suivant » pendant l'épisode : même prête tout de suite, la suite ne coupe jamais
+    # l'épisode en cours sans demander.
     flow = _Flow(monkeypatch)
-    _cards(monkeypatch, 'play')
+    _cards(monkeypatch, 'stay')
     flow.run()                                   # liens trouvés tout de suite
-    assert _Card.made == [] and flow.started
+    assert len(_Card.made) == 1 and not flow.started
 
 
 def test_next_that_took_a_while_asks_before_switching(monkeypatch):
     flow = _Flow(monkeypatch)
     _cards(monkeypatch, 'play')
-    monkeypatch.setattr(player, 'ASK_AFTER', -1)
     flow.run()
     card = _Card.made[0]
     assert card.ready and card.upcoming['name'] == 'Mauvaise image'
@@ -407,7 +410,6 @@ def test_next_that_took_a_while_asks_before_switching(monkeypatch):
 def test_play_now_brings_the_gauge_back_for_the_launch(monkeypatch):
     flow = _Flow(monkeypatch)
     _cards(monkeypatch, 'play')
-    monkeypatch.setattr(player, 'ASK_AFTER', -1)
     seen = []
     monkeypatch.setattr(player, '_resume_position', lambda key, info=None: seen.append(
         (flow.home.getProperty(player.PREP_MODE), flow.home.getProperty(player.PREP_STEP))) or 0)
@@ -419,6 +421,7 @@ def test_resume_question_keeps_the_next_episode_in_preparation(monkeypatch):
     # Pendant « Reprendre ou recommencer ? », l'épisode en cours joue encore : s'il se finit, le
     # service ne doit ni enchaîner une seconde fois ni montrer sa carte « À suivre ».
     flow = _Flow(monkeypatch)
+    _cards(monkeypatch, 'play')                  # « La suite est prête » : Lire maintenant
     monkeypatch.setattr(player, '_asks_resume', lambda key: True)
     during = []
 
@@ -435,6 +438,7 @@ def test_resume_question_keeps_the_next_episode_in_preparation(monkeypatch):
 
 def test_no_resume_question_no_hidden_gauge(monkeypatch):
     flow = _Flow(monkeypatch)
+    _cards(monkeypatch, 'play')                  # « La suite est prête » : Lire maintenant
     monkeypatch.setattr(player, '_asks_resume', lambda key: False)
     seen = []
     monkeypatch.setattr(player, '_resume_position', lambda key, info=None: seen.append(
@@ -446,7 +450,6 @@ def test_no_resume_question_no_hidden_gauge(monkeypatch):
 def test_keep_watching_leaves_the_episode_and_keeps_the_next_ready(monkeypatch):
     flow = _Flow(monkeypatch)
     _cards(monkeypatch, 'cancel')
-    monkeypatch.setattr(player, 'ASK_AFTER', -1)
     player.set_next(dict(UPCOMING), 'waiting')
     flow.run()
     assert flow.started == [] and flow.video.stops == 0 and flow.video.on
@@ -457,7 +460,6 @@ def test_keep_watching_leaves_the_episode_and_keeps_the_next_ready(monkeypatch):
 def test_no_answer_keeps_watching(monkeypatch):
     flow = _Flow(monkeypatch)
     _cards(monkeypatch, None)
-    monkeypatch.setattr(player, 'ASK_AFTER', -1)
     monkeypatch.setattr(player, 'ASK_FOR', -1)
     flow.run()
     assert flow.started == [] and _Card.made[0].closed and flow.video.on
@@ -466,7 +468,6 @@ def test_no_answer_keeps_watching(monkeypatch):
 def test_episode_ending_while_asked_starts_the_next(monkeypatch):
     flow = _Flow(monkeypatch)
     _cards(monkeypatch, None)
-    monkeypatch.setattr(player, 'ASK_AFTER', -1)
 
     def sleep(seconds):
         if flow.video.position < flow.video.total - 5:
@@ -481,7 +482,6 @@ def test_episode_ending_while_asked_starts_the_next(monkeypatch):
 def test_automatic_next_never_asks(monkeypatch):
     flow = _Flow(monkeypatch)
     _cards(monkeypatch, 'cancel')
-    monkeypatch.setattr(player, 'ASK_AFTER', -1)
     flow.run(auto=True)                          # fin de l'épisode ou compte à rebours de la carte
     assert _Card.made == [] and flow.started
 
@@ -499,6 +499,7 @@ def test_question_open_still_counts_as_preparing(monkeypatch):
 
 def test_next_searches_while_the_video_keeps_playing_then_switches(monkeypatch):
     flow = _Flow(monkeypatch)
+    _cards(monkeypatch, 'play')                  # « La suite est prête » : Lire maintenant
     flow.run()
     assert flow.searches and flow.searches[0]['video_on']            # recherche faite pendant la vidéo
     assert flow.video.stops == 0                                     # jamais arrêtée par la préparation
@@ -514,6 +515,7 @@ def test_next_searches_while_the_video_keeps_playing_then_switches(monkeypatch):
 
 def test_next_follows_the_service_preparation_instead_of_searching_twice(monkeypatch):
     flow = _Flow(monkeypatch)
+    _cards(monkeypatch, 'play')                  # « La suite est prête » : Lire maintenant
     player.set_next({'url': NEXT_URL, 'name': 'Mauvaise image'}, 'searching')
     player._service_progress('Analyse des sites : 1/4', 30)
     waits = []

@@ -579,7 +579,9 @@ class Service(object):
         info = session.info
         title = info.get('show') or info.get('title', '')
         text = T(33323) % (player.fmt_time(session.total), title, player.fmt_time(int(info['runtime']) * 60))
-        if verdict == 'very_short':      # sans réponse : autre source
+        if verdict == 'very_short' and info.get('kind') != 'episode':      # sans réponse : autre source
+            # (un épisode garde sa vidéo sans réponse : la durée d'une série sur TMDB est celle d'un
+            # épisode type, des épisodes plus courts sont normaux)
             keep = xbmcgui.Dialog().yesno(kodi.NAME, text, nolabel=T(33325), yeslabel=T(33324), autoclose=15000)
         else:                            # sans réponse : on garde
             keep = not xbmcgui.Dialog().yesno(kodi.NAME, text, nolabel=T(33324), yeslabel=T(33325),
