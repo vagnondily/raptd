@@ -10,8 +10,12 @@
     <include>Background</include>
     <!-- Menu ouvert : on garde l'image de fond par défaut (les infos du menu n'ont pas d'image). -->
     <control type="group">
-      <visible>!Control.HasFocus(9000)</visible>
+      <visible>!Control.HasFocus(9000) + !Skin.HasSetting(raketa_touch)</visible>
       <include content="FanartBackdrop"><param name="art" value="$VAR[FocusFanart]" /></include>
+    </control>
+    <control type="group">
+      <visible>Skin.HasSetting(raketa_touch)</visible>
+      <include content="FanartBackdrop"><param name="art" value="$VAR[TouchFanart]" /></include>
     </control>
     <control type="group">
       <visible>Control.HasFocus(9000)</visible>
@@ -30,31 +34,36 @@
       <visible>!Control.HasFocus(9000) + !Control.HasFocus(7000) + !Skin.HasSetting(raketa_touch)</visible>
       <include content="HeroText"><param name="top" value="100" /></include>
     </control>
-    <!-- Mode tactile (téléphone) : en-tête compact (titre et infos), pour voir deux rangées entières. -->
+    <!-- Mode tactile (téléphone) : en-tête compact, comme la page TV : titre et infos de
+         l'affiche choisie dans la grille, au-dessus des pastilles des catalogues. -->
     <control type="group">
       <visible>Skin.HasSetting(raketa_touch) + !Control.HasFocus(7000)</visible>
       <control type="image">
-        <left>0</left><top>120</top><width>1920</width><height>960</height>
+        <left>0</left><top>0</top><width>1920</width><height>1080</height>
+        <texture>white.png</texture><colordiffuse>99080B16</colordiffuse>
+      </control>
+      <control type="image">
+        <left>0</left><top>160</top><width>1920</width><height>920</height>
         <texture>fade_bottom.png</texture>
       </control>
       <control type="group">
-        <left>170</left><top>30</top>
+        <left>178</left><top>22</top>
         <control type="image">
-          <left>0</left><top>0</top><width>560</width><height>110</height>
-          <texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
+          <left>0</left><top>0</top><width>520</width><height>104</height>
+          <texture background="true">$INFO[Container(5950).ListItem.Art(clearlogo)]</texture>
           <aspectratio align="left" aligny="center">keep</aspectratio>
-          <visible>!String.IsEmpty(ListItem.Art(clearlogo))</visible>
+          <visible>!String.IsEmpty(Container(5950).ListItem.Art(clearlogo))</visible>
         </control>
         <control type="label">
-          <left>0</left><top>0</top><width>1500</width><height>110</height>
+          <left>0</left><top>0</top><width>1680</width><height>104</height>
           <font>font_hero</font><textcolor>text</textcolor><aligny>center</aligny>
-          <label>$VAR[HeroTitle]</label>
-          <visible>String.IsEmpty(ListItem.Art(clearlogo))</visible>
+          <label>$VAR[TouchHeroTitle]</label>
+          <visible>String.IsEmpty(Container(5950).ListItem.Art(clearlogo))</visible>
         </control>
         <control type="label">
-          <left>0</left><top>116</top><width>1500</width><height>44</height>
+          <left>0</left><top>106</top><width>1680</width><height>44</height>
           <font>font13_semi</font><textcolor>dim</textcolor>
-          <label>$VAR[MetaLine]</label>
+          <label>$VAR[TouchMetaLine]</label>
         </control>
       </control>
     </control>
@@ -76,19 +85,11 @@
       </control>
     </control>
 
-    <!-- Rangées : une seule sous le grand visuel (télécommande) ; deux entières en mode tactile.
-         La position est lue au chargement de l'accueil : le réglage tactile recharge l'affichage. -->
-    <control type="grouplist" id="5000">
-      <include condition="Skin.HasSetting(raketa_touch)">HomeRowsAreaTouch</include>
-      <include condition="!Skin.HasSetting(raketa_touch)">HomeRowsArea</include>
-      <orientation>vertical</orientation>
-      <itemgap>0</itemgap>
-      <scrolltime tween="cubic" easing="out">260</scrolltime>
-      <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
-      <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
-      <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
-      <include>HomeRows</include>
-    </control>
+    <!-- Télécommande : les rangées, une seule sous le grand visuel. Mode tactile : les pastilles des
+         catalogues et la grille du catalogue choisi (HomeTouchGrid, comme la page TV). Un seul des
+         deux est créé, au chargement de l'accueil : le réglage tactile recharge l'affichage. -->
+    <include condition="!Skin.HasSetting(raketa_touch)">HomeRowsGroup</include>
+    <include condition="Skin.HasSetting(raketa_touch)">HomeTouchGrid</include>
 
     <!-- Rangée suivante, en aperçu sous la rangée sélectionnée. -->
     <control type="group">
@@ -104,14 +105,6 @@
         <font>font12</font><textcolor>mute</textcolor>
         <label>$VAR[NextRowLabel]</label>
       </control>
-    </control>
-
-    <!-- Mode tactile : comment s'en servir, sous les deux rangées. -->
-    <control type="label">
-      <left>170</left><top>1030</top><width>1700</width><height>40</height>
-      <font>font12</font><textcolor>mute</textcolor>
-      <label>$LOCALIZE[31338]</label>
-      <visible>Skin.HasSetting(raketa_touch) + System.HasAddon(plugin.video.vstream)</visible>
     </control>
 
     <!-- Bouton hors écran : l'extension lui donne le focus après un changement de profil pour

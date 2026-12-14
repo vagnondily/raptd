@@ -1264,6 +1264,123 @@
     <value condition="String.Contains(Window(Home).Property(raketa.r16.path),a=continue) + Integer.IsGreaterOrEqual(Window(Home).Property(raketa.depth),14)">$INFO[Window(Home).Property(raketa.r16.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
     <value condition="!String.Contains(Window(Home).Property(raketa.r16.path),a=continue) + !String.IsEqual(Window(Home).Property(raketa.r16.path),@because) + !String.IsEqual(Window(Home).Property(raketa.r16.path),@downloads) + !String.IsEqual(Window(Home).Property(raketa.r16.path),@queue) + !String.IsEqual(Window(Home).Property(raketa.r16.path),@saga) + Integer.IsGreaterOrEqual(Window(Home).Property(raketa.depth),14)">$INFO[Window(Home).Property(raketa.r16.path)]</value>
   </variable>
+  <variable name="TouchGridContent">
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r1) + String.IsEqual(Window(Home).Property(raketa.r1.path),@because)">$INFO[Window(Home).Property(raketa.because.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r1) + String.IsEqual(Window(Home).Property(raketa.r1.path),@downloads)">$INFO[Window(Home).Property(raketa.downloads.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r1) + String.IsEqual(Window(Home).Property(raketa.r1.path),@queue)">$INFO[Window(Home).Property(raketa.queue.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r1) + String.IsEqual(Window(Home).Property(raketa.r1.path),@saga)">$INFO[Window(Home).Property(raketa.saga.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r1) + String.Contains(Window(Home).Property(raketa.r1.path),a=continue)">$INFO[Window(Home).Property(raketa.r1.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r1) + !String.Contains(Window(Home).Property(raketa.r1.path),a=continue) + !String.IsEqual(Window(Home).Property(raketa.r1.path),@because) + !String.IsEqual(Window(Home).Property(raketa.r1.path),@downloads) + !String.IsEqual(Window(Home).Property(raketa.r1.path),@queue) + !String.IsEqual(Window(Home).Property(raketa.r1.path),@saga)">$INFO[Window(Home).Property(raketa.r1.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r2) + String.IsEqual(Window(Home).Property(raketa.r2.path),@because)">$INFO[Window(Home).Property(raketa.because.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r2) + String.IsEqual(Window(Home).Property(raketa.r2.path),@downloads)">$INFO[Window(Home).Property(raketa.downloads.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r2) + String.IsEqual(Window(Home).Property(raketa.r2.path),@queue)">$INFO[Window(Home).Property(raketa.queue.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r2) + String.IsEqual(Window(Home).Property(raketa.r2.path),@saga)">$INFO[Window(Home).Property(raketa.saga.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r2) + String.Contains(Window(Home).Property(raketa.r2.path),a=continue)">$INFO[Window(Home).Property(raketa.r2.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r2) + !String.Contains(Window(Home).Property(raketa.r2.path),a=continue) + !String.IsEqual(Window(Home).Property(raketa.r2.path),@because) + !String.IsEqual(Window(Home).Property(raketa.r2.path),@downloads) + !String.IsEqual(Window(Home).Property(raketa.r2.path),@queue) + !String.IsEqual(Window(Home).Property(raketa.r2.path),@saga)">$INFO[Window(Home).Property(raketa.r2.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r3) + String.IsEqual(Window(Home).Property(raketa.r3.path),@because)">$INFO[Window(Home).Property(raketa.because.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r3) + String.IsEqual(Window(Home).Property(raketa.r3.path),@downloads)">$INFO[Window(Home).Property(raketa.downloads.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r3) + String.IsEqual(Window(Home).Property(raketa.r3.path),@queue)">$INFO[Window(Home).Property(raketa.queue.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r3) + String.IsEqual(Window(Home).Property(raketa.r3.path),@saga)">$INFO[Window(Home).Property(raketa.saga.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r3) + String.Contains(Window(Home).Property(raketa.r3.path),a=continue)">$INFO[Window(Home).Property(raketa.r3.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r3) + !String.Contains(Window(Home).Property(raketa.r3.path),a=continue) + !String.IsEqual(Window(Home).Property(raketa.r3.path),@because) + !String.IsEqual(Window(Home).Property(raketa.r3.path),@downloads) + !String.IsEqual(Window(Home).Property(raketa.r3.path),@queue) + !String.IsEqual(Window(Home).Property(raketa.r3.path),@saga)">$INFO[Window(Home).Property(raketa.r3.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r4) + String.IsEqual(Window(Home).Property(raketa.r4.path),@because)">$INFO[Window(Home).Property(raketa.because.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r4) + String.IsEqual(Window(Home).Property(raketa.r4.path),@downloads)">$INFO[Window(Home).Property(raketa.downloads.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r4) + String.IsEqual(Window(Home).Property(raketa.r4.path),@queue)">$INFO[Window(Home).Property(raketa.queue.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r4) + String.IsEqual(Window(Home).Property(raketa.r4.path),@saga)">$INFO[Window(Home).Property(raketa.saga.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r4) + String.Contains(Window(Home).Property(raketa.r4.path),a=continue)">$INFO[Window(Home).Property(raketa.r4.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r4) + !String.Contains(Window(Home).Property(raketa.r4.path),a=continue) + !String.IsEqual(Window(Home).Property(raketa.r4.path),@because) + !String.IsEqual(Window(Home).Property(raketa.r4.path),@downloads) + !String.IsEqual(Window(Home).Property(raketa.r4.path),@queue) + !String.IsEqual(Window(Home).Property(raketa.r4.path),@saga)">$INFO[Window(Home).Property(raketa.r4.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r5) + String.IsEqual(Window(Home).Property(raketa.r5.path),@because)">$INFO[Window(Home).Property(raketa.because.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r5) + String.IsEqual(Window(Home).Property(raketa.r5.path),@downloads)">$INFO[Window(Home).Property(raketa.downloads.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r5) + String.IsEqual(Window(Home).Property(raketa.r5.path),@queue)">$INFO[Window(Home).Property(raketa.queue.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r5) + String.IsEqual(Window(Home).Property(raketa.r5.path),@saga)">$INFO[Window(Home).Property(raketa.saga.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r5) + String.Contains(Window(Home).Property(raketa.r5.path),a=continue)">$INFO[Window(Home).Property(raketa.r5.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r5) + !String.Contains(Window(Home).Property(raketa.r5.path),a=continue) + !String.IsEqual(Window(Home).Property(raketa.r5.path),@because) + !String.IsEqual(Window(Home).Property(raketa.r5.path),@downloads) + !String.IsEqual(Window(Home).Property(raketa.r5.path),@queue) + !String.IsEqual(Window(Home).Property(raketa.r5.path),@saga)">$INFO[Window(Home).Property(raketa.r5.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r6) + String.IsEqual(Window(Home).Property(raketa.r6.path),@because)">$INFO[Window(Home).Property(raketa.because.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r6) + String.IsEqual(Window(Home).Property(raketa.r6.path),@downloads)">$INFO[Window(Home).Property(raketa.downloads.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r6) + String.IsEqual(Window(Home).Property(raketa.r6.path),@queue)">$INFO[Window(Home).Property(raketa.queue.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r6) + String.IsEqual(Window(Home).Property(raketa.r6.path),@saga)">$INFO[Window(Home).Property(raketa.saga.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r6) + String.Contains(Window(Home).Property(raketa.r6.path),a=continue)">$INFO[Window(Home).Property(raketa.r6.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r6) + !String.Contains(Window(Home).Property(raketa.r6.path),a=continue) + !String.IsEqual(Window(Home).Property(raketa.r6.path),@because) + !String.IsEqual(Window(Home).Property(raketa.r6.path),@downloads) + !String.IsEqual(Window(Home).Property(raketa.r6.path),@queue) + !String.IsEqual(Window(Home).Property(raketa.r6.path),@saga)">$INFO[Window(Home).Property(raketa.r6.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r7) + String.IsEqual(Window(Home).Property(raketa.r7.path),@because)">$INFO[Window(Home).Property(raketa.because.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r7) + String.IsEqual(Window(Home).Property(raketa.r7.path),@downloads)">$INFO[Window(Home).Property(raketa.downloads.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r7) + String.IsEqual(Window(Home).Property(raketa.r7.path),@queue)">$INFO[Window(Home).Property(raketa.queue.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r7) + String.IsEqual(Window(Home).Property(raketa.r7.path),@saga)">$INFO[Window(Home).Property(raketa.saga.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r7) + String.Contains(Window(Home).Property(raketa.r7.path),a=continue)">$INFO[Window(Home).Property(raketa.r7.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r7) + !String.Contains(Window(Home).Property(raketa.r7.path),a=continue) + !String.IsEqual(Window(Home).Property(raketa.r7.path),@because) + !String.IsEqual(Window(Home).Property(raketa.r7.path),@downloads) + !String.IsEqual(Window(Home).Property(raketa.r7.path),@queue) + !String.IsEqual(Window(Home).Property(raketa.r7.path),@saga)">$INFO[Window(Home).Property(raketa.r7.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r8) + String.IsEqual(Window(Home).Property(raketa.r8.path),@because)">$INFO[Window(Home).Property(raketa.because.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r8) + String.IsEqual(Window(Home).Property(raketa.r8.path),@downloads)">$INFO[Window(Home).Property(raketa.downloads.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r8) + String.IsEqual(Window(Home).Property(raketa.r8.path),@queue)">$INFO[Window(Home).Property(raketa.queue.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r8) + String.IsEqual(Window(Home).Property(raketa.r8.path),@saga)">$INFO[Window(Home).Property(raketa.saga.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r8) + String.Contains(Window(Home).Property(raketa.r8.path),a=continue)">$INFO[Window(Home).Property(raketa.r8.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r8) + !String.Contains(Window(Home).Property(raketa.r8.path),a=continue) + !String.IsEqual(Window(Home).Property(raketa.r8.path),@because) + !String.IsEqual(Window(Home).Property(raketa.r8.path),@downloads) + !String.IsEqual(Window(Home).Property(raketa.r8.path),@queue) + !String.IsEqual(Window(Home).Property(raketa.r8.path),@saga)">$INFO[Window(Home).Property(raketa.r8.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r9) + String.IsEqual(Window(Home).Property(raketa.r9.path),@because)">$INFO[Window(Home).Property(raketa.because.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r9) + String.IsEqual(Window(Home).Property(raketa.r9.path),@downloads)">$INFO[Window(Home).Property(raketa.downloads.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r9) + String.IsEqual(Window(Home).Property(raketa.r9.path),@queue)">$INFO[Window(Home).Property(raketa.queue.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r9) + String.IsEqual(Window(Home).Property(raketa.r9.path),@saga)">$INFO[Window(Home).Property(raketa.saga.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r9) + String.Contains(Window(Home).Property(raketa.r9.path),a=continue)">$INFO[Window(Home).Property(raketa.r9.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r9) + !String.Contains(Window(Home).Property(raketa.r9.path),a=continue) + !String.IsEqual(Window(Home).Property(raketa.r9.path),@because) + !String.IsEqual(Window(Home).Property(raketa.r9.path),@downloads) + !String.IsEqual(Window(Home).Property(raketa.r9.path),@queue) + !String.IsEqual(Window(Home).Property(raketa.r9.path),@saga)">$INFO[Window(Home).Property(raketa.r9.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r10) + String.IsEqual(Window(Home).Property(raketa.r10.path),@because)">$INFO[Window(Home).Property(raketa.because.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r10) + String.IsEqual(Window(Home).Property(raketa.r10.path),@downloads)">$INFO[Window(Home).Property(raketa.downloads.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r10) + String.IsEqual(Window(Home).Property(raketa.r10.path),@queue)">$INFO[Window(Home).Property(raketa.queue.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r10) + String.IsEqual(Window(Home).Property(raketa.r10.path),@saga)">$INFO[Window(Home).Property(raketa.saga.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r10) + String.Contains(Window(Home).Property(raketa.r10.path),a=continue)">$INFO[Window(Home).Property(raketa.r10.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r10) + !String.Contains(Window(Home).Property(raketa.r10.path),a=continue) + !String.IsEqual(Window(Home).Property(raketa.r10.path),@because) + !String.IsEqual(Window(Home).Property(raketa.r10.path),@downloads) + !String.IsEqual(Window(Home).Property(raketa.r10.path),@queue) + !String.IsEqual(Window(Home).Property(raketa.r10.path),@saga)">$INFO[Window(Home).Property(raketa.r10.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r11) + String.IsEqual(Window(Home).Property(raketa.r11.path),@because)">$INFO[Window(Home).Property(raketa.because.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r11) + String.IsEqual(Window(Home).Property(raketa.r11.path),@downloads)">$INFO[Window(Home).Property(raketa.downloads.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r11) + String.IsEqual(Window(Home).Property(raketa.r11.path),@queue)">$INFO[Window(Home).Property(raketa.queue.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r11) + String.IsEqual(Window(Home).Property(raketa.r11.path),@saga)">$INFO[Window(Home).Property(raketa.saga.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r11) + String.Contains(Window(Home).Property(raketa.r11.path),a=continue)">$INFO[Window(Home).Property(raketa.r11.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r11) + !String.Contains(Window(Home).Property(raketa.r11.path),a=continue) + !String.IsEqual(Window(Home).Property(raketa.r11.path),@because) + !String.IsEqual(Window(Home).Property(raketa.r11.path),@downloads) + !String.IsEqual(Window(Home).Property(raketa.r11.path),@queue) + !String.IsEqual(Window(Home).Property(raketa.r11.path),@saga)">$INFO[Window(Home).Property(raketa.r11.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r12) + String.IsEqual(Window(Home).Property(raketa.r12.path),@because)">$INFO[Window(Home).Property(raketa.because.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r12) + String.IsEqual(Window(Home).Property(raketa.r12.path),@downloads)">$INFO[Window(Home).Property(raketa.downloads.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r12) + String.IsEqual(Window(Home).Property(raketa.r12.path),@queue)">$INFO[Window(Home).Property(raketa.queue.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r12) + String.IsEqual(Window(Home).Property(raketa.r12.path),@saga)">$INFO[Window(Home).Property(raketa.saga.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r12) + String.Contains(Window(Home).Property(raketa.r12.path),a=continue)">$INFO[Window(Home).Property(raketa.r12.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r12) + !String.Contains(Window(Home).Property(raketa.r12.path),a=continue) + !String.IsEqual(Window(Home).Property(raketa.r12.path),@because) + !String.IsEqual(Window(Home).Property(raketa.r12.path),@downloads) + !String.IsEqual(Window(Home).Property(raketa.r12.path),@queue) + !String.IsEqual(Window(Home).Property(raketa.r12.path),@saga)">$INFO[Window(Home).Property(raketa.r12.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r13) + String.IsEqual(Window(Home).Property(raketa.r13.path),@because)">$INFO[Window(Home).Property(raketa.because.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r13) + String.IsEqual(Window(Home).Property(raketa.r13.path),@downloads)">$INFO[Window(Home).Property(raketa.downloads.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r13) + String.IsEqual(Window(Home).Property(raketa.r13.path),@queue)">$INFO[Window(Home).Property(raketa.queue.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r13) + String.IsEqual(Window(Home).Property(raketa.r13.path),@saga)">$INFO[Window(Home).Property(raketa.saga.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r13) + String.Contains(Window(Home).Property(raketa.r13.path),a=continue)">$INFO[Window(Home).Property(raketa.r13.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r13) + !String.Contains(Window(Home).Property(raketa.r13.path),a=continue) + !String.IsEqual(Window(Home).Property(raketa.r13.path),@because) + !String.IsEqual(Window(Home).Property(raketa.r13.path),@downloads) + !String.IsEqual(Window(Home).Property(raketa.r13.path),@queue) + !String.IsEqual(Window(Home).Property(raketa.r13.path),@saga)">$INFO[Window(Home).Property(raketa.r13.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r14) + String.IsEqual(Window(Home).Property(raketa.r14.path),@because)">$INFO[Window(Home).Property(raketa.because.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r14) + String.IsEqual(Window(Home).Property(raketa.r14.path),@downloads)">$INFO[Window(Home).Property(raketa.downloads.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r14) + String.IsEqual(Window(Home).Property(raketa.r14.path),@queue)">$INFO[Window(Home).Property(raketa.queue.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r14) + String.IsEqual(Window(Home).Property(raketa.r14.path),@saga)">$INFO[Window(Home).Property(raketa.saga.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r14) + String.Contains(Window(Home).Property(raketa.r14.path),a=continue)">$INFO[Window(Home).Property(raketa.r14.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r14) + !String.Contains(Window(Home).Property(raketa.r14.path),a=continue) + !String.IsEqual(Window(Home).Property(raketa.r14.path),@because) + !String.IsEqual(Window(Home).Property(raketa.r14.path),@downloads) + !String.IsEqual(Window(Home).Property(raketa.r14.path),@queue) + !String.IsEqual(Window(Home).Property(raketa.r14.path),@saga)">$INFO[Window(Home).Property(raketa.r14.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r15) + String.IsEqual(Window(Home).Property(raketa.r15.path),@because)">$INFO[Window(Home).Property(raketa.because.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r15) + String.IsEqual(Window(Home).Property(raketa.r15.path),@downloads)">$INFO[Window(Home).Property(raketa.downloads.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r15) + String.IsEqual(Window(Home).Property(raketa.r15.path),@queue)">$INFO[Window(Home).Property(raketa.queue.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r15) + String.IsEqual(Window(Home).Property(raketa.r15.path),@saga)">$INFO[Window(Home).Property(raketa.saga.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r15) + String.Contains(Window(Home).Property(raketa.r15.path),a=continue)">$INFO[Window(Home).Property(raketa.r15.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r15) + !String.Contains(Window(Home).Property(raketa.r15.path),a=continue) + !String.IsEqual(Window(Home).Property(raketa.r15.path),@because) + !String.IsEqual(Window(Home).Property(raketa.r15.path),@downloads) + !String.IsEqual(Window(Home).Property(raketa.r15.path),@queue) + !String.IsEqual(Window(Home).Property(raketa.r15.path),@saga)">$INFO[Window(Home).Property(raketa.r15.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r16) + String.IsEqual(Window(Home).Property(raketa.r16.path),@because)">$INFO[Window(Home).Property(raketa.because.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r16) + String.IsEqual(Window(Home).Property(raketa.r16.path),@downloads)">$INFO[Window(Home).Property(raketa.downloads.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r16) + String.IsEqual(Window(Home).Property(raketa.r16.path),@queue)">$INFO[Window(Home).Property(raketa.queue.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r16) + String.IsEqual(Window(Home).Property(raketa.r16.path),@saga)">$INFO[Window(Home).Property(raketa.saga.path)]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r16) + String.Contains(Window(Home).Property(raketa.r16.path),a=continue)">$INFO[Window(Home).Property(raketa.r16.path)]$INFO[Window(Home).Property(raketa.rev),&amp;rev=]</value>
+    <value condition="String.IsEqual(Container(5900).ListItem.Property(row),r16) + !String.Contains(Window(Home).Property(raketa.r16.path),a=continue) + !String.IsEqual(Window(Home).Property(raketa.r16.path),@because) + !String.IsEqual(Window(Home).Property(raketa.r16.path),@downloads) + !String.IsEqual(Window(Home).Property(raketa.r16.path),@queue) + !String.IsEqual(Window(Home).Property(raketa.r16.path),@saga)">$INFO[Window(Home).Property(raketa.r16.path)]</value>
+  </variable>
+  <variable name="PillLabel">
+    <value condition="String.IsEqual(ListItem.Property(row),r1)">$VAR[Row1Label]</value>
+    <value condition="String.IsEqual(ListItem.Property(row),r2)">$VAR[Row2Label]</value>
+    <value condition="String.IsEqual(ListItem.Property(row),r3)">$VAR[Row3Label]</value>
+    <value condition="String.IsEqual(ListItem.Property(row),r4)">$VAR[Row4Label]</value>
+    <value condition="String.IsEqual(ListItem.Property(row),r5)">$VAR[Row5Label]</value>
+    <value condition="String.IsEqual(ListItem.Property(row),r6)">$VAR[Row6Label]</value>
+    <value condition="String.IsEqual(ListItem.Property(row),r7)">$VAR[Row7Label]</value>
+    <value condition="String.IsEqual(ListItem.Property(row),r8)">$VAR[Row8Label]</value>
+    <value condition="String.IsEqual(ListItem.Property(row),r9)">$VAR[Row9Label]</value>
+    <value condition="String.IsEqual(ListItem.Property(row),r10)">$VAR[Row10Label]</value>
+    <value condition="String.IsEqual(ListItem.Property(row),r11)">$VAR[Row11Label]</value>
+    <value condition="String.IsEqual(ListItem.Property(row),r12)">$VAR[Row12Label]</value>
+    <value condition="String.IsEqual(ListItem.Property(row),r13)">$VAR[Row13Label]</value>
+    <value condition="String.IsEqual(ListItem.Property(row),r14)">$VAR[Row14Label]</value>
+    <value condition="String.IsEqual(ListItem.Property(row),r15)">$VAR[Row15Label]</value>
+    <value condition="String.IsEqual(ListItem.Property(row),r16)">$VAR[Row16Label]</value>
+  </variable>
+  <expression name="TouchGridWide">[String.IsEqual(Container(5900).ListItem.Property(row),r1) + String.IsEqual(Window(Home).Property(raketa.r1.style),wide)] | [String.IsEqual(Container(5900).ListItem.Property(row),r2) + String.IsEqual(Window(Home).Property(raketa.r2.style),wide)] | [String.IsEqual(Container(5900).ListItem.Property(row),r3) + String.IsEqual(Window(Home).Property(raketa.r3.style),wide)] | [String.IsEqual(Container(5900).ListItem.Property(row),r4) + String.IsEqual(Window(Home).Property(raketa.r4.style),wide)] | [String.IsEqual(Container(5900).ListItem.Property(row),r5) + String.IsEqual(Window(Home).Property(raketa.r5.style),wide)] | [String.IsEqual(Container(5900).ListItem.Property(row),r6) + String.IsEqual(Window(Home).Property(raketa.r6.style),wide)] | [String.IsEqual(Container(5900).ListItem.Property(row),r7) + String.IsEqual(Window(Home).Property(raketa.r7.style),wide)] | [String.IsEqual(Container(5900).ListItem.Property(row),r8) + String.IsEqual(Window(Home).Property(raketa.r8.style),wide)] | [String.IsEqual(Container(5900).ListItem.Property(row),r9) + String.IsEqual(Window(Home).Property(raketa.r9.style),wide)] | [String.IsEqual(Container(5900).ListItem.Property(row),r10) + String.IsEqual(Window(Home).Property(raketa.r10.style),wide)] | [String.IsEqual(Container(5900).ListItem.Property(row),r11) + String.IsEqual(Window(Home).Property(raketa.r11.style),wide)] | [String.IsEqual(Container(5900).ListItem.Property(row),r12) + String.IsEqual(Window(Home).Property(raketa.r12.style),wide)] | [String.IsEqual(Container(5900).ListItem.Property(row),r13) + String.IsEqual(Window(Home).Property(raketa.r13.style),wide)] | [String.IsEqual(Container(5900).ListItem.Property(row),r14) + String.IsEqual(Window(Home).Property(raketa.r14.style),wide)] | [String.IsEqual(Container(5900).ListItem.Property(row),r15) + String.IsEqual(Window(Home).Property(raketa.r15.style),wide)] | [String.IsEqual(Container(5900).ListItem.Property(row),r16) + String.IsEqual(Window(Home).Property(raketa.r16.style),wide)]</expression>
   <variable name="NextRowLabel">
     <value condition="Control.HasFocus(5011) + !String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r2.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r2.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r2.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r2.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r2.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),2)]">$VAR[Row2Label]</value>
     <value condition="Control.HasFocus(5011) + !String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r3.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r3.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r3.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r3.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r3.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),3)] + ![!String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r2.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r2.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r2.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r2.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r2.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),2)]]">$VAR[Row3Label]</value>
@@ -1336,9 +1453,8 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
-        <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
-        <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
-        <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <onleft>9000</onleft>
+        <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),1)">SetProperty(raketa.depth,1,home)</onfocus>
         <ondown>5021</ondown>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r1.style),wide)" width="424" height="344">
@@ -1388,9 +1504,8 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
-        <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
-        <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
-        <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <onleft>9000</onleft>
+        <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),2)">SetProperty(raketa.depth,2,home)</onfocus>
         <onup>5011</onup>
         <ondown>5031</ondown>
@@ -1441,9 +1556,8 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
-        <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
-        <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
-        <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <onleft>9000</onleft>
+        <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),3)">SetProperty(raketa.depth,3,home)</onfocus>
         <onup>5021</onup>
         <ondown>5041</ondown>
@@ -1494,9 +1608,8 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
-        <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
-        <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
-        <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <onleft>9000</onleft>
+        <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),4)">SetProperty(raketa.depth,4,home)</onfocus>
         <onup>5031</onup>
         <ondown>5051</ondown>
@@ -1547,9 +1660,8 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
-        <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
-        <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
-        <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <onleft>9000</onleft>
+        <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),5)">SetProperty(raketa.depth,5,home)</onfocus>
         <onup>5041</onup>
         <ondown>5061</ondown>
@@ -1600,9 +1712,8 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
-        <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
-        <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
-        <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <onleft>9000</onleft>
+        <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),6)">SetProperty(raketa.depth,6,home)</onfocus>
         <onup>5051</onup>
         <ondown>5071</ondown>
@@ -1653,9 +1764,8 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
-        <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
-        <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
-        <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <onleft>9000</onleft>
+        <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),7)">SetProperty(raketa.depth,7,home)</onfocus>
         <onup>5061</onup>
         <ondown>5081</ondown>
@@ -1706,9 +1816,8 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
-        <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
-        <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
-        <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <onleft>9000</onleft>
+        <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),8)">SetProperty(raketa.depth,8,home)</onfocus>
         <onup>5071</onup>
         <ondown>5091</ondown>
@@ -1759,9 +1868,8 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
-        <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
-        <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
-        <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <onleft>9000</onleft>
+        <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),9)">SetProperty(raketa.depth,9,home)</onfocus>
         <onup>5081</onup>
         <ondown>5101</ondown>
@@ -1812,9 +1920,8 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
-        <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
-        <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
-        <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <onleft>9000</onleft>
+        <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),10)">SetProperty(raketa.depth,10,home)</onfocus>
         <onup>5091</onup>
         <ondown>5111</ondown>
@@ -1865,9 +1972,8 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
-        <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
-        <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
-        <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <onleft>9000</onleft>
+        <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),11)">SetProperty(raketa.depth,11,home)</onfocus>
         <onup>5101</onup>
         <ondown>5121</ondown>
@@ -1918,9 +2024,8 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
-        <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
-        <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
-        <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <onleft>9000</onleft>
+        <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),12)">SetProperty(raketa.depth,12,home)</onfocus>
         <onup>5111</onup>
         <ondown>5131</ondown>
@@ -1971,9 +2076,8 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
-        <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
-        <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
-        <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <onleft>9000</onleft>
+        <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),13)">SetProperty(raketa.depth,13,home)</onfocus>
         <onup>5121</onup>
         <ondown>5141</ondown>
@@ -2024,9 +2128,8 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
-        <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
-        <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
-        <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <onleft>9000</onleft>
+        <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),14)">SetProperty(raketa.depth,14,home)</onfocus>
         <onup>5131</onup>
         <ondown>5151</ondown>
@@ -2077,9 +2180,8 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
-        <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
-        <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
-        <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <onleft>9000</onleft>
+        <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),15)">SetProperty(raketa.depth,15,home)</onfocus>
         <onup>5141</onup>
         <ondown>5161</ondown>
@@ -2130,9 +2232,8 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
-        <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
-        <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
-        <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <onleft>9000</onleft>
+        <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),16)">SetProperty(raketa.depth,16,home)</onfocus>
         <onup>5151</onup>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r16.style),wide)" width="424" height="344">
@@ -2154,6 +2255,172 @@
           <include content="PosterTile"><param name="focused" value="Control.HasFocus(5161)" /></include>
         </focusedlayout>
         <content target="videos" limit="40">$VAR[Row16Content]</content>
+      </control>
+    </control>
+  </include>
+  <include name="HomeTouchGrid">
+    <control type="group" id="5000">
+      <left>170</left><top>0</top><width>1750</width><height>1080</height>
+      <defaultcontrol always="true">5950</defaultcontrol>
+      <control type="list" id="5900">
+        <left>0</left><top>176</top><width>1750</width><height>84</height>
+        <orientation>horizontal</orientation>
+        <scrolltime tween="cubic" easing="out">200</scrolltime>
+        <onleft>9093</onleft><ondown>5950</ondown>
+        <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <itemlayout width="400" height="84">
+          <control type="image">
+            <left>8</left><top>10</top><width>384</width><height>64</height>
+            <texture border="32">pill.png</texture><colordiffuse>E61A1F30</colordiffuse>
+          </control>
+          <control type="label">
+            <left>28</left><top>10</top><width>344</width><height>64</height>
+            <font>font13_semi</font><textcolor>dim</textcolor>
+            <align>center</align><aligny>center</aligny>
+            <label>$VAR[PillLabel]</label>
+          </control>
+        </itemlayout>
+        <focusedlayout width="400" height="84">
+          <control type="image">
+            <left>4</left><top>6</top><width>392</width><height>72</height>
+            <texture border="32">pill.png</texture><colordiffuse>focus</colordiffuse>
+            <visible>Control.HasFocus(5900)</visible>
+          </control>
+          <control type="image">
+            <left>8</left><top>10</top><width>384</width><height>64</height>
+            <texture border="32">pill.png</texture><colordiffuse>accent</colordiffuse>
+          </control>
+          <control type="label">
+            <left>28</left><top>10</top><width>344</width><height>64</height>
+            <font>font13_semi</font><textcolor>focustext</textcolor>
+            <align>center</align><aligny>center</aligny>
+            <label>$VAR[PillLabel]</label>
+          </control>
+        </focusedlayout>
+        <content>
+          <item>
+            <property name="row">r1</property>
+            <onclick>SetFocus(5950,0,absolute)</onclick>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.r1.path)) + [!String.Contains(Window(Home).Property(raketa.r1.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r1.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r1.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r1.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r1.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r1.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r1.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),1)]</visible>
+          </item>
+          <item>
+            <property name="row">r2</property>
+            <onclick>SetFocus(5950,0,absolute)</onclick>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.r2.path)) + [!String.Contains(Window(Home).Property(raketa.r2.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r2.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r2.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r2.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r2.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r2.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r2.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),2)]</visible>
+          </item>
+          <item>
+            <property name="row">r3</property>
+            <onclick>SetFocus(5950,0,absolute)</onclick>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.r3.path)) + [!String.Contains(Window(Home).Property(raketa.r3.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r3.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r3.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r3.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r3.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r3.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r3.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),3)]</visible>
+          </item>
+          <item>
+            <property name="row">r4</property>
+            <onclick>SetFocus(5950,0,absolute)</onclick>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.r4.path)) + [!String.Contains(Window(Home).Property(raketa.r4.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r4.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r4.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r4.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r4.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r4.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r4.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),4)]</visible>
+          </item>
+          <item>
+            <property name="row">r5</property>
+            <onclick>SetFocus(5950,0,absolute)</onclick>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.r5.path)) + [!String.Contains(Window(Home).Property(raketa.r5.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r5.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r5.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r5.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r5.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r5.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r5.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),5)]</visible>
+          </item>
+          <item>
+            <property name="row">r6</property>
+            <onclick>SetFocus(5950,0,absolute)</onclick>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.r6.path)) + [!String.Contains(Window(Home).Property(raketa.r6.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r6.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r6.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r6.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r6.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r6.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r6.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),6)]</visible>
+          </item>
+          <item>
+            <property name="row">r7</property>
+            <onclick>SetFocus(5950,0,absolute)</onclick>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.r7.path)) + [!String.Contains(Window(Home).Property(raketa.r7.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r7.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r7.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r7.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r7.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r7.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r7.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),7)]</visible>
+          </item>
+          <item>
+            <property name="row">r8</property>
+            <onclick>SetFocus(5950,0,absolute)</onclick>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.r8.path)) + [!String.Contains(Window(Home).Property(raketa.r8.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r8.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r8.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r8.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r8.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r8.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r8.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),8)]</visible>
+          </item>
+          <item>
+            <property name="row">r9</property>
+            <onclick>SetFocus(5950,0,absolute)</onclick>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.r9.path)) + [!String.Contains(Window(Home).Property(raketa.r9.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r9.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r9.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r9.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r9.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r9.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r9.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),9)]</visible>
+          </item>
+          <item>
+            <property name="row">r10</property>
+            <onclick>SetFocus(5950,0,absolute)</onclick>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.r10.path)) + [!String.Contains(Window(Home).Property(raketa.r10.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r10.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r10.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r10.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r10.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r10.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r10.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),10)]</visible>
+          </item>
+          <item>
+            <property name="row">r11</property>
+            <onclick>SetFocus(5950,0,absolute)</onclick>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.r11.path)) + [!String.Contains(Window(Home).Property(raketa.r11.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r11.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r11.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r11.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r11.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r11.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r11.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),11)]</visible>
+          </item>
+          <item>
+            <property name="row">r12</property>
+            <onclick>SetFocus(5950,0,absolute)</onclick>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.r12.path)) + [!String.Contains(Window(Home).Property(raketa.r12.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r12.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r12.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r12.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r12.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r12.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r12.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),12)]</visible>
+          </item>
+          <item>
+            <property name="row">r13</property>
+            <onclick>SetFocus(5950,0,absolute)</onclick>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.r13.path)) + [!String.Contains(Window(Home).Property(raketa.r13.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r13.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r13.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r13.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r13.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r13.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r13.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),13)]</visible>
+          </item>
+          <item>
+            <property name="row">r14</property>
+            <onclick>SetFocus(5950,0,absolute)</onclick>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.r14.path)) + [!String.Contains(Window(Home).Property(raketa.r14.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r14.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r14.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r14.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r14.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r14.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r14.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),14)]</visible>
+          </item>
+          <item>
+            <property name="row">r15</property>
+            <onclick>SetFocus(5950,0,absolute)</onclick>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.r15.path)) + [!String.Contains(Window(Home).Property(raketa.r15.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r15.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r15.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r15.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r15.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r15.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r15.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),15)]</visible>
+          </item>
+          <item>
+            <property name="row">r16</property>
+            <onclick>SetFocus(5950,0,absolute)</onclick>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.r16.path)) + [!String.Contains(Window(Home).Property(raketa.r16.path),a=continue) | Skin.HasSetting(raketa_has_continue)] + [[!String.StartsWith(Window(Home).Property(raketa.r16.path),pvr://) + !String.Contains(Window(Home).Property(raketa.r16.path),a=tv_row)] | PVR.HasTVChannels] + [!String.IsEqual(Window(Home).Property(raketa.r16.path),@because) | !String.IsEmpty(Window(Home).Property(raketa.because.path))] + [!String.IsEqual(Window(Home).Property(raketa.r16.path),@downloads) | !String.IsEmpty(Window(Home).Property(raketa.downloads.path))] + [!String.IsEqual(Window(Home).Property(raketa.r16.path),@queue) | !String.IsEmpty(Window(Home).Property(raketa.queue.path))] + [!String.IsEqual(Window(Home).Property(raketa.r16.path),@saga) | !String.IsEmpty(Window(Home).Property(raketa.saga.path))] + [!Skin.HasSetting(raketa_touch) | String.IsEmpty(Window(Home).Property(raketa.touchmax)) | Integer.IsGreaterOrEqual(Window(Home).Property(raketa.touchmax),16)]</visible>
+          </item>
+        </content>
+      </control>
+      <control type="panel" id="5950">
+        <left>0</left><top>272</top><width>1750</width><height>808</height>
+        <orientation>vertical</orientation>
+        <scrolltime tween="cubic" easing="out">220</scrolltime>
+        <preloaditems>1</preloaditems>
+        <onup>SetProperty(raketa.pills,1,home)</onup><onup>5900</onup>
+        <onleft>9093</onleft>
+        <onfocus>ClearProperty(raketa.pills,home)</onfocus>
+        <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
+        <animation effect="fade" start="100" end="25" time="150" condition="Container(5950).IsUpdating">Conditional</animation>
+        <itemlayout condition="$EXP[TouchGridWide]" width="424" height="344">
+          <include content="WideTile"></include>
+        </itemlayout>
+        <itemlayout width="290" height="430">
+          <control type="group">
+            <animation effect="zoom" start="125" end="125" center="0,0" time="0" condition="true">Conditional</animation>
+            <include content="PosterTile"></include>
+          </control>
+        </itemlayout>
+        <focusedlayout condition="$EXP[TouchGridWide]" width="424" height="344">
+          <include content="WideTile"><param name="focused" value="Control.HasFocus(5950)" /></include>
+        </focusedlayout>
+        <focusedlayout width="290" height="430">
+          <control type="group">
+            <animation effect="zoom" start="125" end="125" center="0,0" time="0" condition="true">Conditional</animation>
+            <include content="PosterTile"><param name="focused" value="Control.HasFocus(5950)" /></include>
+          </control>
+        </focusedlayout>
+        <content target="videos" limit="60">$VAR[TouchGridContent]</content>
+      </control>
+      <control type="label">
+        <left>0</left><top>432</top><width>1750</width><height>80</height>
+        <font>font13</font><textcolor>mute</textcolor><align>center</align>
+        <label>$LOCALIZE[31001]</label>
+        <visible>Container(5950).IsUpdating + Integer.IsEqual(Container(5950).NumItems,0)</visible>
+      </control>
+      <control type="label">
+        <left>0</left><top>432</top><width>1750</width><height>80</height>
+        <font>font13</font><textcolor>mute</textcolor><align>center</align>
+        <label>$LOCALIZE[31067]</label>
+        <visible>!Container(5950).IsUpdating + Integer.IsEqual(Container(5950).NumItems,0)</visible>
       </control>
     </control>
   </include>
@@ -2280,101 +2547,114 @@
       <control type="group">
         <visible>Skin.HasSetting(raketa_touch)</visible>
         <control type="button" id="9096">
-          <left>20</left><top>24</top><width>110</width><height>110</height>
+          <left>10</left><top>24</top><width>130</width><height>120</height>
           <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
           <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
           <onclick>Back</onclick>
           <visible>!Window.IsActive(home)</visible>
         </control>
         <control type="image">
-          <left>43</left><top>47</top><width>64</width><height>64</height>
+          <left>49</left><top>40</top><width>52</width><height>52</height>
           <texture colordiffuse="text">icons/back.png</texture>
           <visible>[!Window.IsActive(home)]</visible>
         </control>
+        <control type="label">
+          <left>10</left><top>98</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31331]</label>
+          <visible>[!Window.IsActive(home)]</visible>
+        </control>
         <control type="button" id="9090">
-          <left>20</left><top>24</top><width>110</width><height>110</height>
+          <left>10</left><top>24</top><width>130</width><height>120</height>
           <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
           <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
           <include>RaketaSection_home</include>
           <visible>Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)</visible>
         </control>
         <control type="image">
-          <left>43</left><top>47</top><width>64</width><height>64</height>
+          <left>49</left><top>40</top><width>52</width><height>52</height>
           <texture colordiffuse="text">icons/back.png</texture>
           <visible>[Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
         </control>
-        <control type="button" id="9095">
-          <left>20</left><top>154</top><width>110</width><height>110</height>
+        <control type="label">
+          <left>10</left><top>98</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31331]</label>
+          <visible>[Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="button" id="9093">
+          <left>10</left><top>330</top><width>130</width><height>120</height>
           <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
+          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <include>RaketaSection_home</include>
+        </control>
+        <control type="image">
+          <left>49</left><top>346</top><width>52</width><height>52</height>
+          <texture colordiffuse="text">icons/home.png</texture>
+          <visible>[![Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]]</visible>
+        </control>
+        <control type="label">
+          <left>10</left><top>404</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31100]</label>
+          <visible>[![Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]]</visible>
+        </control>
+        <control type="image">
+          <left>49</left><top>346</top><width>52</width><height>52</height>
+          <texture colordiffuse="accent">icons/home.png</texture>
+          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="label">
+          <left>10</left><top>404</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>accent</textcolor><align>center</align>
+          <label>$LOCALIZE[31100]</label>
+          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="image">
+          <left>0</left><top>358</top><width>5</width><height>64</height>
+          <texture colordiffuse="accent">white.png</texture>
+          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="button" id="9094">
+          <left>10</left><top>470</top><width>130</width><height>120</height>
+          <label />
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
+          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=search)</onclick>
+        </control>
+        <control type="image">
+          <left>49</left><top>486</top><width>52</width><height>52</height>
+          <texture colordiffuse="text">icons/search.png</texture>
+        </control>
+        <control type="label">
+          <left>10</left><top>544</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31107]</label>
+        </control>
+        <control type="button" id="9095">
+          <left>10</left><top>610</top><width>130</width><height>120</height>
+          <label />
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
           <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
           <onclick>SetFocus(5000)</onclick>
           <onclick>ActivateWindow(1181)</onclick>
         </control>
         <control type="image">
-          <left>43</left><top>177</top><width>64</width><height>64</height>
+          <left>49</left><top>626</top><width>52</width><height>52</height>
           <texture colordiffuse="text">icons/menu.png</texture>
         </control>
-        <control type="button" id="9094">
-          <left>20</left><top>284</top><width>110</width><height>110</height>
-          <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
-          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=search)</onclick>
-        </control>
-        <control type="image">
-          <left>43</left><top>307</top><width>64</width><height>64</height>
-          <texture colordiffuse="text">icons/search.png</texture>
-        </control>
-        <control type="button" id="9093">
-          <left>20</left><top>414</top><width>110</width><height>110</height>
-          <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
-          <include>RaketaSection_home</include>
-        </control>
-        <control type="image">
-          <left>43</left><top>437</top><width>64</width><height>64</height>
-          <texture colordiffuse="text">icons/home.png</texture>
-          <visible>[![Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]]</visible>
-        </control>
-        <control type="image">
-          <left>43</left><top>437</top><width>64</width><height>64</height>
-          <texture colordiffuse="accent">icons/home.png</texture>
-          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
-        </control>
-        <control type="button" id="9092">
-          <left>20</left><top>700</top><width>110</width><height>110</height>
-          <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
-          <onclick>SetFocus(5000)</onclick>
-          <onclick>Action(Up)</onclick>
-        </control>
-        <control type="image">
-          <left>43</left><top>723</top><width>64</width><height>64</height>
-          <texture colordiffuse="text">icons/up.png</texture>
-        </control>
-        <control type="button" id="9091">
-          <left>20</left><top>830</top><width>110</width><height>110</height>
-          <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
-          <onclick>SetFocus(5000)</onclick>
-          <onclick>Action(Down)</onclick>
-        </control>
-        <control type="image">
-          <left>43</left><top>853</top><width>64</width><height>64</height>
-          <texture colordiffuse="text">icons/down.png</texture>
+        <control type="label">
+          <left>10</left><top>684</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31341]</label>
         </control>
       </control>
     </control>
@@ -2504,38 +2784,102 @@
       <control type="group">
         <visible>Skin.HasSetting(raketa_touch)</visible>
         <control type="button" id="9096">
-          <left>20</left><top>24</top><width>110</width><height>110</height>
+          <left>10</left><top>24</top><width>130</width><height>120</height>
           <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
           <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
           <onclick>Back</onclick>
           <visible>!Window.IsActive(home)</visible>
         </control>
         <control type="image">
-          <left>43</left><top>47</top><width>64</width><height>64</height>
+          <left>49</left><top>40</top><width>52</width><height>52</height>
           <texture colordiffuse="text">icons/back.png</texture>
           <visible>[!Window.IsActive(home)]</visible>
         </control>
+        <control type="label">
+          <left>10</left><top>98</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31331]</label>
+          <visible>[!Window.IsActive(home)]</visible>
+        </control>
         <control type="button" id="9090">
-          <left>20</left><top>24</top><width>110</width><height>110</height>
+          <left>10</left><top>24</top><width>130</width><height>120</height>
           <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
           <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
           <include>RaketaSection_home</include>
           <visible>Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)</visible>
         </control>
         <control type="image">
-          <left>43</left><top>47</top><width>64</width><height>64</height>
+          <left>49</left><top>40</top><width>52</width><height>52</height>
           <texture colordiffuse="text">icons/back.png</texture>
           <visible>[Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
         </control>
-        <control type="button" id="9095">
-          <left>20</left><top>154</top><width>110</width><height>110</height>
+        <control type="label">
+          <left>10</left><top>98</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31331]</label>
+          <visible>[Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="button" id="9093">
+          <left>10</left><top>330</top><width>130</width><height>120</height>
           <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
+          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <include>RaketaSection_home</include>
+        </control>
+        <control type="image">
+          <left>49</left><top>346</top><width>52</width><height>52</height>
+          <texture colordiffuse="text">icons/home.png</texture>
+          <visible>[![Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]]</visible>
+        </control>
+        <control type="label">
+          <left>10</left><top>404</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31100]</label>
+          <visible>[![Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]]</visible>
+        </control>
+        <control type="image">
+          <left>49</left><top>346</top><width>52</width><height>52</height>
+          <texture colordiffuse="accent">icons/home.png</texture>
+          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="label">
+          <left>10</left><top>404</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>accent</textcolor><align>center</align>
+          <label>$LOCALIZE[31100]</label>
+          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="image">
+          <left>0</left><top>358</top><width>5</width><height>64</height>
+          <texture colordiffuse="accent">white.png</texture>
+          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="button" id="9094">
+          <left>10</left><top>470</top><width>130</width><height>120</height>
+          <label />
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
+          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=search)</onclick>
+        </control>
+        <control type="image">
+          <left>49</left><top>486</top><width>52</width><height>52</height>
+          <texture colordiffuse="text">icons/search.png</texture>
+        </control>
+        <control type="label">
+          <left>10</left><top>544</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31107]</label>
+        </control>
+        <control type="button" id="9095">
+          <left>10</left><top>610</top><width>130</width><height>120</height>
+          <label />
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
           <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
           <onclick condition="Control.IsVisible(50)">SetFocus(50)</onclick>
           <onclick condition="Control.IsVisible(51)">SetFocus(51)</onclick>
@@ -2543,38 +2887,13 @@
           <onclick>ActivateWindow(1181)</onclick>
         </control>
         <control type="image">
-          <left>43</left><top>177</top><width>64</width><height>64</height>
+          <left>49</left><top>626</top><width>52</width><height>52</height>
           <texture colordiffuse="text">icons/menu.png</texture>
         </control>
-        <control type="button" id="9094">
-          <left>20</left><top>284</top><width>110</width><height>110</height>
-          <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
-          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=search)</onclick>
-        </control>
-        <control type="image">
-          <left>43</left><top>307</top><width>64</width><height>64</height>
-          <texture colordiffuse="text">icons/search.png</texture>
-        </control>
-        <control type="button" id="9093">
-          <left>20</left><top>414</top><width>110</width><height>110</height>
-          <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
-          <include>RaketaSection_home</include>
-        </control>
-        <control type="image">
-          <left>43</left><top>437</top><width>64</width><height>64</height>
-          <texture colordiffuse="text">icons/home.png</texture>
-          <visible>[![Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]]</visible>
-        </control>
-        <control type="image">
-          <left>43</left><top>437</top><width>64</width><height>64</height>
-          <texture colordiffuse="accent">icons/home.png</texture>
-          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        <control type="label">
+          <left>10</left><top>684</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31341]</label>
         </control>
       </control>
     </control>
@@ -2702,75 +3021,114 @@
       <control type="group">
         <visible>Skin.HasSetting(raketa_touch)</visible>
         <control type="button" id="9096">
-          <left>20</left><top>24</top><width>110</width><height>110</height>
+          <left>10</left><top>24</top><width>130</width><height>120</height>
           <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
           <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
           <onclick>Back</onclick>
           <visible>!Window.IsActive(home)</visible>
         </control>
         <control type="image">
-          <left>43</left><top>47</top><width>64</width><height>64</height>
+          <left>49</left><top>40</top><width>52</width><height>52</height>
           <texture colordiffuse="text">icons/back.png</texture>
           <visible>[!Window.IsActive(home)]</visible>
         </control>
+        <control type="label">
+          <left>10</left><top>98</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31331]</label>
+          <visible>[!Window.IsActive(home)]</visible>
+        </control>
         <control type="button" id="9090">
-          <left>20</left><top>24</top><width>110</width><height>110</height>
+          <left>10</left><top>24</top><width>130</width><height>120</height>
           <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
           <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
           <include>RaketaSection_home</include>
           <visible>Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)</visible>
         </control>
         <control type="image">
-          <left>43</left><top>47</top><width>64</width><height>64</height>
+          <left>49</left><top>40</top><width>52</width><height>52</height>
           <texture colordiffuse="text">icons/back.png</texture>
           <visible>[Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
         </control>
-        <control type="button" id="9095">
-          <left>20</left><top>154</top><width>110</width><height>110</height>
+        <control type="label">
+          <left>10</left><top>98</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31331]</label>
+          <visible>[Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="button" id="9093">
+          <left>10</left><top>330</top><width>130</width><height>120</height>
           <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
+          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <include>RaketaSection_home</include>
+        </control>
+        <control type="image">
+          <left>49</left><top>346</top><width>52</width><height>52</height>
+          <texture colordiffuse="text">icons/home.png</texture>
+          <visible>[![Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]]</visible>
+        </control>
+        <control type="label">
+          <left>10</left><top>404</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31100]</label>
+          <visible>[![Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]]</visible>
+        </control>
+        <control type="image">
+          <left>49</left><top>346</top><width>52</width><height>52</height>
+          <texture colordiffuse="accent">icons/home.png</texture>
+          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="label">
+          <left>10</left><top>404</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>accent</textcolor><align>center</align>
+          <label>$LOCALIZE[31100]</label>
+          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="image">
+          <left>0</left><top>358</top><width>5</width><height>64</height>
+          <texture colordiffuse="accent">white.png</texture>
+          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="button" id="9094">
+          <left>10</left><top>470</top><width>130</width><height>120</height>
+          <label />
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
+          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=search)</onclick>
+        </control>
+        <control type="image">
+          <left>49</left><top>486</top><width>52</width><height>52</height>
+          <texture colordiffuse="text">icons/search.png</texture>
+        </control>
+        <control type="label">
+          <left>10</left><top>544</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31107]</label>
+        </control>
+        <control type="button" id="9095">
+          <left>10</left><top>610</top><width>130</width><height>120</height>
+          <label />
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
           <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
           <onclick>SetFocus(50)</onclick>
           <onclick>ActivateWindow(1181)</onclick>
         </control>
         <control type="image">
-          <left>43</left><top>177</top><width>64</width><height>64</height>
+          <left>49</left><top>626</top><width>52</width><height>52</height>
           <texture colordiffuse="text">icons/menu.png</texture>
         </control>
-        <control type="button" id="9094">
-          <left>20</left><top>284</top><width>110</width><height>110</height>
-          <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
-          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=search)</onclick>
-        </control>
-        <control type="image">
-          <left>43</left><top>307</top><width>64</width><height>64</height>
-          <texture colordiffuse="text">icons/search.png</texture>
-        </control>
-        <control type="button" id="9093">
-          <left>20</left><top>414</top><width>110</width><height>110</height>
-          <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
-          <include>RaketaSection_home</include>
-        </control>
-        <control type="image">
-          <left>43</left><top>437</top><width>64</width><height>64</height>
-          <texture colordiffuse="text">icons/home.png</texture>
-          <visible>[![Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]]</visible>
-        </control>
-        <control type="image">
-          <left>43</left><top>437</top><width>64</width><height>64</height>
-          <texture colordiffuse="accent">icons/home.png</texture>
-          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        <control type="label">
+          <left>10</left><top>684</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31341]</label>
         </control>
       </control>
     </control>
@@ -2898,75 +3256,114 @@
       <control type="group">
         <visible>Skin.HasSetting(raketa_touch)</visible>
         <control type="button" id="9096">
-          <left>20</left><top>24</top><width>110</width><height>110</height>
+          <left>10</left><top>24</top><width>130</width><height>120</height>
           <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
           <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
           <onclick>Back</onclick>
           <visible>!Window.IsActive(home)</visible>
         </control>
         <control type="image">
-          <left>43</left><top>47</top><width>64</width><height>64</height>
+          <left>49</left><top>40</top><width>52</width><height>52</height>
           <texture colordiffuse="text">icons/back.png</texture>
           <visible>[!Window.IsActive(home)]</visible>
         </control>
+        <control type="label">
+          <left>10</left><top>98</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31331]</label>
+          <visible>[!Window.IsActive(home)]</visible>
+        </control>
         <control type="button" id="9090">
-          <left>20</left><top>24</top><width>110</width><height>110</height>
+          <left>10</left><top>24</top><width>130</width><height>120</height>
           <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
           <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
           <include>RaketaSection_home</include>
           <visible>Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)</visible>
         </control>
         <control type="image">
-          <left>43</left><top>47</top><width>64</width><height>64</height>
+          <left>49</left><top>40</top><width>52</width><height>52</height>
           <texture colordiffuse="text">icons/back.png</texture>
           <visible>[Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
         </control>
-        <control type="button" id="9095">
-          <left>20</left><top>154</top><width>110</width><height>110</height>
+        <control type="label">
+          <left>10</left><top>98</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31331]</label>
+          <visible>[Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="button" id="9093">
+          <left>10</left><top>330</top><width>130</width><height>120</height>
           <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
+          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <include>RaketaSection_home</include>
+        </control>
+        <control type="image">
+          <left>49</left><top>346</top><width>52</width><height>52</height>
+          <texture colordiffuse="text">icons/home.png</texture>
+          <visible>[![Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]]</visible>
+        </control>
+        <control type="label">
+          <left>10</left><top>404</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31100]</label>
+          <visible>[![Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]]</visible>
+        </control>
+        <control type="image">
+          <left>49</left><top>346</top><width>52</width><height>52</height>
+          <texture colordiffuse="accent">icons/home.png</texture>
+          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="label">
+          <left>10</left><top>404</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>accent</textcolor><align>center</align>
+          <label>$LOCALIZE[31100]</label>
+          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="image">
+          <left>0</left><top>358</top><width>5</width><height>64</height>
+          <texture colordiffuse="accent">white.png</texture>
+          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="button" id="9094">
+          <left>10</left><top>470</top><width>130</width><height>120</height>
+          <label />
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
+          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=search)</onclick>
+        </control>
+        <control type="image">
+          <left>49</left><top>486</top><width>52</width><height>52</height>
+          <texture colordiffuse="text">icons/search.png</texture>
+        </control>
+        <control type="label">
+          <left>10</left><top>544</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31107]</label>
+        </control>
+        <control type="button" id="9095">
+          <left>10</left><top>610</top><width>130</width><height>120</height>
+          <label />
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
           <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
           <onclick>SetFocus(100)</onclick>
           <onclick>ActivateWindow(1181)</onclick>
         </control>
         <control type="image">
-          <left>43</left><top>177</top><width>64</width><height>64</height>
+          <left>49</left><top>626</top><width>52</width><height>52</height>
           <texture colordiffuse="text">icons/menu.png</texture>
         </control>
-        <control type="button" id="9094">
-          <left>20</left><top>284</top><width>110</width><height>110</height>
-          <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
-          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=search)</onclick>
-        </control>
-        <control type="image">
-          <left>43</left><top>307</top><width>64</width><height>64</height>
-          <texture colordiffuse="text">icons/search.png</texture>
-        </control>
-        <control type="button" id="9093">
-          <left>20</left><top>414</top><width>110</width><height>110</height>
-          <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
-          <include>RaketaSection_home</include>
-        </control>
-        <control type="image">
-          <left>43</left><top>437</top><width>64</width><height>64</height>
-          <texture colordiffuse="text">icons/home.png</texture>
-          <visible>[![Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]]</visible>
-        </control>
-        <control type="image">
-          <left>43</left><top>437</top><width>64</width><height>64</height>
-          <texture colordiffuse="accent">icons/home.png</texture>
-          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        <control type="label">
+          <left>10</left><top>684</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31341]</label>
         </control>
       </control>
     </control>
@@ -3094,75 +3491,114 @@
       <control type="group">
         <visible>Skin.HasSetting(raketa_touch)</visible>
         <control type="button" id="9096">
-          <left>20</left><top>24</top><width>110</width><height>110</height>
+          <left>10</left><top>24</top><width>130</width><height>120</height>
           <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
           <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
           <onclick>Back</onclick>
           <visible>!Window.IsActive(home)</visible>
         </control>
         <control type="image">
-          <left>43</left><top>47</top><width>64</width><height>64</height>
+          <left>49</left><top>40</top><width>52</width><height>52</height>
           <texture colordiffuse="text">icons/back.png</texture>
           <visible>[!Window.IsActive(home)]</visible>
         </control>
+        <control type="label">
+          <left>10</left><top>98</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31331]</label>
+          <visible>[!Window.IsActive(home)]</visible>
+        </control>
         <control type="button" id="9090">
-          <left>20</left><top>24</top><width>110</width><height>110</height>
+          <left>10</left><top>24</top><width>130</width><height>120</height>
           <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
           <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
           <include>RaketaSection_home</include>
           <visible>Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)</visible>
         </control>
         <control type="image">
-          <left>43</left><top>47</top><width>64</width><height>64</height>
+          <left>49</left><top>40</top><width>52</width><height>52</height>
           <texture colordiffuse="text">icons/back.png</texture>
           <visible>[Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
         </control>
-        <control type="button" id="9095">
-          <left>20</left><top>154</top><width>110</width><height>110</height>
+        <control type="label">
+          <left>10</left><top>98</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31331]</label>
+          <visible>[Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="button" id="9093">
+          <left>10</left><top>330</top><width>130</width><height>120</height>
           <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
+          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <include>RaketaSection_home</include>
+        </control>
+        <control type="image">
+          <left>49</left><top>346</top><width>52</width><height>52</height>
+          <texture colordiffuse="text">icons/home.png</texture>
+          <visible>[![Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]]</visible>
+        </control>
+        <control type="label">
+          <left>10</left><top>404</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31100]</label>
+          <visible>[![Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]]</visible>
+        </control>
+        <control type="image">
+          <left>49</left><top>346</top><width>52</width><height>52</height>
+          <texture colordiffuse="accent">icons/home.png</texture>
+          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="label">
+          <left>10</left><top>404</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>accent</textcolor><align>center</align>
+          <label>$LOCALIZE[31100]</label>
+          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="image">
+          <left>0</left><top>358</top><width>5</width><height>64</height>
+          <texture colordiffuse="accent">white.png</texture>
+          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        </control>
+        <control type="button" id="9094">
+          <left>10</left><top>470</top><width>130</width><height>120</height>
+          <label />
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
+          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=search)</onclick>
+        </control>
+        <control type="image">
+          <left>49</left><top>486</top><width>52</width><height>52</height>
+          <texture colordiffuse="text">icons/search.png</texture>
+        </control>
+        <control type="label">
+          <left>10</left><top>544</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31107]</label>
+        </control>
+        <control type="button" id="9095">
+          <left>10</left><top>610</top><width>130</width><height>120</height>
+          <label />
+          <texturenofocus />
+          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
           <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
           <onclick>SetFocus(50)</onclick>
           <onclick>ActivateWindow(1181)</onclick>
         </control>
         <control type="image">
-          <left>43</left><top>177</top><width>64</width><height>64</height>
+          <left>49</left><top>626</top><width>52</width><height>52</height>
           <texture colordiffuse="text">icons/menu.png</texture>
         </control>
-        <control type="button" id="9094">
-          <left>20</left><top>284</top><width>110</width><height>110</height>
-          <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
-          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=search)</onclick>
-        </control>
-        <control type="image">
-          <left>43</left><top>307</top><width>64</width><height>64</height>
-          <texture colordiffuse="text">icons/search.png</texture>
-        </control>
-        <control type="button" id="9093">
-          <left>20</left><top>414</top><width>110</width><height>110</height>
-          <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
-          <include>RaketaSection_home</include>
-        </control>
-        <control type="image">
-          <left>43</left><top>437</top><width>64</width><height>64</height>
-          <texture colordiffuse="text">icons/home.png</texture>
-          <visible>[![Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]]</visible>
-        </control>
-        <control type="image">
-          <left>43</left><top>437</top><width>64</width><height>64</height>
-          <texture colordiffuse="accent">icons/home.png</texture>
-          <visible>[Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]</visible>
+        <control type="label">
+          <left>10</left><top>684</top><width>130</width><height>34</height>
+          <font>font10</font><textcolor>dim</textcolor><align>center</align>
+          <label>$LOCALIZE[31341]</label>
         </control>
       </control>
     </control>

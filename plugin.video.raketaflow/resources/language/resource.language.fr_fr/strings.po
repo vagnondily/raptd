@@ -2709,8 +2709,8 @@ msgid "No channel found for “%s”."
 msgstr "Aucune chaîne trouvée pour « %s »."
 
 msgctxt "#33210"
-msgid "Touch mode on: big buttons on the left, sections in tiles (Menu button). You can change it in Settings."
-msgstr "Mode tactile activé : gros boutons à gauche, rubriques en tuiles (bouton Menu). Modifiable dans Réglages."
+msgid "Touch mode on: navigation bar on the left, tap a poster to play it. You can change it in Settings."
+msgstr "Mode tactile activé : barre de navigation à gauche, touchez une affiche pour la lancer. Modifiable dans Réglages."
 
 msgctxt "#33212"
 msgid "Off"

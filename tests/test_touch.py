@@ -102,14 +102,16 @@ def test_rail_replaces_the_text_menu_on_a_phone():
     root = ET.fromstring(_read('Includes_Sections.xml'))
     menus = _controls(root, 9000)
     assert menus and all((m.findtext('visible') or '') == '!' + TOUCH for m in menus)
-    for bid in (9090, 9091, 9092, 9093, 9094, 9095, 9096):
+    for bid in (9090, 9093, 9094, 9095, 9096):
         buttons = _controls(root, bid)
         assert buttons, bid
         for button in buttons:
-            assert int(button.findtext('width')) >= 110 and int(button.findtext('height')) >= 110
-    # ▲ / ▼ : les rangées défilent sans glisser à la verticale sur une rangée horizontale.
-    down = _controls(root, 9091)[0]
-    assert [e.text for e in down.findall('onclick')] == ['SetFocus(5000)', 'Action(Down)']
+            assert int(button.findtext('width')) >= 120 and int(button.findtext('height')) >= 110
+    # 2.12.1 : chaque bouton a son nom sous l'icône ; plus de ▲ / ▼ (la grille défile au doigt).
+    text = _read('Includes_Sections.xml')
+    for sid in (31331, 31100, 31107, 31341):
+        assert '<label>$LOCALIZE[%d]</label>' % sid in text, sid
+    assert not _controls(root, 9091) and not _controls(root, 9092)
 
 
 def test_menu_window_has_big_tiles_and_closes_before_acting():
@@ -140,12 +142,15 @@ def test_sections_show_fewer_rows_on_a_phone():
 
 
 def test_back_on_a_phone_returns_home_instead_of_the_hidden_menu():
-    for name in ('Includes_Sections.xml', 'Home.xml'):
-        text = _read(name)
-        assert '<onback>9000</onback>' not in text and '<onleft>9000</onleft>' not in text
-        assert '<onback condition="!%s">9000</onback>' % TOUCH in text
-        assert ('<onback condition="%s + !String.IsEqual(Window(Home).Property(raketa.section),home)">'
-                'SetFocus(9099)</onback>' % TOUCH) in text
+    # Les rangées (et leur Retour vers le menu de gauche) n'existent qu'à la télécommande.
+    home = _read('Home.xml')
+    assert '<include condition="!%s">HomeRowsGroup</include>' % TOUCH in home
+    assert '<include condition="%s">HomeTouchGrid</include>' % TOUCH in home
+    grid = re.search(r'<include name="HomeTouchGrid">(.*?)\n  </include>', _read('Includes_Sections.xml'), re.S).group(1)
+    assert '9000' not in grid
+    back = ('<onback condition="!String.IsEqual(Window(Home).Property(raketa.section),home)">'
+            'SetFocus(9099)</onback>')
+    assert grid.count(back) == 2           # pastilles et grille
     timers = _read('Timers.xml')
     assert '+ %s">SetFocus(9095)</onstop>' % TOUCH in timers
     # Les onload qui placent le menu de gauche ne visent plus un menu caché.
@@ -169,11 +174,11 @@ def test_touch_switch_reloads_the_skin_and_icons_exist():
     settings = _read('SkinSettings.xml')
     block = re.search(r'<control type="radiobutton" id="137">(.*?)</control>', settings, re.S).group(1)
     assert 'ReloadSkin()' in block
-    for icon in ('menu', 'close', 'up', 'down', 'back'):
+    for icon in ('menu', 'close', 'home', 'search', 'back'):
         assert os.path.isfile(os.path.join(SKIN, 'media', 'icons', icon + '.png')), icon
     with open(os.path.join(os.path.dirname(__file__), '..', 'tools', 'i18n', 'skin.tsv'), encoding='utf-8') as f:
         ids = {line.split('\t')[0] for line in f}
-    assert {'31336', '31337', '31338', '31339', '31340'} <= ids
+    assert {'31336', '31337', '31339', '31340', '31341'} <= ids
 
 
 def test_detect_touch_reloads_the_home_screen(monkeypatch):
@@ -195,3 +200,54 @@ def test_detect_touch_reloads_the_home_screen(monkeypatch):
     assert perf.detect_touch() is True
     # L'accueil est gardé en mémoire : ses gros boutons n'apparaissent qu'après un rechargement.
     assert calls.index('ReloadSkin()') > calls.index('Skin.SetBool(raketa_touch)')
+
+
+# --- 2.12.1 : accueil tactile sur le modèle de la page TV (pastilles + grille) ---------------------
+def _touch_grid():
+    root = ET.fromstring(_read('Includes_Sections.xml'))
+    include = [i for i in root.iter('include') if i.get('name') == 'HomeTouchGrid'][0]
+    return include
+
+
+def test_touch_home_is_pills_and_a_grid_like_the_tv_page():
+    grid = _touch_grid()
+    # Au doigt, une « fixedlist » lance sa première affiche : ni fixedlist ni wraplist ici.
+    types = {c.get('id'): c.get('type') for c in grid.iter('control') if c.get('id')}
+    assert types == {'5000': 'group', '5900': 'list', '5950': 'panel'}
+    panel = _controls(grid, 5950)[0]
+    assert panel.findtext('orientation') == 'vertical'
+    assert panel.findtext('content') == '$VAR[TouchGridContent]'
+    pills = _controls(grid, 5900)[0]
+    items = pills.find('content').findall('item')
+    assert len(items) == 16
+    for n, item in enumerate(items, 1):
+        # « r1 » : un nombre seul serait lu comme le numéro d'un texte traduit (1 = « Images »)
+        assert item.find('property').text == 'r%d' % n
+        # toucher une pastille : la grille repart en haut (avant que le nouveau catalogue arrive)
+        assert item.findtext('onclick') == 'SetFocus(5950,0,absolute)'
+        assert 'raketa.r%d.path' % n in item.findtext('visible')
+        assert 'raketa.touchmax' in item.findtext('visible')
+
+
+def test_touch_grid_loads_the_chosen_catalogue():
+    text = _read('Includes_Sections.xml')
+    var = re.search(r'<variable name="TouchGridContent">(.*?)</variable>', text, re.S).group(1)
+    for n in range(1, 17):
+        cond = 'String.IsEqual(Container(5900).ListItem.Property(row),r%d) + ' % n
+        assert var.count(cond) == 6, n       # 4 rangées spéciales, « Continuer », les autres
+    # pas de chargement progressif dans la grille : une seule liste à la fois
+    assert 'raketa.depth' not in var
+    label = re.search(r'<variable name="PillLabel">(.*?)</variable>', text, re.S).group(1)
+    assert '$VAR[Row16Label]' in label
+    timers = _read('Timers.xml')
+    assert '<onstart condition="%s">SetFocus(5900,0,absolute)</onstart>' % TOUCH in timers
+    assert '<onstart condition="%s">SetFocus(5950,0,absolute)</onstart>' % TOUCH in timers
+
+
+def test_touch_header_follows_the_grid():
+    includes = _read('Includes.xml')
+    for name in ('TouchFanart', 'TouchHeroTitle', 'TouchMetaLine'):
+        block = re.search(r'<variable name="%s">(.*?)</variable>' % name, includes, re.S).group(1)
+        assert 'Container(5950).ListItem.' in block and ' ListItem.' not in block.replace('>ListItem', '')
+    home = _read('Home.xml')
+    assert '$VAR[TouchHeroTitle]' in home and '$VAR[TouchMetaLine]' in home and '$VAR[TouchFanart]' in home

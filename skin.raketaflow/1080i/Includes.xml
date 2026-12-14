@@ -192,6 +192,23 @@
     <value condition="String.IsEqual(ListItem.DBType,episode)">$INFO[ListItem.TVShowTitle]$INFO[ListItem.Season,   $LOCALIZE[31054] ]$INFO[ListItem.Episode, · $LOCALIZE[31055] ]$INFO[ListItem.Duration(mins),   , min]</value>
     <value>$INFO[ListItem.Year]$INFO[ListItem.Genre,   ]$INFO[ListItem.Duration(mins),   , min]$INFO[ListItem.Rating,   ★ ]</value>
   </variable>
+  <!-- Mode tactile : les mêmes, lues sur l'affiche choisie dans la grille de l'accueil. -->
+  <variable name="TouchFanart">
+    <value condition="!String.IsEmpty(Container(5950).ListItem.Art(fanart))">$INFO[Container(5950).ListItem.Art(fanart)]</value>
+    <value condition="!String.IsEmpty(Container(5950).ListItem.Art(landscape))">$INFO[Container(5950).ListItem.Art(landscape)]</value>
+    <value>background.jpg</value>
+  </variable>
+  <variable name="TouchHeroTitle">
+    <value condition="!String.IsEmpty(Container(5950).ListItem.ChannelName)">$INFO[Container(5950).ListItem.ChannelName]</value>
+    <value condition="String.IsEqual(Container(5950).ListItem.DBType,episode) + !String.IsEmpty(Container(5950).ListItem.TVShowTitle)">$INFO[Container(5950).ListItem.TVShowTitle]</value>
+    <value condition="!String.IsEmpty(Container(5950).ListItem.Title)">$INFO[Container(5950).ListItem.Title]</value>
+    <value>$INFO[Container(5950).ListItem.Label]</value>
+  </variable>
+  <variable name="TouchMetaLine">
+    <value condition="!String.IsEmpty(Container(5950).ListItem.ChannelName)">$INFO[Container(5950).ListItem.StartTime]$INFO[Container(5950).ListItem.EndTime, – ]$INFO[Container(5950).ListItem.Title,   ]</value>
+    <value condition="String.IsEqual(Container(5950).ListItem.DBType,episode)">$INFO[Container(5950).ListItem.TVShowTitle]$INFO[Container(5950).ListItem.Season,   $LOCALIZE[31054] ]$INFO[Container(5950).ListItem.Episode, · $LOCALIZE[31055] ]$INFO[Container(5950).ListItem.Duration(mins),   , min]</value>
+    <value>$INFO[Container(5950).ListItem.Year]$INFO[Container(5950).ListItem.Genre,   ]$INFO[Container(5950).ListItem.Duration(mins),   , min]$INFO[Container(5950).ListItem.Rating,   ★ ]</value>
+  </variable>
   <variable name="TileSubLine">
     <value condition="!String.IsEmpty(ListItem.ChannelName)">$INFO[ListItem.Title]</value>
     <value condition="String.IsEqual(ListItem.DBType,episode)">$INFO[ListItem.Season,$LOCALIZE[31054] , · ]$INFO[ListItem.Episode,$LOCALIZE[31055] ]</value>
@@ -290,15 +307,15 @@
       <control type="group">
         <visible>Skin.HasSetting(raketa_touch)</visible>
         <control type="button" id="9097">
-          <left>1800</left><top>10</top><width>110</width><height>110</height>
+          <left>1806</left><top>16</top><width>98</width><height>98</height>
           <label />
-          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
-          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+          <texturenofocus border="32" colordiffuse="E61A1F30">pill.png</texturenofocus>
+          <texturefocus border="32" colordiffuse="accent">pill.png</texturefocus>
           <onclick>$PARAM[action]</onclick>
           <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
         </control>
         <control type="image">
-          <left>1823</left><top>33</top><width>64</width><height>64</height>
+          <left>1829</left><top>39</top><width>52</width><height>52</height>
           <texture colordiffuse="text">icons/$PARAM[icon].png</texture>
         </control>
       </control>
@@ -313,8 +330,17 @@
   <include name="HomeRowsArea">
     <left>140</left><top>636</top><width>1780</width><height>400</height>
   </include>
-  <include name="HomeRowsAreaTouch">
-    <left>140</left><top>222</top><width>1780</width><height>800</height>
+  <!-- Rangées de l'accueil à la télécommande (le mode tactile a HomeTouchGrid). -->
+  <include name="HomeRowsGroup">
+    <control type="grouplist" id="5000">
+      <include>HomeRowsArea</include>
+      <orientation>vertical</orientation>
+      <itemgap>0</itemgap>
+      <scrolltime tween="cubic" easing="out">260</scrolltime>
+      <onleft>9000</onleft>
+      <onback>9000</onback>
+      <include>HomeRows</include>
+    </control>
   </include>
 
   <!-- ===== Héros : grand titre, infos et résumé de l'élément sélectionné ===== -->
@@ -363,6 +389,19 @@
     <control type="image">
       <left>0</left><top>0</top><width>150</width><height>1080</height>
       <texture>fade_left.png</texture><colordiffuse>B3FFFFFF</colordiffuse>
+      <visible>!Skin.HasSetting(raketa_touch)</visible>
+    </control>
+    <!-- Mode tactile : le rail de navigation, sur un panneau sombre bordé d'un filet. -->
+    <control type="group">
+      <visible>Skin.HasSetting(raketa_touch)</visible>
+      <control type="image">
+        <left>0</left><top>0</top><width>150</width><height>1080</height>
+        <texture>white.png</texture><colordiffuse>F2080B16</colordiffuse>
+      </control>
+      <control type="image">
+        <left>149</left><top>0</top><width>1</width><height>1080</height>
+        <texture>white.png</texture><colordiffuse>1FFFFFFF</colordiffuse>
+      </control>
     </control>
     <control type="group">
       <visible>Control.HasFocus(9000)</visible>

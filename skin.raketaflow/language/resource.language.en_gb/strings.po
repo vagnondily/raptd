@@ -1220,14 +1220,14 @@ msgctxt "#31337"
 msgid "More sections"
 msgstr ""
 
-msgctxt "#31338"
-msgid "Tap a poster to play it  ·  Arrows on the left: previous or next row  ·  Long press: options"
-msgstr ""
-
 msgctxt "#31339"
 msgid "Tap a section to open it"
 msgstr ""
 
 msgctxt "#31340"
-msgid "Big buttons, sections in tiles and fewer rows, for a phone or a tablet."
+msgid "Big buttons and a poster grid, for a phone or a tablet."
+msgstr ""
+
+msgctxt "#31341"
+msgid "Menu"
 msgstr ""

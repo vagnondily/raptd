@@ -31,12 +31,13 @@ TOUCH_MENU_ID = 1181
 # focus échouerait et Retour (le geste du téléphone) serait avalé. Retour ramène alors à
 # l'Accueil depuis une autre rubrique (focus sur 9099, qui recharge l'accueil : SendClick
 # n'exécute pas les actions d'un bouton du skin), sinon Kodi le traite.
-ROW_NAV = [
-    '        <onleft condition="!%s">9000</onleft>' % TOUCH,
-    '        <onback condition="!%s">9000</onback>' % TOUCH,
-    '        <onback condition="%s + !String.IsEqual(Window(Home).Property(raketa.section),home)">'
-    'SetFocus(9099)</onback>' % TOUCH,
-]
+ROW_NAV = ['        <onleft>9000</onleft>', '        <onback>9000</onback>']
+# Accueil tactile (touch_home) : pastilles des catalogues et grille du catalogue choisi.
+PILLS, GRID = 5900, 5950
+PILL_ROW = 'Container(%d).ListItem.Property(row)' % PILLS
+# Retour au doigt : d'une rubrique, on revient à l'Accueil (sur l'Accueil, Kodi ne fait rien).
+TOUCH_BACK = ['        <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),home)">'
+              'SetFocus(9099)</onback>']
 
 
 def row(rid, extra=''):
@@ -347,6 +348,124 @@ def home_rows():
     return out
 
 
+# --- Accueil tactile : sur le modèle de la page TV ------------------------------------------------
+# Au doigt, une rangée « fixedlist » lance toujours sa première affiche : Kodi y fait glisser la
+# rangée d'un cran au lieu de choisir l'affiche touchée. La page TV marche, elle, au doigt : une
+# liste de groupes (list) et une grille de chaînes (panel) choisissent l'élément touché et défilent
+# sous le doigt. L'accueil tactile reprend ce modèle : une pastille par catalogue (Continuer,
+# Tendances…) et la grille du catalogue choisi, qui défile de haut en bas.
+PILL_W, PILL_H = 400, 84
+POSTER_ZOOM = 125           # affiches 25 % plus grandes qu'à la télécommande : 6 par ligne
+GRID_TOP, GRID_W = 272, 1750
+
+
+def pill_layout(selected):
+    """Pastille de catalogue : la pastille choisie est pleine (couleur d'accent), les autres
+    discrètes. À la télécommande, un liseré blanc montre que les pastilles ont le focus."""
+    tag = 'focusedlayout' if selected else 'itemlayout'
+    lines = ['        <%s width="%d" height="%d">' % (tag, PILL_W, PILL_H)]
+
+    def pill(left, top, color, visible=None):
+        out = ['          <control type="image">',
+               '            <left>%d</left><top>%d</top><width>%d</width><height>%d</height>'
+               % (left, top, PILL_W - 2 * left, PILL_H - 2 * top),
+               '            <texture border="32">pill.png</texture><colordiffuse>%s</colordiffuse>' % color]
+        if visible:
+            out.append('            <visible>%s</visible>' % visible)
+        return out + ['          </control>']
+    if selected:
+        lines += pill(4, 6, 'focus', 'Control.HasFocus(%d)' % PILLS) + pill(8, 10, 'accent')
+    else:
+        lines += pill(8, 10, 'E61A1F30')
+    lines += ['          <control type="label">',
+              '            <left>28</left><top>10</top><width>%d</width><height>%d</height>' % (PILL_W - 56, PILL_H - 20),
+              '            <font>font13_semi</font><textcolor>%s</textcolor>' % ('focustext' if selected else 'dim'),
+              '            <align>center</align><aligny>center</aligny>',
+              '            <label>$VAR[PillLabel]</label>',
+              '          </control>',
+              '        </%s>' % tag]
+    return lines
+
+
+def grid_layouts():
+    """Grille : vignettes 16:9 pour « Continuer » et les chaînes, sinon des affiches agrandies."""
+    focused = '<param name="focused" value="Control.HasFocus(%d)" />' % GRID
+    zoom = ('<animation effect="zoom" start="%d" end="%d" center="0,0" time="0" condition="true">'
+            'Conditional</animation>' % (POSTER_ZOOM, POSTER_ZOOM))
+    pw, ph = 232 * POSTER_ZOOM // 100, 344 * POSTER_ZOOM // 100
+    lines = []
+    for tag in ('itemlayout', 'focusedlayout'):
+        param = focused if tag == 'focusedlayout' else ''
+        lines += ['        <%s condition="$EXP[TouchGridWide]" width="424" height="344">' % tag,
+                  '          <include content="WideTile">%s</include>' % param,
+                  '        </%s>' % tag,
+                  '        <%s width="%d" height="%d">' % (tag, pw, ph),
+                  '          <control type="group">',
+                  '            ' + zoom,
+                  '            <include content="PosterTile">%s</include>' % param,
+                  '          </control>',
+                  '        </%s>' % tag]
+    return lines
+
+
+def touch_home():
+    out = ['  <include name="HomeTouchGrid">',
+           '    <control type="group" id="5000">',
+           '      <left>170</left><top>0</top><width>%d</width><height>1080</height>' % GRID_W,
+           '      <defaultcontrol always="true">%d</defaultcontrol>' % GRID,
+           # Pastilles des catalogues : toucher une pastille charge son catalogue dans la grille,
+           # remise en haut (la grille garde encore les anciennes affiches à cet instant).
+           '      <control type="list" id="%d">' % PILLS,
+           '        <left>0</left><top>176</top><width>%d</width><height>%d</height>' % (GRID_W, PILL_H),
+           '        <orientation>horizontal</orientation>',
+           '        <scrolltime tween="cubic" easing="out">200</scrolltime>',
+           '        <onleft>9093</onleft><ondown>%d</ondown>' % GRID] + TOUCH_BACK
+    out += pill_layout(False) + pill_layout(True)
+    out.append('        <content>')
+    for n in range(1, ROWS + 1):
+        out += ['          <item>',
+                # « r1 » et non « 1 » : Kodi lit un nombre seul comme le numéro d'un texte traduit
+                '            <property name="row">r%d</property>' % n,
+                '            <onclick>SetFocus(%d,0,absolute)</onclick>' % GRID,
+                '            <visible>%s</visible>' % escape(row_visible(n)),
+                '          </item>']
+    out += ['        </content>',
+            '      </control>',
+            # La grille : on la fait défiler du doigt, on touche une affiche pour la lancer.
+            '      <control type="panel" id="%d">' % GRID,
+            '        <left>0</left><top>%d</top><width>%d</width><height>%d</height>'
+            % (GRID_TOP, GRID_W, 1080 - GRID_TOP),
+            '        <orientation>vertical</orientation>',
+            '        <scrolltime tween="cubic" easing="out">220</scrolltime>',
+            '        <preloaditems>1</preloaditems>',
+            '        <onup>SetProperty(raketa.pills,1,home)</onup><onup>%d</onup>' % PILLS,
+            '        <onleft>9093</onleft>',
+            '        <onfocus>ClearProperty(raketa.pills,home)</onfocus>'] + TOUCH_BACK + [
+            # pendant le chargement d'un autre catalogue, les anciennes affiches s'estompent
+            '        <animation effect="fade" start="100" end="25" time="150" condition="Container(%d).IsUpdating">'
+            'Conditional</animation>' % GRID]
+    out += grid_layouts()
+    out += ['        <content target="videos" limit="60">$VAR[TouchGridContent]</content>',
+            '      </control>',
+            '      <control type="label">',
+            '        <left>0</left><top>%d</top><width>%d</width><height>80</height>' % (GRID_TOP + 160, GRID_W),
+            '        <font>font13</font><textcolor>mute</textcolor><align>center</align>',
+            '        <label>%s</label>' % L(31001),
+            '        <visible>Container(%d).IsUpdating + Integer.IsEqual(Container(%d).NumItems,0)</visible>'
+            % (GRID, GRID),
+            '      </control>',
+            '      <control type="label">',
+            '        <left>0</left><top>%d</top><width>%d</width><height>80</height>' % (GRID_TOP + 160, GRID_W),
+            '        <font>font13</font><textcolor>mute</textcolor><align>center</align>',
+            '        <label>%s</label>' % L(31067),
+            '        <visible>!Container(%d).IsUpdating + Integer.IsEqual(Container(%d).NumItems,0)</visible>'
+            % (GRID, GRID),
+            '      </control>',
+            '    </control>',
+            '  </include>']
+    return out
+
+
 def timers():
     """Timers.xml : Kodi ne lit pas les includes dans ce fichier, on l'écrit en entier."""
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
@@ -373,6 +492,18 @@ def timers():
            ' | [Control.HasFocus(7000) + System.HasAddon(plugin.video.vstream)]]'
            ' + Skin.HasSetting(raketa_touch)">SetFocus(9095)</onstop>',
            '  </timer>',
+           # Accueil tactile : à l'ouverture la grille n'est pas encore chargée et Kodi donne le
+           # focus aux pastilles ; dès que la grille a des affiches, elle le reprend (sauf si l'on
+           # est monté vers les pastilles à la télécommande : raketa.pills).
+           '  <timer>',
+           '    <name>raketa_touch_grid</name>',
+           '    <description>Focus sur la grille de l\'accueil tactile</description>',
+           '    <start reset="true">Window.IsActive(Home) + %s + Control.HasFocus(%d) + String.IsEmpty(%s)'
+           ' + Integer.IsGreater(Container(%d).NumItems,0)</start>' % (TOUCH, PILLS, prop('pills'), GRID),
+           '    <stop>!Control.HasFocus(%d) | !Window.IsActive(Home)'
+           ' | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_touch_grid),0)</stop>' % PILLS,
+           '    <onstart>SetFocus(%d)</onstart>' % GRID,
+           '  </timer>',
            # Changement de section : une image plus tard (rangées affichées/masquées à jour),
            # on va sur la première rangée visible, en haut de l'écran.
            '  <timer>',
@@ -383,7 +514,11 @@ def timers():
     for n in range(1, ROWS + 1):
         cond = row_visible(n) + ''.join(' + ![%s]' % row_visible(k) for k in range(1, n))
         out.append('    <onstart condition="%s">SetFocus(%d)</onstart>' % (escape(cond), list_id(n)))
-    out += ['    <onstart>ClearProperty(raketa.jump,home)</onstart>',
+    # Mode tactile : première pastille, puis haut de la grille (la grille garde sinon la
+    # position qu'elle avait dans le catalogue d'avant).
+    out += ['    <onstart condition="%s">SetFocus(%d,0,absolute)</onstart>' % (TOUCH, PILLS),
+            '    <onstart condition="%s">SetFocus(%d,0,absolute)</onstart>' % (TOUCH, GRID),
+            '    <onstart>ClearProperty(raketa.jump,home)</onstart>',
             '  </timer>']
     # Une rangée apparaît ou disparaît (« Continuer », chaînes TV) ou l'accueil se rouvre :
     # on redonne le focus à la rangée active pour que la liste défile jusqu'à elle.
@@ -482,6 +617,24 @@ def timers():
     return out
 
 
+def row_content_values(n, first='', near=''):
+    """Adresse à charger pour la rangée n (rangées spéciales, « Continuer » rechargé après une
+    lecture). first : condition placée en tête (grille tactile) ; near : chargement progressif."""
+    path = prop('r%d.path' % n)
+    specials = [('String.IsEqual(%s,%s)' % (path, key), name) for key, name in sorted(SPECIAL.items())]
+    plain = ''.join(' + !%s' % cond for cond, _ in specials)
+    out = ['    <value condition="%s%s%s">$INFO[%s]</value>' % (first, cond, near, prop(name + '.path'))
+           for cond, name in specials]
+    out += [
+        # « Continuer » se recharge quand le service change raketa.rev (fin de lecture).
+        '    <value condition="%sString.Contains(%s,a=continue)%s">$INFO[%s]$INFO[%s,&amp;rev=]</value>'
+        % (first, path, near, path, prop('rev')),
+        '    <value condition="%s!String.Contains(%s,a=continue)%s%s">$INFO[%s]</value>'
+        % (first, path, plain, near, path),
+    ]
+    return out
+
+
 def row_content_vars():
     out = []
     for n in range(1, ROWS + 1):
@@ -489,22 +642,26 @@ def row_content_vars():
         # Une Mi Box peine à lancer 6 extensions à la fois : les rangées lointaines attendent.
         near = ' + Integer.IsGreaterOrEqual(%s,%d)' % (prop('depth'), n - 2) if n > EAGER_ROWS else ''
         specials = [('String.IsEqual(%s,%s)' % (path, key), name) for key, name in sorted(SPECIAL.items())]
-        plain = ''.join(' + !%s' % cond for cond, _ in specials)
         out += ['  <variable name="Row%dLabel">' % n]
         out += ['    <value condition="%s">$INFO[%s]</value>' % (cond, prop(name + '.label'))
                 for cond, name in specials]
         out += ['    <value>$INFO[%s]</value>' % prop('r%d.label' % n),
                 '  </variable>',
                 '  <variable name="Row%dContent">' % n]
-        out += ['    <value condition="%s%s">$INFO[%s]</value>' % (cond, near, prop(name + '.path'))
-                for cond, name in specials]
-        out += [
-            # « Continuer » se recharge quand le service change raketa.rev (fin de lecture).
-            '    <value condition="String.Contains(%s,a=continue)%s">$INFO[%s]$INFO[%s,&amp;rev=]</value>'
-            % (path, near, path, prop('rev')),
-            '    <value condition="!String.Contains(%s,a=continue)%s%s">$INFO[%s]</value>' % (path, plain, near, path),
-            '  </variable>',
-        ]
+        out += row_content_values(n, near=near)
+        out.append('  </variable>')
+    # Grille tactile : le catalogue de la pastille choisie (une seule liste chargée à la fois).
+    out.append('  <variable name="TouchGridContent">')
+    for n in range(1, ROWS + 1):
+        out += row_content_values(n, first='String.IsEqual(%s,r%d) + ' % (PILL_ROW, n))
+    out += ['  </variable>',
+            '  <variable name="PillLabel">']
+    out += ['    <value condition="String.IsEqual(ListItem.Property(row),r%d)">$VAR[Row%dLabel]</value>' % (n, n)
+            for n in range(1, ROWS + 1)]
+    out.append('  </variable>')
+    out.append('  <expression name="TouchGridWide">%s</expression>' % escape(' | '.join(
+        '[String.IsEqual(%s,r%d) + String.IsEqual(%s,wide)]' % (PILL_ROW, n, prop('r%d.style' % n))
+        for n in range(1, ROWS + 1))))
     conds = []
     out.append('  <variable name="NextRowLabel">')
     for n in range(1, ROWS):
@@ -612,7 +769,7 @@ def sidebar(name, onright):
     out += sidebar_item(*POWER)
     out += ['        </content>',
             '      </control>']
-    out += touch_rail(onright, home=(name == 'SidebarHome'))
+    out += touch_rail(onright)
     out += ['    </control>',
             '  </include>']
     return out
@@ -620,21 +777,21 @@ def sidebar(name, onright):
 
 # --- Mode tactile ---------------------------------------------------------------------------------
 # Sur un téléphone, les éléments de 60 px du menu font 4 mm : trop petits pour un doigt. À la place,
-# un rail de gros boutons (110 px, 7 mm) : Retour, Menu (rubriques en grandes tuiles), Rechercher,
-# Accueil, et sur l'accueil ▲ / ▼ pour changer de rangée (un glissé vertical sur une rangée est pris
-# par la rangée elle-même, qui défile à l'horizontale).
-RAIL_LEFT, RAIL_SIZE, RAIL_ICON = 20, 110, 64
+# un rail de navigation (150 px, sur fond sombre) : Retour en haut, puis Accueil, Rechercher et Menu
+# (rubriques en grandes tuiles), chacun avec son icône et son nom. Le bouton de ce qui est affiché
+# est en couleur d'accent, avec un trait à gauche.
+RAIL_LEFT, RAIL_W, RAIL_H, RAIL_ICON = 10, 130, 120, 52
 
 
-def rail_button(bid, top, icon, actions, visible=None, current=None):
-    """Gros bouton rond du rail tactile. actions : textes, (condition, texte) ou nom d'include."""
-    pad = (RAIL_SIZE - RAIL_ICON) // 2
+def rail_button(bid, top, icon, label, actions, visible=None, current=None):
+    """Bouton du rail tactile : icône et nom dessous. actions : textes, (condition, texte) ou
+    nom d'include ; current : condition « ce bouton mène à ce qui est affiché »."""
     lines = ['        <control type="button" id="%d">' % bid,
              '          <left>%d</left><top>%d</top><width>%d</width><height>%d</height>'
-             % (RAIL_LEFT, top, RAIL_SIZE, RAIL_SIZE),
+             % (RAIL_LEFT, top, RAIL_W, RAIL_H),
              '          <label />',
-             '          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>',
-             '          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>',
+             '          <texturenofocus />',
+             '          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>',
              '          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>']
     if isinstance(actions, str):
         lines.append('          <include>%s</include>' % actions)
@@ -644,40 +801,47 @@ def rail_button(bid, top, icon, actions, visible=None, current=None):
         lines.append('          <visible>%s</visible>' % escape(visible))
     lines.append('        </control>')
     icon_box = '          <left>%d</left><top>%d</top><width>%d</width><height>%d</height>' % (
-        RAIL_LEFT + pad, top + pad, RAIL_ICON, RAIL_ICON)
-    # icône claire ; en couleur d'accent quand le bouton mène à ce qui est affiché (current)
-    looks = [('text', '![%s]' % current), ('accent', current)] if current else [('text', None)]
-    for color, cond in looks:
-        conds = ['[%s]' % c for c in (visible, cond) if c]
+        RAIL_LEFT + (RAIL_W - RAIL_ICON) // 2, top + 16, RAIL_ICON, RAIL_ICON)
+    label_box = '          <left>%d</left><top>%d</top><width>%d</width><height>34</height>' % (
+        RAIL_LEFT, top + 74, RAIL_W)
+
+    def shown(*conds):
+        conds = ['[%s]' % c for c in conds if c]
+        return ['          <visible>%s</visible>' % escape(' + '.join(conds))] if conds else []
+    looks = [('text', 'dim', '![%s]' % current), ('accent', 'accent', current)] if current else [('text', 'dim', None)]
+    for icolor, tcolor, cond in looks:
+        lines += ['        <control type="image">', icon_box,
+                  '          <texture colordiffuse="%s">icons/%s.png</texture>' % (icolor, icon)]
+        lines += shown(visible, cond) + ['        </control>']
+        lines += ['        <control type="label">', label_box,
+                  '          <font>font10</font><textcolor>%s</textcolor><align>center</align>' % tcolor,
+                  '          <label>%s</label>' % escape(label)]
+        lines += shown(visible, cond) + ['        </control>']
+    if current:
+        # trait d'accent contre le bord gauche, face au bouton de ce qui est affiché
         lines += ['        <control type="image">',
-                  icon_box,
-                  '          <texture colordiffuse="%s">icons/%s.png</texture>' % (color, icon)]
-        if conds:
-            lines.append('          <visible>%s</visible>' % escape(' + '.join(conds)))
-        lines.append('        </control>')
+                  '          <left>0</left><top>%d</top><width>5</width><height>64</height>' % (top + 28),
+                  '          <texture colordiffuse="accent">white.png</texture>']
+        lines += shown(visible, current) + ['        </control>']
     return lines
 
 
-def touch_rail(onright, home=False):
+def touch_rail(onright):
     """Rail tactile d'une fenêtre. Avant d'ouvrir le menu, le focus revient au contenu : à la
     fermeture du menu, la fenêtre retrouve sa sélection (et l'accueil, son grand visuel)."""
     focus_content = [(c, 'SetFocus(%s)' % a) if c else 'SetFocus(%s)' % a for c, a in onright]
     on_home_section = 'Window.IsActive(home) + String.IsEqual(%s,home)' % prop('section')
     out = ['      <control type="group">',
            '        <visible>%s</visible>' % TOUCH]
-    # 1. Retour : dossier ou fenêtre précédente ; sur l'accueil, retour à la rubrique « Accueil ».
-    out += rail_button(9096, 24, 'back', ['Back'], '!Window.IsActive(home)')
-    out += rail_button(9090, 24, 'back', section_include('home'),
+    # 1. Retour : dossier ou fenêtre précédente ; sur l'accueil, retour à la rubrique « Accueil »
+    #    (sur la rubrique Accueil, le logo est à sa place).
+    out += rail_button(9096, 24, 'back', L(31331), ['Back'], '!Window.IsActive(home)')
+    out += rail_button(9090, 24, 'back', L(31331), section_include('home'),
                        'Window.IsActive(home) + !String.IsEqual(%s,home)' % prop('section'))
-    # 2. Menu : toutes les rubriques en grandes tuiles.
-    out += rail_button(9095, 154, 'menu', focus_content + ['ActivateWindow(%d)' % TOUCH_MENU_ID])
-    # 3. Rechercher, 4. Accueil (en couleur quand on y est).
-    out += rail_button(9094, 284, 'search', SEARCH[3])
-    out += rail_button(9093, 414, 'home', section_include('home'), current=on_home_section)
-    if home:
-        # 5. et 6. Rangée précédente / suivante de l'accueil.
-        out += rail_button(9092, 700, 'up', ['SetFocus(5000)', 'Action(Up)'])
-        out += rail_button(9091, 830, 'down', ['SetFocus(5000)', 'Action(Down)'])
+    # 2. Accueil (en couleur quand on y est), 3. Rechercher, 4. Menu : toutes les rubriques.
+    out += rail_button(9093, 330, 'home', L(31100), section_include('home'), current=on_home_section)
+    out += rail_button(9094, 470, 'search', SEARCH[1], SEARCH[3])
+    out += rail_button(9095, 610, 'menu', L(31341), focus_content + ['ActivateWindow(%d)' % TOUCH_MENU_ID])
     out.append('      </control>')
     return out
 
@@ -909,6 +1073,7 @@ def main():
     out += sidebar_select()
     out += row_content_vars()
     out += home_rows()
+    out += touch_home()
     out += sidebar('SidebarHome', [(None, '5000')])
     out += sidebar('SidebarVideos', [('Control.IsVisible(50)', '50'), ('Control.IsVisible(51)', '51'),
                                      ('Control.IsVisible(52)', '52')])
