@@ -459,3 +459,16 @@ def test_shared_vstream_link_must_have_plain_names():
     kept = sync._clean(data)['links']
     assert list(kept) == ['a']
     assert sync._safe_link(good) and not sync._safe_link(bad) and not sync._safe_link(twice)
+
+
+def test_github_app_is_built_in(monkeypatch):
+    # L'appli GitHub de Raketa Flow est intégrée : aucune box n'a à demander son identifiant.
+    from raketa import sync
+
+    class Empty(object):
+        def get(self, key):
+            return ''
+
+    assert sync.CLIENT_ID.startswith('Ov23li') and len(sync.CLIENT_ID) == 20
+    monkeypatch.setattr(sync, 'settings', Empty())
+    assert sync.client_id() == sync.CLIENT_ID

@@ -217,14 +217,9 @@ Tes box (et ton téléphone) se passent les liens qui marchent : un film trouvé
 
 **Relier une box** :
 
-1. **Une seule fois, sur un ordinateur ou un téléphone** : crée l'appli GitHub de Raketa Flow.
-   1. Sur github.com : ta photo → **Settings** → **Developer settings** → **OAuth Apps** → **New OAuth App**.
-   2. *Application name* : `Raketa Flow` ; *Homepage URL* et *Authorization callback URL* : `https://github.com/vagnondily/raptd`.
-   3. Coche **Enable Device Flow**, puis **Register application**.
-   4. Note le **Client ID** (il n'est pas secret ; ne crée pas de *client secret*, il ne sert pas).
-2. Sur la box : **Relier ou gérer mes box… → Relier cette box**. La première fois, entre le Client ID.
-3. Sur ton téléphone, ouvre **github.com/login/device** et tape le code affiché par la box. Raketa Flow ne demande que l'accès aux gists.
-4. **Première box** : elle affiche le code de partage, note-le. **Autres box** : tape ce code.
+1. Sur la box : **Relier ou gérer mes box… → Relier cette box**.
+2. Sur ton téléphone, ouvre **github.com/login/device** et tape le code affiché par la box. L'appli GitHub « Raketa Flow » ne demande que l'accès aux gists.
+3. **Première box** : elle affiche le code de partage, note-le. **Autres box** : tape ce code.
 
 Code oublié : sur une box non reliée, après trois codes faux, Raketa Flow propose de **recommencer le partage avec un nouveau code**. Les liens déjà partagés sont effacés et tes autres box devront être reliées à nouveau.
 
@@ -393,7 +388,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 444 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 445 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
@@ -458,7 +453,7 @@ Le détail de l’audit 2.5.1 (ce qui a été vérifié, chaque défaut trouvé 
 ## Limites connues
 
 - Rien n’a encore été essayé sur une **vraie Mi Box**, ni avec les vrais sites de vStream.
-- **Partage entre mes box** : essayé avec un faux GitHub local, pas encore avec le vrai github.com. Il faut créer l'appli GitHub une fois (2 minutes) ; tant que son Client ID n'est pas intégré à Raketa Flow, chaque box le demande une fois.
+- **Partage entre mes box** : essayé avec un faux GitHub local, pas encore avec le vrai github.com (inaccessible depuis la machine de test).
 - **Plateformes, Pour toi et listes Trakt** : TMDB et Trakt ne sont pas joignables depuis la machine de test. Les rangées ont été vérifiées avec un vStream simulé, qui ne filtre pas par plateforme ni par genre. Une plateforme dépend de ce que TMDB sait de sa disponibilité dans le pays choisi : un catalogue peut être plus petit que sur la plateforme elle-même. Une liste TV Time ajoutée sans réponse de Trakt garde le nom écrit dans son adresse ; son nombre de titres et les listes d’un profil arrivent à la mise à jour du jour suivant.
 - **Mise à jour rapide des chaînes** : elle a besoin d’une première analyse complète en 2.10.0 (faite seule après la mise à jour). La reprise des chaînes mortes de GitHub n’a pas été essayée avec le vrai fichier : il sera publié par le prochain passage de la tâche GitHub (en attendant, la box teste comme avant).
 - **Liste Raketa Flow** : elle est testée depuis les serveurs de GitHub (aux États-Unis). Une chaîne bloquée hors de son pays peut y paraître morte et être retirée, ou marcher là-bas et pas chez toi ; mets **Tout retester sur cette box (sans les vérifications GitHub)** (onglet **TV en direct**) pour tout revérifier depuis ta box. Sur une petite box, au-delà de 2 000 chaînes vérifiées, les dernières (pays les plus lointains) ne sont pas gardées. Les catégories des chaînes sans groupe connu sont devinées d’après leur nom.

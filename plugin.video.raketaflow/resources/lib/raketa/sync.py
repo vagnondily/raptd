@@ -35,9 +35,10 @@ except ImportError:  # pragma: no cover
     from urllib import urlencode
     from urllib2 import HTTPError, Request, urlopen
 
-# Identifiant public de l'appli GitHub « Raketa Flow » (pas un secret). Vide : la box le demande
-# une fois (réglage caché « sync_client_id »).
-CLIENT_ID = ''
+# Identifiant public de l'appli GitHub « Raketa Flow » (pas un secret : la connexion se fait par
+# le code tapé sur github.com/login/device). Le réglage caché « sync_client_id » le remplace s'il
+# est rempli ; vide ici, la box le demanderait une fois.
+CLIENT_ID = 'Ov23lioFOtJqhDndTp7J'
 DEVICE_URL = 'https://github.com/login/device/code'
 TOKEN_URL = 'https://github.com/login/oauth/access_token'
 API = 'https://api.github.com/'
@@ -847,7 +848,8 @@ def manage():
     from .kodi import T
     while True:
         if not linked():
-            choice = xbmcgui.Dialog().select(T(33331), [T(33332), T(33339)])
+            options = [T(33332)] + ([] if CLIENT_ID else [T(33339)])
+            choice = xbmcgui.Dialog().select(T(33331), options)
             if choice == 0:
                 link_box()
                 continue
