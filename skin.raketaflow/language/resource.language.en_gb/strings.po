@@ -1243,3 +1243,7 @@ msgstr ""
 msgctxt "#31344"
 msgid "Streaming platforms"
 msgstr ""
+
+msgctxt "#31345"
+msgid "Explore"
+msgstr ""

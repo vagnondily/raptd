@@ -720,6 +720,11 @@ class Service(object):
                         iptvkodi.refresh_guide_if_due(should_stop=busy)
                     except InterruptedError:         # une vidéo a démarré : on réessaiera
                         guide_next = time.time() + 600
+                try:
+                    from . import providers
+                    providers.refresh_lists_if_due()     # listes Trakt / TV Time : une fois par jour
+                except Exception as error:
+                    kodi.log('Listes Trakt : %s' % error, xbmc.LOGWARNING)
                 if listing.refresh_one():
                     kodi.set_activity('')
                     continue

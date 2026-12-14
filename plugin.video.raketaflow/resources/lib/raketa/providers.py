@@ -5,8 +5,11 @@ Les titres viennent de TMDB (« discover » filtré par plateforme et par pays, 
 ce qu'une plateforme propose, la lecture passe ensuite par les sources habituelles de Raketa Flow.
 Les noms des plateformes ne servent qu'à nommer les catalogues : aucun logo n'est fourni.
 
-On peut aussi ajouter ses listes Trakt (ex. trakt.tv/users/gagnes/lists/netflix) : chacune devient
-une tuile de la rangée, qui ouvre une page « Films de la liste » / « Séries de la liste ».
+On peut aussi ajouter ses listes Trakt ou TV Time (ex. trakt.tv/users/gagnes/lists/netflix,
+tvtime.trakt.tv/lists/32385660) : chacune devient une tuile de la rangée, qui ouvre une page
+« Films de la liste » / « Séries de la liste ». L'adresse d'un profil ajoute toutes ses listes.
+Les titres sont relus à chaque mise à jour des rangées ; nom, nombre de titres et nouvelles listes
+d'un profil sont vérifiés une fois par jour (refresh_lists_if_due).
 """
 import datetime
 import json
@@ -47,8 +50,12 @@ ANIME_GENRES = ('action', 'comedy', 'fantasy', 'drama')
 KIDS_ROWS = (('movie', 'animation'), ('movie', 'family'), ('show', 'kids'), ('show', 'animation'),
              ('movie', 'adventure'), ('movie', 'fantasy'), ('show', 'comedy'))
 
-TRAKT_HOSTS = ('trakt.tv', 'app.trakt.tv', 'www.trakt.tv')
+TRAKT_HOSTS = ('trakt.tv', 'app.trakt.tv', 'www.trakt.tv', 'tvtime.trakt.tv')
 _TRAKT_PATH = re.compile(r'(?:^|/)users/([^/?#\s]+)/lists/([^/?#\s]+)')
+_LIST_ID = re.compile(r'(?:^|/)lists/(\d+)(?=$|[/?#])')                     # TV Time, trakt.tv/lists/<id>
+_USER_LISTS = re.compile(r'(?:^|/)(?:users|profile)/([^/?#\s]+)/lists/?(?=$|[?#])')   # tout un profil
+REFRESH_EVERY = 24 * 3600
+_META = '_meta'            # clé réservée du fichier des listes (dernière vérification)
 _SHORT = re.compile(r'^([A-Za-z0-9_.\-]+)/([A-Za-z0-9_.\-]+)$')
 
 
@@ -157,29 +164,51 @@ def plan(key, region=DEFAULT_REGION, kids=False, today=None):
 # --- Listes Trakt -------------------------------------------------------------------------------
 
 def parse_trakt(text):
-    """« users/<compte>/lists/<liste> » d'une adresse Trakt, ou None.
+    """Chemin Trakt d'une adresse de liste ou de profil, ou None.
 
-    Accepte trakt.tv/users/x/lists/y, app.trakt.tv/users/x/lists/y (avec ou sans https et
-    paramètres), « users/x/lists/y » et le raccourci « x/y ». Les listes TV Time
-    (tvtime.trakt.tv/profile/…) ne donnent pas le compte : elles ne sont pas lisibles."""
+    - « lists/<id> » : tvtime.trakt.tv/lists/32385660?name=…, trakt.tv/lists/<id>, ou une adresse
+      de liste dont le nom est un numéro ;
+    - « users/<compte>/lists/<liste> » : trakt.tv/users/x/lists/y, app.trakt.tv/… ;
+    - « users/<compte>/lists » : un profil entier (trakt.tv/users/x/lists, tvtime.trakt.tv/profile/x/lists) ;
+    - « x/y » : raccourci de users/x/lists/y.
+    Une adresse d'un autre site est refusée."""
     text = str(text or '').strip()
     if not text:
         return None
     lower = text.lower()
-    if 'tvtime.' in lower or '/profile/' in lower:
-        return None
+    if '://' in text or lower.startswith(TRAKT_HOSTS):
+        host = re.sub(r'^[a-z]+://', '', lower).split('/', 1)[0].split('?', 1)[0]
+        if host not in TRAKT_HOSTS:
+            return None
+    match = _LIST_ID.search(text)
+    if match:
+        return 'lists/%s' % match.group(1)
     match = _TRAKT_PATH.search(text)
     if match:
-        if '://' in text or text.startswith(TRAKT_HOSTS):
-            host = re.sub(r'^[a-z]+://', '', lower).split('/', 1)[0]
-            if host not in TRAKT_HOSTS:
-                return None
         return 'users/%s/lists/%s' % (match.group(1), match.group(2))
+    match = _USER_LISTS.search(text)
+    if match:
+        return 'users/%s/lists' % match.group(1)
     if '/' in text and '.' not in text.split('/', 1)[0]:
         short = _SHORT.match(text)
-        if short:
+        if short and short.group(1) not in ('lists', 'users', 'profile'):
             return 'users/%s/lists/%s' % (short.group(1), short.group(2))
     return None
+
+
+def is_profile(path):
+    return bool(re.match(r'^users/[^/]+/lists$', path or ''))
+
+
+def name_hint(text):
+    """Nom donné dans l'adresse (TV Time : « ?name=Amazon+Prime+Shows »), sinon ''."""
+    try:
+        from urllib.parse import parse_qs, urlsplit
+    except ImportError:              # pragma: no cover (Kodi 18)
+        from urlparse import parse_qs, urlsplit
+    query = urlsplit(str(text or '').strip()).query
+    names = parse_qs(query).get('name') or ['']
+    return names[0].strip()
 
 
 def trakt_items_path(list_info, kind):
@@ -217,15 +246,23 @@ def trakt_store():
 
 
 def trakt_lists():
-    """Listes Trakt ajoutées, les plus anciennes d'abord."""
+    """Listes Trakt ajoutées (pas les profils suivis), les plus anciennes d'abord."""
     lists = trakt_store().all()
-    return sorted(lists.values(), key=lambda item: item.get('added', 0))
+    return sorted((item for key, item in lists.items()
+                   if key != _META and isinstance(item, dict) and not item.get('profile')),
+                  key=lambda item: item.get('added', 0))
+
+
+def trakt_profiles():
+    """Profils suivis : leurs nouvelles listes s'ajoutent seules."""
+    return [item for key, item in trakt_store().all().items()
+            if key != _META and isinstance(item, dict) and item.get('profile')]
 
 
 def tile_art(key):
     _, kodi = _kodi()
     path = os.path.join(kodi.ADDON.getAddonInfo('path'), 'resources', 'media', 'platforms', key + '.jpg')
-    # Pas de fanart ; la tuile porte aussi la propriété raketa.platform (list_row), que l'image de
+    # Pas de fanart ; la tuile porte aussi la propriété raketa.tile (list_row), que l'image de
     # fond de l'accueil ignore (FocusFanart) : sinon le nom s'afficherait en grand, flou.
     return {'landscape': path, 'thumb': path}
 
@@ -240,6 +277,7 @@ def list_row(handle, widget):
         item = xbmcgui.ListItem(name)
         item.setArt(tile_art(key))
         item.setProperty('raketa.platform', key)
+        item.setProperty('raketa.tile', '1')
         xbmcplugin.addDirectoryItem(handle, plugin_url(a='platform', id=key), item, False)
     for info in trakt_lists():
         item = xbmcgui.ListItem('Trakt · %s' % info.get('name', info['path']))
@@ -350,8 +388,8 @@ def _vstream_trakt_key():
         return ''
 
 
-def resolve(path, timeout=10):
-    """{'id', 'name', 'count'} d'une liste Trakt publique (None si illisible)."""
+def _api(path, timeout=10):
+    """Réponse JSON de l'API Trakt (clé de vStream, sans compte), ou None."""
     try:
         from urllib.request import Request, urlopen
     except ImportError:              # pragma: no cover (Kodi 18)
@@ -363,17 +401,51 @@ def resolve(path, timeout=10):
         'Content-Type': 'application/json', 'trakt-api-key': key, 'trakt-api-version': '2',
         'User-Agent': 'RaketaFlow/2.13 (Kodi)'})
     try:
-        data = json.loads(urlopen(request, timeout=timeout).read().decode('utf-8'))
+        return json.loads(urlopen(request, timeout=timeout).read().decode('utf-8'))
     except Exception:
+        return None
+
+
+def list_info(data):
+    """{'id', 'name', 'count', 'slug', 'user'} d'une liste renvoyée par Trakt, ou None."""
+    if not isinstance(data, dict):
         return None
     ids = data.get('ids') or {}
     if not str(ids.get('trakt') or '').isdigit():
         return None
-    return {'id': str(ids['trakt']), 'name': data.get('name') or '', 'count': data.get('item_count') or 0}
+    user = ((data.get('user') or {}).get('ids') or {}).get('slug') or ''
+    return {'id': str(ids['trakt']), 'name': data.get('name') or '', 'count': data.get('item_count') or 0,
+            'slug': ids.get('slug') or '', 'user': user}
+
+
+def resolve(path, timeout=10):
+    """{'id', 'name', 'count'…} d'une liste Trakt publique (None si illisible)."""
+    return list_info(_api(path, timeout))
+
+
+def resolve_profile(path, timeout=10):
+    """Listes publiques d'un profil (users/<compte>/lists), ou None si illisible."""
+    data = _api(path, timeout)
+    if not isinstance(data, list):
+        return None
+    return [info for info in (list_info(item) for item in data) if info]
+
+
+def _store_list(lists, info, origin='', when=None):
+    """Ajoute ou met à jour une liste dans le fichier ; renvoie True si elle est nouvelle."""
+    path = 'lists/%s' % info['id']
+    known = lists.get(path) or {}
+    entry = dict(known, path=path, id=info['id'], name=info.get('name') or known.get('name') or path,
+                 count=info.get('count', known.get('count', 0)), checked=time.time())
+    if origin:
+        entry['origin'] = origin
+    entry.setdefault('added', when or time.time())
+    lists[path] = entry
+    return not known
 
 
 def add_trakt_list(text=None):
-    """Demande l'adresse d'une liste Trakt, la vérifie et l'ajoute à la rangée « Plateformes »."""
+    """Demande l'adresse d'une liste Trakt / TV Time (ou d'un profil), la vérifie et l'ajoute."""
     xbmc, kodi = _kodi()
     if text is None:
         keyboard = xbmc.Keyboard('', kodi.T(33288))
@@ -386,23 +458,107 @@ def add_trakt_list(text=None):
     if not path:
         xbmcgui.Dialog().ok(kodi.NAME, kodi.T(33289))      # message long : une fenêtre, pas un bandeau
         return False
+    lists = trakt_store()
+    if is_profile(path):
+        found = resolve_profile(path)
+        if not found:
+            xbmcgui.Dialog().ok(kodi.NAME, kodi.T(33291))
+            return False
+        user = path.split('/')[1]
+        lists.set(path, {'path': path, 'profile': True, 'name': user, 'added': time.time(),
+                         'checked': time.time(), 'skip': []})
+        data, now = {}, time.time()
+        for n, info in enumerate(found):
+            _store_list(data, info, origin=path, when=now + n / 1000.0)
+        lists.merge(data, new_keys=set(data))
+        kodi.notify(kodi.T(33303) % (len(found), user), ms=4000)
+        refresh_row()
+        return True
     found = resolve(path)
     if found is None:
-        xbmcgui.Dialog().ok(kodi.NAME, kodi.T(33291))
-        return False
-    name = found['name'] or path.split('/')[-1]
-    trakt_store().set(path, {'path': path, 'id': found['id'], 'name': name, 'count': found['count'],
-                             'added': time.time()})
-    kodi.notify(kodi.T(33290) % name, ms=4000)
+        match = re.match(r'^lists/(\d+)$', path)
+        if not match:
+            xbmcgui.Dialog().ok(kodi.NAME, kodi.T(33291))
+            return False
+        # Liste TV Time / Trakt par numéro : vStream la lit sans compte, même si la vérification
+        # a échoué (Trakt lent) ; le nom vient de l'adresse et sera corrigé à la prochaine vérification.
+        found = {'id': match.group(1), 'name': name_hint(text) or 'Trakt %s' % match.group(1), 'count': 0}
+    data = {}
+    known = lists.get('lists/%s' % found['id'])
+    if known:
+        data['lists/%s' % found['id']] = known
+    _store_list(data, found)
+    lists.merge(data, new_keys=set(data))
+    kodi.notify(kodi.T(33290) % found['name'], ms=4000)
     refresh_row()
     return True
 
 
 def remove_trakt_list(path):
     _, kodi = _kodi()
-    if trakt_store().pop(path) is not None:
+    lists = trakt_store()
+    removed = lists.pop(path)
+    if removed is not None:
+        origin = removed.get('origin') if isinstance(removed, dict) else ''
+        profile = lists.get(origin) if origin else None
+        if profile:                  # liste d'un profil suivi : ne pas la remettre demain
+            profile['skip'] = sorted(set(profile.get('skip') or []) | {removed.get('id', '')})
+            lists.set(origin, profile)
         kodi.notify(kodi.T(33295), ms=3000)
         refresh_row()
+
+
+def refresh_lists(now=None, resolve_one=None, resolve_many=None):
+    """Nom et nombre de titres de chaque liste, et nouvelles listes des profils suivis.
+
+    Renvoie True si la rangée « Plateformes » doit être relue."""
+    now = time.time() if now is None else now
+    resolve_one = resolve_one or resolve
+    resolve_many = resolve_many or resolve_profile
+    lists = trakt_store()
+    data = lists.all()
+    before = set(data)
+    changed = False
+    for key, item in list(data.items()):
+        if key == _META or not isinstance(item, dict):
+            continue
+        if item.get('profile'):
+            found = resolve_many(key)
+            if found is None:
+                continue
+            skip = set(item.get('skip') or [])
+            for n, info in enumerate(found):
+                if info['id'] in skip:
+                    continue
+                if _store_list(data, info, origin=key, when=now + n / 1000.0):
+                    changed = True
+            item['checked'] = now
+            continue
+        if not str(item.get('id') or '').isdigit():
+            continue
+        info = resolve_one('lists/%s' % item['id'])
+        if info is None:
+            continue
+        if (info.get('name') and info['name'] != item.get('name')) or info.get('count') != item.get('count'):
+            changed = True
+        item.update(name=info.get('name') or item.get('name'), count=info.get('count', 0), checked=now)
+    data[_META] = {'refreshed': now}
+    lists.merge(data, new_keys=(set(data) - before) | {_META})
+    return changed
+
+
+def refresh_lists_if_due():
+    """Une fois par jour, au repos (service) : listes et profils Trakt vérifiés."""
+    lists = trakt_store()
+    if not any(key != _META for key in lists.all()):
+        return False
+    meta = lists.get(_META) or {}
+    if time.time() - float(meta.get('refreshed') or 0) < REFRESH_EVERY:
+        return False
+    if refresh_lists():
+        refresh_row()
+        return True
+    return False
 
 
 def refresh_row():

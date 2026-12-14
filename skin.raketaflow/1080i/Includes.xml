@@ -158,8 +158,9 @@
   </include>
 
   <variable name="FocusFanart">
-    <!-- Tuile de plateforme (« Mes listes ») : son image est un nom écrit, pas une image de fond. -->
-    <value condition="!String.IsEmpty(ListItem.Property(raketa.platform))">background.jpg</value>
+    <!-- Tuile (plateforme de « Mes listes », rangée « Explorer ») : son image est un nom écrit,
+         pas une image de fond. -->
+    <value condition="!String.IsEmpty(ListItem.Property(raketa.tile))">background.jpg</value>
     <value condition="!String.IsEmpty(ListItem.Art(fanart))">$INFO[ListItem.Art(fanart)]</value>
     <value condition="!String.IsEmpty(ListItem.Art(landscape))">$INFO[ListItem.Art(landscape)]</value>
     <value>background.jpg</value>
@@ -196,7 +197,7 @@
   </variable>
   <!-- Mode tactile : les mêmes, lues sur l'affiche choisie dans la grille de l'accueil. -->
   <variable name="TouchFanart">
-    <value condition="!String.IsEmpty(Container(5950).ListItem.Property(raketa.platform))">background.jpg</value>
+    <value condition="!String.IsEmpty(Container(5950).ListItem.Property(raketa.tile))">background.jpg</value>
     <value condition="!String.IsEmpty(Container(5950).ListItem.Art(fanart))">$INFO[Container(5950).ListItem.Art(fanart)]</value>
     <value condition="!String.IsEmpty(Container(5950).ListItem.Art(landscape))">$INFO[Container(5950).ListItem.Art(landscape)]</value>
     <value>background.jpg</value>

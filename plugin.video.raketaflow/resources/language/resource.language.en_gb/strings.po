@@ -2969,11 +2969,11 @@ msgid "Add a Trakt list…"
 msgstr ""
 
 msgctxt "#33288"
-msgid "Address of a Trakt list (trakt.tv/users/…/lists/…)"
+msgid "Address of a Trakt or TV Time list, or of a profile"
 msgstr ""
 
 msgctxt "#33289"
-msgid "Not a Trakt list address. TV Time lists cannot be read: open the same list on trakt.tv and copy its address."
+msgid "Address not recognised. Paste the address of a trakt.tv or TV Time list (for example tvtime.trakt.tv/lists/32385660), or of a profile (trakt.tv/users/name/lists)."
 msgstr ""
 
 msgctxt "#33290"
@@ -3026,4 +3026,36 @@ msgstr ""
 
 msgctxt "#33302"
 msgid "Country of the streaming platform catalogues"
+msgstr ""
+
+msgctxt "#33303"
+msgid "%d lists added from the profile %s (new ones are added every day)"
+msgstr ""
+
+msgctxt "#33304"
+msgid "For you"
+msgstr ""
+
+msgctxt "#33305"
+msgid "Documentaries"
+msgstr ""
+
+msgctxt "#33306"
+msgid "Replay"
+msgstr ""
+
+msgctxt "#33307"
+msgid "TV guide"
+msgstr ""
+
+msgctxt "#33308"
+msgid "vStream catalogue"
+msgstr ""
+
+msgctxt "#33309"
+msgid "My add-ons"
+msgstr ""
+
+msgctxt "#33310"
+msgid "My list (Trakt)"
 msgstr ""

@@ -1243,3 +1243,7 @@ msgstr "Pour toi"
 msgctxt "#31344"
 msgid "Streaming platforms"
 msgstr "Plateformes"
+
+msgctxt "#31345"
+msgid "Explore"
+msgstr "Explorer"

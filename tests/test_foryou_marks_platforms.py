@@ -189,9 +189,62 @@ def test_trakt_list_addresses():
                  'trakt.tv/users/gagnes/lists/netflix', 'users/gagnes/lists/netflix', 'gagnes/netflix',
                  '  https://www.trakt.tv/users/gagnes/lists/netflix/  '):
         assert providers.parse_trakt(text) == expected, text
-    for text in ('https://tvtime.trakt.tv/profile/streamlists/lists', 'https://exemple.com/users/a/lists/b',
-                 'netflix', '', None):
+    for text in ('https://exemple.com/users/a/lists/b', 'https://exemple.com/lists/123', 'netflix', '', None,
+                 'https://tvtime.trakt.tv/shows/123'):
         assert providers.parse_trakt(text) is None, text
+
+
+def test_tv_time_and_profile_addresses():
+    # Listes TV Time : le numéro de la liste suffit, Trakt la lit sans compte.
+    tvtime = 'https://tvtime.trakt.tv/lists/32385660?name=Amazon+Prime+Shows&owner=14164134'
+    assert providers.parse_trakt(tvtime) == 'lists/32385660'
+    assert providers.name_hint(tvtime) == 'Amazon Prime Shows'
+    assert providers.parse_trakt('https://trakt.tv/lists/32385660') == 'lists/32385660'
+    assert providers.parse_trakt('trakt.tv/users/gagnes/lists/32385660') == 'lists/32385660'
+    assert providers.name_hint('https://trakt.tv/users/gagnes/lists/netflix') == ''
+    # Profils : toutes leurs listes.
+    for text in ('https://tvtime.trakt.tv/profile/streamlists/lists', 'https://trakt.tv/users/streamlists/lists',
+                 'https://app.trakt.tv/users/streamlists/lists/'):
+        assert providers.parse_trakt(text) == 'users/streamlists/lists', text
+    assert providers.is_profile('users/streamlists/lists')
+    assert not providers.is_profile('users/gagnes/lists/netflix') and not providers.is_profile('lists/1')
+    info = {'path': 'lists/32385660', 'id': '32385660'}
+    assert providers.trakt_items_path(info, 'show') == 'lists/32385660/items/show'
+
+
+def test_lists_refresh_daily_and_follow_profiles(tmp_path, monkeypatch):
+    from raketa import store
+    lists = store.JsonDict(str(tmp_path / 'trakt_lists.json'))
+    monkeypatch.setattr(providers, 'trakt_store', lambda: lists)
+    lists.set('lists/1', {'path': 'lists/1', 'id': '1', 'name': 'Trakt 1', 'count': 0, 'added': 1})
+    lists.set('users/bob/lists', {'path': 'users/bob/lists', 'profile': True, 'name': 'bob', 'added': 2,
+                                  'skip': ['9']})
+    remote = {'1': {'id': '1', 'name': 'Amazon Prime Shows', 'count': 40}}
+    profile = [{'id': '5', 'name': 'Netflix', 'count': 10}, {'id': '9', 'name': 'Retirée', 'count': 3}]
+    changed = providers.refresh_lists(now=1000, resolve_one=lambda p: remote.get(p.split('/')[1]),
+                                      resolve_many=lambda p: profile)
+    assert changed
+    names = dict((item['path'], item['name']) for item in providers.trakt_lists())
+    assert names == {'lists/1': 'Amazon Prime Shows', 'lists/5': 'Netflix'}   # la liste retirée ne revient pas
+    assert [p['path'] for p in providers.trakt_profiles()] == ['users/bob/lists']
+    # Rien de neuf le lendemain : la rangée n'est pas rechargée.
+    assert not providers.refresh_lists(now=2000, resolve_one=lambda p: remote.get(p.split('/')[1]),
+                                       resolve_many=lambda p: profile)
+    # Trakt injoignable : rien n'est perdu.
+    assert not providers.refresh_lists(now=3000, resolve_one=lambda p: None, resolve_many=lambda p: None)
+    assert len(providers.trakt_lists()) == 2
+
+
+def test_store_merge_does_not_bring_back_a_removed_key(tmp_path):
+    from raketa import store
+    data = store.JsonDict(str(tmp_path / 'd.json'))
+    data.set('a', 1)
+    data.set('b', 2)
+    snapshot = data.all()
+    data.pop('b')                       # retirée par l'utilisateur pendant la vérification
+    snapshot.update(a=10, c=3)
+    data.merge(snapshot, new_keys={'c'})
+    assert data.all() == {'a': 10, 'c': 3}
 
 
 def test_trakt_list_reads_without_account_when_id_is_known():
@@ -214,7 +267,7 @@ def test_new_texts_exist_in_both_languages():
             parts = line.rstrip('\n').split('\t')
             if len(parts) == 3 and parts[0].isdigit() and parts[1] and parts[2]:
                 ids.add(int(parts[0]))
-    wanted = set(range(33280, 33303)) | set(range(33250, 33269)) | set(range(33270, 33277)) | {33242}
+    wanted = set(range(33280, 33311)) | set(range(33250, 33269)) | set(range(33270, 33277)) | {33242}
     assert wanted <= ids
 
 
@@ -225,12 +278,12 @@ def test_platform_tiles_leave_the_home_backdrop_plain():
                             'providers.py'), encoding='utf-8').read()
     start = src.index('def tile_art')
     assert "'fanart'" not in src[start:src.index('\ndef ', start + 1)]
-    assert "item.setProperty('raketa.platform', key)" in src
+    assert "item.setProperty('raketa.tile', '1')" in src
     skin = open(os.path.join(ROOT, 'skin.raketaflow', '1080i', 'Includes.xml'), encoding='utf-8').read()
     for name, prefix in (('FocusFanart', ''), ('TouchFanart', 'Container(5950).')):
         block = skin[skin.index('<variable name="%s">' % name):]
         first = block[:block.index('</value>')]
-        assert '%sListItem.Property(raketa.platform)' % prefix in first
+        assert '%sListItem.Property(raketa.tile)' % prefix in first
         assert first.endswith('background.jpg')
 
 

@@ -555,6 +555,12 @@ def run(argv):
         list_list(handle, params.get('n', ''), widget)
     elif action == 'lists_row':
         list_manage_row(handle, widget)
+    elif action == 'explore':
+        from . import explore
+        explore.row(handle, widget)
+    elif action == 'goto':
+        from . import explore
+        explore.goto(params.get('id', ''))
     elif action in ('providers', 'platform', 'trakt_list_add', 'trakt_list_remove'):
         from . import providers
         if action == 'providers':

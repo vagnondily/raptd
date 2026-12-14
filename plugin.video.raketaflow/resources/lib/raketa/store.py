@@ -216,6 +216,16 @@ class JsonDict(object):
             _write(self.path, data)
             return value
 
+    def merge(self, values, new_keys=()):
+        """Écrit plusieurs clés d'un coup. Seules les clés encore présentes sont remplacées, plus
+        celles de new_keys : une clé retirée entre-temps (autre fil) n'est pas remise."""
+        with locked(self.path):
+            data = self.all()
+            for key, value in values.items():
+                if key in data or key in new_keys:
+                    data[key] = value
+            _write(self.path, data)
+
 
 class IntroMemory(JsonDict):
     """Intros passées à la main, par série : la fenêtre apprise sert aux épisodes suivants."""

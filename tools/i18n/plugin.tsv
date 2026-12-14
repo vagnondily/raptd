@@ -740,8 +740,8 @@
 33285	%s series	Séries · %s
 33286	Trakt lists: %s	Listes Trakt : %s
 33287	Add a Trakt list…	Ajouter une liste Trakt…
-33288	Address of a Trakt list (trakt.tv/users/…/lists/…)	Adresse d'une liste Trakt (trakt.tv/users/…/lists/…)
-33289	Not a Trakt list address. TV Time lists cannot be read: open the same list on trakt.tv and copy its address.	Ce n'est pas l'adresse d'une liste Trakt. Les listes TV Time ne sont pas lisibles : ouvre la même liste sur trakt.tv et copie son adresse.
+33288	Address of a Trakt or TV Time list, or of a profile	Adresse d'une liste Trakt ou TV Time, ou d'un profil
+33289	Address not recognised. Paste the address of a trakt.tv or TV Time list (for example tvtime.trakt.tv/lists/32385660), or of a profile (trakt.tv/users/name/lists).	Adresse non reconnue. Colle l'adresse d'une liste trakt.tv ou TV Time (par exemple tvtime.trakt.tv/lists/32385660), ou d'un profil (trakt.tv/users/nom/lists).
 33290	List added: %s	Liste ajoutée : %s
 33291	This Trakt list cannot be read. Check the address, that the list is public and the connection.	Liste Trakt illisible. Vérifie l'adresse, que la liste est publique et la connexion.
 33292	Movies in this list	Films de la liste
@@ -755,3 +755,11 @@
 33300	Anime movies	Films d'animation japonaise
 33301	%s anime	Animés · %s
 33302	Country of the streaming platform catalogues	Pays des catalogues des plateformes
+33303	%d lists added from the profile %s (new ones are added every day)	%d listes ajoutées depuis le profil %s (les nouvelles s'ajoutent chaque jour)
+33304	For you	Pour toi
+33305	Documentaries	Documentaires
+33306	Replay	Replay
+33307	TV guide	Guide TV
+33308	vStream catalogue	Catalogue vStream
+33309	My add-ons	Mes extensions
+33310	My list (Trakt)	Ma liste (Trakt)

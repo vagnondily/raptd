@@ -286,8 +286,10 @@ def test_tv_menu_without_any_channel_offers_lists_or_starts_the_scan(monkeypatch
 
 
 def test_menu_opens_kodi_tv_only_when_a_tv_add_on_runs():
-    path = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i', 'Includes_Sections.xml')
-    text = open(path, encoding='utf-8').read()
+    # Guide TV : tuile « Explorer » de l'accueil (minuteur raketa_goto) depuis le menu court
+    folder = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i')
+    text = ''.join(open(os.path.join(folder, name), encoding='utf-8').read()
+                   for name in ('Includes_Sections.xml', 'Timers.xml'))
     assert '<onclick condition="System.HasPVRAddon">ActivateWindow(TVChannels)</onclick>' in text
     assert 'a=tv_wait&amp;window=TVChannels' in text and 'a=tv_wait&amp;window=TVGuide' in text
     assert '<onclick>ActivateWindow(TVChannels)</onclick>' not in text

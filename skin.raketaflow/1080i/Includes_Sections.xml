@@ -3,46 +3,46 @@
 <includes>
   <include name="HomeDefaultSection">
     <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.title,"$LOCALIZE[31100]",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.depth,7,home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.touchmax,11,home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.depth,8,home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.touchmax,12,home)</onload>
     <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r1.label,"$LOCALIZE[31120]",home)</onload>
     <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=continue&amp;w=1",home)</onload>
     <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r1.style,wide,home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r2.label,"@downloads",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r2.path,"@downloads",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r2.label,"$LOCALIZE[31345]",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=explore&amp;w=1",home)</onload>
     <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r2.style,wide,home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.label,"@queue",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.path,"@queue",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.style,poster,home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r4.label,"@foryou",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r4.path,"@foryou",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.label,"@downloads",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.path,"@downloads",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.style,wide,home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r4.label,"@queue",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r4.path,"@queue",home)</onload>
     <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r4.style,poster,home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r5.label,"@because",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r5.path,"@because",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r5.label,"@foryou",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r5.path,"@foryou",home)</onload>
     <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r5.style,poster,home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r6.label,"@saga",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r6.path,"@saga",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r6.label,"@because",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r6.path,"@because",home)</onload>
     <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r6.style,poster,home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.label,"$LOCALIZE[31146]",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_trending&amp;w=1&amp;max=10",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.style,top,home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.label,"$LOCALIZE[31236]",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_movies_trending&amp;w=1",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.style,poster,home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r9.label,"$LOCALIZE[31239]",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r9.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_shows_trending&amp;w=1",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.label,"@saga",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.path,"@saga",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.style,poster,home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.label,"$LOCALIZE[31146]",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_trending&amp;w=1&amp;max=10",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.style,top,home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r9.label,"$LOCALIZE[31236]",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r9.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_movies_trending&amp;w=1",home)</onload>
     <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r9.style,poster,home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.label,"$LOCALIZE[31123]",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.path,"plugin://plugin.video.raketaflow/?a=tv_row&amp;w=1",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.style,wide,home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.label,"$LOCALIZE[31121]",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_now&amp;w=1",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.style,poster,home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r12.label,"$LOCALIZE[31241]",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r12.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_anime_trending&amp;w=1",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.label,"$LOCALIZE[31239]",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_shows_trending&amp;w=1",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.style,poster,home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.label,"$LOCALIZE[31123]",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.path,"plugin://plugin.video.raketaflow/?a=tv_row&amp;w=1",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.style,wide,home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r12.label,"$LOCALIZE[31121]",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r12.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_now&amp;w=1",home)</onload>
     <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r12.style,poster,home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r13.label,"",home)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r13.path,"",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r13.label,"$LOCALIZE[31241]",home)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r13.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_anime_trending&amp;w=1",home)</onload>
     <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r13.style,poster,home)</onload>
     <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r14.label,"",home)</onload>
     <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r14.path,"",home)</onload>
@@ -109,46 +109,46 @@
   </include>
   <include name="RaketaSection_home">
     <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.title,"$LOCALIZE[31100]",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.depth,7,home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.touchmax,11,home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.depth,8,home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.touchmax,12,home)</onclick>
     <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r1.label,"$LOCALIZE[31120]",home)</onclick>
     <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=continue&amp;w=1",home)</onclick>
     <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r1.style,wide,home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r2.label,"@downloads",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r2.path,"@downloads",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r2.label,"$LOCALIZE[31345]",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=explore&amp;w=1",home)</onclick>
     <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r2.style,wide,home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.label,"@queue",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.path,"@queue",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.style,poster,home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r4.label,"@foryou",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r4.path,"@foryou",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.label,"@downloads",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.path,"@downloads",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.style,wide,home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r4.label,"@queue",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r4.path,"@queue",home)</onclick>
     <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r4.style,poster,home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r5.label,"@because",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r5.path,"@because",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r5.label,"@foryou",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r5.path,"@foryou",home)</onclick>
     <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r5.style,poster,home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r6.label,"@saga",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r6.path,"@saga",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r6.label,"@because",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r6.path,"@because",home)</onclick>
     <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r6.style,poster,home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.label,"$LOCALIZE[31146]",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_trending&amp;w=1&amp;max=10",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.style,top,home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.label,"$LOCALIZE[31236]",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_movies_trending&amp;w=1",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.style,poster,home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r9.label,"$LOCALIZE[31239]",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r9.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_shows_trending&amp;w=1",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.label,"@saga",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.path,"@saga",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.style,poster,home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.label,"$LOCALIZE[31146]",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_trending&amp;w=1&amp;max=10",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.style,top,home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r9.label,"$LOCALIZE[31236]",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r9.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_movies_trending&amp;w=1",home)</onclick>
     <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r9.style,poster,home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.label,"$LOCALIZE[31123]",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.path,"plugin://plugin.video.raketaflow/?a=tv_row&amp;w=1",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.style,wide,home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.label,"$LOCALIZE[31121]",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_now&amp;w=1",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.style,poster,home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r12.label,"$LOCALIZE[31241]",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r12.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_anime_trending&amp;w=1",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.label,"$LOCALIZE[31239]",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_shows_trending&amp;w=1",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.style,poster,home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.label,"$LOCALIZE[31123]",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.path,"plugin://plugin.video.raketaflow/?a=tv_row&amp;w=1",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.style,wide,home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r12.label,"$LOCALIZE[31121]",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r12.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_now&amp;w=1",home)</onclick>
     <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r12.style,poster,home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r13.label,"",home)</onclick>
-    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r13.path,"",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r13.label,"$LOCALIZE[31241]",home)</onclick>
+    <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r13.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_anime_trending&amp;w=1",home)</onclick>
     <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r13.style,poster,home)</onclick>
     <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r14.label,"",home)</onclick>
     <onclick condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r14.path,"",home)</onclick>
@@ -219,46 +219,46 @@
   </include>
   <include name="RaketaSection_homeOnFocus">
     <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.title,"$LOCALIZE[31100]",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.depth,7,home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.touchmax,11,home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.depth,8,home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.touchmax,12,home)</onfocus>
     <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r1.label,"$LOCALIZE[31120]",home)</onfocus>
     <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=continue&amp;w=1",home)</onfocus>
     <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r1.style,wide,home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r2.label,"@downloads",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r2.path,"@downloads",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r2.label,"$LOCALIZE[31345]",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r2.path,"plugin://plugin.video.raketaflow/?a=explore&amp;w=1",home)</onfocus>
     <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r2.style,wide,home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.label,"@queue",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.path,"@queue",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.style,poster,home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r4.label,"@foryou",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r4.path,"@foryou",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.label,"@downloads",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.path,"@downloads",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r3.style,wide,home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r4.label,"@queue",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r4.path,"@queue",home)</onfocus>
     <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r4.style,poster,home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r5.label,"@because",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r5.path,"@because",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r5.label,"@foryou",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r5.path,"@foryou",home)</onfocus>
     <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r5.style,poster,home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r6.label,"@saga",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r6.path,"@saga",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r6.label,"@because",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r6.path,"@because",home)</onfocus>
     <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r6.style,poster,home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.label,"$LOCALIZE[31146]",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_trending&amp;w=1&amp;max=10",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.style,top,home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.label,"$LOCALIZE[31236]",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_movies_trending&amp;w=1",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.style,poster,home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r9.label,"$LOCALIZE[31239]",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r9.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_shows_trending&amp;w=1",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.label,"@saga",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.path,"@saga",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r7.style,poster,home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.label,"$LOCALIZE[31146]",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_trending&amp;w=1&amp;max=10",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r8.style,top,home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r9.label,"$LOCALIZE[31236]",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r9.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_movies_trending&amp;w=1",home)</onfocus>
     <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r9.style,poster,home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.label,"$LOCALIZE[31123]",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.path,"plugin://plugin.video.raketaflow/?a=tv_row&amp;w=1",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.style,wide,home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.label,"$LOCALIZE[31121]",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_now&amp;w=1",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.style,poster,home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r12.label,"$LOCALIZE[31241]",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r12.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_anime_trending&amp;w=1",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.label,"$LOCALIZE[31239]",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_shows_trending&amp;w=1",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r10.style,poster,home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.label,"$LOCALIZE[31123]",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.path,"plugin://plugin.video.raketaflow/?a=tv_row&amp;w=1",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r11.style,wide,home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r12.label,"$LOCALIZE[31121]",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r12.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=movies_now&amp;w=1",home)</onfocus>
     <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r12.style,poster,home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r13.label,"",home)</onfocus>
-    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r13.path,"",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r13.label,"$LOCALIZE[31241]",home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r13.path,"plugin://plugin.video.raketaflow/?a=row&amp;id=trakt_anime_trending&amp;w=1",home)</onfocus>
     <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r13.style,poster,home)</onfocus>
     <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r14.label,"",home)</onfocus>
     <onfocus condition="String.IsEmpty(Window(Home).Property(raketa.kids))">SetProperty(raketa.r14.path,"",home)</onfocus>
@@ -1049,36 +1049,36 @@
     <onclick>ActivateWindow(Home)</onclick>
   </include>
   <include name="SidebarSelectHome">
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + !Skin.HasSetting(raketa_touch)">Control.Move(9000,1)</onload>
+    <onload condition="String.IsEmpty(Window(Home).Property(raketa.section)) + !Skin.HasSetting(raketa_touch)">Control.Move(9000,2)</onload>
   </include>
   <include name="SidebarSelectVideos">
-    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),home) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,1,absolute)</onload>
+    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),home) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,2,absolute)</onload>
     <onload condition="String.IsEqual(Window(Home).Property(raketa.section),foryou) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,2,absolute)</onload>
     <onload condition="String.IsEqual(Window(Home).Property(raketa.section),movies) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,3,absolute)</onload>
     <onload condition="String.IsEqual(Window(Home).Property(raketa.section),series) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,4,absolute)</onload>
     <onload condition="String.IsEqual(Window(Home).Property(raketa.section),anime) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,5,absolute)</onload>
     <onload condition="String.IsEqual(Window(Home).Property(raketa.section),lists) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,6,absolute)</onload>
-    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),docs) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,7,absolute)</onload>
-    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),replay) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,8,absolute)</onload>
-    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),vstream) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,9,absolute)</onload>
-    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),extensions) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,10,absolute)</onload>
-    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),mylist) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,13,absolute)</onload>
+    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),docs) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,2,absolute)</onload>
+    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),replay) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,2,absolute)</onload>
+    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),vstream) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,2,absolute)</onload>
+    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),extensions) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,2,absolute)</onload>
+    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),mylist) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,2,absolute)</onload>
+    <onload condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,6,absolute)</onload>
     <onload condition="Control.IsVisible(50)">SetFocus(50)</onload>
     <onload condition="Control.IsVisible(51)">SetFocus(51)</onload>
     <onload condition="Control.IsVisible(52)">SetFocus(52)</onload>
   </include>
   <include name="SidebarSelectTV">
-    <onload condition="!Skin.HasSetting(raketa_touch)">SetFocus(9000,11,absolute)</onload>
+    <onload condition="!Skin.HasSetting(raketa_touch)">SetFocus(9000,7,absolute)</onload>
     <onload condition="PVR.HasTVChannels">SetFocus(50)</onload>
     <onload condition="!PVR.HasTVChannels">SetFocus(7002)</onload>
   </include>
   <include name="SidebarSelectGuide">
-    <onload condition="!Skin.HasSetting(raketa_touch)">SetFocus(9000,12,absolute)</onload>
+    <onload condition="!Skin.HasSetting(raketa_touch)">SetFocus(9000,7,absolute)</onload>
     <onload>SetFocus(50)</onload>
   </include>
   <include name="SidebarSelectSettings">
-    <onload condition="!String.IsEmpty(Window(Home).Property(raketa.trakt.elementum)) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,14,absolute)</onload>
-    <onload condition="String.IsEmpty(Window(Home).Property(raketa.trakt.elementum)) + !Skin.HasSetting(raketa_touch)">SetFocus(9000,13,absolute)</onload>
+    <onload condition="!Skin.HasSetting(raketa_touch)">SetFocus(9000,8,absolute)</onload>
     <onload>SetFocus(100)</onload>
   </include>
   <variable name="Row1Label">
@@ -2574,6 +2574,12 @@
         <include>SidebarItemLayout</include>
         <content>
         <item>
+          <label>$INFO[Window(Home).Property(raketa.profile.label),,]</label>
+          <icon>icons/person.png</icon>
+          <property name="section">profile</property>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=profiles)</onclick>
+        </item>
+        <item>
           <label>$LOCALIZE[31107]</label>
           <icon>icons/search.png</icon>
           <property name="section">search</property>
@@ -2584,12 +2590,6 @@
           <icon>icons/home.png</icon>
           <property name="section">home</property>
           <include>RaketaSection_home</include>
-        </item>
-        <item>
-          <label>$LOCALIZE[31343]</label>
-          <icon>icons/foryou.png</icon>
-          <property name="section">foryou</property>
-          <include>RaketaSection_foryou</include>
         </item>
         <item>
           <label>$LOCALIZE[31101]</label>
@@ -2616,34 +2616,6 @@
           <include>RaketaSection_lists</include>
         </item>
         <item>
-          <label>$LOCALIZE[31104]</label>
-          <icon>icons/docs.png</icon>
-          <property name="section">docs</property>
-          <include>RaketaSection_docs</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31105]</label>
-          <icon>icons/replay.png</icon>
-          <property name="section">replay</property>
-          <include>RaketaSection_replay</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31224]</label>
-          <icon>icons/vstream.png</icon>
-          <property name="section">vstream</property>
-          <include>RaketaSection_vstream</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31080]</label>
-          <icon>icons/extension.png</icon>
-          <property name="section">extensions</property>
-          <include>RaketaSection_extensions</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
           <label>$LOCALIZE[31016]</label>
           <icon>icons/livetv.png</icon>
           <property name="section">livetv</property>
@@ -2652,32 +2624,11 @@
           <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
         </item>
         <item>
-          <label>$LOCALIZE[31078]</label>
-          <icon>icons/guide.png</icon>
-          <property name="section">guide</property>
-          <onclick condition="System.HasPVRAddon">ActivateWindow(TVGuide)</onclick>
-          <onclick condition="!System.HasPVRAddon">RunPlugin(plugin://plugin.video.raketaflow/?a=tv_wait&amp;window=TVGuide)</onclick>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31106]</label>
-          <icon>icons/mylist.png</icon>
-          <property name="section">mylist</property>
-          <include>RaketaSection_mylist</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids)) + !String.IsEmpty(Window(Home).Property(raketa.trakt.elementum))</visible>
-        </item>
-        <item>
           <label>$LOCALIZE[31027]</label>
           <icon>icons/settings.png</icon>
           <property name="section">settings</property>
           <onclick>ActivateWindow(Settings)</onclick>
           <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$INFO[Window(Home).Property(raketa.profile.label),,]</label>
-          <icon>icons/person.png</icon>
-          <property name="section">profile</property>
-          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=profiles)</onclick>
         </item>
         <item>
           <label>$LOCALIZE[31204]</label>
@@ -2817,6 +2768,12 @@
         <include>SidebarItemLayout</include>
         <content>
         <item>
+          <label>$INFO[Window(Home).Property(raketa.profile.label),,]</label>
+          <icon>icons/person.png</icon>
+          <property name="section">profile</property>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=profiles)</onclick>
+        </item>
+        <item>
           <label>$LOCALIZE[31107]</label>
           <icon>icons/search.png</icon>
           <property name="section">search</property>
@@ -2827,12 +2784,6 @@
           <icon>icons/home.png</icon>
           <property name="section">home</property>
           <include>RaketaSection_home</include>
-        </item>
-        <item>
-          <label>$LOCALIZE[31343]</label>
-          <icon>icons/foryou.png</icon>
-          <property name="section">foryou</property>
-          <include>RaketaSection_foryou</include>
         </item>
         <item>
           <label>$LOCALIZE[31101]</label>
@@ -2859,34 +2810,6 @@
           <include>RaketaSection_lists</include>
         </item>
         <item>
-          <label>$LOCALIZE[31104]</label>
-          <icon>icons/docs.png</icon>
-          <property name="section">docs</property>
-          <include>RaketaSection_docs</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31105]</label>
-          <icon>icons/replay.png</icon>
-          <property name="section">replay</property>
-          <include>RaketaSection_replay</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31224]</label>
-          <icon>icons/vstream.png</icon>
-          <property name="section">vstream</property>
-          <include>RaketaSection_vstream</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31080]</label>
-          <icon>icons/extension.png</icon>
-          <property name="section">extensions</property>
-          <include>RaketaSection_extensions</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
           <label>$LOCALIZE[31016]</label>
           <icon>icons/livetv.png</icon>
           <property name="section">livetv</property>
@@ -2895,32 +2818,11 @@
           <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
         </item>
         <item>
-          <label>$LOCALIZE[31078]</label>
-          <icon>icons/guide.png</icon>
-          <property name="section">guide</property>
-          <onclick condition="System.HasPVRAddon">ActivateWindow(TVGuide)</onclick>
-          <onclick condition="!System.HasPVRAddon">RunPlugin(plugin://plugin.video.raketaflow/?a=tv_wait&amp;window=TVGuide)</onclick>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31106]</label>
-          <icon>icons/mylist.png</icon>
-          <property name="section">mylist</property>
-          <include>RaketaSection_mylist</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids)) + !String.IsEmpty(Window(Home).Property(raketa.trakt.elementum))</visible>
-        </item>
-        <item>
           <label>$LOCALIZE[31027]</label>
           <icon>icons/settings.png</icon>
           <property name="section">settings</property>
           <onclick>ActivateWindow(Settings)</onclick>
           <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$INFO[Window(Home).Property(raketa.profile.label),,]</label>
-          <icon>icons/person.png</icon>
-          <property name="section">profile</property>
-          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=profiles)</onclick>
         </item>
         <item>
           <label>$LOCALIZE[31204]</label>
@@ -3060,6 +2962,12 @@
         <include>SidebarItemLayout</include>
         <content>
         <item>
+          <label>$INFO[Window(Home).Property(raketa.profile.label),,]</label>
+          <icon>icons/person.png</icon>
+          <property name="section">profile</property>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=profiles)</onclick>
+        </item>
+        <item>
           <label>$LOCALIZE[31107]</label>
           <icon>icons/search.png</icon>
           <property name="section">search</property>
@@ -3070,12 +2978,6 @@
           <icon>icons/home.png</icon>
           <property name="section">home</property>
           <include>RaketaSection_home</include>
-        </item>
-        <item>
-          <label>$LOCALIZE[31343]</label>
-          <icon>icons/foryou.png</icon>
-          <property name="section">foryou</property>
-          <include>RaketaSection_foryou</include>
         </item>
         <item>
           <label>$LOCALIZE[31101]</label>
@@ -3102,34 +3004,6 @@
           <include>RaketaSection_lists</include>
         </item>
         <item>
-          <label>$LOCALIZE[31104]</label>
-          <icon>icons/docs.png</icon>
-          <property name="section">docs</property>
-          <include>RaketaSection_docs</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31105]</label>
-          <icon>icons/replay.png</icon>
-          <property name="section">replay</property>
-          <include>RaketaSection_replay</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31224]</label>
-          <icon>icons/vstream.png</icon>
-          <property name="section">vstream</property>
-          <include>RaketaSection_vstream</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31080]</label>
-          <icon>icons/extension.png</icon>
-          <property name="section">extensions</property>
-          <include>RaketaSection_extensions</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
           <label>$LOCALIZE[31016]</label>
           <icon>icons/livetv.png</icon>
           <property name="section">livetv</property>
@@ -3138,32 +3012,11 @@
           <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
         </item>
         <item>
-          <label>$LOCALIZE[31078]</label>
-          <icon>icons/guide.png</icon>
-          <property name="section">guide</property>
-          <onclick condition="System.HasPVRAddon">ActivateWindow(TVGuide)</onclick>
-          <onclick condition="!System.HasPVRAddon">RunPlugin(plugin://plugin.video.raketaflow/?a=tv_wait&amp;window=TVGuide)</onclick>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31106]</label>
-          <icon>icons/mylist.png</icon>
-          <property name="section">mylist</property>
-          <include>RaketaSection_mylist</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids)) + !String.IsEmpty(Window(Home).Property(raketa.trakt.elementum))</visible>
-        </item>
-        <item>
           <label>$LOCALIZE[31027]</label>
           <icon>icons/settings.png</icon>
           <property name="section">settings</property>
           <onclick>ActivateWindow(Settings)</onclick>
           <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$INFO[Window(Home).Property(raketa.profile.label),,]</label>
-          <icon>icons/person.png</icon>
-          <property name="section">profile</property>
-          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=profiles)</onclick>
         </item>
         <item>
           <label>$LOCALIZE[31204]</label>
@@ -3301,6 +3154,12 @@
         <include>SidebarItemLayout</include>
         <content>
         <item>
+          <label>$INFO[Window(Home).Property(raketa.profile.label),,]</label>
+          <icon>icons/person.png</icon>
+          <property name="section">profile</property>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=profiles)</onclick>
+        </item>
+        <item>
           <label>$LOCALIZE[31107]</label>
           <icon>icons/search.png</icon>
           <property name="section">search</property>
@@ -3311,12 +3170,6 @@
           <icon>icons/home.png</icon>
           <property name="section">home</property>
           <include>RaketaSection_home</include>
-        </item>
-        <item>
-          <label>$LOCALIZE[31343]</label>
-          <icon>icons/foryou.png</icon>
-          <property name="section">foryou</property>
-          <include>RaketaSection_foryou</include>
         </item>
         <item>
           <label>$LOCALIZE[31101]</label>
@@ -3343,34 +3196,6 @@
           <include>RaketaSection_lists</include>
         </item>
         <item>
-          <label>$LOCALIZE[31104]</label>
-          <icon>icons/docs.png</icon>
-          <property name="section">docs</property>
-          <include>RaketaSection_docs</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31105]</label>
-          <icon>icons/replay.png</icon>
-          <property name="section">replay</property>
-          <include>RaketaSection_replay</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31224]</label>
-          <icon>icons/vstream.png</icon>
-          <property name="section">vstream</property>
-          <include>RaketaSection_vstream</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31080]</label>
-          <icon>icons/extension.png</icon>
-          <property name="section">extensions</property>
-          <include>RaketaSection_extensions</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
           <label>$LOCALIZE[31016]</label>
           <icon>icons/livetv.png</icon>
           <property name="section">livetv</property>
@@ -3379,32 +3204,11 @@
           <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
         </item>
         <item>
-          <label>$LOCALIZE[31078]</label>
-          <icon>icons/guide.png</icon>
-          <property name="section">guide</property>
-          <onclick condition="System.HasPVRAddon">ActivateWindow(TVGuide)</onclick>
-          <onclick condition="!System.HasPVRAddon">RunPlugin(plugin://plugin.video.raketaflow/?a=tv_wait&amp;window=TVGuide)</onclick>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31106]</label>
-          <icon>icons/mylist.png</icon>
-          <property name="section">mylist</property>
-          <include>RaketaSection_mylist</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids)) + !String.IsEmpty(Window(Home).Property(raketa.trakt.elementum))</visible>
-        </item>
-        <item>
           <label>$LOCALIZE[31027]</label>
           <icon>icons/settings.png</icon>
           <property name="section">settings</property>
           <onclick>ActivateWindow(Settings)</onclick>
           <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$INFO[Window(Home).Property(raketa.profile.label),,]</label>
-          <icon>icons/person.png</icon>
-          <property name="section">profile</property>
-          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=profiles)</onclick>
         </item>
         <item>
           <label>$LOCALIZE[31204]</label>
@@ -3542,6 +3346,12 @@
         <include>SidebarItemLayout</include>
         <content>
         <item>
+          <label>$INFO[Window(Home).Property(raketa.profile.label),,]</label>
+          <icon>icons/person.png</icon>
+          <property name="section">profile</property>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=profiles)</onclick>
+        </item>
+        <item>
           <label>$LOCALIZE[31107]</label>
           <icon>icons/search.png</icon>
           <property name="section">search</property>
@@ -3552,12 +3362,6 @@
           <icon>icons/home.png</icon>
           <property name="section">home</property>
           <include>RaketaSection_home</include>
-        </item>
-        <item>
-          <label>$LOCALIZE[31343]</label>
-          <icon>icons/foryou.png</icon>
-          <property name="section">foryou</property>
-          <include>RaketaSection_foryou</include>
         </item>
         <item>
           <label>$LOCALIZE[31101]</label>
@@ -3584,34 +3388,6 @@
           <include>RaketaSection_lists</include>
         </item>
         <item>
-          <label>$LOCALIZE[31104]</label>
-          <icon>icons/docs.png</icon>
-          <property name="section">docs</property>
-          <include>RaketaSection_docs</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31105]</label>
-          <icon>icons/replay.png</icon>
-          <property name="section">replay</property>
-          <include>RaketaSection_replay</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31224]</label>
-          <icon>icons/vstream.png</icon>
-          <property name="section">vstream</property>
-          <include>RaketaSection_vstream</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31080]</label>
-          <icon>icons/extension.png</icon>
-          <property name="section">extensions</property>
-          <include>RaketaSection_extensions</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
           <label>$LOCALIZE[31016]</label>
           <icon>icons/livetv.png</icon>
           <property name="section">livetv</property>
@@ -3620,32 +3396,11 @@
           <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
         </item>
         <item>
-          <label>$LOCALIZE[31078]</label>
-          <icon>icons/guide.png</icon>
-          <property name="section">guide</property>
-          <onclick condition="System.HasPVRAddon">ActivateWindow(TVGuide)</onclick>
-          <onclick condition="!System.HasPVRAddon">RunPlugin(plugin://plugin.video.raketaflow/?a=tv_wait&amp;window=TVGuide)</onclick>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31106]</label>
-          <icon>icons/mylist.png</icon>
-          <property name="section">mylist</property>
-          <include>RaketaSection_mylist</include>
-          <visible>String.IsEmpty(Window(Home).Property(raketa.kids)) + !String.IsEmpty(Window(Home).Property(raketa.trakt.elementum))</visible>
-        </item>
-        <item>
           <label>$LOCALIZE[31027]</label>
           <icon>icons/settings.png</icon>
           <property name="section">settings</property>
           <onclick>ActivateWindow(Settings)</onclick>
           <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
-        </item>
-        <item>
-          <label>$INFO[Window(Home).Property(raketa.profile.label),,]</label>
-          <icon>icons/person.png</icon>
-          <property name="section">profile</property>
-          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=profiles)</onclick>
         </item>
         <item>
           <label>$LOCALIZE[31204]</label>

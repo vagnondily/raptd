@@ -80,6 +80,8 @@ def listrow(k):
 SECTIONS = [
     ('home', L(31100), 'home', [
         (L(31120), P + 'a=continue&w=1', 'wide'),
+        # Rubriques sorties du menu de gauche, en tuiles (voir EXPLORE)
+        (L(31345), P + 'a=explore&w=1', 'wide'),
         ('@downloads', '@downloads', 'wide'),
         ('@queue', '@queue', 'poster'),
         ('@foryou', '@foryou', 'poster'),
@@ -220,6 +222,12 @@ SETTINGS = ('settings', L(31027), 'settings', ['ActivateWindow(Settings)'])
 POWER = ('power', L(31204), 'power', ['ActivateWindow(ShutdownMenu)'])
 PROFILE = ('profile', '$INFO[Window(Home).Property(raketa.profile.label),,]', 'person',
            ['RunPlugin(%sa=profiles)' % P])
+# Menu de gauche court : profil en haut, puis l'essentiel. Les autres rubriques sont des tuiles de
+# la rangée « Explorer » de l'Accueil (a=explore, ouvertes par le minuteur raketa_goto).
+# TV en direct et Réglages (cachés au profil Enfants) viennent après Mes listes : les numéros
+# des premières entrées, qui servent à replacer la sélection, ne changent pas d'un profil à l'autre.
+SIDEBAR = ('profile', 'search', 'home', 'movies', 'series', 'anime', 'lists', 'livetv', 'settings', 'power')
+EXPLORE = ('foryou', 'docs', 'replay', 'guide', 'vstream', 'extensions', 'mylist')
 
 
 def prop(name):
@@ -234,7 +242,7 @@ def leading_personal(rows):
     for _label, path, _style in rows:
         # Les emplacements « Mes listes » aussi : souvent vides (moins de 6 listes), ils ne doivent
         # pas bloquer « Plateformes » et « Gérer mes listes » qui les suivent.
-        if path in SPECIAL or 'a=continue' in path or 'raketa.lists.r' in path:
+        if path in SPECIAL or 'a=continue' in path or 'raketa.lists.r' in path or 'a=explore' in path:
             count += 1
         else:
             break
@@ -633,6 +641,7 @@ def timers():
             '    <onstop condition="Window.IsActive(startup)">CancelAlarm(raketa_startup,true)</onstop>',
             '    <onstop condition="Window.IsActive(startup)">ReplaceWindow($INFO[System.StartupWindow])</onstop>',
             '  </timer>']
+    out += goto_timer()
     out.append('</timers>')
     return out
 
@@ -729,15 +738,46 @@ def section_include(key):
     return 'RaketaSection_%s' % key
 
 
+def section_action_list(key):
+    """Actions qui ouvrent une rubrique (textes, ou (condition, texte))."""
+    if key == 'guide':
+        return list(GUIDE[3])
+    for skey, title, _icon, rows in SECTIONS:
+        if skey == key:
+            actions = section_actions(key, title, rows)
+            if key in KIDS_SECTIONS:
+                actions = ([(NOT_KIDS, a) for a in actions]
+                           + [(KIDS, a) for a in section_actions(key, title, KIDS_SECTIONS[key])])
+            return actions
+    raise KeyError(key)
+
+
+def goto_timer():
+    """Tuile de la rangée « Explorer » : l'extension pose raketa.goto=<rubrique> (a=goto) et ce
+    minuteur l'ouvre avec les mêmes actions que le menu (textes traduits et conditions compris)."""
+    goto = prop('goto')
+    out = ['  <timer>',
+           '    <name>raketa_goto</name>',
+           '    <description>Ouvre la rubrique d\'une tuile « Explorer » de l\'accueil</description>',
+           '    <start reset="true">!String.IsEmpty(%s)</start>' % goto,
+           '    <stop>String.IsEmpty(%s)</stop>' % goto]
+    for key in EXPLORE:
+        here = 'String.IsEqual(%s,%s)' % (goto, key)
+        for action in section_action_list(key):
+            cond, text = action if isinstance(action, tuple) else (None, action)
+            cond = here + (' + [%s]' % cond if cond else '')
+            out.append('    <onstart condition="%s">%s</onstart>' % (escape(cond), escape(text)))
+    out += ['    <onstart>ClearProperty(raketa.goto,home)</onstart>',
+            '  </timer>']
+    return out
+
+
 def section_includes():
     """Actions d'une rubrique, écrites une seule fois (les 5 menus de gauche y renvoient) :
     le fichier reste léger pour la box."""
     out = []
     for key, title, _icon, rows in SECTIONS:
-        actions = section_actions(key, title, rows)
-        if key in KIDS_SECTIONS:
-            actions = ([(NOT_KIDS, a) for a in actions]
-                       + [(KIDS, a) for a in section_actions(key, title, KIDS_SECTIONS[key])])
+        actions = section_action_list(key)
         out.append('  <include name="%s">' % section_include(key))
         out += onclick_lines(actions, '    ')
         out.append('  </include>')
@@ -780,18 +820,15 @@ def sidebar(name, onright):
     out += ['        <onright%s>%s</onright>' % (' condition="%s"' % escape(c) if c else '', a) for c, a in onright]
     out += ['        <include>SidebarItemLayout</include>',
             '        <content>']
-    out += sidebar_item(*SEARCH)
-    for key, title, icon, rows in SECTIONS:
-        if key == 'mylist':
-            out += sidebar_item(*(LIVETV + (NOT_KIDS,)))
-            out += sidebar_item(*(GUIDE + (NOT_KIDS,)))
-        visible = '!String.IsEmpty(%s)' % prop('trakt.elementum') if key == 'mylist' else None
-        if key in ADULT_ONLY:
-            visible = NOT_KIDS + (' + ' + visible if visible else '')
-        out += sidebar_item(key, title, icon, section_include(key), visible)
-    out += sidebar_item(*(SETTINGS + (NOT_KIDS,)))
-    out += sidebar_item(*PROFILE)
-    out += sidebar_item(*POWER)
+    fixed = {'profile': PROFILE, 'search': SEARCH, 'livetv': LIVETV + (NOT_KIDS,),
+             'settings': SETTINGS + (NOT_KIDS,), 'power': POWER}
+    sections = dict((key, (title, icon)) for key, title, icon, _rows in SECTIONS)
+    for key in SIDEBAR:
+        if key in fixed:
+            out += sidebar_item(*fixed[key])
+        else:
+            title, icon = sections[key]
+            out += sidebar_item(key, title, icon, section_include(key), NOT_KIDS if key in ADULT_ONLY else None)
     out += ['        </content>',
             '      </control>']
     out += touch_rail(onright)
@@ -1043,10 +1080,14 @@ def touch_menu():
 
 
 def sidebar_index():
-    """Position de chaque entrée dans le menu de gauche (0 = Rechercher)."""
-    keys = ['search'] + [key for key, _t, _i, _r in SECTIONS if key != 'mylist'] + ['livetv', 'guide']
-    index = dict((key, n) for n, key in enumerate(keys))
-    index['mylist'] = len(keys)
+    """Position de chaque entrée dans le menu de gauche (0 = Profil). Une rubrique absente du menu
+    renvoie à l'entrée d'où on l'ouvre : Accueil (tuiles « Explorer »), TV en direct pour le guide,
+    Mes listes pour la page d'une plateforme."""
+    index = dict((key, n) for n, key in enumerate(SIDEBAR))
+    for key in EXPLORE:
+        index.setdefault(key, index['home'])
+    index['guide'] = index['livetv']
+    index['platform'] = index['lists']
     return index
 
 
@@ -1055,17 +1096,14 @@ def sidebar_select():
 
     SetFocus(9000,n,absolute) choisit l'élément n du menu ; on rend ensuite le focus au contenu."""
     index = sidebar_index()
-    keys = sorted((k for k in index if k != "mylist"), key=index.get)
     out = ['  <include name="SidebarSelectHome">',
-           # premier affichage de l'accueil : « Accueil » (élément 1) plutôt que « Rechercher »
-           '    <onload condition="String.IsEmpty(%s)">Control.Move(9000,1)</onload>' % prop('section'),
+           # premier affichage de l'accueil : « Accueil » plutôt que le profil (élément 0)
+           '    <onload condition="String.IsEmpty(%s)">Control.Move(9000,%d)</onload>' % (prop('section'), index['home']),
            '  </include>',
            '  <include name="SidebarSelectVideos">']
-    for key, n in sorted(index.items(), key=lambda kv: kv[1]):
-        if key in ('search', 'livetv', 'guide'):
-            continue
+    for key in [k for k, _t, _i, _r in SECTIONS] + ['platform']:
         out.append('    <onload condition="String.IsEqual(%s,%s)">SetFocus(9000,%d,absolute)</onload>'
-                   % (prop('section'), key, n))
+                   % (prop('section'), key, index[key]))
     for view in (50, 51, 52):
         out.append('    <onload condition="Control.IsVisible(%d)">SetFocus(%d)</onload>' % (view, view))
     out += ['  </include>',
@@ -1079,11 +1117,7 @@ def sidebar_select():
             '    <onload>SetFocus(50)</onload>',
             '  </include>',
             '  <include name="SidebarSelectSettings">',
-            # « Ma liste » n'est dans le menu que si raketa.trakt.elementum est rempli (voir sidebar).
-            '    <onload condition="!String.IsEmpty(%s)">SetFocus(9000,%%d,absolute)</onload>' % prop('trakt.elementum')
-            % (len(keys) + 1),
-            '    <onload condition="String.IsEmpty(%s)">SetFocus(9000,%%d,absolute)</onload>' % prop('trakt.elementum')
-            % len(keys),
+            '    <onload>SetFocus(9000,%d,absolute)</onload>' % index['settings'],
             '    <onload>SetFocus(100)</onload>',
             '  </include>']
     # Mode tactile : le menu 9000 est caché (rail de gros boutons) ; ne pas le sélectionner.
