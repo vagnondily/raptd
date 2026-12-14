@@ -4,6 +4,8 @@
 Trois colonnes : la langue audio, les sous-titres (dont « Désactivés » et « Chercher en ligne »),
 puis les réglages (décalages audio et sous-titres, taille des sous-titres, image, infos techniques).
 """
+import re
+
 import xbmc
 
 from . import kodi
@@ -118,8 +120,18 @@ def state(playerid=None):
     }) or {}
     delay = kodi.jsonrpc('Player.GetAudioDelay') or {}
     props['audiodelay'] = delay.get('offset', 0.0)
+    props['subdelay'] = parse_delay(xbmc.getInfoLabel('Player.SubtitleDelay'))
     props['playerid'] = playerid
     return props
+
+
+def parse_delay(text):
+    """« 0.300 s » ou « -1,5 s » (Player.SubtitleDelay) → 0.3 / -1.5 ; 0 si illisible."""
+    found = re.search(r'-?\d+(?:[.,]\d+)?', text or '')
+    try:
+        return float(found.group(0).replace(',', '.')) if found else 0.0
+    except ValueError:
+        return 0.0
 
 
 def format_delay(seconds):
@@ -165,7 +177,7 @@ def subtitle_state(props):
 def setting_rows(props):
     rows = []
     for key, string_id, _command in SETTINGS:
-        label2 = format_delay(props.get('audiodelay')) if key == 'audiodelay' else ''
+        label2 = format_delay(props.get(key)) if key in ('audiodelay', 'subdelay') else ''
         rows.append({'label': T(string_id), 'label2': label2, 'index': key, 'selected': False})
     return rows
 
@@ -217,10 +229,26 @@ def open_panel(focus='audio'):
             from . import subs
             subs.AUTO_SUBS.search(tell=True)
         elif command.startswith('action:'):
-            # Le curseur de décalage n'apparaît que si l'action passe par le lecteur (pas par Action()).
-            kodi.jsonrpc('Input.ExecuteAction', {'action': command[7:]})
+            run_slider(command[7:])
         else:
             xbmc.executebuiltin(command)
+
+
+def run_slider(action, tries=3, wait=30):
+    """Ouvre le curseur du lecteur (décalage des sous-titres…). Le curseur n'apparaît que si
+    l'action passe par le lecteur (Input.ExecuteAction, pas Action()). Sur une petite box, elle
+    peut partir alors qu'une fenêtre se ferme encore et se perdre : on regarde si le curseur
+    s'est ouvert, sinon on la renvoie."""
+    for _attempt in range(tries):
+        kodi.jsonrpc('Input.ExecuteAction', {'action': action})
+        for _tick in range(wait):
+            xbmc.sleep(50)
+            if xbmc.getCondVisibility('Window.IsActive(sliderdialog)'):
+                return True
+        if not xbmc.Player().isPlayingVideo():
+            return False
+    kodi.log('Curseur « %s » : pas ouvert après %d essais' % (action, tries))
+    return False
 
 
 # --- Apparence des sous-titres (taille, couleur, fond), appliquée tout de suite -----------

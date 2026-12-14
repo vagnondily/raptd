@@ -155,6 +155,7 @@ Ensuite :
 - **Fin de film** : des titres proches de celui que tu viens de voir (recommandations TMDB) sont proposés.
 - **Sous-titres** : a4kSubtitles les télécharge automatiquement dans la langue de l’interface quand l’audio est dans une autre langue.
 - **Audio, Sous-titres et Décalage** : choix de la piste audio, des sous-titres, de leur taille et de leur décalage (avance ou retard) sans quitter la vidéo.
+- **Décalage des sous-titres** : dans le lecteur, **Audio et sous-titres → Décalage des sous-titres**. **←** et **→** les avancent ou les retardent de 0,1 s (au doigt : **‹** et **›**), **OK** ou **Retour** ferme. La valeur choisie s’affiche dans le panneau. Pendant l’intro d’un épisode, le bouton « Passer l’intro » s’efface le temps du réglage.
 
 ### Son calé sur l’image
 
@@ -395,7 +396,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 464 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 470 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
@@ -426,6 +427,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - la 2.10.0 (`tests/test_tv_update.py`, `tests/test_iptv_clean.py`) : mise à jour rapide (impossible sans première analyse, sans GitHub, avec « tout retester » ou la liste désactivée ; nouvelle liste reprise avec tes propres chaînes ; chaînes trop vieilles écartées ; rien de téléchargé quand la liste n’a pas changé), TV relue tout de suite à la demande mais jamais pendant une chaîne, relecture différée (vidéo, page TV, télécommande en main), guide du jour relu, ligne d’état de la page TV ; chaînes testées publiées par GitHub (mortes et doublons qui marchent), chaînes mortes écartées sans test, Madagascar et chaînes ★ toujours testées, chaînes mortes de la box retestées au bout de 3 jours et pas notées quand presque tout a échoué, fichier GitHub trop vieux ignoré, analyse complète qui saute les chaînes connues sauf avec « tout retester ».
   - la 2.8.0 (`tests/test_elementum.py`, `tests/test_iptv_clean.py`, `tests/test_tv_start.py`) : règles d’Elementum et de Burst tirées des réglages et écrites seulement quand elles changent, lecture Elementum reconnue après un redémarrage d’Elementum, série retrouvée par son nom, épisode suivant confié à Elementum quand vStream n’a rien ; liste Raketa Flow toujours présente sans prendre de case, chaînes vérifiées par GitHub hors de la limite, listes déjà vérifiées par GitHub reconnues ; accueil rechargé après la fermeture de « Qui regarde ? » ; « Annuler » des rappels de chaîne.
 - **Kodi 21.2 (Omega)** sur PC, interface en français, avec un vStream simulé. Ont été vérifiés :
+  - en 2.14.5 : décalage des sous-titres pendant l'intro apprise d'un épisode : le bouton « Passer l'intro » se retire quand le panneau ou le curseur s'ouvre, le panneau affiche « +0,6 s », ← → et ‹ › (souris) règlent le décalage par 0,1 s ;
   - en 2.14.4 (avec un faux GitHub local) : ligne « État du partage » dans la fenêtre des réglages, menu du partage, « Mes box reliées », « Renommer cette box » puis envoi au gist, « Délier cette box » puis « Relier cette box » avec le code de partage et le message « Cette box est reliée » ;
   - en 2.14.0 (avec un faux GitHub local) : **Relier cette box**, code à taper sur github.com/login/device, gist créé et chiffré, code de partage affiché, puis « Relié à … · liens · torrents » ; un torrent puis un lien vStream partagés ; relancés sur une « autre box » (sans lien enregistré sur la box) sans aucune recherche, le lien vStream en 3 s ;
   - la navigation et le défilement continu ;

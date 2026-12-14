@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Curseur (décalage audio, décalage des sous-titres, volume d'amplification…) : en haut, la vidéo reste visible.
-     10 = titre, 12 = valeur, 11 = curseur (gauche / droite). -->
+     10 = titre, 12 = valeur, 11 = curseur (gauche / droite), 21 et 22 = ‹ et › au doigt. -->
 <window>
   <defaultcontrol always="true">11</defaultcontrol>
   <depth>0.10</depth>
@@ -21,9 +21,13 @@
         <left>600</left><top>20</top><width>360</width><height>50</height>
         <align>right</align><font>font13_semi</font><textcolor>accent</textcolor>
       </control>
-      <control type="image">
-        <left>36</left><top>94</top><width>30</width><height>30</height>
-        <texture flipx="true" colordiffuse="dim">icons/chevron.png</texture>
+      <!-- ‹ et › : boutons pour le doigt ou la souris (la télécommande reste sur le curseur 11). -->
+      <control type="button" id="21">
+        <left>26</left><top>84</top><width>50</width><height>50</height>
+        <texturenofocus flipx="true" colordiffuse="dim">icons/chevron.png</texturenofocus>
+        <texturefocus flipx="true" colordiffuse="focus">icons/chevron.png</texturefocus>
+        <onclick>SetFocus(11)</onclick><onclick>Action(Left)</onclick>
+        <onup>11</onup><ondown>11</ondown><onleft>11</onleft><onright>11</onright>
       </control>
       <control type="image">
         <left>80</left><top>104</top><width>840</width><height>10</height>
@@ -37,9 +41,12 @@
         <orientation>horizontal</orientation>
         <onup>11</onup><ondown>11</ondown>
       </control>
-      <control type="image">
-        <left>934</left><top>94</top><width>30</width><height>30</height>
-        <texture colordiffuse="dim">icons/chevron.png</texture>
+      <control type="button" id="22">
+        <left>924</left><top>84</top><width>50</width><height>50</height>
+        <texturenofocus colordiffuse="dim">icons/chevron.png</texturenofocus>
+        <texturefocus colordiffuse="focus">icons/chevron.png</texturefocus>
+        <onclick>SetFocus(11)</onclick><onclick>Action(Right)</onclick>
+        <onup>11</onup><ondown>11</ondown><onleft>11</onleft><onright>11</onright>
       </control>
       <control type="label">
         <left>40</left><top>130</top><width>920</width><height>34</height>

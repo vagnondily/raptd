@@ -31,6 +31,16 @@ CHECKPOINT_EVERY = 60                       # secondes entre deux positions not�
 RECONNECT_FOR = 15 * 60                     # s : attente du réseau pour relancer une lecture coupée
 RECONNECT_TRIES = 3                         # relances au plus (réseau revenu mais encore instable)
 BOOT_DONE = 'raketa.boot.done'            # démarrage fini (reste posé si Kodi relance le service)
+# Fenêtres qui prennent la télécommande pendant la lecture : commandes du lecteur, curseurs
+# (décalage des sous-titres…), réglages audio / sous-titres / image, panneau Raketa et autres
+# fenêtres modales. Pas la barre de progression ni le sablier de chargement, qui ne la prennent pas.
+# (Kodi groupe avec des crochets : une parenthèse rend la condition illisible.)
+REMOTE_DIALOGS = ('[System.HasActiveModalDialog + !Window.IsActive(busydialog) + '
+                  '!Window.IsActive(busydialognocancel)] | Window.IsActive(videoosd) | '
+                  'Window.IsActive(sliderdialog) | Window.IsActive(osdsubtitlesettings) | '
+                  'Window.IsActive(osdaudiosettings) | Window.IsActive(osdvideosettings) | '
+                  'Window.IsActive(subtitlesearch) | Window.IsActive(playerprocessinfo) | '
+                  'Window.IsActive(videobookmarks)')
 IDLE_FOR_WORK = 20                          # secondes sans toucher la télécommande avant un travail de fond
 
 
@@ -521,6 +531,15 @@ class Service(object):
         over = session.intro_done or nextup.intro_is_over(session.segments, session.position)
         self._publish_intro(nextup.intro_offer(session.is_episode, session.position, segment, enabled, over))
         dialog = self.skip_dialog
+        busy = xbmc.getCondVisibility(REMOTE_DIALOGS)
+        if dialog and not dialog.closed and busy and segment and id(segment) == dialog.segment_id:
+            # Une fenêtre du lecteur s'ouvre (décalage des sous-titres, réglages…) : le bouton
+            # « Passer l'intro » lui laisse la télécommande (il la gardait : Droite, Gauche et OK
+            # n'arrivaient plus au curseur) et revient à sa fermeture si l'intro n'est pas finie.
+            dialog.close()
+            self.skip_dialog = None
+            session.handled.discard(dialog.segment_id)
+            return
         if dialog and (dialog.closed or not segment or id(segment) != dialog.segment_id):
             if dialog.result == 'skip':
                 self._seek(dialog.segment_end)
@@ -542,8 +561,8 @@ class Service(object):
             self._seek(segment['end'])
             kodi.notify(T(32330) if segment['type'] == nextup.INTRO else T(32331), ms=2000)
             return
-        if xbmc.getCondVisibility('Window.IsActive(videoosd) | Window.IsActive(seekbar)'):
-            return      # commandes ouvertes : leur bouton « Passer l'intro » ; celui-ci à leur fermeture
+        if busy or xbmc.getCondVisibility('Window.IsActive(seekbar)'):
+            return      # commandes, réglages ou barre de progression : le bouton attend leur fermeture
         session.handled.add(id(segment))
         from .windows import SkipDialog
         label = T(32332) if segment['type'] == nextup.INTRO else T(32333)
