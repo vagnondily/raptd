@@ -26,6 +26,7 @@ REPO = 'repository.raketaflow'
 # Ordre d'installation : l'extension d'abord (le skin en dépend), le skin ensuite.
 IDS = ('plugin.video.raketaflow', 'skin.raketaflow')
 CHECK_EVERY = 12 * 3600
+RECHECK_PENDING = 3600                # une version attend : revue toutes les heures (Kodi relancé)
 
 
 def version_key(version):
@@ -87,29 +88,171 @@ def publish(todo):
         kodi.HOME.clearProperty('raketa.update')
 
 
-def check(tell=True):
-    """Service : au démarrage puis toutes les 12 h. Renvoie les modules à mettre à jour."""
+def check(tell=True, now=None):
+    """Service : au démarrage puis toutes les 12 h (toutes les heures quand une version attend).
+    Renvoie les modules à mettre à jour.
+
+    Mise à jour automatique (réglage « self_update », activé d'office) : Kodi est relancé sur le
+    dépôt Raketa Flow et installe la nouvelle version tout seul ; le service, relancé par Kodi,
+    propose ensuite de redémarrer quand rien ne joue. « Disponible : Réglages › Installer » n'est
+    dit que si Kodi ne l'a toujours pas installée au bout de TELL_AFTER."""
+    now = now or time.time()
     try:
-        todo = pending(remote_versions(), installed_versions())
+        remote = remote_versions()
+        todo = pending(remote, installed_versions())
     except Exception as error:
         kodi.log('Mise à jour : dépôt injoignable (%s)' % error)
         return {}
     publish(todo)
     main = todo.get('plugin.video.raketaflow') or todo.get('skin.raketaflow')
-    if main:
-        kodi.log('Mise à jour disponible : %s' % ', '.join('%s %s -> %s' % (k, v[0], v[1]) for k, v in todo.items()))
-        if tell and kodi.setting('update_told') != main[1]:
-            kodi.set_setting('update_told', main[1])
-            kodi.notify(T(32977) % main[1], ms=8000)
+    if not main:
+        kodi.HOME.clearProperty(SINCE)
+        return todo
+    kodi.log('Mise à jour disponible : %s' % ', '.join('%s %s -> %s' % (k, v[0], v[1]) for k, v in todo.items()))
+    waited = _waiting_since(main[1], now)
+    if auto_enabled():
+        ensure_auto_update()
+        ensure_repo(remote)
+        nudge(now)
+        if waited < TELL_AFTER:
+            return todo
+    if tell and kodi.setting('update_told') != main[1]:
+        kodi.set_setting('update_told', main[1])
+        kodi.notify(T(32977) % main[1], ms=8000)
     return todo
 
 
-def check_due():
+def check_due(now=None):
+    now = now or time.time()
     last = kodi.HOME.getProperty('raketa.update.checked')
-    if last and time.time() - float(last) < CHECK_EVERY:
-        return
-    kodi.HOME.setProperty('raketa.update.checked', str(time.time()))
-    check()
+    every = RECHECK_PENDING if kodi.HOME.getProperty('raketa.update') else CHECK_EVERY
+    try:
+        if last and now - float(last) < every:
+            return
+    except ValueError:
+        pass
+    kodi.HOME.setProperty('raketa.update.checked', str(now))
+    check(now=now)
+
+
+# --- Mise à jour automatique ------------------------------------------------------------------
+# Kodi installe seul les nouvelles versions de ses extensions, sauf si ses mises à jour sont sur
+# « Prévenir seulement » ou « Jamais », ou si « Mise à jour automatique » a été coupée sur la page
+# de Raketa Flow (règle gardée dans sa base Addons). Avec le réglage « Mettre à jour Raketa Flow
+# automatiquement », Raketa Flow remet tout ça en place et relance la lecture du dépôt quand une
+# version attend : Kodi l'installe alors lui-même (service relancé proprement, comme d'habitude).
+
+AUTO_SETTING = 'self_update'
+AUTO_UPDATES_ON = 0                   # general.addonupdates : 0 auto, 1 prévenir seulement, 2 jamais
+NUDGE_EVERY = 3600                    # dépôt relu au plus une fois par heure
+TELL_AFTER = 6 * 3600                 # toujours pas installée : « disponible » comme avant
+SINCE = 'raketa.update.since'
+
+
+def auto_enabled():
+    return kodi.setting_bool(AUTO_SETTING, True)
+
+
+def _waiting_since(version, now):
+    """Depuis quand cette version attend d'être installée (noté à la première vue)."""
+    value = kodi.HOME.getProperty(SINCE)
+    seen, _, when = value.partition('|')
+    try:
+        if seen == version:
+            return max(0.0, now - float(when))
+    except ValueError:
+        pass
+    kodi.HOME.setProperty(SINCE, '%s|%s' % (version, now))
+    return 0.0
+
+
+def addons_db(folder=None):
+    """Base des extensions de Kodi (Addons33.db pour Kodi 21) : la plus récente du dossier."""
+    import glob
+    folder = folder or xbmcvfs.translatePath('special://database/')
+
+    def number(path):
+        digits = re.sub(r'\D', '', os.path.basename(path))
+        return int(digits) if digits else 0
+    found = sorted(glob.glob(os.path.join(folder, 'Addons*.db')), key=number)
+    return found[-1] if found else ''
+
+
+def clear_update_rules(path):
+    """Retire de la base de Kodi les règles qui bloquent la mise à jour de Raketa Flow (« Mise à
+    jour automatique » coupée sur sa page, ou version épinglée). Renvoie le nombre retiré."""
+    import sqlite3
+    if not path or not os.path.exists(path):
+        return 0
+    ids = IDS + (REPO,)
+    conn = sqlite3.connect(path, timeout=5)
+    try:
+        cursor = conn.execute('DELETE FROM update_rules WHERE addonID IN (%s)' % ','.join('?' * len(ids)), ids)
+        conn.commit()
+        return max(0, cursor.rowcount or 0)
+    finally:
+        conn.close()
+
+
+def ensure_auto_update():
+    """Mises à jour automatiques de Kodi activées, et rien qui bloque celle de Raketa Flow."""
+    if not auto_enabled():
+        return []
+    done = []
+    value = kodi.jsonrpc('Settings.GetSettingValue', {'setting': 'general.addonupdates'})
+    if value is not None and value.get('value') != AUTO_UPDATES_ON:
+        if kodi.jsonrpc('Settings.SetSettingValue',
+                        {'setting': 'general.addonupdates', 'value': AUTO_UPDATES_ON}) is not None:
+            done.append('Kodi : %s -> automatique' % value.get('value'))
+    try:
+        removed = clear_update_rules(addons_db())
+        if removed:
+            xbmc.executebuiltin('UpdateLocalAddons')       # Kodi relit ses règles de mise à jour
+            done.append('%d règle(s) de Kodi retirée(s)' % removed)
+    except Exception as error:
+        kodi.log('Mise à jour automatique : règles de Kodi non lues (%s)' % error, xbmc.LOGWARNING)
+    if done:
+        kodi.log('Mise à jour automatique de Raketa Flow réactivée : %s' % ', '.join(done))
+    return done
+
+
+def ensure_repo(remote):
+    """Le dépôt Raketa Flow installé et activé : sans lui, Kodi ne peut pas mettre Raketa à jour."""
+    if kodi.addon_enabled(REPO):
+        return True
+    kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': REPO, 'enabled': True})
+    if kodi.addon_enabled(REPO):
+        kodi.log('Mise à jour automatique : dépôt Raketa Flow réactivé')
+        return True
+    if not (remote or {}).get(REPO):
+        return False
+    try:
+        place_zip(_download(_package_url(REPO, remote[REPO])), REPO, _addons_dir(),
+                  xbmcvfs.translatePath('special://temp/'))
+        xbmc.executebuiltin('UpdateLocalAddons', True)
+        kodi.monitor().waitForAbort(1.5)
+        kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': REPO, 'enabled': True})
+        kodi.log('Mise à jour automatique : dépôt Raketa Flow installé')
+        return kodi.addon_enabled(REPO)
+    except Exception as error:
+        kodi.log('Mise à jour automatique : dépôt non installé (%s)' % error, xbmc.LOGWARNING)
+        return False
+
+
+def nudge(now=None):
+    """Kodi relit les dépôts tout de suite (au lieu d'attendre son tour, jusqu'à 24 h) et, ses
+    mises à jour étant automatiques, installe la nouvelle version."""
+    now = now or time.time()
+    try:
+        last = float(kodi.HOME.getProperty('raketa.update.nudged') or 0)
+    except ValueError:
+        last = 0.0
+    if last and now - last < NUDGE_EVERY:
+        return False
+    kodi.HOME.setProperty('raketa.update.nudged', str(now))
+    xbmc.executebuiltin('UpdateAddonRepos')
+    kodi.log('Mise à jour automatique : dépôts relus par Kodi')
+    return True
 
 
 # --- Mise à jour faite : prévenir, puis proposer de redémarrer -----------------------------------

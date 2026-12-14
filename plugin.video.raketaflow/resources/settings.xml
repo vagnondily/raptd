@@ -189,6 +189,7 @@
   </category>
   <category label="32100">
     <setting type="action" label="32101" action="RunPlugin(plugin://plugin.video.raketaflow/?a=setup)" />
+    <setting id="self_update" type="bool" label="33416" default="true" />
     <setting type="action" label="32987" action="RunPlugin(plugin://plugin.video.raketaflow/?a=update)" />
     <setting type="action" label="32886" action="RunPlugin(plugin://plugin.video.raketaflow/?a=repair)" />
     <setting type="action" label="32760" action="RunPlugin(plugin://plugin.video.raketaflow/?a=language)" />

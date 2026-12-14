@@ -157,10 +157,11 @@ def check_vstream_update():
 
 def auto_updates():
     """Mises à jour automatiques des add-ons (vStream compris) : comme le veut Raketa Flow."""
-    value = kodi.jsonrpc('Settings.GetSettingValue', {'setting': 'general.addonupdates'})
-    if value and value.get('value') == 2:          # « Jamais » : on repasse en automatique
-        kodi.jsonrpc('Settings.SetSettingValue', {'setting': 'general.addonupdates', 'value': 0})
-        kodi.log('Mises à jour automatiques des add-ons réactivées')
+    from . import updater
+    if updater.auto_enabled():
+        updater.ensure_auto_update()     # Kodi en automatique, rien qui bloque Raketa Flow
+    # Option coupée : c'est l'utilisateur qui décide, on ne touche pas au réglage de Kodi
+    # (le repasser en automatique mettrait aussi Raketa Flow à jour sans lui demander).
 
 
 # --- TV en direct ------------------------------------------------------------------------------
