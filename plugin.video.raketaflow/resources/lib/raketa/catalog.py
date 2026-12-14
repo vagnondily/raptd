@@ -281,6 +281,21 @@ def convert(item, widget=False, anime=False):
     return None
 
 
+def order_seasons(entries, specials_label=''):
+    """Saisons d'une série : la saison 1 d'abord, les épisodes spéciaux (saison 0) à la fin.
+
+    TMDB range la « saison 0 » (bonus, épisodes spéciaux) en tête : on tombait dessus en ouvrant
+    une série, et ses épisodes n'ont presque jamais de source."""
+    specials = [e for e in entries if e.get('kind') == 'season' and e.get('season') == 0]
+    if not specials:
+        return entries
+    if specials_label:
+        for entry in specials:
+            count = re.search(r'\((\d+)\)\s*$', entry.get('title') or '')
+            entry['title'] = specials_label + (' (%s)' % count.group(1) if count else '')
+    return [e for e in entries if e not in specials] + specials
+
+
 def content_type(entries):
     """Type de contenu Kodi déduit de la majorité des éléments."""
     counts = {}

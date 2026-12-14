@@ -41,6 +41,26 @@
         <font>font30_title</font><textcolor>text</textcolor>
         <label>$INFO[VideoPlayer.Title]</label>
       </control>
+      <!-- Source qui joue (lien ou torrent, avec son nom) et vérification de la durée : on sait si
+           c'est la bonne vidéo. « Source » dans la rangée du bas pour en changer ou la signaler. -->
+      <control type="label">
+        <left>120</left><top>176</top><width>1040</width><height>34</height>
+        <font>font12</font><textcolor>dim</textcolor>
+        <label>$INFO[Window(Home).Property(raketa.source.label)]</label>
+        <visible>!VideoPlayer.Content(livetv) + !String.IsEmpty(Window(Home).Property(raketa.source.label))</visible>
+      </control>
+      <control type="label">
+        <left>120</left><top>208</top><width>1040</width><height>34</height>
+        <font>font12</font><textcolor>ok</textcolor>
+        <label>$INFO[Window(Home).Property(raketa.source.check)]</label>
+        <visible>!VideoPlayer.Content(livetv) + String.StartsWith(Window(Home).Property(raketa.source.check),✓)</visible>
+      </control>
+      <control type="label">
+        <left>120</left><top>208</top><width>1040</width><height>34</height>
+        <font>font12</font><textcolor>warn</textcolor>
+        <label>$INFO[Window(Home).Property(raketa.source.check)]</label>
+        <visible>!VideoPlayer.Content(livetv) + String.StartsWith(Window(Home).Property(raketa.source.check),!)</visible>
+      </control>
       <control type="label">
         <left>1500</left><top>60</top><width>300</width><height>60</height>
         <font>font20_title</font><textcolor>dim</textcolor><align>right</align>

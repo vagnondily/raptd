@@ -2,7 +2,7 @@
 """Classement des sources : langue, qualité, hébergeur. Sans dépendance à Kodi."""
 import re
 
-from . import debrid, textmatch
+from . import debrid, hoststats, textmatch
 
 # Ordres de langue proposés dans les réglages (même ordre que settings.xml).
 LANG_ORDERS = (
@@ -38,6 +38,7 @@ class Prefs(object):
         self.debrid_first = debrid_first
         self.prefer_hdr = prefer_hdr               # TV HDR : HDR10 / Dolby Vision d'abord, à qualité égale
         self.prefer_surround = prefer_surround     # barre de son / ampli : 5.1 / Atmos d'abord
+        self.host_stats = {}                       # hébergeurs appris sur cette box (hoststats)
 
 
 def _host_list(text):
@@ -58,6 +59,45 @@ def describe(candidate):
     if candidate.get('debrid'):
         parts.append('Premium')
     return ' · '.join(parts)
+
+
+def is_ideal(cand, prefs):
+    """Source qui remplit toutes les règles (première langue voulue, bonne qualité, hébergeur
+    fiable) : inutile d'attendre les sites lents, on lance."""
+    if not cand or cand.get('below_min') or cand.get('cam'):
+        return False
+    if (cand.get('lang') or prefs.unknown_lang) != prefs.langs[0]:
+        return False
+    wanted = min(1080, prefs.max_height or 1080)
+    if (cand.get('height') or 0) < max(wanted, prefs.min_height):
+        return False
+    return not _is_shaky(cand, prefs)
+
+
+def _is_shaky(cand, prefs):
+    return bool(prefs.host_stats) and hoststats.unreliable(prefs.host_stats, hoststats.host_key(cand))
+
+
+def duration_verdict(total, runtime_minutes, kind=''):
+    """La vidéo a-t-elle la durée du titre ? 'ok', 'short' (sans doute un extrait, une bande-annonce
+    ou un faux), 'very_short' (moins d'un quart : certainement pas le titre) ou '' (on ne sait pas).
+
+    TMDB arrondit et les génériques varient : seule une vidéo BEAUCOUP plus courte est signalée."""
+    try:
+        total, expected = float(total or 0), float(runtime_minutes or 0) * 60
+    except (TypeError, ValueError):
+        return ''
+    if total <= 0 or expected <= 0:
+        return ''
+    if kind == 'episode':
+        if expected < 15 * 60:
+            return ''                    # épisodes très courts : durée trop variable
+        short = total < expected * 0.35
+    else:
+        short = total < expected * 0.4 and expected - total > 30 * 60
+    if not short:
+        return 'ok'
+    return 'very_short' if total < expected * 0.25 else 'short'
 
 
 def _without_title(text, title):
@@ -138,11 +178,15 @@ def rank(candidates, prefs):
         # Bonus premium (réglages) : départage deux sources de même langue et même définition.
         extra = (2 if prefs.prefer_hdr and cand.get('hdr') == 'dv' else 1 if prefs.prefer_hdr and cand.get('hdr') else 0) \
             + (1 if prefs.prefer_surround and cand.get('audio') else 0)
+        # Hébergeur qui rate presque toujours sur cette box : après les autres de même langue
+        # (chaque lien mort coûte jusqu'à 30 s d'attente).
+        shaky = 1 if prefs.host_stats and not premium and hoststats.unreliable(
+            prefs.host_stats, hoststats.host_key(cand)) else 0
         # Toujours d'abord « respecte la qualité minimale », puis langue/qualité selon le réglage.
         if prefs.quality_first:
-            key = (below, -height, -extra, lang_rank, host_rank, cand.get('order', 0))
+            key = (below, -height, shaky, -extra, lang_rank, host_rank, cand.get('order', 0))
         else:
-            key = (below, lang_rank, -height, -extra, host_rank, cand.get('order', 0))
+            key = (below, lang_rank, shaky, -height, -extra, host_rank, cand.get('order', 0))
         cand = dict(cand)
         cand['score_key'] = key
         cand['below_min'] = below

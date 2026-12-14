@@ -20,7 +20,8 @@ import xbmcgui
 import xbmcplugin
 import xbmcaddon
 
-from . import catalog, crawler, debrid, details, kodi, linkcheck, nextup, sources, store, torrents, trailer, vstream
+from . import (catalog, crawler, debrid, details, hoststats, kodi, linkcheck, nextup, sources, store, sync,
+               torrents, trailer, vstream)
 from .kodi import T
 
 PLAYING_PROPERTY = 'raketa.playing'
@@ -36,10 +37,13 @@ TORRENT_TIMEOUT = 300   # mise en mémoire d'un torrent par Elementum
 TORRENT_TRIES = 3       # torrents essayés l'un après l'autre s'ils ne démarrent pas
 ELEMENTUM_PENDING = 'raketa.elementum.pending'
 PENDING_MAX_AGE = 900   # titre confié à Elementum : reconnu s'il démarre dans les 15 minutes
+BAD_MAX_AGE = 60 * 24 * 3600   # source signalée « mauvaise » : écartée 60 jours pour ce titre
+SOURCE_LABEL = 'raketa.source.label'   # source qui joue, affichée dans les commandes du lecteur
+SOURCE_CHECK = 'raketa.source.check'   # « ✓ durée vérifiée » ou « ! durée bien plus courte »
 
 
 def prefs_from_settings():
-    return sources.Prefs(
+    prefs = sources.Prefs(
         lang_order=kodi.setting_int('lang_order', 0),
         min_quality=kodi.setting_int('min_quality', 2),
         max_quality=kodi.setting_int('max_quality', 0),
@@ -53,6 +57,8 @@ def prefs_from_settings():
         prefer_hdr=kodi.setting_bool('prefer_hdr', False),
         prefer_surround=kodi.setting_bool('prefer_surround', False),
     )
+    prefs.host_stats = hoststats.load()        # hébergeurs souvent morts sur cette box : après les autres
+    return prefs
 
 
 def resume_store():
@@ -65,6 +71,54 @@ def intro_memory():
 
 def source_cache():
     return store.Cache(os.path.dirname(kodi.profile_path('sources', 'index')))
+
+
+def source_id(cand):
+    """Identité stable d'une source : le torrent (empreinte, sinon aimant) ou le lien vStream."""
+    cand = cand or {}
+    if cand.get('hash') or cand.get('uri'):
+        return 't:' + (cand.get('hash') or cand.get('uri'))
+    return cand.get('path') or ''
+
+
+def _local_bad(key, cache=None):
+    if not key:
+        return set()
+    entry = (cache or source_cache()).get('bad|' + key, BAD_MAX_AGE) or {}
+    return set(entry.get('ids') or [])
+
+
+def bad_sources(key, cache=None):
+    """Sources écartées pour ce titre : sur cette box et sur les autres box reliées."""
+    ids = _local_bad(key, cache)
+    if key and cache is None:
+        try:
+            ids |= sync.shared_bad(key)
+        except Exception as error:
+            kodi.log('Partage : %s' % error, xbmc.LOGWARNING)
+    return ids
+
+
+def mark_bad(key, ident, cache=None):
+    """« Mauvaise source » : plus jamais choisie pour ce titre (60 jours), ni sur les autres box."""
+    if not key or not ident:
+        return
+    cache_given = cache is not None
+    cache = cache or source_cache()
+    ids = _local_bad(key, cache)
+    ids.add(ident)
+    cache.put('bad|' + key, {'ids': sorted(ids)[-80:]})
+    if not cache_given:
+        sync.note_bad(key, ident)
+
+
+def without_bad(cands, key, cache=None):
+    bad = bad_sources(key, cache)
+    return [c for c in cands if source_id(c) not in bad] if bad else list(cands)
+
+
+def torrent_cache_key(key):
+    return (key or '') + '|torrents'
 
 
 def publish_continue_flag(has_entries=None):
@@ -250,6 +304,8 @@ def _complete_details(work_info):
         work_info['art'] = merged
         work_info['plot'] = work_info.get('plot') or found.get('plot', '')
         work_info['genres'] = work_info.get('genres') or ' / '.join(found.get('genres') or [])
+        if found.get('runtime') and not work_info.get('runtime'):
+            work_info['runtime'] = int(found['runtime'])       # minutes : la vidéo est-elle la bonne ?
         if not work_info.get('meta'):
             work_info['meta'] = details.meta_line(found.get('year'), ' / '.join(found.get('genres') or []),
                                                   found.get('runtime') if work_info.get('kind') != 'episode' else 0,
@@ -433,6 +489,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
     dialog = xbmcgui.DialogProgress()
     dialog.create(kodi.NAME, T(32301))
     state = {'resolved': handle is None or handle < 0}
+    host_stats = hoststats.load()
 
     def on_try(index, cand):
         text = T(32302) % (index + 1, total, sources.describe(cand))
@@ -450,14 +507,22 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             path = debrid.unrestrict(cand) or path     # lien direct du compte premium, sinon vStream
         item = _listitem(work_info, path, resume_at)
         kodi.HOME.setProperty(PLAYING_PROPERTY, json.dumps(dict(work_info, source=cand['path'],
-                                                                source_lang=cand.get('lang') or '')))
+                                                                source_lang=cand.get('lang') or '',
+                                                                source_label=T(33321) % sources.describe(cand))))
+        began = time.time()
         if not state['resolved']:
             xbmcplugin.setResolvedUrl(handle, True, item)
             state['resolved'] = True
         else:
             watcher.play(path, item)
-        if _wait_for_start(watcher, timeout, dialog.iscanceled):
+        # Un hébergeur qui démarre d'habitude en 4 s n'a pas besoin de 30 s d'attente.
+        wait = hoststats.wait_for(host_stats, hoststats.host_key(cand), timeout)
+        if _wait_for_start(watcher, wait, dialog.iscanceled):
+            hoststats.record(cand, True, time.time() - began)
+            kodi.log('Démarrage en %.1f s : %s' % (time.time() - began, sources.describe(cand)))
             return True
+        if not dialog.iscanceled():
+            hoststats.record(cand, False)
         kodi.log('Source sans lecture : %s' % sources.describe(cand))
         if xbmc.Player().isPlaying():
             xbmc.Player().stop()
@@ -474,6 +539,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             info = dict((k, winner[k]) for k in ('host', 'lang', 'height', 'site', 'hdr', 'audio') if winner.get(k))
             resume_store().update(work_info['key'], last_source=winner['path'], last_source_info=info,
                                   **_entry_fields(work_info))
+            sync.note_link(work_info['key'], winner['path'], info)    # les autres box reliées aussi
         if resume_at:
             _seek_to(resume_at)
         return True
@@ -668,6 +734,9 @@ def play_work(handle, params, kodi_resume_flag=False, manual=False):
         _play_work(handle, params, kodi_resume_flag, manual)
     finally:
         clear_loading()
+        job, TorrentPrefetch._current = TorrentPrefetch._current, None
+        if job:
+            job.stop()                     # torrents préparés pour rien : Burst s'arrête
 
 
 def _play_work(handle, params, kodi_resume_flag=False, manual=False):
@@ -706,21 +775,44 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
 
     saved = resume_store().get(key) or {}
     remembered = saved.get('last_source')
+    remembered_info = saved.get('last_source_info') or {}
+    shared = None
+    if not remembered and not manual:
+        shared = _shared_link(key)            # trouvé par une autre box reliée : pas de recherche
+        if shared:
+            remembered, remembered_info = shared['path'], shared['info']
     tried = None
     if remembered and kodi.setting_bool('remember_source', True) and not manual \
             and kodi.setting_bool('autoplay', True):
-        # Le lien qui a marché la dernière fois part tout de suite, sans nouvelle recherche.
-        cand = dict(saved.get('last_source_info') or {}, path=remembered)
+        # Le lien qui a marché la dernière fois (ici ou sur une autre box) part tout de suite.
+        cand = dict(remembered_info, path=remembered)
         cand.setdefault('host', T(32308))
-        set_loading(work_info, T(32324))
+        set_loading(work_info, T(33345) if shared else T(32324))
         if play_candidates(handle, [cand], work_info, resume_at, stop_first=handle is None or handle < 0):
+            if shared:
+                kodi.log('%s : lien d\'une autre box, lancé sans recherche' % work.title)
             return
-        kodi.log('%s : le lien mémorisé ne marche plus, nouvelle recherche' % work.title)
+        kodi.log('%s : le lien %s ne marche plus, nouvelle recherche'
+                 % (work.title, 'partagé' if shared else 'mémorisé'))
         tried = remembered
-        resume_store().update(key, last_source='', last_source_info={})
+        if shared:
+            sync.drop_link(key)               # les autres box ne l'essaieront plus
+        else:
+            resume_store().update(key, last_source='', last_source_info={})
         if handle is not None and handle >= 0:
             _hide_kodi_failure()
             handle = -1                    # Kodi a déjà eu sa réponse : la suite lance elle-même
+    if (not remembered and not manual and kodi.setting_bool('autoplay', True)
+            and kodi.setting_int('elementum_fallback', 0) == 0 and _shared_torrent(work_info)):
+        # Une autre box a lancé ce titre en torrent (vStream n'avait rien) : tout de suite, sans
+        # recherche. S'il ne démarre plus, la recherche normale suit.
+        quick = {}
+        if try_elementum(handle, work_info, resume_at, state=quick, search=False):
+            return
+        if quick.get('told'):
+            return                             # Retour pendant l'essai
+        if quick.get('resolved'):
+            handle = -1
     candidates = []
 
     set_loading(work_info, T(32309))
@@ -747,6 +839,8 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
 
     preview = trailer.Trailer(work_info, before_play=release_kodi)   # à droite du résumé pendant la recherche
     preview.start()
+    TorrentPrefetch.start_for(work_info)         # box puissante : torrents cherchés en même temps
+    search_began = time.time()
 
     def to_background():
         """Retour pendant la recherche : la fenêtre se ferme, la recherche continue.
@@ -812,6 +906,8 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
     back_watch.start()
     try:
         ranked, results, dropped, _ = find_ranked(work, key, progress, stopped)
+        ranked = without_bad(ranked, key)          # sources signalées « mauvaises » pour ce titre
+        kodi.log('%s : recherche des liens en %.1f s' % (work.title, time.time() - search_began))
         cancelled = stopped()
         if bg['on'] and not cancelled:
             cancelled = not _wait_for_user(bg['token'])
@@ -918,6 +1014,75 @@ def _released_date(work_info):
     return work_info.get('released', '')
 
 
+class TorrentPrefetch(object):
+    """Box puissante : la liste des torrents est demandée à Elementum PENDANT la recherche vStream.
+    Si vStream ne trouve rien (ou que ses liens sont morts), les torrents sont déjà là : plus
+    d'une à deux minutes gagnées. Jamais sur une petite box (Burst prend réseau et processeur).
+    Pas de xbmc.Monitor ici (fil de courte durée) : de simples pauses."""
+
+    _current = None
+
+    def __init__(self, work_info):
+        self.key = work_info.get('key')
+        self.work_info = dict(work_info)
+        self.done = threading.Event()
+        self.cancel = threading.Event()
+        self.result = None
+
+    @classmethod
+    def start_for(cls, work_info):
+        if not _prefetch_wanted(work_info):
+            return None
+        job = cls(work_info)
+        cls._current = job
+        worker = threading.Thread(target=job._run)
+        worker.daemon = True
+        worker.start()
+        kodi.log('%s : torrents préparés en parallèle' % work_info.get('title', ''))
+        return job
+
+    @classmethod
+    def take(cls, key):
+        job = cls._current
+        if job and job.key == key and not job.cancel.is_set():
+            cls._current = None
+            return job
+        return None
+
+    def _run(self):
+        from . import perf, setup
+        try:
+            if not perf._daemon_answers(1):
+                return                            # Elementum endormi : il sera réveillé s'il le faut
+            if setup.apply_elementum_rules():
+                for _ in range(20):               # il relit ses réglages
+                    time.sleep(0.5)
+                    if self.cancel.is_set() or perf._daemon_answers(1):
+                        break
+            if not self.cancel.is_set():
+                self.result = torrents.fetch(self.work_info, should_stop=self.cancel.is_set)
+        except Exception as error:
+            kodi.log('Torrents préparés : %s' % error, xbmc.LOGWARNING)
+        finally:
+            self.done.set()
+
+    def stop(self):
+        self.cancel.set()
+
+
+def _prefetch_wanted(work_info):
+    if kodi.setting_int('elementum_fallback', 0) != 0 or not kodi.setting_bool('torrent_prefetch', True):
+        return False
+    if not elementum_url(work_info) or not work_info.get('key'):
+        return False
+    from . import perf
+    if perf.light_mode() or not kodi.has_addon(ELEMENTUM_ID):
+        return False
+    if torrents.not_released({'kind': work_info.get('kind'), 'released': work_info.get('released')}):
+        return False
+    return torrents.has_list_mode(_elementum_version())
+
+
 def _torrent_search(work_info, dialog):
     """Torrents trouvés par Elementum, sur l'écran de recherche de Raketa Flow (la barre avance
     pendant que Burst interroge les sites). None : Elementum ne sait pas les donner en liste."""
@@ -931,10 +1096,19 @@ def _torrent_search(work_info, dialog):
         dialog.update(set_progress(T(33312), pct, step=2), T(33312))
         return dialog.iscanceled()
 
+    job = TorrentPrefetch.take(work_info.get('key'))
+    if job:
+        while not job.done.wait(0.5):             # recherche commencée pendant celle de vStream
+            if stop():
+                job.stop()
+                return 'stop'
+        if isinstance(job.result, list):
+            kodi.log('%s : torrents déjà prêts (%d)' % (work_info.get('title', ''), len(job.result)))
+            return job.result
     return torrents.fetch(work_info, should_stop=stop)
 
 
-def try_elementum(handle, work_info, resume_at=0, asked=False, state=None):
+def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_shared=True, search=True):
     """Réglage « Si vStream ne trouve rien » : chercher en torrent automatiquement, demander ou jamais.
 
     Mêmes règles que pour vStream, sans aucune liste de choix : Elementum cherche, Raketa Flow
@@ -974,32 +1148,75 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None):
                 perf.elementum_settle(should_stop=dialog.iscanceled)   # relit ses réglages
         except Exception as error:
             kodi.log('Règles Elementum : %s' % error, xbmc.LOGWARNING)
-        found = _torrent_search(work_info, dialog)
+        shared = _shared_torrent(work_info) if use_shared else None
+        found = 'shared' if shared else _torrent_search(work_info, dialog)
     finally:
         dialog.close()
     if found == 'stop':
         clear_loading()
         _told(state)
         return False
+    if found == 'shared':
+        # Torrent qui a marché sur une autre box reliée : lancé sans attendre la recherche de Burst.
+        kodi.log('%s : torrent d\'une autre box, sans recherche' % title)
+        if _play_torrents(handle, [shared], work_info, resume_at, state):
+            return True
+        sync.drop_torrent(work_info.get('key'))
+        if state is not None and state.get('told'):
+            return False                           # Retour pendant l'essai : on s'arrête là
+        if handle is not None and handle >= 0:
+            _hide_kodi_failure()
+            handle = -1                            # Kodi a eu sa réponse avec ce premier torrent
+        if not search:
+            return False                           # (lancement rapide : la recherche vStream suit)
+        return try_elementum(handle, work_info, resume_at, asked=True, state=state, use_shared=False)
     if found is None:
-        attempts = [(url, '')]                     # ancienne version : Elementum choisit seul
-    else:
-        ranked, rejected, fakes = torrents.rank(found, prefs_from_settings(), work_info)
-        kodi.log('%s : %d torrents, %d gardés, %d écartés dont %d faux fichiers'
-                 % (title, len(found), len(ranked), rejected, fakes))
-        if not ranked:
-            clear_loading()
-            kodi.notify((T(33314) if fakes else T(33315)) % title, ms=7000)
-            if state is not None:
-                state['told'] = fakes > 0          # que des faux : rien d'autre à proposer
-            return False
-        attempts = [(torrents.play_url(cand, work_info), torrents.describe(cand))
-                    for cand in ranked[:TORRENT_TRIES]]
-    remember_elementum(work_info)
-    for index, (play, label) in enumerate(attempts):
+        return _play_torrents(handle, [{'play': url, 'label': ''}], work_info, resume_at, state)
+    ranked, rejected, fakes = torrents.rank(found, prefs_from_settings(), work_info)
+    ranked = without_bad(ranked, work_info.get('key'))     # torrents signalés « mauvais » pour ce titre
+    kodi.log('%s : %d torrents, %d gardés, %d écartés dont %d faux fichiers'
+             % (title, len(found), len(ranked), rejected, fakes))
+    if not ranked:
+        clear_loading()
+        kodi.notify((T(33314) if fakes else T(33315)) % title, ms=7000)
+        if state is not None:
+            state['told'] = fakes > 0              # que des faux : rien d'autre à proposer
+        return False
+    slim = [torrent_entry(cand, work_info) for cand in ranked[:20]]
+    if work_info.get('key'):
+        # Pour « Changer de source » pendant la lecture (et « Mauvaise source » : le suivant).
+        source_cache().put(torrent_cache_key(work_info['key']), {'ranked': slim})
+    return _play_torrents(handle, slim[:TORRENT_TRIES], work_info, resume_at, state)
+
+
+def torrent_entry(cand, work_info):
+    """Ce qu'on garde d'un torrent classé : de quoi le relancer et le montrer à l'utilisateur."""
+    keep = dict((k, cand.get(k)) for k in ('name', 'provider', 'seeds', 'peers', 'size', 'height', 'lang',
+                                          'hash', 'uri') if cand.get(k) not in (None, ''))
+    keep['play'] = torrents.play_url(cand, work_info)
+    keep['label'] = torrents.describe(cand)
+    return keep
+
+
+def torrent_label(entry):
+    """« Torrent : 1080p · MULTI · 400 ↑ · 1.9 GB — Film.2026.MULTI.1080p.WEB » (lecteur)."""
+    text = T(33322) % (entry.get('label') or 'Elementum')
+    if entry.get('name'):
+        text += u'  —  ' + entry['name'][:90]
+    return text
+
+
+def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
+    """Lance les torrents donnés, dans l'ordre, sur l'écran de Raketa Flow ; le suivant si l'un ne
+    donne pas de vidéo. Si Kodi attend encore la réponse (handle), il reçoit le premier."""
+    title = work_info.get('title', '')
+    for index, entry in enumerate(entries):
         if index and not _next_torrent_pause():
             _told(state)
             break                                  # Retour : on n'essaie pas le suivant
+        play, label = entry['play'], entry.get('label') or ''
+        playing_info = dict(work_info, source=play, torrent=entry, source_label=torrent_label(entry))
+        remember_elementum(playing_info)           # reconnu quand Elementum relance la lecture
         # Pendant la mise en mémoire, la fenêtre d'Elementum prend l'aspect de l'écran de Raketa
         # Flow (même image, même résumé) : sa barre montre l'avancement.
         set_loading(work_info, T(33316) % label if label else T(33317))
@@ -1007,7 +1224,7 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None):
         kodi.HOME.setProperty('raketa.loading.pct', '')
         kodi.HOME.setProperty('raketa.loading.torrent', '1')
         watcher = _Watcher()
-        kodi.HOME.setProperty(PLAYING_PROPERTY, json.dumps(dict(work_info, source=play)))
+        kodi.HOME.setProperty(PLAYING_PROPERTY, json.dumps(playing_info))
         item = _listitem(work_info, play, 0)
         if handle is not None and handle >= 0:
             xbmcplugin.setResolvedUrl(handle, True, item)
@@ -1023,10 +1240,12 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None):
             if not torrents.is_video_path(playing):
                 # Le torrent annonçait un film mais contient un programme ou une archive.
                 kodi.log('%s : fichier qui n\'est pas une vidéo, écarté : %s' % (title, playing), xbmc.LOGWARNING)
+                mark_bad(work_info.get('key'), source_id(entry))
                 xbmc.Player().stop()
                 kodi.notify(T(33318), ms=6000)
                 continue
             clear_loading()
+            sync.note_torrent(work_info.get('key'), entry)     # les autres box reliées aussi
             if resume_at:
                 _seek_to(resume_at)
             return True
@@ -1130,6 +1349,11 @@ def _wait_for_torrent(watcher, timeout=TORRENT_TIMEOUT):
         if watcher.started or watcher.is_running():
             return True
         if watcher.error or monitor.abortRequested():
+            return False
+        if time.time() - begin > 3 and xbmc.getCondVisibility('Window.IsVisible(okdialog) + !Player.HasMedia'):
+            # Elementum a abandonné ce torrent et Kodi affiche « Échec de la lecture » : on referme
+            # le message (le torrent suivant prend le relais, rien n'est cassé).
+            xbmc.executebuiltin('Dialog.Close(okdialog,true)')
             return False
         busy = xbmc.getCondVisibility('Window.IsActive(busydialog) | Window.IsActive(busydialognocancel)'
                                       ' | Window.IsVisible(progressdialog) | Window.IsVisible(selectdialog)'
@@ -1743,16 +1967,49 @@ def _instant_source(key):
         return {'path': local, 'host': T(33068), 'offline': True}
     saved = resume_store().get(key) or {}
     remembered = saved.get('last_source')
-    if remembered and kodi.setting_bool('remember_source', True):
+    if not kodi.setting_bool('remember_source', True):
+        return None
+    if remembered:
         cand = dict(saved.get('last_source_info') or {}, path=remembered)
+        cand.setdefault('host', T(32308))
+        return cand
+    shared = _shared_link(key)
+    if shared:
+        cand = dict(shared['info'], path=shared['path'], shared=True)
         cand.setdefault('host', T(32308))
         return cand
     return None
 
 
 def _forget_instant(key, cand):
-    if not cand.get('offline'):
+    if cand.get('shared'):
+        sync.drop_link(key)
+    elif not cand.get('offline'):
         resume_store().update(key, last_source='', last_source_info={})
+
+
+def _shared_link(key):
+    """Lien qui a démarré sur une autre box reliée, s'il n'a pas été écarté pour ce titre."""
+    try:
+        shared = sync.shared_link(key)
+    except Exception as error:
+        kodi.log('Partage : %s' % error, xbmc.LOGWARNING)
+        return None
+    if shared and shared['path'] not in bad_sources(key):
+        return shared
+    return None
+
+
+def _shared_torrent(work_info):
+    key = work_info.get('key')
+    try:
+        entry = sync.shared_torrent(key)
+    except Exception as error:
+        kodi.log('Partage : %s' % error, xbmc.LOGWARNING)
+        return None
+    if entry and entry.get('play') and source_id(entry) not in bad_sources(key):
+        return entry
+    return None
 
 
 def _playing_info():
@@ -1843,40 +2100,108 @@ def reconnect(info, position):
 
 
 def change_source():
-    """« Changer de source » pendant la lecture : la liste complète, la source en cours marquée."""
+    """« Changer de source » pendant la lecture : la source en cours marquée, les autres liens et
+    les torrents trouvés, et « Mauvaise source » pour l'écarter de ce titre et passer à la suivante.
+    La nouvelle source reprend au même endroit."""
     info = _playing_info()
     if not info.get('play_url'):
         return
-    params = dict(parse_qsl(urlsplit(info['play_url']).query))
-    work, work_info = work_from_params(params)
-    work_info['art'] = info.get('art') or {}
-    ranked = (source_cache().get(work_info['key'], SOURCES_MAX_AGE) or {}).get('ranked') or []
-    if not ranked:
+    work, work_info, current, ranked, torrent_list = _playing_context(info)
+    key = work_info['key']
+    if not ranked and not torrent_list:
         # Pas de liste en mémoire : recherche visible et annulable (sinon le bouton semble mort).
         dialog = xbmcgui.DialogProgress()
         dialog.create(kodi.NAME, T(32310) % work_info['title'])
         try:
-            ranked, _, _, _ = find_ranked(work, work_info['key'],
-                                          progress=lambda text, pct: dialog.update(pct, text),
+            ranked, _, _, _ = find_ranked(work, key, progress=lambda text, pct: dialog.update(pct, text),
                                           should_stop=dialog.iscanceled)
+            ranked = without_bad(ranked, key)
             if dialog.iscanceled():
                 return
         finally:
             dialog.close()
-    if not ranked:
+    options = source_choices(ranked[:40], torrent_list, current)
+    if not [o for o in options if o[1] != 'bad']:
         kodi.notify(T(32317))
         return
-    labels = []
-    for cand in ranked[:40]:
-        mark = '▶ ' if cand['path'] == info.get('source') else ''
-        labels.append('%s%s  —  %s' % (mark, sources.describe(cand), cand.get('label', '')))
-    choice = xbmcgui.Dialog().select(T(32316), labels)
+    choice = xbmcgui.Dialog().select(T(32316), [label for label, _, _ in options])
     if choice < 0:
         return
+    _, kind, chosen = options[choice]
     try:
         position = int(xbmc.Player().getTime())
     except RuntimeError:
         position = 0
-    chosen = ranked[choice]
-    play_candidates(None, [chosen] + [c for c in ranked if c is not chosen], work_info,
-                    position if position > 30 else 0)
+    position = position if position > 30 else 0
+    if kind == 'bad':
+        report_bad(work_info, info, current, ranked, torrent_list, position)
+        return
+    if kind == 'torrent':
+        _stop_current()
+        rest = [e for e in torrent_list if e is not chosen]
+        _play_torrents(None, [chosen] + rest[:TORRENT_TRIES - 1], work_info, position)
+        return
+    play_candidates(None, [chosen] + [c for c in ranked if c is not chosen], work_info, position)
+
+
+def _playing_context(info):
+    """Titre qui joue : (œuvre, infos, source en cours, liens restants, torrents restants)."""
+    params = dict(parse_qsl(urlsplit(info['play_url']).query))
+    work, work_info = work_from_params(params)
+    work_info['art'] = info.get('art') or {}
+    for keep in ('runtime', 'plot', 'meta', 'genres', 'imdb'):
+        if info.get(keep):
+            work_info[keep] = info[keep]
+    key = work_info['key']
+    current_torrent = info.get('torrent') or {}
+    current = source_id(current_torrent) if current_torrent else info.get('source') or ''
+    ranked = without_bad((source_cache().get(key, SOURCES_MAX_AGE) or {}).get('ranked') or [], key)
+    torrent_list = without_bad((source_cache().get(torrent_cache_key(key), SOURCES_MAX_AGE) or {})
+                               .get('ranked') or [], key)
+    return work, work_info, current, ranked, torrent_list
+
+
+def reject_playing(info):
+    """Vérification de durée : la vidéo qui joue n'est pas la bonne. Source écartée, suivante du début."""
+    if not info.get('play_url'):
+        return False
+    _, work_info, current, ranked, torrent_list = _playing_context(info)
+    return report_bad(work_info, info, current, ranked, torrent_list, 0)
+
+
+def report_bad(work_info, info, current, ranked, torrent_list, position):
+    """« Mauvaise source » : écartée de ce titre (et oubliée si c'était le lien retenu), puis la
+    suivante au même endroit : un autre torrent si c'en était un, sinon un autre lien."""
+    key = work_info['key']
+    mark_bad(key, current)
+    if current and current == (resume_store().get(key) or {}).get('last_source'):
+        resume_store().update(key, last_source='', last_source_info={})
+    kodi.log('%s : source signalée mauvaise (%s)' % (work_info.get('title', ''), current))
+    kodi.notify(T(33327), ms=5000)
+    other_torrents = [e for e in torrent_list if source_id(e) != current]
+    other_links = [c for c in ranked if c.get('path') != current]
+    if info.get('torrent') and other_torrents:
+        _stop_current()
+        return _play_torrents(None, other_torrents[:TORRENT_TRIES], work_info, position)
+    if other_links:
+        return play_candidates(None, other_links, work_info, position, stop_first=True)
+    if other_torrents:
+        _stop_current()
+        return _play_torrents(None, other_torrents[:TORRENT_TRIES], work_info, position)
+    kodi.notify(T(32317))
+    return False
+
+
+def source_choices(ranked, torrent_list, current):
+    """Lignes de « Changer de source » : (texte, sorte, source). La source en cours est marquée ▶ ;
+    « Mauvaise source » en tête quand on sait ce qui joue."""
+    options = []
+    if current:
+        options.append((T(33326), 'bad', None))
+    for cand in ranked:
+        mark = u'▶ ' if cand.get('path') == current else ''
+        options.append((u'%s%s  —  %s' % (mark, sources.describe(cand), cand.get('label', '')), 'link', cand))
+    for entry in torrent_list:
+        mark = u'▶ ' if source_id(entry) == current else ''
+        options.append((mark + torrent_label(entry), 'torrent', entry))
+    return options

@@ -16,6 +16,7 @@ MAX_LISTINGS = 14        # dossiers ouverts par résultat
 ENOUGH_GOOD = 4          # on s'arrête quand on a assez de bonnes sources
 SOFT_BUDGET = 12         # s : passé ce délai, une bonne source suffit pour lancer la lecture
 HARD_BUDGET = 35         # s : passé ce délai, n'importe quelle source suffit
+QUICK_BUDGET = 3         # s : une source idéale (1re langue, bonne qualité, hébergeur fiable) suffit
 
 
 class Work(object):
@@ -179,7 +180,7 @@ def site_label(item):
 
 def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda text, pct: None,
                  parallel=3, texts=TEXTS, soft_budget=SOFT_BUDGET, hard_budget=HARD_BUDGET,
-                 clock=time.time, sleep=time.sleep):
+                 clock=time.time, sleep=time.sleep, quick_budget=QUICK_BUDGET):
     """Cherche, explore et classe les sources. Renvoie (sources triées, résultats retenus, écartées)."""
     results = []
     for cat in work.search_cats():
@@ -255,6 +256,8 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
         waited = clock() - begin
         if (waited > soft_budget and good) or (waited > hard_budget and ranked):
             break                     # assez attendu : on lance avec ce qu'on a
+        if waited > quick_budget and ranked and sources.is_ideal(ranked[0], prefs):
+            break                     # la source idéale est là : inutile d'attendre les sites lents
         if results:
             progress(status(len(ranked)), pct())      # sites en cours, sources trouvées, pourcentage
         sleep(0.5)

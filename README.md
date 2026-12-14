@@ -132,6 +132,9 @@ Ensuite :
 - **Retour pendant la recherche** : elle continue en arrière-plan (une petite barre l’indique) et le titre se lance dès qu’il est prêt. Si tu choisis un autre titre entre-temps, Raketa Flow demande s’il faut le **lire après** (il passe dans À suivre) ou **maintenant**.
 - **Qualité adaptative** : si la vidéo cale plusieurs fois, Raketa Flow passe à la source plus légère au même endroit. Quand la connexion redevient rapide pendant 10 minutes, il propose de revenir à la qualité d’origine. Désactivable dans les réglages.
 - Le lien qui a marché est retenu pour la fois suivante. Pour choisir toi-même : menu contextuel du titre (touche Menu ou appui long sur OK), puis **Choisir une source**.
+- **Quelle source joue ?** Dans le lecteur, sous le titre : « Source : uqload · 1080p · MULTI » ou « Torrent : <nom du torrent> », puis « ✓ durée vérifiée » ou « ! durée bien plus courte que le titre ». Si la vidéo est bien plus courte que le titre (un extrait, une bande-annonce ou un faux), Raketa Flow te demande : **Garder cette vidéo** ou **Autre source**.
+- **Changer de source** : bouton **Source** dans la rangée du bas du lecteur. Il liste les autres liens et torrents, et **✕ Mauvaise source** écarte celle qui joue pour ce titre (sur toutes tes box reliées) et lance la suivante.
+- **Saisons** : la saison 1 d'abord, les épisodes spéciaux (saison 0) à la fin, sous le nom « Épisodes spéciaux ».
 
 ### Un lecteur complet
 
@@ -191,11 +194,39 @@ Sur certaines installations (barre de son, enceinte Bluetooth, son de la TV), le
 
 - **Mémoire de lecture** réglée par l’assistant : 64 Mo conseillés sur Mi Box (32 ou 128 Mo au choix), remplie 10 fois plus vite que la lecture. La vidéo prend de l’avance en arrière-plan et ne cale pas.
 - **Torrents** : le cache d’Elementum peut aller sur une **clé USB**.
+- **Lancement éclair** : une source idéale (ta 1re langue, la bonne qualité, un hébergeur fiable) est lancée après 3 s de recherche, sans attendre les sites lents.
+- **Hébergeurs appris** : Raketa Flow retient les hébergeurs qui démarrent vite et ceux qui échouent souvent, et essaie d'abord les fiables.
+- **Box puissante** : les torrents se préparent pendant la recherche vStream (réglage dans l'onglet **Lecture**), pour démarrer tout de suite si vStream n'a rien.
+- **Liens de tes autres box** : un titre déjà trouvé par une autre de tes box se lance sans recherche (voir ci-dessous).
 - **Écran de chargement** pendant la recherche de la source : l’image du titre, son logo, l’année, le genre, la durée, la note, le résumé, tes critères (langues, qualité minimale, compte premium) et l’avancement en clair, pour qu’on ne croie jamais que l’outil a planté :
   - les **3 étapes** (✓ faite, ● en cours) : Recherche du titre, Analyse des sites, Vérification et lancement ;
   - un **pourcentage** à côté de la barre, qui ne fait qu’avancer ;
   - **la bande-annonce** du titre à droite (2.9.0), pendant que Raketa Flow cherche : elle vient de TMDB et passe par l’extension YouTube. Elle s’arrête d’elle-même dès que la vidéo est prête, et ne compte ni dans « Continuer à regarder » ni dans l’historique. Le cadre ne s’affiche qu’une fois l’image en route ; si YouTube ne donne rien, le film n’attend que quelques secondes et les bandes-annonces sont mises en pause pendant 6 heures (2.10.1). **Réglages → Lecture → Bande-annonce pendant la recherche des liens** : avec le son, sans le son ou désactivée. Quand le lien est déjà connu, la vidéo démarre tout de suite, sans bande-annonce. Ce réglage se fait **sur chaque box** : sur une box lente, mets **Désactivée** si la recherche des liens te semble plus lente. L’image noire avec seulement le son, sur Android, est corrigée (2.11.0) ;
   - ce qui se fait en ce moment : « Recherche sur Coflix, French Stream · Analyse des sites : 3/5 · 4 sources prêtes », puis « Source 1/3 : uqload · 1080p · MULTI ». Quand vStream ne donne pas d’image ni de résumé, Raketa Flow va les chercher sur TMDB ; en attendant, un fond Raketa Flow remplace l’écran noir.
+
+### Partage entre mes box
+
+Tes box (et ton téléphone) se passent les liens qui marchent : un film trouvé sur la Mi Box 3rd S démarre sans recherche sur la Mi Box 2.
+
+- **Ce qui est partagé** : seulement les liens vStream et les torrents qui ont marché, les sources signalées mauvaises et la fiabilité des hébergeurs. **Jamais** ce que tu as vu, ta position de lecture, tes profils ni tes listes.
+- **Où** : dans un **gist secret** de ton compte GitHub (jamais dans ce dépôt public), **chiffré** avec un code de partage de 12 chiffres. Sans ce code, le gist est illisible, même pour GitHub.
+- **Un seul code pour toutes tes box** : la première box le crée et l'affiche ; chaque autre box le demande une fois. Il reste visible dans **Relier ou gérer mes box… → Voir le code de partage**.
+- **Automatique** : une box envoie ce qu'elle trouve 20 s après, et lit ce que les autres ont trouvé toutes les 30 minutes (jamais pendant une vidéo). **Synchroniser maintenant** le fait tout de suite.
+- **Lien mort** : s'il ne démarre plus, il est retiré pour toutes tes box et la recherche normale prend le relais.
+- **Où le régler** : réglages de l'extension, onglet **Reprise et mémoire**, partie **Partage entre mes box**. **Relier ou gérer mes box…** ouvre le menu du partage. **Utiliser les liens trouvés par mes autres box** se coupe à tout moment ; **Délier cette box** l'arrête sur cette box seulement.
+
+**Relier une box** :
+
+1. **Une seule fois, sur un ordinateur ou un téléphone** : crée l'appli GitHub de Raketa Flow.
+   1. Sur github.com : ta photo → **Settings** → **Developer settings** → **OAuth Apps** → **New OAuth App**.
+   2. *Application name* : `Raketa Flow` ; *Homepage URL* et *Authorization callback URL* : `https://github.com/vagnondily/raptd`.
+   3. Coche **Enable Device Flow**, puis **Register application**.
+   4. Note le **Client ID** (il n'est pas secret ; ne crée pas de *client secret*, il ne sert pas).
+2. Sur la box : **Relier ou gérer mes box… → Relier cette box**. La première fois, entre le Client ID.
+3. Sur ton téléphone, ouvre **github.com/login/device** et tape le code affiché par la box. Raketa Flow ne demande que l'accès aux gists.
+4. **Première box** : elle affiche le code de partage, note-le. **Autres box** : tape ce code.
+
+Code oublié : sur une box non reliée, après trois codes faux, Raketa Flow propose de **recommencer le partage avec un nouveau code**. Les liens déjà partagés sont effacés et tes autres box devront être reliées à nouveau.
 
 ### TV en direct et guide des programmes
 
@@ -362,7 +393,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 414 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 445 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
@@ -382,6 +413,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - la 2.7.0 (`tests/test_iptv_clean.py`, `tests/test_tv_choices.py`, `tests/test_touch.py`) : liste Raketa Flow (chaînes payantes jamais gardées, doublons, Madagascar en tête et reconnu grâce au CSV, TVM du Mozambique pas prise pour une chaîne malgache, groupes devinés ou rangés par pays, source en panne notée dans le rapport, guide d’une source pas recopié), chaînes déjà vérifiées pas retestées sur la box, ajout de la liste dans une case libre ; chaînes masquées, pays affichés, chaînes principales toujours gardées, liste complète gardée si les choix ne laissent rien, recherche de chaîne ; repérage d’un téléphone ou d’une tablette, fait une seule fois.
   - la 2.9.0 (`tests/test_trailer.py`, `tests/test_updates.py`) : choix de la bande-annonce (TMDB, YouTube seulement si l’extension est là), arrêt immédiat à la fin de la recherche, jamais une vraie vidéo arrêtée à sa place, réglage avec ou sans le son ; mise à jour repérée au redémarrage du service par Kodi ou au démarrage suivant, version d’avant retrouvée depuis une 2.8, question posée seulement au repos et une seule fois, « Nouveautés » puis « Redémarrer », pas de faux rapport d’arrêt brusque après une mise à jour, liste des chaînes refaite quand les règles changent.
   - la 2.13.0 (`tests/test_foryou_marks_platforms.py`) : marqueurs (vu, en cours, série en cours, listes et téléchargements), analyse des goûts (genres des films et des séries à part, récent qui compte plus), rangées « Pour toi » riches et sans titres vus, profil Enfants, page de chaque plateforme (pays, Hulu aux États-Unis, genres, nouveautés datées, page animés), adresses Trakt et TV Time acceptées et refusées, tuiles et textes présents ;
+  - la 2.14.0 (`tests/test_sync.py`, `tests/test_speed.py`) : première box qui crée un gist chiffré (sans lien, jeton ni code en clair), deuxième box qui le rejoint avec le code après un code faux, trois codes faux qui laissent la box non reliée, nouveau code signalé aux autres box ; fusion sans perte entre deux box, lien mort retiré pour toutes, gist inchangé non relu, accès GitHub retiré ; code faux et données modifiées refusés ; lien vStream piégé refusé ; lien ou torrent d'une autre box lancé sans recherche, et recherche normale s'il est mort ; saisons dans l'ordre, source écartée, vérification de la durée, lancement après 3 s d'une source idéale, hébergeurs appris ;
   - le menu court (`tests/test_menu_explore.py`) : profil en haut, rubriques retirées du menu, rangée « Explorer » en 2ᵉ position et chargée tout de suite, ouverture de chaque tuile par le minuteur du skin, retour sur « Accueil », tuiles cachées au profil Enfants ; listes TV Time et profils Trakt (adresses, mise à jour du jour, liste retirée qui ne revient pas)
   - la 2.12.1 (`tests/test_touch.py`) : en mode tactile, accueil et rubriques faits comme la page TV (pastilles et grille, plus aucune rangée qui glisse), catalogue de la pastille choisie affiché dans la grille, titre en haut qui suit l’affiche choisie, barre de navigation avec ses noms (Retour, Accueil, Rechercher, Menu), Retour qui ramène à l’Accueil depuis une autre rubrique ;
   - la 2.12.0 (`tests/test_touch.py`) : en mode tactile, menu en texte caché et remplacé par la barre de gros boutons (au moins 110 px), ▲ / ▼ qui changent de rangée, menu en tuiles qui se ferme avant d’ouvrir la rubrique, moins de rangées par rubrique (sauf Mes listes, Mes extensions et la recherche), Retour qui ne vise plus le menu caché et ramène à l’Accueil, bouton ✕ dans chaque fenêtre (sans rien choisir sur le menu de l’appui long), affichage rechargé quand le mode tactile s’allume ;
@@ -392,6 +424,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - la 2.10.0 (`tests/test_tv_update.py`, `tests/test_iptv_clean.py`) : mise à jour rapide (impossible sans première analyse, sans GitHub, avec « tout retester » ou la liste désactivée ; nouvelle liste reprise avec tes propres chaînes ; chaînes trop vieilles écartées ; rien de téléchargé quand la liste n’a pas changé), TV relue tout de suite à la demande mais jamais pendant une chaîne, relecture différée (vidéo, page TV, télécommande en main), guide du jour relu, ligne d’état de la page TV ; chaînes testées publiées par GitHub (mortes et doublons qui marchent), chaînes mortes écartées sans test, Madagascar et chaînes ★ toujours testées, chaînes mortes de la box retestées au bout de 3 jours et pas notées quand presque tout a échoué, fichier GitHub trop vieux ignoré, analyse complète qui saute les chaînes connues sauf avec « tout retester ».
   - la 2.8.0 (`tests/test_elementum.py`, `tests/test_iptv_clean.py`, `tests/test_tv_start.py`) : règles d’Elementum et de Burst tirées des réglages et écrites seulement quand elles changent, lecture Elementum reconnue après un redémarrage d’Elementum, série retrouvée par son nom, épisode suivant confié à Elementum quand vStream n’a rien ; liste Raketa Flow toujours présente sans prendre de case, chaînes vérifiées par GitHub hors de la limite, listes déjà vérifiées par GitHub reconnues ; accueil rechargé après la fermeture de « Qui regarde ? » ; « Annuler » des rappels de chaîne.
 - **Kodi 21.2 (Omega)** sur PC, interface en français, avec un vStream simulé. Ont été vérifiés :
+  - en 2.14.0 (avec un faux GitHub local) : **Relier cette box**, code à taper sur github.com/login/device, gist créé et chiffré, code de partage affiché, puis « Relié à … · liens · torrents » ; un torrent puis un lien vStream partagés ; relancés sur une « autre box » (sans lien enregistré sur la box) sans aucune recherche, le lien vStream en 3 s ;
   - la navigation et le défilement continu ;
   - la lecture en un clic, avec passage au lien suivant ;
   - le choix entre reprendre et recommencer, et la touche Retour qui arrête ;
@@ -425,6 +458,7 @@ Le détail de l’audit 2.5.1 (ce qui a été vérifié, chaque défaut trouvé 
 ## Limites connues
 
 - Rien n’a encore été essayé sur une **vraie Mi Box**, ni avec les vrais sites de vStream.
+- **Partage entre mes box** : essayé avec un faux GitHub local, pas encore avec le vrai github.com. Il faut créer l'appli GitHub une fois (2 minutes) ; tant que son Client ID n'est pas intégré à Raketa Flow, chaque box le demande une fois.
 - **Plateformes, Pour toi et listes Trakt** : TMDB et Trakt ne sont pas joignables depuis la machine de test. Les rangées ont été vérifiées avec un vStream simulé, qui ne filtre pas par plateforme ni par genre. Une plateforme dépend de ce que TMDB sait de sa disponibilité dans le pays choisi : un catalogue peut être plus petit que sur la plateforme elle-même. Une liste TV Time ajoutée sans réponse de Trakt garde le nom écrit dans son adresse ; son nombre de titres et les listes d’un profil arrivent à la mise à jour du jour suivant.
 - **Mise à jour rapide des chaînes** : elle a besoin d’une première analyse complète en 2.10.0 (faite seule après la mise à jour). La reprise des chaînes mortes de GitHub n’a pas été essayée avec le vrai fichier : il sera publié par le prochain passage de la tâche GitHub (en attendant, la box teste comme avant).
 - **Liste Raketa Flow** : elle est testée depuis les serveurs de GitHub (aux États-Unis). Une chaîne bloquée hors de son pays peut y paraître morte et être retirée, ou marcher là-bas et pas chez toi ; mets **Tout retester sur cette box (sans les vérifications GitHub)** (onglet **TV en direct**) pour tout revérifier depuis ta box. Sur une petite box, au-delà de 2 000 chaînes vérifiées, les dernières (pays les plus lointains) ne sont pas gardées. Les catégories des chaînes sans groupe connu sont devinées d’après leur nom.

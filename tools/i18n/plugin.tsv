@@ -771,3 +771,37 @@
 33317	Loading the torrent…	Mise en mémoire du torrent…
 33318	Fake file removed (not a video): trying the next torrent	Faux fichier écarté (pas une vidéo) : torrent suivant
 33319	Trying the next torrent… (Back: stop)	Essai du torrent suivant… (Retour : arrêter)
+33320	Specials	Épisodes spéciaux
+33321	Source: %s	Source : %s
+33322	Torrent: %s	Torrent : %s
+33323	This video lasts %s, but “%s” lasts %s: it is probably not the right video.	Cette vidéo dure %s, mais « %s » dure %s : ce n'est sans doute pas la bonne.
+33324	Keep this video	Garder cette vidéo
+33325	Another source	Autre source
+33326	✕ Bad source: never use it again for this title	✕ Mauvaise source : ne plus l'utiliser pour ce titre
+33327	Source removed for this title: trying the next one	Source écartée pour ce titre : essai de la suivante
+33328	✓ duration checked	✓ durée vérifiée
+33329	! duration much shorter than the title	! durée bien plus courte que le titre
+33330	Powerful box: look for torrents during the vStream search	Box puissante : chercher les torrents pendant la recherche vStream
+33331	Share between my boxes (GitHub)	Partage entre mes box (GitHub)
+33332	Link this box (code to type on your phone)	Relier cette box (code à taper sur le téléphone)
+33333	On your phone, open [B]%s[/B] and enter the code:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B]	Sur ton téléphone, ouvre [B]%s[/B] et tape le code :[CR][B][COLOR FF35D0E0]%s[/COLOR][/B]
+33334	Boxes linked: %d shared links	Box reliées : %d liens partagés
+33335	Linked to %s · %d links · %d torrents	Relié à %s · %d liens · %d torrents
+33336	Sync now	Synchroniser maintenant
+33337	Unlink this box	Délier cette box
+33338	This box will stop sharing links. Your other boxes keep sharing. Continue?	Cette box n'échangera plus de liens. Tes autres box continuent. Continuer ?
+33339	GitHub app ID (Client ID)	Identifiant de l'appli GitHub (Client ID)
+33340	Box sharing: GitHub access was removed, link the box again	Partage entre box : accès GitHub retiré, relie la box à nouveau
+33341	This box is no longer linked	Cette box n'est plus reliée
+33342	First time: create the Raketa Flow GitHub app (see the README, 2 minutes), then enter its ID (Client ID).	Première fois : crée l'appli GitHub de Raketa Flow (voir le README, 2 minutes), puis entre son identifiant (Client ID).
+33343	GitHub did not answer or the code expired. Please try again.	GitHub n'a pas répondu ou le code a expiré. Réessaie.
+33344	Use the links found by my other boxes	Utiliser les liens trouvés par mes autres box
+33345	Starting the link found by your other box…	Lancement du lien trouvé par ton autre box…
+33346	Link or manage my boxes…	Relier ou gérer mes box…
+33347	Sharing code of your boxes:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Write it down: each other box asks for it once (it stays visible in « Share between my boxes »).	Code de partage de tes box :[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Note-le : chaque autre box le demandera une fois (il reste visible dans « Partage entre mes box »).
+33348	Sharing code (12 digits, shown on a box already linked)	Code de partage (12 chiffres, visible sur une box déjà reliée)
+33349	Wrong code: try again (12 digits)	Code incorrect : réessaie (12 chiffres)
+33350	Show the sharing code	Voir le code de partage
+33351	Box sharing: the sharing code changed, link this box again	Partage entre box : le code de partage a changé, relie cette box à nouveau
+33352	This box is not linked: it needs the sharing code of your other boxes.	Cette box n'est pas reliée : il faut le code de partage de tes autres box.
+33353	Forgot the code? Start sharing again with a new code? Links already shared are erased and your other boxes must be linked again.	Code oublié ? Recommencer le partage avec un nouveau code ? Les liens déjà partagés seront effacés et tes autres box devront être reliées à nouveau.

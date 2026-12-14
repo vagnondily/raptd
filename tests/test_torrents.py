@@ -13,6 +13,14 @@ sys.path.insert(0, os.path.join(HERE, '..', 'plugin.video.raketaflow', 'resource
 from test_player_features import _fake_kodi_modules  # noqa: E402
 _fake_kodi_modules()
 
+
+class _QuietPlayer(object):
+    def __init__(self, *args, **kwargs):
+        pass
+
+
+if not isinstance(sys.modules['xbmc'].__dict__.get('Player'), type):
+    sys.modules['xbmc'].Player = _QuietPlayer
 from raketa import setup, sources, torrents  # noqa: E402
 
 AVENGERS = {'kind': 'movie', 'tmdb': '1003596', 'title': 'Avengers : Doomsday', 'year': '2026'}
@@ -197,3 +205,68 @@ def test_mylist_rows_are_read_by_raketa():
         xml = f.read()
     assert '"plugin://plugin.video.elementum/' not in xml           # plus aucune rangée lue par Elementum
     assert 'a=browse&amp;w=1&amp;u=plugin%3A%2F%2Fplugin.video.elementum%2Fmovies%2Ftrakt%2Fwatchlist' in xml
+
+
+def test_specials_season_goes_last():
+    from raketa import catalog
+    entries = [{'kind': 'season', 'season': 0, 'title': 'Saison 0 (12)'},
+               {'kind': 'season', 'season': 1, 'title': 'Saison 1 (10)'},
+               {'kind': 'season', 'season': 2, 'title': 'Saison 2 (8)'}]
+    ordered = catalog.order_seasons(entries, 'Épisodes spéciaux')
+    assert [e['season'] for e in ordered] == [1, 2, 0]
+    assert ordered[-1]['title'] == 'Épisodes spéciaux (12)'
+    films = [{'kind': 'movie', 'title': 'A'}]
+    assert catalog.order_seasons(films, 'x') is films
+
+
+class _MemCache(object):
+    def __init__(self):
+        self.data = {}
+
+    def get(self, key, max_age):
+        return self.data.get(key)
+
+    def put(self, key, data):
+        self.data[key] = data
+
+
+def test_bad_sources_are_remembered_per_title():
+    from raketa import player
+    cache = _MemCache()
+    links = [{'path': 'plugin://vstream/a'}, {'path': 'plugin://vstream/b'}]
+    torrent = {'hash': 'abc', 'uri': 'magnet:?xt=urn:btih:abc'}
+    player.mark_bad('movie:1', player.source_id(links[0]), cache)
+    player.mark_bad('movie:1', player.source_id(torrent), cache)
+    assert player.without_bad(links, 'movie:1', cache) == [links[1]]
+    assert player.without_bad([torrent], 'movie:1', cache) == []
+    assert player.without_bad(links, 'movie:2', cache) == links          # autre titre : rien d'écarté
+    assert player.source_id({'uri': 'magnet:x'}) == 't:magnet:x'
+
+
+def test_source_list_marks_current_and_offers_bad_source(monkeypatch):
+    from raketa import player
+    monkeypatch.setattr(player, 'T', lambda n: {33326: 'Mauvaise source', 33322: 'Torrent : %s'}.get(n, '%s'))
+    ranked = [{'path': 'p1', 'host': 'Uqload', 'lang': 'vf', 'label': 'Lien 1'}]
+    entries = [player.torrent_entry(dict(name='Film.2020.MULTI.1080p.WEB', seeds=400, size='1.9 GB', height=1080,
+                                         lang='multi', hash='h1', uri='magnet:?xt=urn:btih:h1'),
+                                    {'kind': 'movie', 'tmdb': '1'})]
+    options = player.source_choices(ranked, entries, 't:h1')
+    assert [kind for _, kind, _ in options] == ['bad', 'link', 'torrent']
+    assert options[2][0].startswith(u'▶ Torrent : 1080p · MULTI · 400 ↑ · 1.9 GB')
+    assert 'Film.2020.MULTI.1080p.WEB' in options[2][0]
+    assert not options[1][0].startswith(u'▶')
+    assert entries[0]['play'].startswith('plugin://plugin.video.elementum/play?')
+    assert player.source_choices([], [], '') == []
+
+
+def test_duration_check_spots_samples_and_fakes():
+    assert sources.duration_verdict(7200, 125) == 'ok'
+    assert sources.duration_verdict(6600, 125) == 'ok'                     # générique, arrondis
+    assert sources.duration_verdict(12 * 60, 125) == 'very_short'          # extrait / bande-annonce
+    assert sources.duration_verdict(45 * 60, 125) == 'short'
+    assert sources.duration_verdict(0, 125) == ''                         # durée pas encore connue
+    assert sources.duration_verdict(7200, 0) == ''                        # durée du titre inconnue
+    assert sources.duration_verdict(42 * 60, 50, 'episode') == 'ok'
+    assert sources.duration_verdict(9 * 60, 50, 'episode') == 'very_short'
+    assert sources.duration_verdict(5 * 60, 12, 'episode') == ''          # épisodes très courts
+    assert sources.duration_verdict(21 * 60, 24, 'episode') == 'ok'       # animé

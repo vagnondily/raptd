@@ -1,0 +1,101 @@
+# -*- coding: utf-8 -*-
+"""Hébergeurs appris sur cette box : lesquels démarrent, en combien de temps, lesquels sont morts.
+
+Le temps perdu avant une vidéo vient surtout des liens morts : chacun coûte jusqu'à 30 s
+d'attente. Raketa Flow retient donc, pour chaque hébergeur (Uqload, Voe…), ses démarrages réussis
+et ratés ; un hébergeur qui rate presque toujours passe après les autres (à langue égale), et le
+temps d'attente d'un lien s'adapte à ce que l'hébergeur met d'habitude à démarrer.
+Les comptes sont « oubliés » peu à peu (un hébergeur réparé redevient bon).
+"""
+import os
+import threading
+import time
+
+KEEP = 40            # hébergeurs retenus au plus
+DECAY = 0.85         # poids des anciens essais à chaque nouvel essai (oubli progressif)
+MIN_TRIES = 3        # avant : on ne juge pas
+BAD_RATE = 0.65      # proportion d'échecs au-delà de laquelle l'hébergeur est « peu fiable »
+
+_LOCK = threading.Lock()
+
+
+def host_key(cand):
+    return (cand.get('host') or cand.get('site') or '').strip().lower()
+
+
+def update(stats, host, ok, seconds=None, now=None):
+    """Nouvel essai (pur : renvoie le dict mis à jour)."""
+    if not host:
+        return stats
+    entry = dict(stats.get(host) or {'ok': 0.0, 'fail': 0.0, 'start': 0.0})
+    entry['ok'] = entry.get('ok', 0.0) * DECAY + (1.0 if ok else 0.0)
+    entry['fail'] = entry.get('fail', 0.0) * DECAY + (0.0 if ok else 1.0)
+    if ok and seconds:
+        previous = entry.get('start') or 0.0
+        entry['start'] = round(seconds if not previous else previous * 0.7 + seconds * 0.3, 1)
+    entry['tries'] = int(entry.get('tries', 0)) + 1
+    entry['at'] = int(now or time.time())
+    stats = dict(stats)
+    stats[host] = entry
+    if len(stats) > KEEP:
+        oldest = sorted(stats, key=lambda h: stats[h].get('at', 0))[:len(stats) - KEEP]
+        for name in oldest:
+            stats.pop(name, None)
+    return stats
+
+
+def unreliable(stats, host):
+    entry = (stats or {}).get(host) or {}
+    if entry.get('tries', 0) < MIN_TRIES:
+        return False
+    total = entry.get('ok', 0.0) + entry.get('fail', 0.0)
+    return total > 0 and entry.get('fail', 0.0) / total >= BAD_RATE
+
+
+def wait_for(stats, host, default):
+    """Attente d'un lien : un hébergeur qui démarre d'habitude en 4 s n'a pas besoin de 30 s.
+    Jamais moins de 15 s (une petite box, un site chargé) ni plus que le réglage."""
+    start = ((stats or {}).get(host) or {}).get('start') or 0
+    if not start or ((stats or {}).get(host) or {}).get('tries', 0) < MIN_TRIES:
+        return default
+    return int(max(15, min(default, start * 3 + 6)))
+
+
+# --- Fichier (sur la box) ---------------------------------------------------------------------
+
+def _store():
+    from . import kodi, store
+    return store.JsonDict(os.path.join(os.path.dirname(kodi.profile_path('sources', 'index')), 'hosts.json'))
+
+
+def load_local():
+    """Ce que cette box a appris elle-même."""
+    try:
+        return _store().all()
+    except Exception:
+        return {}
+
+
+def load():
+    """Ce que cette box sait, complété par les autres box reliées (hébergeurs peu essayés ici)."""
+    local = load_local()
+    try:
+        from . import sync
+        return sync.fill_hosts(local, sync.shared_hosts())
+    except Exception:
+        return local
+
+
+def record(cand, ok, seconds=None):
+    """Après un essai de lecture : retenu pour les prochaines recherches."""
+    host = host_key(cand)
+    if not host or cand.get('offline'):
+        return
+    try:
+        from . import store
+        with _LOCK:
+            box = _store()
+            with store.locked(box.path):
+                store._write(box.path, update(box.all(), host, ok, seconds))
+    except Exception:
+        pass         # jamais gênant pour la lecture

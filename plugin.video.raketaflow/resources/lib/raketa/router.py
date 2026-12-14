@@ -118,6 +118,7 @@ def list_path(handle, path, widget, params=None):
     entries, hosters, next_page = listing.fetch_pages(path, pages, widget, anime, still_wanted=still_wanted)
     if str(params.get('max') or '').isdigit():
         entries, next_page = entries[:int(params['max'])], ''        # Top 10
+    entries = catalog.order_seasons(entries, T(33320))
     if hosters and not widget and kodi.setting_bool('autoplay_folders', True):
         # Dossier de liens : pas de choix à faire, on lance le meilleur.
         xbmcplugin.endOfDirectory(handle, succeeded=False, cacheToDisc=False)
@@ -673,6 +674,9 @@ def run(argv):
     elif action == 'repair':
         from . import setup
         setup.repair()
+    elif action == 'sync':
+        from . import sync
+        sync.manage()
     elif action == 'debrid':
         from . import debrid
         debrid.manage()

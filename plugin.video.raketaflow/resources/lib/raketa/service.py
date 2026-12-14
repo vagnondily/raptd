@@ -57,6 +57,7 @@ class Session(object):
         self.declined_up = False       # « revenir en HD ? » refusé : on ne redemande pas
         self.saved_at = time.time()    # dernier enregistrement de la position pendant la lecture
         self.intro_done = False        # intro passée avec le bouton des commandes du lecteur
+        self.checked = False           # durée comparée à celle du titre (bonne vidéo ?)
 
     @property
     def is_episode(self):
@@ -146,6 +147,8 @@ class Service(object):
         self._begin_session()
 
     def _begin_session(self):
+        kodi.HOME.setProperty(player.SOURCE_LABEL, self.session.info.get('source_label') or '')
+        kodi.HOME.clearProperty(player.SOURCE_CHECK)
         auto = kodi.HOME.getProperty('raketa.autonext') == '1'
         kodi.HOME.clearProperty('raketa.autonext')
         self.auto_chain = self.auto_chain + 1 if auto else 0
@@ -219,6 +222,8 @@ class Service(object):
         session.stop.set()
         if kodi.HOME.getProperty(player.PLAYING_PROPERTY) == session.raw:
             kodi.HOME.clearProperty(player.PLAYING_PROPERTY)
+        kodi.HOME.clearProperty(player.SOURCE_LABEL)
+        kodi.HOME.clearProperty(player.SOURCE_CHECK)
         if session.position > 60:
             kodi.HOME.clearProperty(player.ELEMENTUM_PENDING)   # vraie lecture : plus de relance attendue
         if stall.interrupted(finished, error, session.position, session.total, stalled):
@@ -401,6 +406,9 @@ class Service(object):
             return
         if session.position <= 0 or not session.total:
             return
+        if not getattr(session, 'checked', False) and session.position > 8:
+            session.checked = True
+            self._verify(session)
         if session.position >= 60 and time.time() - session.saved_at >= CHECKPOINT_EVERY:
             # Position notée pendant la lecture aussi : si Android ferme Kodi (mémoire) ou si le
             # courant coupe, la reprise n'est pas perdue.
@@ -418,6 +426,37 @@ class Service(object):
         self._skip(session)
         self._upnext(session)
         self._adaptive(session)
+
+    def _verify(self, session):
+        """La vidéo est-elle la bonne ? Sa durée comparée à celle du titre (TMDB) ; vérification
+        affichée dans les commandes du lecteur. Beaucoup trop courte (extrait, bande-annonce, faux) :
+        Raketa Flow le dit et propose une autre source (choisie seule si c'est flagrant)."""
+        from . import sources
+        verdict = sources.duration_verdict(session.total, session.info.get('runtime'), session.info.get('kind'))
+        if verdict == 'ok':
+            kodi.HOME.setProperty(player.SOURCE_CHECK, T(33328))
+        elif verdict:
+            kodi.HOME.setProperty(player.SOURCE_CHECK, T(33329))
+            kodi.log('Durée suspecte : %ds pour %s min annoncées (%s)'
+                     % (session.total, session.info.get('runtime'), session.info.get('title', '')), xbmc.LOGWARNING)
+            threading.Thread(target=self._offer_other_source, args=(session, verdict)).start()
+
+    def _offer_other_source(self, session, verdict):
+        import xbmcgui
+        info = session.info
+        title = info.get('show') or info.get('title', '')
+        text = T(33323) % (player.fmt_time(session.total), title, player.fmt_time(int(info['runtime']) * 60))
+        if verdict == 'very_short':      # sans réponse : autre source
+            keep = xbmcgui.Dialog().yesno(kodi.NAME, text, nolabel=T(33325), yeslabel=T(33324), autoclose=15000)
+        else:                            # sans réponse : on garde
+            keep = not xbmcgui.Dialog().yesno(kodi.NAME, text, nolabel=T(33324), yeslabel=T(33325),
+                                              autoclose=15000)
+        if keep or session.stop.is_set() or self.session is not session:
+            return
+        try:
+            player.reject_playing(info)
+        except Exception as error:
+            kodi.log('Autre source : %s' % error, xbmc.LOGWARNING)
 
     def _adaptive(self, session):
         """Connexion trop lente : même vidéo en qualité plus basse ; redevenue rapide : on propose
@@ -758,6 +797,30 @@ class Service(object):
             self._start_up(started)
         self._loop()
 
+    def _sync_if_due(self):
+        """Partage entre box : nouveautés des autres box (au repos) et liens appris ici (envoyés
+        peu après) ; dans un fil à part, une seule fois à la fois, jamais gênant pour la lecture."""
+        if getattr(self, 'syncing', False):
+            return
+        try:
+            from . import sync
+            job = sync.due(playing=bool(self.session) or xbmc.Player().isPlaying())
+        except Exception as error:
+            kodi.log('Partage entre box : %s' % error, xbmc.LOGWARNING)
+            return
+        if not job:
+            return
+        self.syncing = True
+
+        def work():
+            try:
+                sync.run_due(job)
+            finally:
+                self.syncing = False
+        worker = threading.Thread(target=work)
+        worker.daemon = True
+        worker.start()
+
     def _adopt_playback(self):
         """Service relancé pendant une lecture : on reprend son suivi sans la déranger."""
         if trailer.playing() or not self.player.isPlayingVideo():
@@ -846,6 +909,7 @@ class Service(object):
         next_trakt = 300.0
         next_debrid = 20.0
         next_beat = 60.0
+        next_sync = 25.0           # partage entre box : regardé toutes les 10 s (petit fichier)
         try:
             from . import iptvkodi
             iptvkodi.publish_status()          # « Chaînes mises à jour le … » sur la page TV
@@ -911,6 +975,9 @@ class Service(object):
             if waited >= next_trakt:
                 next_trakt = waited + 300
                 _publish_trakt()           # compte Trakt relié (ou retiré) dans Elementum entre-temps
+            if waited >= next_sync:
+                next_sync = waited + 10
+                self._sync_if_due()
             if waited >= 10 and self._update_waiting():
                 self._ask_update()
             step = 1.0 if self.session or waited < 15 or self.freeze_watching() else 5.0

@@ -3091,3 +3091,139 @@ msgstr "Faux fichier écarté (pas une vidéo) : torrent suivant"
 msgctxt "#33319"
 msgid "Trying the next torrent… (Back: stop)"
 msgstr "Essai du torrent suivant… (Retour : arrêter)"
+
+msgctxt "#33320"
+msgid "Specials"
+msgstr "Épisodes spéciaux"
+
+msgctxt "#33321"
+msgid "Source: %s"
+msgstr "Source : %s"
+
+msgctxt "#33322"
+msgid "Torrent: %s"
+msgstr "Torrent : %s"
+
+msgctxt "#33323"
+msgid "This video lasts %s, but “%s” lasts %s: it is probably not the right video."
+msgstr "Cette vidéo dure %s, mais « %s » dure %s : ce n'est sans doute pas la bonne."
+
+msgctxt "#33324"
+msgid "Keep this video"
+msgstr "Garder cette vidéo"
+
+msgctxt "#33325"
+msgid "Another source"
+msgstr "Autre source"
+
+msgctxt "#33326"
+msgid "✕ Bad source: never use it again for this title"
+msgstr "✕ Mauvaise source : ne plus l'utiliser pour ce titre"
+
+msgctxt "#33327"
+msgid "Source removed for this title: trying the next one"
+msgstr "Source écartée pour ce titre : essai de la suivante"
+
+msgctxt "#33328"
+msgid "✓ duration checked"
+msgstr "✓ durée vérifiée"
+
+msgctxt "#33329"
+msgid "! duration much shorter than the title"
+msgstr "! durée bien plus courte que le titre"
+
+msgctxt "#33330"
+msgid "Powerful box: look for torrents during the vStream search"
+msgstr "Box puissante : chercher les torrents pendant la recherche vStream"
+
+msgctxt "#33331"
+msgid "Share between my boxes (GitHub)"
+msgstr "Partage entre mes box (GitHub)"
+
+msgctxt "#33332"
+msgid "Link this box (code to type on your phone)"
+msgstr "Relier cette box (code à taper sur le téléphone)"
+
+msgctxt "#33333"
+msgid "On your phone, open [B]%s[/B] and enter the code:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B]"
+msgstr "Sur ton téléphone, ouvre [B]%s[/B] et tape le code :[CR][B][COLOR FF35D0E0]%s[/COLOR][/B]"
+
+msgctxt "#33334"
+msgid "Boxes linked: %d shared links"
+msgstr "Box reliées : %d liens partagés"
+
+msgctxt "#33335"
+msgid "Linked to %s · %d links · %d torrents"
+msgstr "Relié à %s · %d liens · %d torrents"
+
+msgctxt "#33336"
+msgid "Sync now"
+msgstr "Synchroniser maintenant"
+
+msgctxt "#33337"
+msgid "Unlink this box"
+msgstr "Délier cette box"
+
+msgctxt "#33338"
+msgid "This box will stop sharing links. Your other boxes keep sharing. Continue?"
+msgstr "Cette box n'échangera plus de liens. Tes autres box continuent. Continuer ?"
+
+msgctxt "#33339"
+msgid "GitHub app ID (Client ID)"
+msgstr "Identifiant de l'appli GitHub (Client ID)"
+
+msgctxt "#33340"
+msgid "Box sharing: GitHub access was removed, link the box again"
+msgstr "Partage entre box : accès GitHub retiré, relie la box à nouveau"
+
+msgctxt "#33341"
+msgid "This box is no longer linked"
+msgstr "Cette box n'est plus reliée"
+
+msgctxt "#33342"
+msgid "First time: create the Raketa Flow GitHub app (see the README, 2 minutes), then enter its ID (Client ID)."
+msgstr "Première fois : crée l'appli GitHub de Raketa Flow (voir le README, 2 minutes), puis entre son identifiant (Client ID)."
+
+msgctxt "#33343"
+msgid "GitHub did not answer or the code expired. Please try again."
+msgstr "GitHub n'a pas répondu ou le code a expiré. Réessaie."
+
+msgctxt "#33344"
+msgid "Use the links found by my other boxes"
+msgstr "Utiliser les liens trouvés par mes autres box"
+
+msgctxt "#33345"
+msgid "Starting the link found by your other box…"
+msgstr "Lancement du lien trouvé par ton autre box…"
+
+msgctxt "#33346"
+msgid "Link or manage my boxes…"
+msgstr "Relier ou gérer mes box…"
+
+msgctxt "#33347"
+msgid "Sharing code of your boxes:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Write it down: each other box asks for it once (it stays visible in « Share between my boxes »)."
+msgstr "Code de partage de tes box :[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Note-le : chaque autre box le demandera une fois (il reste visible dans « Partage entre mes box »)."
+
+msgctxt "#33348"
+msgid "Sharing code (12 digits, shown on a box already linked)"
+msgstr "Code de partage (12 chiffres, visible sur une box déjà reliée)"
+
+msgctxt "#33349"
+msgid "Wrong code: try again (12 digits)"
+msgstr "Code incorrect : réessaie (12 chiffres)"
+
+msgctxt "#33350"
+msgid "Show the sharing code"
+msgstr "Voir le code de partage"
+
+msgctxt "#33351"
+msgid "Box sharing: the sharing code changed, link this box again"
+msgstr "Partage entre box : le code de partage a changé, relie cette box à nouveau"
+
+msgctxt "#33352"
+msgid "This box is not linked: it needs the sharing code of your other boxes."
+msgstr "Cette box n'est pas reliée : il faut le code de partage de tes autres box."
+
+msgctxt "#33353"
+msgid "Forgot the code? Start sharing again with a new code? Links already shared are erased and your other boxes must be linked again."
+msgstr "Code oublié ? Recommencer le partage avec un nouveau code ? Les liens déjà partagés seront effacés et tes autres box devront être reliées à nouveau."
