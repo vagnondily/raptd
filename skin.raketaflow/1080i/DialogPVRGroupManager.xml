@@ -112,5 +112,6 @@
         <control type="togglebutton" id="34"><width>460</width><height>72</height><font>font12</font><textoffsetx>22</textoffsetx><label>$LOCALIZE[19174]</label><altlabel>$LOCALIZE[19173]</altlabel></control>
       </control>
     </control>
+    <include content="TouchClose" />
   </controls>
 </window>

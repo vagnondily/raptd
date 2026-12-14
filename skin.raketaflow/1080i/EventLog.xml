@@ -91,5 +91,6 @@
       <orientation>vertical</orientation><showonepage>false</showonepage>
       <onleft>50</onleft>
     </control>
+    <include content="TouchClose"><param name="icon" value="back" /></include>
   </controls>
 </window>

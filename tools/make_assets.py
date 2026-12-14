@@ -41,6 +41,8 @@ ICONS = {
     'bolt': 'bolt', 'download': 'download', 'downloading': 'downloading', 'person': 'person',
     'kids': 'child_care', 'lock': 'lock', 'premium': 'workspace_premium', 'add': 'add',
     'edit': 'edit', 'delete': 'delete',
+    # Mode tactile (téléphone) : rail de gros boutons et menu en tuiles
+    'menu': 'menu', 'close': 'close', 'up': 'keyboard_arrow_up', 'down': 'keyboard_arrow_down',
 }
 
 

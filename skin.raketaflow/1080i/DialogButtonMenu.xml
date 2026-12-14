@@ -48,5 +48,6 @@
         <visible>System.Platform.Android</visible>
       </control>
     </control>
+    <include content="TouchClose" />
   </controls>
 </window>

@@ -25,6 +25,7 @@
         <left>1400</left><top>30</top><width>380</width><height>50</height>
         <font>font12</font><align>right</align><textcolor>dim</textcolor>
         <label>$LOCALIZE[31026]</label>
+        <visible>!Skin.HasSetting(raketa_touch)</visible>
       </control>
       <control type="grouplist" id="3">
         <left>30</left><top>100</top><width>380</width><height>640</height>
@@ -95,5 +96,6 @@
         <colorwidth>48</colorwidth><colorheight>36</colorheight><textoffsetx>28</textoffsetx><aligny>center</aligny>
       </control>
     </control>
+    <include content="TouchClose"><param name="icon" value="back" /></include>
   </controls>
 </window>

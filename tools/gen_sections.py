@@ -10,6 +10,7 @@ from xml.sax.saxutils import escape
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'skin.raketaflow', '1080i', 'Includes_Sections.xml')
 TIMERS = os.path.join(ROOT, 'skin.raketaflow', '1080i', 'Timers.xml')
+TOUCH_MENU = os.path.join(ROOT, 'skin.raketaflow', '1080i', 'Custom_1181_RaketaMenu.xml')
 
 P = 'plugin://plugin.video.raketaflow/?'
 E = 'plugin://plugin.video.elementum/'
@@ -18,6 +19,24 @@ LOOKAHEAD = 3             # « rangée suivante » cherchée parmi les 3 rangée
 ROW_HEIGHT = 400          # titre 50 + tuiles 344 : toutes les rangées ont la même hauteur
 EAGER_ROWS = 3            # rangées chargées tout de suite ; les suivantes quand on s'en approche
 CUSTOM = 6                # rangées « Mes extensions » (ajoutées par le menu contextuel)
+# Mode tactile (téléphone) : moins de catalogues par rubrique, pour ne pas se perdre au doigt.
+# Les rangées perso en tête (Continuer, À suivre…) s'ajoutent à ces 5 ; « Mes listes »,
+# « Mes extensions » et « Ma liste » (Trakt) restent complètes : ce sont les rangées de l'utilisateur.
+TOUCH_CATALOG = 5
+TOUCH_FULL = ('lists', 'extensions', 'mylist')
+TOUCH = 'Skin.HasSetting(raketa_touch)'
+TOUCH_MENU_ID = 1181
+
+# Gauche et Retour depuis une rangée. Menu de gauche caché en mode tactile : y envoyer le
+# focus échouerait et Retour (le geste du téléphone) serait avalé. Retour ramène alors à
+# l'Accueil depuis une autre rubrique (focus sur 9099, qui recharge l'accueil : SendClick
+# n'exécute pas les actions d'un bouton du skin), sinon Kodi le traite.
+ROW_NAV = [
+    '        <onleft condition="!%s">9000</onleft>' % TOUCH,
+    '        <onback condition="!%s">9000</onback>' % TOUCH,
+    '        <onback condition="%s + !String.IsEqual(Window(Home).Property(raketa.section),home)">'
+    'SetFocus(9099)</onback>' % TOUCH,
+]
 
 
 def row(rid, extra=''):
@@ -209,6 +228,10 @@ def leading_personal(rows):
 def section_actions(key, title, rows, go_home=True):
     actions = ['SetProperty(raketa.title,"%s",home)' % title,
                'SetProperty(raketa.depth,%d,home)' % (1 + leading_personal(rows))]
+    if key in TOUCH_FULL:
+        actions.append('ClearProperty(raketa.touchmax,home)')
+    else:
+        actions.append('SetProperty(raketa.touchmax,%d,home)' % (leading_personal(rows) + TOUCH_CATALOG))
     if any(r[1].startswith(E) for r in rows):
         # Elementum dort sur une petite box : on le réveille, ses rangées se rechargent ensuite.
         actions.append('RunPlugin(%sa=elementum_wake)' % P)
@@ -225,14 +248,19 @@ def section_actions(key, title, rows, go_home=True):
 
 def row_visible(n):
     """Rangée affichée : adresse renseignée, et pas de « Continuer » vide, de chaînes absentes
-    ni de « Parce que tu as regardé » sans historique."""
+    ni de « Parce que tu as regardé » sans historique. En mode tactile, seulement les premières
+    rangées de la rubrique (raketa.touchmax, posée par la rubrique ; vide = toutes)."""
     path = prop('r%d.path' % n)
+    touchmax = prop('touchmax')
     return ('!String.IsEmpty(%s)'
             ' + [!String.Contains(%s,a=continue) | Skin.HasSetting(raketa_has_continue)]'
             ' + [[!String.StartsWith(%s,pvr://) + !String.Contains(%s,a=tv_row)] | PVR.HasTVChannels]'
-            '%s') % (path, path, path, path, ''.join(
-                ' + [!String.IsEqual(%s,%s) | !String.IsEmpty(%s)]' % (path, key, prop(name + '.path'))
-                for key, name in sorted(SPECIAL.items())))
+            '%s'
+            ' + [!%s | String.IsEmpty(%s) | Integer.IsGreaterOrEqual(%s,%d)]') % (
+                path, path, path, path, ''.join(
+                    ' + [!String.IsEqual(%s,%s) | !String.IsEmpty(%s)]' % (path, key, prop(name + '.path'))
+                    for key, name in sorted(SPECIAL.items())),
+                TOUCH, touchmax, touchmax, n)
 
 
 def list_id(n):
@@ -251,7 +279,7 @@ def tile_list(n):
         '        <focusposition>0</focusposition><movement>0</movement>',
         '        <scrolltime tween="cubic" easing="out">220</scrolltime>',
         '        <preloaditems>1</preloaditems>',
-        '        <onleft>9000</onleft><onback>9000</onback>',
+    ] + ROW_NAV + [
         # Chargement progressif : atteindre la rangée n charge les rangées jusqu'à n + 2.
         '        <onfocus condition="Integer.IsLess(%s,%d)">SetProperty(raketa.depth,%d,home)</onfocus>'
         % (prop('depth'), n, n),
@@ -338,7 +366,12 @@ def timers():
            # Aucune rangée ne peut prendre le focus (catalogue vide ou en panne) : le menu de
            # gauche, sinon la télécommande ne ferait plus rien sur l'accueil.
            '    <onstop condition="Window.IsActive(Home) + [String.IsEmpty(System.CurrentControlId)'
-           ' | [Control.HasFocus(7000) + System.HasAddon(plugin.video.vstream)]]">SetFocus(9000)</onstop>',
+           ' | [Control.HasFocus(7000) + System.HasAddon(plugin.video.vstream)]]'
+           ' + !Skin.HasSetting(raketa_touch)">SetFocus(9000)</onstop>',
+           # En mode tactile le menu de gauche est caché : le bouton Menu de la barre.
+           '    <onstop condition="Window.IsActive(Home) + [String.IsEmpty(System.CurrentControlId)'
+           ' | [Control.HasFocus(7000) + System.HasAddon(plugin.video.vstream)]]'
+           ' + Skin.HasSetting(raketa_touch)">SetFocus(9095)</onstop>',
            '  </timer>',
            # Changement de section : une image plus tard (rangées affichées/masquées à jour),
            # on va sur la première rangée visible, en haut de l'écran.
@@ -558,6 +591,7 @@ def sidebar(name, onright):
            '      <include>SidebarBackdrop</include>',
            '      <control type="list" id="9000">',
            '        <left>0</left><top>140</top><width>480</width><height>920</height>',
+           '        <visible>!%s</visible>          <!-- mode tactile : rail de gros boutons (touch_rail) -->' % TOUCH,
            '        <hitrect x="0" y="140" w="150" h="920" />          <!-- toucher/souris : seulement la colonne des icônes -->',
            '        <orientation>vertical</orientation>',
            '        <scrolltime>120</scrolltime>']
@@ -577,9 +611,244 @@ def sidebar(name, onright):
     out += sidebar_item(*PROFILE)
     out += sidebar_item(*POWER)
     out += ['        </content>',
-            '      </control>',
-            '    </control>',
+            '      </control>']
+    out += touch_rail(onright, home=(name == 'SidebarHome'))
+    out += ['    </control>',
             '  </include>']
+    return out
+
+
+# --- Mode tactile ---------------------------------------------------------------------------------
+# Sur un téléphone, les éléments de 60 px du menu font 4 mm : trop petits pour un doigt. À la place,
+# un rail de gros boutons (110 px, 7 mm) : Retour, Menu (rubriques en grandes tuiles), Rechercher,
+# Accueil, et sur l'accueil ▲ / ▼ pour changer de rangée (un glissé vertical sur une rangée est pris
+# par la rangée elle-même, qui défile à l'horizontale).
+RAIL_LEFT, RAIL_SIZE, RAIL_ICON = 20, 110, 64
+
+
+def rail_button(bid, top, icon, actions, visible=None, current=None):
+    """Gros bouton rond du rail tactile. actions : textes, (condition, texte) ou nom d'include."""
+    pad = (RAIL_SIZE - RAIL_ICON) // 2
+    lines = ['        <control type="button" id="%d">' % bid,
+             '          <left>%d</left><top>%d</top><width>%d</width><height>%d</height>'
+             % (RAIL_LEFT, top, RAIL_SIZE, RAIL_SIZE),
+             '          <label />',
+             '          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>',
+             '          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>',
+             '          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>']
+    if isinstance(actions, str):
+        lines.append('          <include>%s</include>' % actions)
+    else:
+        lines += onclick_lines(actions, '          ')
+    if visible:
+        lines.append('          <visible>%s</visible>' % escape(visible))
+    lines.append('        </control>')
+    icon_box = '          <left>%d</left><top>%d</top><width>%d</width><height>%d</height>' % (
+        RAIL_LEFT + pad, top + pad, RAIL_ICON, RAIL_ICON)
+    # icône claire ; en couleur d'accent quand le bouton mène à ce qui est affiché (current)
+    looks = [('text', '![%s]' % current), ('accent', current)] if current else [('text', None)]
+    for color, cond in looks:
+        conds = ['[%s]' % c for c in (visible, cond) if c]
+        lines += ['        <control type="image">',
+                  icon_box,
+                  '          <texture colordiffuse="%s">icons/%s.png</texture>' % (color, icon)]
+        if conds:
+            lines.append('          <visible>%s</visible>' % escape(' + '.join(conds)))
+        lines.append('        </control>')
+    return lines
+
+
+def touch_rail(onright, home=False):
+    """Rail tactile d'une fenêtre. Avant d'ouvrir le menu, le focus revient au contenu : à la
+    fermeture du menu, la fenêtre retrouve sa sélection (et l'accueil, son grand visuel)."""
+    focus_content = [(c, 'SetFocus(%s)' % a) if c else 'SetFocus(%s)' % a for c, a in onright]
+    on_home_section = 'Window.IsActive(home) + String.IsEqual(%s,home)' % prop('section')
+    out = ['      <control type="group">',
+           '        <visible>%s</visible>' % TOUCH]
+    # 1. Retour : dossier ou fenêtre précédente ; sur l'accueil, retour à la rubrique « Accueil ».
+    out += rail_button(9096, 24, 'back', ['Back'], '!Window.IsActive(home)')
+    out += rail_button(9090, 24, 'back', section_include('home'),
+                       'Window.IsActive(home) + !String.IsEqual(%s,home)' % prop('section'))
+    # 2. Menu : toutes les rubriques en grandes tuiles.
+    out += rail_button(9095, 154, 'menu', focus_content + ['ActivateWindow(%d)' % TOUCH_MENU_ID])
+    # 3. Rechercher, 4. Accueil (en couleur quand on y est).
+    out += rail_button(9094, 284, 'search', SEARCH[3])
+    out += rail_button(9093, 414, 'home', section_include('home'), current=on_home_section)
+    if home:
+        # 5. et 6. Rangée précédente / suivante de l'accueil.
+        out += rail_button(9092, 700, 'up', ['SetFocus(5000)', 'Action(Up)'])
+        out += rail_button(9091, 830, 'down', ['SetFocus(5000)', 'Action(Down)'])
+    out.append('      </control>')
+    return out
+
+
+TOUCH_PRIMARY = ('home', 'search', 'movies', 'series', 'anime', 'livetv', 'lists', 'settings', 'profile', 'power')
+TOUCH_SECONDARY = ('guide', 'docs', 'replay', 'vstream', 'extensions', 'mylist')
+
+
+def menu_entries():
+    """Les entrées du menu latéral, par clé : (libellé, icône, actions ou include, condition)."""
+    entries = {}
+    for entry, visible in ((SEARCH, None), (LIVETV, NOT_KIDS), (GUIDE, NOT_KIDS),
+                           (SETTINGS, NOT_KIDS), (PROFILE, None), (POWER, None)):
+        entries[entry[0]] = (entry[1], entry[2], entry[3], visible)
+    for key, title, icon, _rows in SECTIONS:
+        visible = '!String.IsEmpty(%s)' % prop('trakt.elementum') if key == 'mylist' else None
+        if key in ADULT_ONLY:
+            visible = NOT_KIDS + (' + ' + visible if visible else '')
+        entries[key] = (title, icon, section_include(key), visible)
+    return entries
+
+
+def touch_menu_item(key, entry):
+    label, icon, actions, visible = entry
+    lines = ['        <item>',
+             '          <label>%s</label>' % escape(label),
+             '          <icon>icons/%s.png</icon>' % icon,
+             '          <property name="section">%s</property>' % key,
+             # d'abord fermer le menu : une rubrique ouvre l'accueil, Réglages une autre fenêtre
+             '          <onclick>Dialog.Close(%d,true)</onclick>' % TOUCH_MENU_ID]
+    if isinstance(actions, str):
+        lines.append('          <include>%s</include>' % actions)
+    else:
+        lines += onclick_lines(actions)
+    if visible:
+        lines.append('          <visible>%s</visible>' % escape(visible))
+    lines.append('        </item>')
+    return lines
+
+
+def tile_layouts(list_id, width, height, icon, icon_top, label_top, label_h, font):
+    """Tuile du menu tactile : fond arrondi, icône, libellé dessous. La rubrique affichée a son
+    icône et un liseré en couleur d'accent ; la tuile sélectionnée (télécommande) a un contour
+    d'accent, seulement quand la liste a le focus : au doigt, rien ne paraît choisi d'avance."""
+    has_focus = 'Control.HasFocus(%d)' % list_id
+    current = '$EXP[SidebarCurrent]'
+    box = '<left>10</left><top>10</top><width>%d</width><height>%d</height>' % (width - 20, height - 20)
+    inner = '<left>14</left><top>14</top><width>%d</width><height>%d</height>' % (width - 28, height - 28)
+    icon_box = '<left>%d</left><top>%d</top><width>%d</width><height>%d</height>' % (
+        (width - icon) // 2, icon_top, icon, icon)
+    out = []
+    for tag in ('itemlayout', 'focusedlayout'):
+        out.append('      <%s width="%d" height="%d">' % (tag, width, height))
+        if tag == 'focusedlayout':
+            out += ['        <control type="image">',
+                    '          %s' % box,
+                    '          <texture border="16">rounded.png</texture><colordiffuse>accent</colordiffuse>',
+                    '          <visible>%s</visible>' % has_focus,
+                    '        </control>',
+                    '        <control type="image">',
+                    '          %s' % inner,
+                    '          <texture border="14">rounded.png</texture><colordiffuse>panel2</colordiffuse>',
+                    '          <visible>%s</visible>' % has_focus,
+                    '        </control>',
+                    '        <control type="image">',
+                    '          %s' % box,
+                    '          <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>',
+                    '          <visible>!%s</visible>' % has_focus,
+                    '        </control>']
+        else:
+            out += ['        <control type="image">',
+                    '          %s' % box,
+                    '          <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>',
+                    '        </control>']
+        out += ['        <control type="image">',
+                '          <left>%d</left><top>%d</top><width>%d</width><height>6</height>' % (
+                    width // 2 - 40, height - 26, 80),
+                '          <texture>pill.png</texture><colordiffuse>accent</colordiffuse>',
+                '          <visible>%s</visible>' % current,
+                '        </control>']
+        for color, cond in (('dim', '!' + current), ('accent', current)):
+            out += ['        <control type="image">',
+                    '          %s' % icon_box,
+                    '          <texture colordiffuse="%s">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>' % color,
+                    '          <visible>%s</visible>' % cond,
+                    '        </control>']
+        out += ['        <control type="label">',
+                '          <left>16</left><top>%d</top><width>%d</width><height>%d</height>' % (
+                    label_top, width - 32, label_h),
+                '          <align>center</align><aligny>center</aligny><font>%s</font><textcolor>text</textcolor>' % font,
+                '          <label>$INFO[ListItem.Label]</label>',
+                '        </control>',
+                '      </%s>' % tag]
+    return out
+
+
+def touch_menu():
+    """Fenêtre du menu tactile (1181) : les rubriques principales en grandes tuiles (5 x 2), les
+    autres en bas, plus petites ; un gros bouton Fermer en haut à droite."""
+    entries = menu_entries()
+    out = ['<?xml version="1.0" encoding="UTF-8"?>',
+           '<!-- Fichier généré par tools/gen_sections.py : modifier le script, pas ce fichier.',
+           '     Menu du mode tactile (téléphone) : ouvert par le bouton Menu du rail. -->',
+           '<window type="dialog" id="%d">' % TOUCH_MENU_ID,
+           '  <defaultcontrol always="true">100</defaultcontrol>',
+           '  <onload>SetFocus(100,0,absolute)</onload>',
+           '  <animation effect="fade" start="0" end="100" time="160">WindowOpen</animation>',
+           '  <animation effect="fade" start="100" end="0" time="120">WindowClose</animation>',
+           '  <controls>',
+           '    <control type="image">',
+           '      <left>0</left><top>0</top><width>1920</width><height>1080</height>',
+           '      <texture>white.png</texture><colordiffuse>FF080B16</colordiffuse>',
+           '    </control>',
+           '    <control type="image">',
+           '      <left>60</left><top>46</top><width>330</width><height>56</height>',
+           '      <texture>logo.png</texture><aspectratio align="left">keep</aspectratio>',
+           '    </control>',
+           # Fermer : gros bouton en haut à droite (comme la touche Retour)
+           '    <control type="button" id="10">',
+           '      <left>1560</left><top>24</top><width>320</width><height>110</height>',
+           '      <label>%s</label><font>font14_bold</font>' % L(31336),
+           '      <textoffsetx>96</textoffsetx><aligny>center</aligny>',
+           '      <textcolor>text</textcolor><focusedcolor>focustext</focusedcolor>',
+           '      <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>',
+           '      <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>',
+           '      <onclick>Dialog.Close(%d)</onclick>' % TOUCH_MENU_ID,
+           '      <onleft>100</onleft><ondown>100</ondown>',
+           '    </control>',
+           '    <control type="image">',
+           '      <left>1584</left><top>47</top><width>64</width><height>64</height>',
+           '      <texture colordiffuse="text">icons/close.png</texture>',
+           '      <visible>!Control.HasFocus(10)</visible>',
+           '    </control>',
+           '    <control type="image">',
+           '      <left>1584</left><top>47</top><width>64</width><height>64</height>',
+           '      <texture colordiffuse="focustext">icons/close.png</texture>',
+           '      <visible>Control.HasFocus(10)</visible>',
+           '    </control>',
+           # Rubriques principales : 5 colonnes x 2 rangées de grandes tuiles
+           '    <control type="panel" id="100">',
+           '      <left>60</left><top>170</top><width>1800</width><height>600</height>',
+           '      <orientation>vertical</orientation><scrolltime>160</scrolltime>',
+           '      <onup>10</onup><ondown>200</ondown><onleft>noop</onleft><onright>noop</onright>']
+    out += tile_layouts(100, 360, 300, 96, 56, 176, 80, 'font14_bold')
+    out.append('      <content>')
+    for key in TOUCH_PRIMARY:
+        out += touch_menu_item(key, entries[key])
+    out += ['      </content>',
+            '    </control>',
+            # Autres rubriques, plus petites
+            '    <control type="label">',
+            '      <left>80</left><top>790</top><width>1700</width><height>50</height>',
+            '      <font>font13_semi</font><textcolor>mute</textcolor><label>%s</label>' % L(31337),
+            '      <visible>Integer.IsGreater(Container(200).NumItems,0)</visible>',
+            '    </control>',
+            '    <control type="list" id="200">',
+            '      <left>60</left><top>840</top><width>1800</width><height>140</height>',
+            '      <orientation>horizontal</orientation><scrolltime>160</scrolltime>',
+            '      <onup>100</onup><ondown>noop</ondown>']
+    out += tile_layouts(200, 300, 140, 44, 20, 68, 50, 'font13_semi')
+    out.append('      <content>')
+    for key in TOUCH_SECONDARY:
+        out += touch_menu_item(key, entries[key])
+    out += ['      </content>',
+            '    </control>',
+            '    <control type="label">',
+            '      <left>80</left><top>1010</top><width>1760</width><height>44</height>',
+            '      <font>font12</font><textcolor>mute</textcolor><label>%s</label>' % L(31339),
+            '    </control>',
+            '  </controls>',
+            '</window>']
     return out
 
 
@@ -620,6 +889,14 @@ def sidebar_select():
             % len(keys),
             '    <onload>SetFocus(100)</onload>',
             '  </include>']
+    # Mode tactile : le menu 9000 est caché (rail de gros boutons) ; ne pas le sélectionner.
+    for i, line in enumerate(out):
+        if '(9000' not in line:
+            continue
+        if ' condition="' in line:
+            out[i] = line.replace('">', ' + !%s">' % TOUCH, 1)
+        else:
+            out[i] = line.replace('<onload>', '<onload condition="!%s">' % TOUCH, 1)
     return out
 
 
@@ -645,6 +922,9 @@ def main():
     with open(TIMERS, 'w', encoding='utf-8') as handle:
         handle.write('\n'.join(timers()) + '\n')
     print('écrit', os.path.relpath(TIMERS, ROOT))
+    with open(TOUCH_MENU, 'w', encoding='utf-8') as handle:
+        handle.write('\n'.join(touch_menu()) + '\n')
+    print('écrit', os.path.relpath(TOUCH_MENU, ROOT))
 
 
 if __name__ == '__main__':

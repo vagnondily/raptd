@@ -108,6 +108,7 @@
         </item>
       </content>
     </control>
-    <include content="HintBar"><param name="label" value="$LOCALIZE[31193]" /><param name="touch" value="$LOCALIZE[31334]" /></include>
+    <include content="HintBar"><param name="label" value="$LOCALIZE[31193]" /><param name="touch" value="$LOCALIZE[31333]" /></include>
+    <include content="TouchClose"><param name="icon" value="back" /></include>
   </controls>
 </window>

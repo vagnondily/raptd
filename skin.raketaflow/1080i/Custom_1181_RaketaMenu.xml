@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fichier généré par tools/gen_sections.py : modifier le script, pas ce fichier.
+     Menu du mode tactile (téléphone) : ouvert par le bouton Menu du rail. -->
+<window type="dialog" id="1181">
+  <defaultcontrol always="true">100</defaultcontrol>
+  <onload>SetFocus(100,0,absolute)</onload>
+  <animation effect="fade" start="0" end="100" time="160">WindowOpen</animation>
+  <animation effect="fade" start="100" end="0" time="120">WindowClose</animation>
+  <controls>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture>white.png</texture><colordiffuse>FF080B16</colordiffuse>
+    </control>
+    <control type="image">
+      <left>60</left><top>46</top><width>330</width><height>56</height>
+      <texture>logo.png</texture><aspectratio align="left">keep</aspectratio>
+    </control>
+    <control type="button" id="10">
+      <left>1560</left><top>24</top><width>320</width><height>110</height>
+      <label>$LOCALIZE[31336]</label><font>font14_bold</font>
+      <textoffsetx>96</textoffsetx><aligny>center</aligny>
+      <textcolor>text</textcolor><focusedcolor>focustext</focusedcolor>
+      <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
+      <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+      <onclick>Dialog.Close(1181)</onclick>
+      <onleft>100</onleft><ondown>100</ondown>
+    </control>
+    <control type="image">
+      <left>1584</left><top>47</top><width>64</width><height>64</height>
+      <texture colordiffuse="text">icons/close.png</texture>
+      <visible>!Control.HasFocus(10)</visible>
+    </control>
+    <control type="image">
+      <left>1584</left><top>47</top><width>64</width><height>64</height>
+      <texture colordiffuse="focustext">icons/close.png</texture>
+      <visible>Control.HasFocus(10)</visible>
+    </control>
+    <control type="panel" id="100">
+      <left>60</left><top>170</top><width>1800</width><height>600</height>
+      <orientation>vertical</orientation><scrolltime>160</scrolltime>
+      <onup>10</onup><ondown>200</ondown><onleft>noop</onleft><onright>noop</onright>
+      <itemlayout width="360" height="300">
+        <control type="image">
+          <left>10</left><top>10</top><width>340</width><height>280</height>
+          <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+        </control>
+        <control type="image">
+          <left>140</left><top>274</top><width>80</width><height>6</height>
+          <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
+          <visible>$EXP[SidebarCurrent]</visible>
+        </control>
+        <control type="image">
+          <left>132</left><top>56</top><width>96</width><height>96</height>
+          <texture colordiffuse="dim">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          <visible>!$EXP[SidebarCurrent]</visible>
+        </control>
+        <control type="image">
+          <left>132</left><top>56</top><width>96</width><height>96</height>
+          <texture colordiffuse="accent">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          <visible>$EXP[SidebarCurrent]</visible>
+        </control>
+        <control type="label">
+          <left>16</left><top>176</top><width>328</width><height>80</height>
+          <align>center</align><aligny>center</aligny><font>font14_bold</font><textcolor>text</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="360" height="300">
+        <control type="image">
+          <left>10</left><top>10</top><width>340</width><height>280</height>
+          <texture border="16">rounded.png</texture><colordiffuse>accent</colordiffuse>
+          <visible>Control.HasFocus(100)</visible>
+        </control>
+        <control type="image">
+          <left>14</left><top>14</top><width>332</width><height>272</height>
+          <texture border="14">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+          <visible>Control.HasFocus(100)</visible>
+        </control>
+        <control type="image">
+          <left>10</left><top>10</top><width>340</width><height>280</height>
+          <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+          <visible>!Control.HasFocus(100)</visible>
+        </control>
+        <control type="image">
+          <left>140</left><top>274</top><width>80</width><height>6</height>
+          <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
+          <visible>$EXP[SidebarCurrent]</visible>
+        </control>
+        <control type="image">
+          <left>132</left><top>56</top><width>96</width><height>96</height>
+          <texture colordiffuse="dim">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          <visible>!$EXP[SidebarCurrent]</visible>
+        </control>
+        <control type="image">
+          <left>132</left><top>56</top><width>96</width><height>96</height>
+          <texture colordiffuse="accent">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          <visible>$EXP[SidebarCurrent]</visible>
+        </control>
+        <control type="label">
+          <left>16</left><top>176</top><width>328</width><height>80</height>
+          <align>center</align><aligny>center</aligny><font>font14_bold</font><textcolor>text</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </focusedlayout>
+      <content>
+        <item>
+          <label>$LOCALIZE[31100]</label>
+          <icon>icons/home.png</icon>
+          <property name="section">home</property>
+          <onclick>Dialog.Close(1181,true)</onclick>
+          <include>RaketaSection_home</include>
+        </item>
+        <item>
+          <label>$LOCALIZE[31107]</label>
+          <icon>icons/search.png</icon>
+          <property name="section">search</property>
+          <onclick>Dialog.Close(1181,true)</onclick>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=search)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[31101]</label>
+          <icon>icons/movies.png</icon>
+          <property name="section">movies</property>
+          <onclick>Dialog.Close(1181,true)</onclick>
+          <include>RaketaSection_movies</include>
+        </item>
+        <item>
+          <label>$LOCALIZE[31102]</label>
+          <icon>icons/series.png</icon>
+          <property name="section">series</property>
+          <onclick>Dialog.Close(1181,true)</onclick>
+          <include>RaketaSection_series</include>
+        </item>
+        <item>
+          <label>$LOCALIZE[31103]</label>
+          <icon>icons/anime.png</icon>
+          <property name="section">anime</property>
+          <onclick>Dialog.Close(1181,true)</onclick>
+          <include>RaketaSection_anime</include>
+        </item>
+        <item>
+          <label>$LOCALIZE[31016]</label>
+          <icon>icons/livetv.png</icon>
+          <property name="section">livetv</property>
+          <onclick>Dialog.Close(1181,true)</onclick>
+          <onclick condition="System.HasPVRAddon">ActivateWindow(TVChannels)</onclick>
+          <onclick condition="!System.HasPVRAddon">RunPlugin(plugin://plugin.video.raketaflow/?a=tv_wait&amp;window=TVChannels)</onclick>
+          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
+        </item>
+        <item>
+          <label>$LOCALIZE[31225]</label>
+          <icon>icons/list.png</icon>
+          <property name="section">lists</property>
+          <onclick>Dialog.Close(1181,true)</onclick>
+          <include>RaketaSection_lists</include>
+        </item>
+        <item>
+          <label>$LOCALIZE[31027]</label>
+          <icon>icons/settings.png</icon>
+          <property name="section">settings</property>
+          <onclick>Dialog.Close(1181,true)</onclick>
+          <onclick>ActivateWindow(Settings)</onclick>
+          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
+        </item>
+        <item>
+          <label>$INFO[Window(Home).Property(raketa.profile.label),,]</label>
+          <icon>icons/person.png</icon>
+          <property name="section">profile</property>
+          <onclick>Dialog.Close(1181,true)</onclick>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=profiles)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[31204]</label>
+          <icon>icons/power.png</icon>
+          <property name="section">power</property>
+          <onclick>Dialog.Close(1181,true)</onclick>
+          <onclick>ActivateWindow(ShutdownMenu)</onclick>
+        </item>
+      </content>
+    </control>
+    <control type="label">
+      <left>80</left><top>790</top><width>1700</width><height>50</height>
+      <font>font13_semi</font><textcolor>mute</textcolor><label>$LOCALIZE[31337]</label>
+      <visible>Integer.IsGreater(Container(200).NumItems,0)</visible>
+    </control>
+    <control type="list" id="200">
+      <left>60</left><top>840</top><width>1800</width><height>140</height>
+      <orientation>horizontal</orientation><scrolltime>160</scrolltime>
+      <onup>100</onup><ondown>noop</ondown>
+      <itemlayout width="300" height="140">
+        <control type="image">
+          <left>10</left><top>10</top><width>280</width><height>120</height>
+          <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+        </control>
+        <control type="image">
+          <left>110</left><top>114</top><width>80</width><height>6</height>
+          <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
+          <visible>$EXP[SidebarCurrent]</visible>
+        </control>
+        <control type="image">
+          <left>128</left><top>20</top><width>44</width><height>44</height>
+          <texture colordiffuse="dim">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          <visible>!$EXP[SidebarCurrent]</visible>
+        </control>
+        <control type="image">
+          <left>128</left><top>20</top><width>44</width><height>44</height>
+          <texture colordiffuse="accent">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          <visible>$EXP[SidebarCurrent]</visible>
+        </control>
+        <control type="label">
+          <left>16</left><top>68</top><width>268</width><height>50</height>
+          <align>center</align><aligny>center</aligny><font>font13_semi</font><textcolor>text</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="300" height="140">
+        <control type="image">
+          <left>10</left><top>10</top><width>280</width><height>120</height>
+          <texture border="16">rounded.png</texture><colordiffuse>accent</colordiffuse>
+          <visible>Control.HasFocus(200)</visible>
+        </control>
+        <control type="image">
+          <left>14</left><top>14</top><width>272</width><height>112</height>
+          <texture border="14">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+          <visible>Control.HasFocus(200)</visible>
+        </control>
+        <control type="image">
+          <left>10</left><top>10</top><width>280</width><height>120</height>
+          <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+          <visible>!Control.HasFocus(200)</visible>
+        </control>
+        <control type="image">
+          <left>110</left><top>114</top><width>80</width><height>6</height>
+          <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
+          <visible>$EXP[SidebarCurrent]</visible>
+        </control>
+        <control type="image">
+          <left>128</left><top>20</top><width>44</width><height>44</height>
+          <texture colordiffuse="dim">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          <visible>!$EXP[SidebarCurrent]</visible>
+        </control>
+        <control type="image">
+          <left>128</left><top>20</top><width>44</width><height>44</height>
+          <texture colordiffuse="accent">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          <visible>$EXP[SidebarCurrent]</visible>
+        </control>
+        <control type="label">
+          <left>16</left><top>68</top><width>268</width><height>50</height>
+          <align>center</align><aligny>center</aligny><font>font13_semi</font><textcolor>text</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </focusedlayout>
+      <content>
+        <item>
+          <label>$LOCALIZE[31078]</label>
+          <icon>icons/guide.png</icon>
+          <property name="section">guide</property>
+          <onclick>Dialog.Close(1181,true)</onclick>
+          <onclick condition="System.HasPVRAddon">ActivateWindow(TVGuide)</onclick>
+          <onclick condition="!System.HasPVRAddon">RunPlugin(plugin://plugin.video.raketaflow/?a=tv_wait&amp;window=TVGuide)</onclick>
+          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
+        </item>
+        <item>
+          <label>$LOCALIZE[31104]</label>
+          <icon>icons/docs.png</icon>
+          <property name="section">docs</property>
+          <onclick>Dialog.Close(1181,true)</onclick>
+          <include>RaketaSection_docs</include>
+          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
+        </item>
+        <item>
+          <label>$LOCALIZE[31105]</label>
+          <icon>icons/replay.png</icon>
+          <property name="section">replay</property>
+          <onclick>Dialog.Close(1181,true)</onclick>
+          <include>RaketaSection_replay</include>
+          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
+        </item>
+        <item>
+          <label>$LOCALIZE[31224]</label>
+          <icon>icons/vstream.png</icon>
+          <property name="section">vstream</property>
+          <onclick>Dialog.Close(1181,true)</onclick>
+          <include>RaketaSection_vstream</include>
+          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
+        </item>
+        <item>
+          <label>$LOCALIZE[31080]</label>
+          <icon>icons/extension.png</icon>
+          <property name="section">extensions</property>
+          <onclick>Dialog.Close(1181,true)</onclick>
+          <include>RaketaSection_extensions</include>
+          <visible>String.IsEmpty(Window(Home).Property(raketa.kids))</visible>
+        </item>
+        <item>
+          <label>$LOCALIZE[31106]</label>
+          <icon>icons/mylist.png</icon>
+          <property name="section">mylist</property>
+          <onclick>Dialog.Close(1181,true)</onclick>
+          <include>RaketaSection_mylist</include>
+          <visible>String.IsEmpty(Window(Home).Property(raketa.kids)) + !String.IsEmpty(Window(Home).Property(raketa.trakt.elementum))</visible>
+        </item>
+      </content>
+    </control>
+    <control type="label">
+      <left>80</left><top>1010</top><width>1760</width><height>44</height>
+      <font>font12</font><textcolor>mute</textcolor><label>$LOCALIZE[31339]</label>
+    </control>
+  </controls>
+</window>

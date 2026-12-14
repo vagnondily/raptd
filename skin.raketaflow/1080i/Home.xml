@@ -27,8 +27,36 @@
     </control>
 
     <control type="group">
-      <visible>!Control.HasFocus(9000) + !Control.HasFocus(7000)</visible>
+      <visible>!Control.HasFocus(9000) + !Control.HasFocus(7000) + !Skin.HasSetting(raketa_touch)</visible>
       <include content="HeroText"><param name="top" value="100" /></include>
+    </control>
+    <!-- Mode tactile (téléphone) : en-tête compact (titre et infos), pour voir deux rangées entières. -->
+    <control type="group">
+      <visible>Skin.HasSetting(raketa_touch) + !Control.HasFocus(7000)</visible>
+      <control type="image">
+        <left>0</left><top>120</top><width>1920</width><height>960</height>
+        <texture>fade_bottom.png</texture>
+      </control>
+      <control type="group">
+        <left>170</left><top>30</top>
+        <control type="image">
+          <left>0</left><top>0</top><width>560</width><height>110</height>
+          <texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
+          <aspectratio align="left" aligny="center">keep</aspectratio>
+          <visible>!String.IsEmpty(ListItem.Art(clearlogo))</visible>
+        </control>
+        <control type="label">
+          <left>0</left><top>0</top><width>1500</width><height>110</height>
+          <font>font_hero</font><textcolor>text</textcolor><aligny>center</aligny>
+          <label>$VAR[HeroTitle]</label>
+          <visible>String.IsEmpty(ListItem.Art(clearlogo))</visible>
+        </control>
+        <control type="label">
+          <left>0</left><top>116</top><width>1500</width><height>44</height>
+          <font>font13_semi</font><textcolor>dim</textcolor>
+          <label>$VAR[MetaLine]</label>
+        </control>
+      </control>
     </control>
 
     <!-- Bienvenue : vStream absent (premier lancement). -->
@@ -44,23 +72,28 @@
         <left>0</left><top>140</top><width>520</width><height>80</height>
         <label>$LOCALIZE[31015]</label><align>center</align><textoffsetx>10</textoffsetx>
         <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=repair)</onclick>
-        <onleft>9000</onleft><ondown>5000</ondown>
+        <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft><ondown>5000</ondown>
       </control>
     </control>
 
+    <!-- Rangées : une seule sous le grand visuel (télécommande) ; deux entières en mode tactile.
+         La position est lue au chargement de l'accueil : le réglage tactile recharge l'affichage. -->
     <control type="grouplist" id="5000">
-      <left>140</left><top>636</top><width>1780</width><height>400</height>
+      <include condition="Skin.HasSetting(raketa_touch)">HomeRowsAreaTouch</include>
+      <include condition="!Skin.HasSetting(raketa_touch)">HomeRowsArea</include>
       <orientation>vertical</orientation>
       <itemgap>0</itemgap>
       <scrolltime tween="cubic" easing="out">260</scrolltime>
-      <onleft>9000</onleft><onback>9000</onback>
+      <onleft condition="!Skin.HasSetting(raketa_touch)">9000</onleft>
+      <onback condition="!Skin.HasSetting(raketa_touch)">9000</onback>
+      <onback condition="Skin.HasSetting(raketa_touch) + !String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
       <include>HomeRows</include>
     </control>
 
     <!-- Rangée suivante, en aperçu sous la rangée sélectionnée. -->
     <control type="group">
       <left>160</left><top>1036</top>
-      <visible>[$EXP[HasNextRow]] + !Control.HasFocus(9000)</visible>
+      <visible>[$EXP[HasNextRow]] + !Control.HasFocus(9000) + !Skin.HasSetting(raketa_touch)</visible>
       <control type="image">
         <left>0</left><top>8</top><width>26</width><height>26</height>
         <texture>icons/chevron.png</texture><colordiffuse>mute</colordiffuse>
@@ -73,13 +106,22 @@
       </control>
     </control>
 
+    <!-- Mode tactile : comment s'en servir, sous les deux rangées. -->
+    <control type="label">
+      <left>170</left><top>1030</top><width>1700</width><height>40</height>
+      <font>font12</font><textcolor>mute</textcolor>
+      <label>$LOCALIZE[31338]</label>
+      <visible>Skin.HasSetting(raketa_touch) + System.HasAddon(plugin.video.vstream)</visible>
+    </control>
+
     <!-- Bouton hors écran : l'extension lui donne le focus après un changement de profil pour
          recharger l'accueil (rangées Enfants ou rangées du profil choisi), puis le menu reprend la main. -->
     <control type="button" id="9099">
       <left>-3000</left><top>0</top><width>10</width><height>10</height>
       <texturefocus /><texturenofocus />
       <include>RaketaSection_homeOnFocus</include>
-      <onfocus>SetFocus(9000,1,absolute)</onfocus>
+      <onfocus condition="!Skin.HasSetting(raketa_touch)">SetFocus(9000,1,absolute)</onfocus>
+      <onfocus condition="Skin.HasSetting(raketa_touch)">SetFocus(5000)</onfocus>
     </control>
     <include>SidebarHome</include>
     <include>ActivityPill</include>

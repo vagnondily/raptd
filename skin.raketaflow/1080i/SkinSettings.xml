@@ -68,6 +68,11 @@
         <selected>Skin.HasSetting(raketa_touch)</selected>
         <onclick>Skin.ToggleSetting(raketa_touch)</onclick>
         <onclick>Skin.SetBool(raketa_touch_checked)</onclick>
+        <onclick>ReloadSkin()</onclick>
+      </control>
+      <control type="label">
+        <width>1000</width><height>50</height>
+        <font>font12</font><textcolor>mute</textcolor><label>$LOCALIZE[31340]</label>
       </control>
       <control type="label">
         <width>1000</width><height>60</height>

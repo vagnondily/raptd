@@ -83,5 +83,6 @@
         </control>
       </control>
     </control>
+    <include content="TouchClose" />
   </controls>
 </window>

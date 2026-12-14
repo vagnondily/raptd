@@ -48,5 +48,6 @@
         <control type="button" id="25"><width>260</width><height>72</height><label>$LOCALIZE[222]</label><align>center</align><textoffsetx>0</textoffsetx></control>
       </control>
     </control>
+    <include content="TouchClose" />
   </controls>
 </window>

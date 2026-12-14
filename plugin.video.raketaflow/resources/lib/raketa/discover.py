@@ -160,6 +160,7 @@ def show_rows(title, section, plan, path_for):
     home = kodi.HOME
     home.setProperty('raketa.title', title)
     home.setProperty('raketa.depth', str(ROWS))         # peu de rangées : toutes chargées d'un coup
+    home.clearProperty('raketa.touchmax')                 # mode tactile : toutes les catégories trouvées
     for n in range(1, ROWS + 1):
         if n <= len(plan):
             key, label, style = plan[n - 1]

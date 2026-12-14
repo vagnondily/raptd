@@ -51,5 +51,6 @@
         <control type="button" id="621"><width>440</width><height>72</height><label>$LOCALIZE[21452]</label></control>
     </control>
     <include>RaketaTrailerLayer</include>
+    <include content="TouchClose"><param name="icon" value="back" /></include>
   </controls>
 </window>

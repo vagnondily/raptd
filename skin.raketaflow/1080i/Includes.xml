@@ -280,6 +280,43 @@
     <value>$LOCALIZE[31066]</value>
   </variable>
 
+  <!-- Mode tactile : gros bouton en haut à droite qui ferme la boîte de dialogue ou revient à la
+       fenêtre précédente (comme la touche Retour). icon : close ou back ; action : Back, ou noop
+       quand toucher le bouton suffit à fermer (menu contextuel : tout clic le ferme sans choix). -->
+  <include name="TouchClose">
+    <param name="icon" default="close" />
+    <param name="action" default="Back" />
+    <definition>
+      <control type="group">
+        <visible>Skin.HasSetting(raketa_touch)</visible>
+        <control type="button" id="9097">
+          <left>1800</left><top>10</top><width>110</width><height>110</height>
+          <label />
+          <texturenofocus border="16" colordiffuse="E61A1F30">rounded.png</texturenofocus>
+          <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
+          <onclick>$PARAM[action]</onclick>
+          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+        </control>
+        <control type="image">
+          <left>1823</left><top>33</top><width>64</width><height>64</height>
+          <texture colordiffuse="text">icons/$PARAM[icon].png</texture>
+        </control>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Hauteur des boutons du menu contextuel (DialogContextMenu.xml). -->
+  <include name="ContextButton"><height>72</height></include>
+  <include name="ContextButtonTouch"><height>104</height></include>
+
+  <!-- Zone des rangées de l'accueil (Home.xml, grouplist 5000). -->
+  <include name="HomeRowsArea">
+    <left>140</left><top>636</top><width>1780</width><height>400</height>
+  </include>
+  <include name="HomeRowsAreaTouch">
+    <left>140</left><top>222</top><width>1780</width><height>800</height>
+  </include>
+
   <!-- ===== Héros : grand titre, infos et résumé de l'élément sélectionné ===== -->
   <include name="HeroText">
     <param name="top" default="110" />
@@ -347,22 +384,8 @@
     <control type="image">
       <left>40</left><top>44</top><width>64</width><height>64</height>
       <texture>logo_mark.png</texture>
-      <visible>!Control.HasFocus(9000) + [!Skin.HasSetting(raketa_touch) | Window.IsActive(home)]</visible>
-    </control>
-    <!-- Mode tactile : bouton Retour à la place du logo (dossiers, TV, réglages). -->
-    <control type="button" id="9096">
-      <left>28</left><top>32</top><width>88</width><height>88</height>
-      <label />
-      <texturenofocus border="16" colordiffuse="CC1A1F30">rounded.png</texturenofocus>
-      <texturefocus border="16" colordiffuse="accent">rounded.png</texturefocus>
-      <onclick>Back</onclick>
-      <onright>noop</onright><onleft>noop</onleft><onup>noop</onup><ondown>noop</ondown>
-      <visible>Skin.HasSetting(raketa_touch) + !Window.IsActive(home) + !Control.HasFocus(9000)</visible>
-    </control>
-    <control type="image">
-      <left>50</left><top>54</top><width>44</width><height>44</height>
-      <texture colordiffuse="text">icons/back.png</texture>
-      <visible>Skin.HasSetting(raketa_touch) + !Window.IsActive(home) + !Control.HasFocus(9000)</visible>
+      <!-- mode tactile : le bouton Retour du rail prend sa place, sauf sur la rubrique Accueil -->
+      <visible>!Control.HasFocus(9000) + [!Skin.HasSetting(raketa_touch) | [Window.IsActive(home) + String.IsEqual(Window(Home).Property(raketa.section),home)]]</visible>
     </control>
     <control type="image">
       <left>40</left><top>50</top><width>330</width><height>56</height>

@@ -26,8 +26,12 @@
       <align>center</align>
       <onup>996</onup><ondown>996</ondown>
     </control>
+    <!-- Mode tactile : boutons plus hauts, assez grands pour un doigt (la fenêtre est relue à chaque ouverture). -->
     <control type="button" id="1000">
-      <width>700</width><height>72</height>
+      <width>700</width>
+      <include condition="Skin.HasSetting(raketa_touch)">ContextButtonTouch</include>
+      <include condition="!Skin.HasSetting(raketa_touch)">ContextButton</include>
     </control>
+    <include content="TouchClose"><param name="action" value="noop" /></include>
   </controls>
 </window>

@@ -22,6 +22,57 @@
         <left>40</left><top>110</top><width>880</width><height>760</height>
         <onleft>9001</onleft><onright>9001</onright><onup>3</onup><ondown>3</ondown>
         <scrolltime>150</scrolltime>
+        <!-- Mode tactile : lignes plus hautes (7 mm sur un téléphone), assez grandes pour un doigt. -->
+        <itemlayout condition="Skin.HasSetting(raketa_touch)" height="108" width="880">
+          <control type="image">
+            <left>0</left><top>2</top><width>880</width><height>104</height>
+            <texture>white.png</texture><colordiffuse>panel2</colordiffuse>
+          </control>
+          <control type="image">
+            <left>0</left><top>2</top><width>10</width><height>104</height>
+            <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+            <visible>ListItem.IsSelected</visible>
+          </control>
+          <control type="label">
+            <left>28</left><top>2</top><width>790</width><height>104</height>
+            <aligny>center</aligny><label>$INFO[ListItem.Label]</label><textcolor>text</textcolor>
+          </control>
+          <!-- coché (choix multiple) : pastille visible même sur la ligne sélectionnée -->
+          <control type="image">
+            <left>830</left><top>40</top><width>28</width><height>28</height>
+            <texture border="14">rounded.png</texture><colordiffuse>accent</colordiffuse>
+            <visible>ListItem.IsSelected</visible>
+          </control>
+        </itemlayout>
+        <focusedlayout condition="Skin.HasSetting(raketa_touch)" height="108" width="880">
+          <control type="image">
+            <left>0</left><top>2</top><width>880</width><height>104</height>
+            <texture>white.png</texture><colordiffuse>line</colordiffuse>
+          </control>
+          <control type="image">
+            <left>0</left><top>2</top><width>880</width><height>104</height>
+            <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+            <visible>Control.HasFocus(3)</visible>
+          </control>
+          <control type="label">
+            <left>28</left><top>2</top><width>790</width><height>104</height>
+            <aligny>center</aligny><label>$INFO[ListItem.Label]</label>
+            <textcolor>text</textcolor>
+            <visible>!Control.HasFocus(3)</visible>
+          </control>
+          <control type="label">
+            <left>28</left><top>2</top><width>790</width><height>104</height>
+            <aligny>center</aligny><label>$INFO[ListItem.Label]</label><scroll>true</scroll>
+            <textcolor>focustext</textcolor><selectedcolor>focustext</selectedcolor>
+            <visible>Control.HasFocus(3)</visible>
+          </control>
+          <!-- coché (choix multiple) : pastille visible même sur la ligne sélectionnée -->
+          <control type="image">
+            <left>830</left><top>40</top><width>28</width><height>28</height>
+            <texture border="14">rounded.png</texture><colordiffuse>focustext</colordiffuse>
+            <visible>ListItem.IsSelected</visible>
+          </control>
+        </focusedlayout>
         <itemlayout height="76" width="880">
           <control type="image">
             <left>0</left><top>2</top><width>880</width><height>72</height>
@@ -147,5 +198,6 @@
         <include content="DialogButton"><param name="id" value="7" /><param name="width" value="260" /></include>
       </control>
     </control>
+    <include content="TouchClose" />
   </controls>
 </window>

@@ -68,5 +68,6 @@
         <control type="button" id="5"><width>550</width><height>72</height><label>$LOCALIZE[31311]</label></control>
       </control>
     </control>
+    <include content="TouchClose"><param name="icon" value="back" /></include>
   </controls>
 </window>

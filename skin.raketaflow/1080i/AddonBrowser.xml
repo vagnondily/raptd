@@ -89,5 +89,6 @@
       </control>
     </control>
     <include>RaketaTrailerLayer</include>
+    <include content="TouchClose"><param name="icon" value="back" /></include>
   </controls>
 </window>

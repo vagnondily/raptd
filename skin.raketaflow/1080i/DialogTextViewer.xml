@@ -27,5 +27,6 @@
         <orientation>vertical</orientation><showonepage>true</showonepage>
       </control>
     </control>
+    <include content="TouchClose" />
   </controls>
 </window>

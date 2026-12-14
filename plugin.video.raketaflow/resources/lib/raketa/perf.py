@@ -328,6 +328,9 @@ def detect_touch():
     if looks_like_phone(width, height, android, ios):
         xbmc.executebuiltin('Skin.SetBool(%s)' % TOUCH_SETTING)
         kodi.log('Mode tactile allumé (écran %sx%s)' % (width, height))
+        if xbmc.getCondVisibility('Window.IsActive(home)'):
+            # l'accueil lit sa mise en page (deux rangées, rail de gros boutons) à son chargement
+            xbmc.executebuiltin('ReloadSkin()')
         kodi.notify(T(33210))
         return True
     return False

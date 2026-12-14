@@ -55,5 +55,6 @@
         <visible>!String.IsEmpty(ListItem.Trailer)</visible>
       </control>
     </control>
+    <include content="TouchClose" />
   </controls>
 </window>

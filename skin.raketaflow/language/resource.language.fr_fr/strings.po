@@ -1211,3 +1211,23 @@ msgstr "Toucher : ouvrir  ·  Appui long : options  ·  Geste Retour du téléph
 msgctxt "#31335"
 msgid "Press: gets ready while you watch"
 msgstr "Appuyer : se prépare pendant la vidéo"
+
+msgctxt "#31336"
+msgid "Close"
+msgstr "Fermer"
+
+msgctxt "#31337"
+msgid "More sections"
+msgstr "Autres rubriques"
+
+msgctxt "#31338"
+msgid "Tap a poster to play it  ·  Arrows on the left: previous or next row  ·  Long press: options"
+msgstr "Toucher une affiche : la lancer  ·  Flèches à gauche : rangée précédente ou suivante  ·  Appui long : options"
+
+msgctxt "#31339"
+msgid "Tap a section to open it"
+msgstr "Touche une rubrique pour l’ouvrir"
+
+msgctxt "#31340"
+msgid "Big buttons, sections in tiles and fewer rows, for a phone or a tablet."
+msgstr "Gros boutons, rubriques en tuiles et moins de rangées, pour un téléphone ou une tablette."

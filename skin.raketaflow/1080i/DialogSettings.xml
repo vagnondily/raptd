@@ -74,5 +74,6 @@
         <include content="DialogButton"><param name="id" value="30" /><param name="width" value="286" /></include>
       </control>
     </control>
+    <include content="TouchClose" />
   </controls>
 </window>
