@@ -213,6 +213,8 @@ Tes box (et ton téléphone) se passent les liens qui marchent : un film trouvé
 - **Un seul code pour toutes tes box** : la première box le crée et l'affiche ; chaque autre box le demande une fois. Il reste visible dans **Relier ou gérer mes box… → Voir le code de partage**.
 - **Automatique** : une box envoie ce qu'elle trouve 20 s après, et lit ce que les autres ont trouvé toutes les 30 minutes (jamais pendant une vidéo). **Synchroniser maintenant** le fait tout de suite.
 - **Lien mort** : s'il ne démarre plus, il est retiré pour toutes tes box et la recherche normale prend le relais.
+- **Sûr** : une box n'accepte que des données chiffrées et signées avec ton code, et seulement des liens de lecture vStream et des torrents ordinaires. Un gist abîmé, modifié sans le code ou illisible est ignoré sans rien effacer.
+- **Tes règles d'abord** : un lien venu d'une autre box n'est utilisé que s'il respecte les règles de cette box (langue, qualité minimale et maximale). Sinon, la recherche normale se fait.
 - **Où le régler** : réglages de l'extension, onglet **Reprise et mémoire**, partie **Partage entre mes box**. **Relier ou gérer mes box…** ouvre le menu du partage. **Utiliser les liens trouvés par mes autres box** se coupe à tout moment ; **Délier cette box** l'arrête sur cette box seulement.
 
 **Relier une box** :
@@ -389,7 +391,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 445 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 455 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;

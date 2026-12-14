@@ -128,7 +128,7 @@ class _Flow(object):
             self.after_check()
         return list(self.ranked), [], 0, False
 
-    def play_candidates(self, handle, candidates, work_info, resume_at=0, stop_first=False):
+    def play_candidates(self, handle, candidates, work_info, resume_at=0, stop_first=False, report=None):
         gauge_left = any(k.startswith('raketa.nextprep') for k in self.home.props)
         self.started.append({'paths': [c['path'] for c in candidates], 'stop_first': stop_first,
                              'gauge_left': gauge_left, 'video_on': self.video.on,

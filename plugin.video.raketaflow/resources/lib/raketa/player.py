@@ -479,8 +479,9 @@ def _stop_current():
             break
 
 
-def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False):
-    """Essaie les sources dans l'ordre. Le premier essai passe par setResolvedUrl si Kodi l'attend."""
+def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False, report=None):
+    """Essaie les sources dans l'ordre. Le premier essai passe par setResolvedUrl si Kodi l'attend.
+    report (dict) reçoit 'cancelled' : True si l'utilisateur a arrêté avec Retour (rien n'a échoué)."""
     if stop_first:
         _stop_current()
     max_tries = max(1, kodi.setting_int('max_tries', 5))
@@ -531,6 +532,8 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
     try:
         winner, _ = nextup.try_in_order(candidates, attempt, max_tries, dialog.iscanceled, on_try)
     finally:
+        if report is not None:
+            report['cancelled'] = bool(dialog.iscanceled())
         dialog.close()
         clear_loading()
     if winner:
@@ -788,15 +791,21 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
         cand = dict(remembered_info, path=remembered)
         cand.setdefault('host', T(32308))
         set_loading(work_info, T(33345) if shared else T(32324))
-        if play_candidates(handle, [cand], work_info, resume_at, stop_first=handle is None or handle < 0):
+        outcome = {}
+        if play_candidates(handle, [cand], work_info, resume_at, stop_first=handle is None or handle < 0,
+                           report=outcome):
             if shared:
                 kodi.log('%s : lien d\'une autre box, lancé sans recherche' % work.title)
             return
+        if outcome.get('cancelled'):
+            if handle is not None and handle >= 0:
+                _hide_kodi_failure()
+            return                             # Retour : le lien n'a pas échoué, il reste retenu
         kodi.log('%s : le lien %s ne marche plus, nouvelle recherche'
                  % (work.title, 'partagé' if shared else 'mémorisé'))
         tried = remembered
         if shared:
-            sync.drop_link(key)               # les autres box ne l'essaieront plus
+            sync.drop_link(key, remembered)   # les autres box ne l'essaieront plus
         else:
             resume_store().update(key, last_source='', last_source_info={})
         if handle is not None and handle >= 0:
@@ -1161,9 +1170,9 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_s
         kodi.log('%s : torrent d\'une autre box, sans recherche' % title)
         if _play_torrents(handle, [shared], work_info, resume_at, state):
             return True
-        sync.drop_torrent(work_info.get('key'))
         if state is not None and state.get('told'):
             return False                           # Retour pendant l'essai : on s'arrête là
+        sync.drop_torrent(work_info.get('key'), shared.get('play'))
         if handle is not None and handle >= 0:
             _hide_kodi_failure()
             handle = -1                            # Kodi a eu sa réponse avec ce premier torrent
@@ -1908,8 +1917,11 @@ def _play_behind(params, auto=False, player=None, sleep=None):
     # sa place pendant la vérification des liens, au lieu de l'accueil et d'une simple barre.
     set_loading(work_info, T(32301))
     if instant:
-        if play_candidates(-1, [instant], work_info, resume_at, stop_first=True):
+        outcome = {}
+        if play_candidates(-1, [instant], work_info, resume_at, stop_first=True, report=outcome):
             return
+        if outcome.get('cancelled'):
+            return                             # Retour : rien n'a échoué, le lien reste retenu
         _forget_instant(key, instant)
         play_work(-1, params)               # lien mémorisé mort : recherche normale (la vidéo est arrêtée)
         return
@@ -1983,7 +1995,7 @@ def _instant_source(key):
 
 def _forget_instant(key, cand):
     if cand.get('shared'):
-        sync.drop_link(key)
+        sync.drop_link(key, cand.get('path'))
     elif not cand.get('offline'):
         resume_store().update(key, last_source='', last_source_info={})
 
@@ -1995,9 +2007,28 @@ def _shared_link(key):
     except Exception as error:
         kodi.log('Partage : %s' % error, xbmc.LOGWARNING)
         return None
-    if shared and shared['path'] not in bad_sources(key):
+    if shared and shared['path'] not in bad_sources(key) and _fits_here(shared['info']):
         return shared
     return None
+
+
+def _fits_here(info, unknown_lang=None):
+    """Un lien trouvé par une autre box respecte-t-il les réglages de CETTE box ? (qualité maximale
+    d'une petite box, langue préférée, versions filmées en salle, hébergeurs à éviter). Sinon la
+    recherche normale choisit selon les règles d'ici."""
+    try:
+        prefs = prefs_from_settings()
+        if unknown_lang:
+            prefs.unknown_lang = unknown_lang      # torrent sans langue annoncée : VO (comme torrents.rank)
+        ranked, _ = sources.rank([dict(info, path='shared')], prefs)
+    except Exception:
+        return False
+    if not ranked:
+        return False                     # version filmée en salle, hébergeur à éviter, trop haute qualité
+    if info.get('height') and ranked[0].get('below_min'):
+        return False                     # sous la qualité minimale d'ici : la recherche fera mieux
+    # Langue annoncée autre que la préférée d'ici : la recherche la trouvera peut-être.
+    return not info.get('lang') or info['lang'] == prefs.langs[0]
 
 
 def _shared_torrent(work_info):
@@ -2007,7 +2038,7 @@ def _shared_torrent(work_info):
     except Exception as error:
         kodi.log('Partage : %s' % error, xbmc.LOGWARNING)
         return None
-    if entry and entry.get('play') and source_id(entry) not in bad_sources(key):
+    if entry and entry.get('play') and source_id(entry) not in bad_sources(key) and _fits_here(entry, 'vo'):
         return entry
     return None
 

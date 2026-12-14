@@ -15,7 +15,7 @@ import pytest  # noqa: E402
 
 from raketa import hoststats, sync  # noqa: E402
 
-LINK = 'plugin://plugin.video.vstream/?function=play&site=coflix&id=%d'
+LINK = 'plugin://plugin.video.vstream/?function=play&site=cHosterGui&id=%d'
 TORRENT = 'plugin://plugin.video.elementum/play?tmdb=1&uri=magnet%3A%3Fxt%3Durn%3Abtih%3AABC'
 
 
@@ -30,6 +30,8 @@ class FakeGitHub(object):
         self.tokens = {'tok-a': 'moi', 'tok-b': 'moi'}
         self.next_token = 'tok-a'
         self.revoked = set()
+        self.broken = False          # réponse coupée (illisible)
+        self.on_get = None           # appelé pendant une lecture du gist (ce qui se passe entre-temps)
 
     def __call__(self, method, url, data=None, headers=None, form=False, timeout=15):
         headers = headers or {}
@@ -62,6 +64,10 @@ class FakeGitHub(object):
         if gid not in self.gists:
             return 404, {'message': 'Not Found'}, {}
         if method == 'GET':
+            if self.on_get:
+                self.on_get()
+            if self.broken:
+                return 200, None, {}
             if headers.get('If-None-Match') == self.etags[gid]:
                 return 304, None, {'etag': self.etags[gid]}
             return 200, {'id': gid, 'files': {sync.FILE: {'content': self.gists[gid]}}}, {'etag': self.etags[gid]}
@@ -128,7 +134,7 @@ def test_first_box_creates_an_encrypted_gist_and_gives_a_code(tmp_path, monkeypa
     assert len(told) == 1 and len(sync.clean_code(told[0])) == 12
     assert sync.show_code(told[0]).count('-') == 2
     assert box.values['sync_gist'] == 'g1' and sync.linked()
-    sync.note_link('ep:tmdb66732:1:1', LINK % 1, {'host': 'uqload', 'lang': 'vf', 'height': 1080, 'hdr': True})
+    sync.note_link('ep:tmdb66732:1:1', LINK % 1, {'host': 'uqload', 'lang': 'vf', 'height': 1080, 'hdr': 'dv'})
     sync.push()
     stored = github.gists['g1']
     assert 'vstream' not in stored and 'uqload' not in stored     # illisible sur GitHub
@@ -140,7 +146,7 @@ def test_second_box_types_the_code_and_launches_the_link_without_search(tmp_path
     told = []
     first = Box(tmp_path, 'a')
     _login(first, monkeypatch, github, told=told)
-    sync.note_link('movie:tmdb438631:2021', LINK % 7, {'host': 'voe', 'lang': 'multi', 'height': 2160, 'hdr': True})
+    sync.note_link('movie:tmdb438631:2021', LINK % 7, {'host': 'voe', 'lang': 'multi', 'height': 2160, 'hdr': 'dv'})
     sync.push()
     github.next_token = 'tok-b'
     second = Box(tmp_path, 'b')
@@ -150,7 +156,7 @@ def test_second_box_types_the_code_and_launches_the_link_without_search(tmp_path
     assert second.values['sync_code'] == told[0]
     assert sync.pull(force=True) is False                        # rien de plus à renvoyer
     shared = sync.shared_link('movie:tmdb438631:2021')
-    assert shared == {'path': LINK % 7, 'info': {'host': 'voe', 'lang': 'multi', 'height': 2160, 'hdr': True}}
+    assert shared == {'path': LINK % 7, 'info': {'host': 'voe', 'lang': 'multi', 'height': 2160, 'hdr': 'dv'}}
 
 
 def test_wrong_code_three_times_leaves_the_box_unlinked(tmp_path, monkeypatch, github):
@@ -307,7 +313,10 @@ def test_other_boxes_fill_in_hosts_this_box_barely_knows(monkeypatch):
               'uqload': {'ok': 3.0, 'fail': 0.0, 'start': 3.0, 'tries': 3, 'at': 9}}
     merged = sync.fill_hosts(local, shared)
     assert merged['voe']['tries'] == 6 and hoststats.unreliable(merged, 'voe')
-    assert merged['uqload']['start'] == 3.0
+    # Temps de démarrage : propre à chaque box (une Mi Box 2 est plus lente) ; jamais plus court qu'ici.
+    assert merged['uqload']['start'] == 0 and merged['voe']['start'] == 4.0
+    slow = sync.fill_hosts({'voe': dict(local['voe'], start=2.0)}, {'voe': dict(shared['voe'], start=9.0)})
+    assert slow['voe']['start'] == 9.0
     assert sync.fill_hosts({'voe': dict(local['voe'], tries=9)}, shared)['voe']['tries'] == 9
 
 
@@ -354,6 +363,9 @@ def _player(monkeypatch):
         sys.modules['xbmc'].Player = _QuietPlayer
     from raketa import player
     monkeypatch.setattr(player, 'bad_sources', lambda key, cache=None: set(BAD.get(key, ())))
+    from raketa import sources
+    # Réglages d'une box (stub Kodi sans réglages) : ceux par défaut de Raketa Flow.
+    monkeypatch.setattr(player, 'prefs_from_settings', lambda: sources.Prefs())
     return player
 
 
@@ -387,7 +399,7 @@ def test_next_episode_uses_a_shared_link_and_drops_it_when_dead(monkeypatch):
     monkeypatch.setattr(player, 'T', lambda n: 'T%d' % n)
     monkeypatch.setattr(sync, 'shared_link', lambda key: {'path': LINK % 5, 'info': {'host': 'voe'}})
     dropped = []
-    monkeypatch.setattr(sync, 'drop_link', dropped.append)
+    monkeypatch.setattr(sync, 'drop_link', lambda key, path=None: dropped.append(key))
     cand = player._instant_source('ep:1:1:2')
     assert cand['path'] == LINK % 5 and cand['shared'] and cand['host'] == 'voe'
     player._forget_instant('ep:1:1:2', cand)
@@ -426,7 +438,7 @@ def test_dead_shared_torrent_falls_back_to_the_search(monkeypatch):
     plays, searched, dropped = [], [], []
     _elementum_env(monkeypatch, player, plays)
     monkeypatch.setattr(sync, 'shared_torrent', lambda key: {'play': TORRENT, 'hash': 'ABC'})
-    monkeypatch.setattr(sync, 'drop_torrent', dropped.append)
+    monkeypatch.setattr(sync, 'drop_torrent', lambda key, play=None: dropped.append(key))
     monkeypatch.setattr(player, '_torrent_search', lambda info, dialog: searched.append(1) or 'stop')
     state = {}
     assert player.try_elementum(7, {'key': 'k', 'title': 'Dune', 'kind': 'movie'}, state=state) is False
@@ -439,7 +451,7 @@ def test_shared_torrent_alone_never_starts_the_burst_search(monkeypatch):
     plays, searched = [], []
     _elementum_env(monkeypatch, player, plays)
     monkeypatch.setattr(sync, 'shared_torrent', lambda key: {'play': TORRENT, 'hash': 'ABC'})
-    monkeypatch.setattr(sync, 'drop_torrent', lambda key: None)
+    monkeypatch.setattr(sync, 'drop_torrent', lambda key, play=None: None)
     monkeypatch.setattr(player, '_torrent_search', lambda info, dialog: searched.append(1) or [])
     state = {}
     assert player.try_elementum(-1, {'key': 'k', 'title': 'Dune', 'kind': 'movie'}, state=state,
@@ -472,3 +484,139 @@ def test_github_app_is_built_in(monkeypatch):
     assert sync.CLIENT_ID.startswith('Ov23li') and len(sync.CLIENT_ID) == 20
     monkeypatch.setattr(sync, 'settings', Empty())
     assert sync.client_id() == sync.CLIENT_ID
+
+
+def test_shared_link_follows_this_box_rules(monkeypatch):
+    # Un lien 4K ou en VOSTFR trouvé par la box du salon ne passe pas sur une box réglée en
+    # 1080p maximum et MULTI d'abord : la recherche normale choisit selon les règles d'ici.
+    player = _player(monkeypatch)
+    from raketa import sources
+    monkeypatch.setattr(player, 'prefs_from_settings',
+                        lambda: sources.Prefs(lang_order=0, min_quality=2, max_quality=2))
+    assert player._fits_here({'host': 'voe', 'height': 1080, 'lang': 'multi'})
+    assert player._fits_here({'host': 'voe'})                          # rien d'annoncé : essayé
+    assert not player._fits_here({'host': 'voe', 'height': 2160, 'lang': 'multi'})
+    assert not player._fits_here({'host': 'voe', 'height': 1080, 'lang': 'vostfr'})
+    assert not player._fits_here({'host': 'voe', 'height': 480, 'lang': 'multi'})
+    assert not player._fits_here({'host': 'voe', 'height': 1080, 'lang': 'multi', 'cam': True})
+
+
+# --- Relecture 2.14.2 ------------------------------------------------------------------------------
+
+def test_plain_text_in_the_gist_is_never_trusted(tmp_path, monkeypatch, github):
+    # Quelqu'un qui peut écrire dans les gists du compte, mais sans le code de partage, y met un
+    # texte en clair : rien n'en est repris, et le prochain envoi remet le gist chiffré.
+    _login(Box(tmp_path, 'a'), monkeypatch, github)
+    sync.note_link('k0', LINK % 0)
+    sync.push()
+    github.gists['g1'] = json.dumps({'links': {'k-evil': {'path': LINK % 66, 'at': 10 ** 10}}})
+    github.etags['g1'] = 'e99'
+    assert sync.pull(force=True) is True                         # à renvoyer : le gist n'a plus rien
+    assert sync.shared_link('k-evil') is None and sync.shared_link('k0')
+    sync.push()
+    assert json.loads(github.gists['g1'])['format'] == sync.SEALED
+    assert 'k0' in sync.unseal(github.gists['g1'], sync._secret()[0])['links']
+
+
+def test_tampered_gist_is_ignored_without_unlinking_the_box(tmp_path, monkeypatch, github):
+    box = Box(tmp_path, 'a')
+    _login(box, monkeypatch, github)
+    sync.note_link('k0', LINK % 0)
+    sync.push()
+    doc = json.loads(github.gists['g1'])
+    raw = bytearray(sync.base64.b64decode(doc['data']))
+    raw[20] ^= 1                                                 # un octet changé, même code
+    doc['data'] = sync._b64(bytes(raw))
+    github.gists['g1'] = json.dumps(doc)
+    github.etags['g1'] = 'e99'
+    from raketa import kodi
+    monkeypatch.setattr(kodi, 'notify', lambda *a, **k: None)
+    sync.run_due('pull')
+    assert sync.linked() and sync.shared_link('k0')             # la box reste reliée
+    assert 'k0' in sync.unseal(github.gists['g1'], sync._secret()[0])['links']   # gist réparé
+
+
+def test_unreadable_reply_never_wipes_what_other_boxes_shared(tmp_path, monkeypatch, github):
+    _login(Box(tmp_path, 'a'), monkeypatch, github)
+    sync.note_link('k0', LINK % 0)
+    sync.push()
+    before = github.gists['g1']
+    github.broken = True
+    with pytest.raises(sync.SyncError):
+        sync.push()
+    with pytest.raises(sync.SyncError):
+        sync.pull(force=True)
+    assert github.gists['g1'] == before
+
+
+def test_trapped_links_and_torrents_are_refused():
+    evil = [
+        # « # » : la vérification et vStream ne liraient pas le même « function »
+        'plugin://plugin.video.vstream/?site=cHosterGui&function=play#&function=setEndOfDirectory();x',
+        'plugin://plugin.video.vstream/?site=cHosterGui&function=play&function=boom',
+        'plugin://plugin.video.vstream/?site=cHosterGui&function=setSetting&id=x&value=y',
+        'plugin://plugin.video.vstream/?site=cGui&function=play',
+        'plugin://plugin.video.vstream/?site=cHosterGui&function=play&a=b=c',
+        'plugin://plugin.video.vstream/?site=cHosterGui&function=play\n',
+        'plugin://plugin.video.vstreamx/?site=cHosterGui&function=play',
+    ]
+    for path in evil:
+        assert not sync._safe_link(path), path
+    assert sync._safe_link(LINK % 3)
+    assert sync._safe_torrent(TORRENT)
+    for play in ('plugin://plugin.video.elementum/library/movie/add?uri=magnet:?xt=urn:btih:ABC',
+                 'plugin://plugin.video.elementum/play?uri=file:///etc/passwd',
+                 'plugin://plugin.video.elementum/play?tmdb=1'):
+        assert not sync._safe_torrent(play), play
+    data = sync._clean({'links': {'k': {'path': LINK % 1, 'at': 5,
+                                        'info': {'host': 'voe', 'debrid': True, 'offline': 1, 'x': 'y'}}}})
+    assert data['links']['k']['info'] == {'host': 'voe'}       # aucun champ qui change le comportement
+
+
+def test_a_link_noted_during_a_pull_is_still_sent(tmp_path, monkeypatch, github):
+    _login(Box(tmp_path, 'a'), monkeypatch, github)
+    sync.pull(force=True)
+    sync._save_meta(dirty=0)
+    github.on_get = lambda: sync.note_link('k-new', LINK % 9)  # la lecture note un lien pendant ce temps
+    assert sync.pull() is True                                  # 304, mais il y a à envoyer
+    github.on_get = None
+    assert sync._meta().get('dirty')
+    sync.push()
+    assert 'k-new' in sync.unseal(github.gists['g1'], sync._secret()[0])['links']
+
+
+def test_a_box_can_take_back_a_link_it_declared_dead():
+    alive = {'path': LINK % 1, 'info': {}, 'at': 1500, 'box': 'aa'}
+    gone_here = {'path': '', 'gone': LINK % 1, 'at': 1000, 'box': 'aa'}
+    gone_elsewhere = dict(gone_here, box='bb')
+    merged = sync.merge({'links': {'k': gone_here}}, {'links': {'k': alive}}, now=2000)
+    assert merged['links']['k']['path'] == LINK % 1             # retrouvé par la même box : il revit
+    merged = sync.merge({'links': {'k': gone_elsewhere}}, {'links': {'k': alive}}, now=2000)
+    assert merged['links']['k']['path'] == ''                  # mort selon une autre box (horloges)
+    same_second = dict(alive, at=1000)
+    assert sync.merge({'links': {'k': gone_here}}, {'links': {'k': same_second}}, now=2000)['links']['k']['path']
+
+
+def test_dead_links_are_remembered_as_long_as_links(monkeypatch):
+    now = 10 ** 9
+    old = now - 45 * 24 * 3600
+    data = sync.prune({'links': {'k': {'path': '', 'gone': LINK % 1, 'at': old}}, 'torrents': {},
+                       'bad': {}, 'hosts': {}}, now)
+    assert 'k' in data['links']                                  # 45 jours : toujours mort
+
+
+def test_only_the_link_that_failed_is_dropped(tmp_path, monkeypatch, github):
+    _login(Box(tmp_path, 'a'), monkeypatch, github)
+    sync.note_link('k', LINK % 2)                                # nouveau lien arrivé entre-temps
+    sync.drop_link('k', LINK % 1)                                # c'est l'ancien qui a échoué
+    assert sync.shared_link('k')['path'] == LINK % 2
+    sync.drop_link('k', LINK % 2)
+    assert sync.shared_link('k') is None
+    assert sync.load_shared()['links']['k'].get('box')          # la box qui l'a dit est notée
+
+
+def test_absurd_numbers_from_the_gist_do_not_break_sync():
+    data = sync._clean({'links': {'k': {'path': LINK % 1, 'at': 'inf'}, 'j': {'path': LINK % 2, 'at': 1e400}},
+                        'hosts': {'voe': {'ok': 'inf', 'tries': 'inf', 'at': 5},
+                                  'uq': {'ok': 'nan', 'tries': 2, 'at': 5}}})
+    assert data['links'] == {} and data['hosts'] == {}

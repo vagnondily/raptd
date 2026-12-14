@@ -25,7 +25,7 @@ import re
 import threading
 import time
 import zlib
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote_plus, urlsplit
 
 try:
     from urllib.error import HTTPError
@@ -55,8 +55,10 @@ BAD_IDS_MAX = 80             # comme sur la box (player.mark_bad)
 HOSTS_MAX = 60
 LINK_MAX_AGE = 60 * 24 * 3600
 BAD_MAX_AGE = 60 * 24 * 3600
-GONE_MAX_AGE = 30 * 24 * 3600    # « ce lien ne marche plus » : annoncé aux autres box, puis oublié
-SKEW = 3600                      # horloges des box un peu décalées : « mort » gagne sur ce même lien
+GONE_MAX_AGE = LINK_MAX_AGE      # « ce lien ne marche plus » : gardé aussi longtemps qu'un lien
+                                 # (une box éteinte un mois ne fait pas revenir un lien mort)
+SKEW = 3600                      # horloges des box un peu décalées : « mort » (annoncé par une
+                                 # AUTRE box) gagne sur ce même lien
 SIZE_MAX = 900 * 1024            # GitHub coupe un fichier de gist au-delà de 1 Mo
 KDF_ROUNDS = 200000              # code de partage -> clé : lent exprès (essais au hasard découragés)
 SEALED = 'raketa-1'
@@ -66,6 +68,9 @@ HOSTS_EVERY = 24 * 3600
 DIRTY = 'raketa.sync.dirty'      # propriété de l'accueil : quelque chose est à envoyer
 LINK_PREFIX = 'plugin://plugin.video.vstream/'
 TORRENT_PREFIX = 'plugin://plugin.video.elementum/'
+TORRENT_PLAY = TORRENT_PREFIX + 'play?'
+INFO_KEYS = ('host', 'lang', 'height', 'site', 'hdr', 'audio')      # ce que player retient d'un lien
+TORRENT_KEYS = ('name', 'provider', 'seeds', 'peers', 'size', 'height', 'lang', 'hash', 'uri', 'play', 'label')
 
 _MEMO = {}
 _MEMO_LOCK = threading.Lock()
@@ -92,23 +97,71 @@ def empty():
 def _when(value):
     try:
         return int(float(value))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return 0
 
 
-_NAME = re.compile(r'^[A-Za-z_][A-Za-z0-9_]{0,63}$')
+_UNSAFE = re.compile(r'[#|\s\x00-\x1f\x7f]')
+
+
+def _vstream_params(path):
+    """Les paramètres tels que vStream les lit (inputParameterHandler : découpe sur « & » et « = »,
+    le dernier gagne), ou None si vStream ne saurait pas les lire."""
+    if not (isinstance(path, str) and path.startswith(LINK_PREFIX)) or len(path) > 8000 or _UNSAFE.search(path):
+        return None
+    head, _, query = path.partition('?')
+    if head.rstrip('/') != LINK_PREFIX.rstrip('/') or not query:
+        return None
+    params, seen = {}, []
+    for part in query.replace(' & ', ' ').split('&'):
+        pieces = part.split('=')
+        if len(pieces) != 2:
+            return None
+        seen.append(pieces[0])
+        params[pieces[0]] = unquote_plus(pieces[1])
+    if seen.count('site') != 1 or seen.count('function') != 1:
+        return None
+    return params
 
 
 def _safe_link(path):
-    """vStream exécute tel quel son paramètre « function » : seuls des noms simples passent."""
-    if not (isinstance(path, str) and path.startswith(LINK_PREFIX)) or len(path) > 8000:
+    """vStream exécute tel quel son paramètre « function » : seul un lien de lecture d'hébergeur
+    (site=cHosterGui, function=play), le seul que Raketa Flow retient, peut venir d'une autre box."""
+    params = _vstream_params(path)
+    return bool(params) and params.get('site') == 'cHosterGui' and params.get('function') == 'play'
+
+
+def _safe_torrent(play):
+    """Lecture Elementum d'un aimant, d'un .torrent en ligne ou d'une empreinte, rien d'autre."""
+    if not (isinstance(play, str) and play.startswith(TORRENT_PLAY)) or len(play) > 8000 or _UNSAFE.search(play):
         return False
-    query = parse_qs(urlsplit(path).query, keep_blank_values=True)
-    for name in ('site', 'function'):
-        values = query.get(name) or ['']
-        if len(values) != 1 or not _NAME.match(values[0]):
-            return False
-    return True
+    query = parse_qs(urlsplit(play).query, keep_blank_values=True)
+    uri = query.get('uri') or []
+    if len(uri) != 1:
+        return False
+    uri = uri[0]
+    return uri.startswith('magnet:?xt=urn:btih:') or uri.startswith(('http://', 'https://')) \
+        or bool(re.match(r'^[0-9a-fA-F]{40}$', uri))
+
+
+def _fields(entry, keys):
+    """Champs connus seulement, textes courts et nombres (rien qui change le comportement)."""
+    out = {}
+    for key in keys:
+        value = entry.get(key)
+        if isinstance(value, bool) or value is None:
+            continue
+        if isinstance(value, (int, float)):
+            if value == value and abs(value) < 1e12:          # ni NaN ni infini
+                out[key] = int(value) if isinstance(value, int) else float(value)
+        elif isinstance(value, str) and value:
+            out[key] = value[:8000 if key in ('play', 'uri') else 200]
+    return out
+
+
+def _box(entry):
+    box = entry.get('box')
+    return box[:16] if isinstance(box, str) else ''
 
 
 def _clean(data):
@@ -122,22 +175,24 @@ def _clean(data):
         path = entry.get('path') or ''
         if path and not _safe_link(path):
             continue
-        info = entry.get('info') if isinstance(entry.get('info'), dict) else {}
-        info = dict((k, v) for k, v in info.items() if isinstance(v, (str, int, float)))
+        info = _fields(entry.get('info') if isinstance(entry.get('info'), dict) else {}, INFO_KEYS)
         out['links'][key] = {'path': path, 'info': info, 'at': _when(entry.get('at'))}
+        if _box(entry):
+            out['links'][key]['box'] = _box(entry)
         if not path and isinstance(entry.get('gone'), str):
-            out['links'][key]['gone'] = entry['gone'][:4000]
+            out['links'][key]['gone'] = entry['gone'][:8000]
     for key, entry in (data.get('torrents') or {}).items() if isinstance(data.get('torrents'), dict) else ():
         if not isinstance(entry, dict) or not _when(entry.get('at')):
             continue
         torrent = entry.get('entry') if isinstance(entry.get('entry'), dict) else {}
-        play = torrent.get('play') or ''
-        if torrent and not (isinstance(play, str) and play.startswith(TORRENT_PREFIX)):
+        if torrent and not _safe_torrent(torrent.get('play')):
             continue
-        torrent = dict((k, v) for k, v in torrent.items() if isinstance(v, (str, int, float)))
+        torrent = _fields(torrent, TORRENT_KEYS)
         out['torrents'][key] = {'entry': torrent, 'at': _when(entry.get('at'))}
+        if _box(entry):
+            out['torrents'][key]['box'] = _box(entry)
         if not torrent and isinstance(entry.get('gone'), str):
-            out['torrents'][key]['gone'] = entry['gone'][:4000]
+            out['torrents'][key]['gone'] = entry['gone'][:8000]
     for key, ids in (data.get('bad') or {}).items() if isinstance(data.get('bad'), dict) else ():
         if isinstance(ids, dict):
             ids = dict((str(i), _when(at)) for i, at in ids.items() if i and _when(at))
@@ -149,8 +204,10 @@ def _clean(data):
                 out['hosts'][host] = {'ok': float(entry.get('ok') or 0), 'fail': float(entry.get('fail') or 0),
                                       'start': float(entry.get('start') or 0),
                                       'tries': int(entry.get('tries') or 0), 'at': _when(entry.get('at'))}
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 continue
+            if any(v != v or abs(v) > 1e9 for v in out['hosts'][host].values()):
+                del out['hosts'][host]                 # NaN ou valeur absurde : ignoré
     return out
 
 
@@ -163,11 +220,15 @@ def _ident(part, entry):
 
 
 def _pick(part, first, second):
-    """Deux infos pour un titre : la plus récente. « Ce lien ne marche plus » l'emporte sur ce
-    même lien annoncé jusqu'à une heure plus tard (horloges des box un peu décalées)."""
+    """Deux infos pour un titre : la plus récente. « Ce lien ne marche plus » annoncé par une autre
+    box l'emporte sur ce même lien annoncé jusqu'à une heure plus tard (horloges des box un peu
+    décalées) ; la box qui retrouve elle-même un lien qu'elle avait déclaré mort a le dernier mot."""
     for gone, alive in ((first, second), (second, first)):
-        if gone.get('gone') and gone['gone'] == _ident(part, alive) and gone.get('at', 0) >= alive.get('at', 0) - SKEW:
-            return gone
+        if gone.get('gone') and gone['gone'] == _ident(part, alive):
+            if bool(_box(gone)) and _box(gone) == _box(alive):
+                # même box : le plus récent ; à la même seconde, le lien retrouvé gagne
+                return gone if gone.get('at', 0) > alive.get('at', 0) else alive
+            return gone if gone.get('at', 0) >= alive.get('at', 0) - SKEW else alive
     return second if second.get('at', 0) > first.get('at', 0) else first
 
 
@@ -306,7 +367,11 @@ def unseal(text, key):
     except ValueError:
         doc = {}
     if not isinstance(doc, dict) or doc.get('format') != SEALED:
-        return _clean(doc)                         # gist vide (ou en clair) : rien de secret
+        # Gist vide, ou texte non chiffré : rien n'en est jamais repris (seul ce qui est signé avec
+        # le code de partage compte) ; le prochain envoi le remplace.
+        if text and text.strip():
+            _log('Partage : contenu non chiffré du gist ignoré')
+        return empty()
     if not key:
         raise CodeError('code de partage inconnu sur cette box')
     try:
@@ -349,7 +414,10 @@ def fill_hosts(local, shared):
     for host, entry in (shared or {}).items():
         mine = out.get(host)
         if not mine or mine.get('tries', 0) < entry.get('tries', 0):
-            out[host] = dict(entry)
+            # Fiabilité de l'hébergeur : celle des autres box. Son temps de démarrage, lui, dépend
+            # de la box (une Mi Box 2 est plus lente) : jamais plus court que celui d'ici.
+            out[host] = dict(entry, start=(mine or {}).get('start', 0) and
+                             max((mine or {}).get('start', 0), entry.get('start', 0)))
     return out
 
 
@@ -359,12 +427,12 @@ def note(data, part, key, value, now=None):
     data = _clean(data)
     if part == 'links':
         data['links'][key] = {'path': value.get('path') or '', 'info': value.get('info') or {}, 'at': now}
-        if value.get('gone'):
-            data['links'][key]['gone'] = value['gone']
     elif part == 'torrents':
         data['torrents'][key] = {'entry': value.get('entry') or {}, 'at': now}
-        if value.get('gone'):
-            data['torrents'][key]['gone'] = value['gone']
+    if part in ('links', 'torrents'):
+        for field in ('gone', 'box'):
+            if value.get(field):
+                data[part][key][field] = value[field]
     elif part == 'bad':
         data['bad'].setdefault(key, {})[value] = now
     return prune(_clean(data), now)
@@ -409,13 +477,28 @@ def _meta():
 
 
 def _save_meta(**fields):
+    return _update_meta(lambda meta: meta.update(fields))
+
+
+def _update_meta(change):
+    """Lire, changer et réécrire meta.json sous un seul verrou (service et lecteur y écrivent)."""
     from . import store
     path = _paths()[1]
     with store.locked(path):
         meta = _read(path, {})
-        meta.update(fields)
+        change(meta)
         store._write(path, meta)
     return meta
+
+
+def _box_id():
+    """Identifiant de cette box dans le partage (pour savoir qui a annoncé un lien mort)."""
+    box = _meta().get('box')
+    if not box:
+        box = base64.b16encode(os.urandom(4)).decode('ascii').lower()
+        _update_meta(lambda meta: meta.setdefault('box', box))
+        box = _meta().get('box') or box
+    return box
 
 
 # --- Réglages et réseau (remplaçables dans les tests) ---------------------------------------------
@@ -567,12 +650,20 @@ def read_gist(gist, etag=None):
         raise
     if status == 304:
         return None, etag
-    entry = ((answer or {}).get('files') or {}).get(FILE) or {}
+    if not isinstance(answer, dict) or not isinstance(answer.get('files'), dict):
+        # Réponse coupée ou illisible : surtout ne pas la prendre pour un gist vide (l'envoi
+        # suivant effacerait ce que les autres box ont partagé).
+        raise SyncError('réponse du gist illisible (%d)' % status, status)
+    entry = answer['files'].get(FILE) or {}
     text = entry.get('content') or ''
-    if entry.get('truncated') and (entry.get('raw_url') or '').startswith('https://gist.githubusercontent.com/'):
-        raw_status, raw, _ = http('GET', entry['raw_url'], headers={'Authorization': 'Bearer ' + settings.get('sync_token')})
-        if raw_status == 200 and isinstance(raw, dict):
-            text = json.dumps(raw)
+    if entry.get('truncated'):
+        raw_status, raw = 0, None
+        if (entry.get('raw_url') or '').startswith('https://gist.githubusercontent.com/'):
+            raw_status, raw, _ = http('GET', entry['raw_url'],
+                                      headers={'Authorization': 'Bearer ' + settings.get('sync_token')})
+        if raw_status != 200 or not isinstance(raw, dict):
+            raise SyncError('fichier du gist incomplet (%d)' % raw_status, raw_status)
+        text = json.dumps(raw)
     return text, headers.get('etag')
 
 
@@ -581,7 +672,19 @@ def fetch_remote(etag=None):
     text, etag = read_gist(gist_id(), etag)
     if text is None:
         return None, etag
-    return unseal(text, _secret()[0]), etag
+    key, salt = _secret()
+    remote_salt = sealed_salt(text)
+    if remote_salt is not None and salt and remote_salt != salt:
+        raise CodeError('code de partage changé sur une autre box')
+    try:
+        return unseal(text, key), etag
+    except CodeError:
+        if remote_salt is None or remote_salt != salt:
+            raise
+        # Même code, mais signature fausse : gist abîmé ou modifié par quelqu'un d'autre. Rien
+        # n'en est repris ; le prochain envoi le remplace par ce que les box savent.
+        _log('Partage : gist abîmé ou modifié, ignoré')
+        return empty(), etag
 
 
 def join_or_create(ask_code, tell_code, reset_ok=lambda: False, tries=3):
@@ -651,10 +754,10 @@ def pull(force=False, now=None):
                 merged = merge(remote, local, now)
                 differs = not same_content(merged, remote)
             _save_shared(merged)
-    pending = differs or bool(meta.get('dirty'))
-    _save_meta(etag=etag, pulled_at=now, error='', dirty=now if pending else 0,
-               links=len(merged['links']), torrents=len(merged['torrents']))
-    return pending
+    meta = _update_meta(lambda current: current.update(
+        etag=etag, pulled_at=now, error='', links=len(merged['links']), torrents=len(merged['torrents']),
+        dirty=current.get('dirty') or (now if differs else 0)))
+    return bool(meta.get('dirty'))
 
 
 def push(now=None):
@@ -670,22 +773,29 @@ def push(now=None):
         shared_path = _paths()[0]
         with store.locked(shared_path):
             merged = merge(remote, load_shared(), now)
-            hosts_due = now - (meta.get('hosts_at') or 0) >= HOSTS_EVERY
-            outgoing = with_hosts(merged, _local_hosts(), now)
-            if not same_content(outgoing, remote) or hosts_due:
-                key, salt = _secret()
-                if not key:
-                    raise CodeError('code de partage inconnu sur cette box')
-                _, answer, headers = _api('PATCH', 'gists/' + gist_id(),
-                                          {'files': {FILE: {'content': encode(outgoing, key, salt)}}})
-                etag = (headers or {}).get('etag') or ''
-                meta['hosts_at'] = now
-            _save_shared(outgoing)
-    fields = dict(etag=etag, pushed_at=now, error='', hosts_at=meta.get('hosts_at', 0),
-                  links=len(outgoing['links']), torrents=len(outgoing['torrents']))
-    if _meta().get('dirty', 0) == dirty_at:      # rien de nouveau noté pendant l'envoi
-        fields['dirty'] = 0
-    _save_meta(**fields)
+        hosts_due = now - (meta.get('hosts_at') or 0) >= HOSTS_EVERY
+        outgoing = with_hosts(merged, _local_hosts(), now)
+        hosts_at = meta.get('hosts_at', 0)
+        if not same_content(outgoing, remote) or hosts_due:
+            key, salt = _secret()
+            if not key:
+                raise CodeError('code de partage inconnu sur cette box')
+            # (envoi hors du verrou : la lecture peut noter un lien pendant ce temps)
+            _, answer, headers = _api('PATCH', 'gists/' + gist_id(),
+                                      {'files': {FILE: {'content': encode(outgoing, key, salt)}}})
+            etag = (headers or {}).get('etag') or ''
+            hosts_at = now
+        with store.locked(shared_path):
+            # Ce qui a été noté pendant l'envoi est gardé (et part au prochain envoi).
+            current = load_shared()
+            _save_shared(merge(outgoing, current, now))
+
+    def finish(current):
+        current.update(etag=etag, pushed_at=now, error='', hosts_at=hosts_at,
+                       links=len(outgoing['links']), torrents=len(outgoing['torrents']))
+        if current.get('dirty', 0) == dirty_at:   # rien de nouveau noté pendant l'envoi
+            current['dirty'] = 0
+    _update_meta(finish)
     return True
 
 
@@ -706,6 +816,8 @@ def _note(part, key, value):
         from . import store
         now = int(time.time())
         path = _paths()[0]
+        if part in ('links', 'torrents'):
+            value = dict(value, box=_box_id())
         with store.locked(path):
             _save_shared(note(load_shared(), part, key, value, now))
         _mark_dirty(now)
@@ -725,28 +837,29 @@ def note_link(key, path, info=None):
     if not key or not _safe_link(path) or not linked():
         return
     if not _already_shared('links', key, 'path', path):
-        _note('links', key, {'path': path, 'info': info or {}})
+        _note('links', key, {'path': path, 'info': _fields(info or {}, INFO_KEYS)})
 
 
-def drop_link(key):
-    """Le lien partagé pour ce titre ne marche plus : les autres box le sauront."""
+def drop_link(key, path=None):
+    """Le lien partagé pour ce titre ne marche plus : les autres box le sauront. Seulement s'il
+    est toujours celui partagé (une autre box a pu en trouver un nouveau entre-temps)."""
     gone = (load_shared()['links'].get(key) or {}).get('path')
-    if gone:
+    if gone and (path is None or path == gone):
         _note('links', key, {'path': '', 'gone': gone})
 
 
 def note_torrent(key, entry):
-    if not key or not entry or not (entry.get('play') or '').startswith(TORRENT_PREFIX) or not linked():
+    if not key or not entry or not _safe_torrent(entry.get('play')) or not linked():
         return
-    entry = dict((k, v) for k, v in entry.items() if isinstance(v, (str, int, float)))
+    entry = _fields(entry, TORRENT_KEYS)
     if not _already_shared('torrents', key, 'entry', _clean({'torrents': {key: {'entry': entry, 'at': 1}}})
                            ['torrents'].get(key, {}).get('entry')):
         _note('torrents', key, {'entry': entry})
 
 
-def drop_torrent(key):
+def drop_torrent(key, play=None):
     gone = ((load_shared()['torrents'].get(key) or {}).get('entry') or {}).get('play')
-    if gone:
+    if gone and (play is None or play == gone):
         _note('torrents', key, {'entry': {}, 'gone': gone})
 
 

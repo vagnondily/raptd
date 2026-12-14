@@ -242,7 +242,7 @@ def test_relaunch_tries_the_source_that_was_playing_first(monkeypatch):
     seen = []
     monkeypatch.setattr(player, 'source_cache', lambda: _Cache())
     monkeypatch.setattr(player, 'play_candidates',
-                        lambda handle, cands, info, resume_at=0: seen.append(([c['path'] for c in cands], info, resume_at)))
+                        lambda handle, cands, info, resume_at=0, **kw: seen.append(([c['path'] for c in cands], info, resume_at)))
     monkeypatch.setattr(player.kodi, 'notify', lambda *a, **k: None)
     monkeypatch.setattr(player.kodi, 'log', lambda *a, **k: None)
     monkeypatch.setattr(player, 'T', lambda key: '%s')
