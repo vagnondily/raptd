@@ -2788,10 +2788,6 @@ msgctxt "#33230"
 msgid "While the links are searched"
 msgstr ""
 
-msgctxt "#33231"
-msgid "Trailer on a small box too (the search may be slower)"
-msgstr ""
-
 msgctxt "#33232"
 msgid "Preparing the next episode"
 msgstr ""

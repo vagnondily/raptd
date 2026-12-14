@@ -154,7 +154,6 @@ def _flow(monkeypatch):
     monkeypatch.setattr(trailer, 'mode', lambda: trailer.SOUND)
     monkeypatch.setattr(trailer, 'restore_sound', lambda: None)
     monkeypatch.setattr(trailer, '_close_failure', lambda: False)
-    monkeypatch.setattr(trailer, 'box_allows', lambda: True)       # box puissante (2.11)
     return home
 
 
@@ -405,22 +404,15 @@ def test_trailer_thread_creates_no_kodi_player_or_monitor(monkeypatch):
     assert not state['media']                        # arrêtée
 
 
-# --- 2.11 : la bande-annonce est une option de box puissante ------------------------------------
+# --- 2.11.1 : seul le réglage décide, sur chaque box ---------------------------------------------
 
-def test_trailer_is_for_powerful_boxes_unless_asked_on_a_small_one(monkeypatch):
+def test_trailer_plays_on_a_small_box_too(monkeypatch):
+    # La 2.11.0 la coupait sur toute box de moins de 2,6 Go : les deux Mi Box (2 Go) n'avaient plus
+    # de bande-annonce du tout.
     from raketa import perf
-    settings = {}
-    monkeypatch.setattr(kodi, 'setting_bool', lambda key, default=False: settings.get(key, default))
-    monkeypatch.setattr(perf, 'light_mode', lambda: True)            # Mi Box 2 : mode économe
-    assert not trailer.box_allows()
-    settings['trailer_small_box'] = True                            # « Aussi sur une petite box »
-    assert trailer.box_allows()
-    settings['trailer_small_box'] = False
-    monkeypatch.setattr(perf, 'light_mode', lambda: False)           # box puissante
-    assert trailer.box_allows()
-
-
-def test_no_trailer_on_a_small_box(monkeypatch):
     _flow(monkeypatch)
-    monkeypatch.setattr(trailer, 'box_allows', lambda: False)
+    monkeypatch.setattr(perf, 'light_mode', lambda: True)
+    monkeypatch.setattr(perf, 'small_box', lambda: True)
+    assert trailer.Trailer({'trailer': 'http://x/t.mp4', 'tmdb': '1'}).wanted()
+    monkeypatch.setattr(trailer, 'mode', lambda: trailer.OFF)          # « Désactivée » dans les réglages
     assert not trailer.Trailer({'trailer': 'http://x/t.mp4', 'tmdb': '1'}).wanted()

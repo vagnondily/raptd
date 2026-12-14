@@ -19,7 +19,6 @@
     <setting type="lsep" label="33230" />
     <setting id="back_search" type="enum" label="32451" lvalues="32452|32453" default="0" />
     <setting id="trailer_search" type="enum" label="33213" lvalues="33214|33215|33212" default="0" />
-    <setting id="trailer_small_box" type="bool" label="33231" default="false" visible="!eq(-1,2)" />
     <setting id="elementum_fallback" type="enum" label="32924" lvalues="32925|32926|32927" default="0" />
     <setting id="endless_scroll" type="bool" label="32701" default="true" />
   </category>
