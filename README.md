@@ -19,6 +19,7 @@ Kodi 21 (Omega) est nécessaire. L’installation pas à pas est dans [install/R
 | ![Accueil](docs/captures/02-accueil.jpg)<br>**Un accueil en rangées**<br>Menu à gauche, grande image du titre, « Parce que tu as regardé… », Top 10 et tendances. | ![Bande-annonce](docs/captures/37-bande-annonce.jpg)<br>**Un clic, ça se lance**<br>Raketa Flow choisit la meilleure source pendant que la bande-annonce passe. |
 | ![Épisode suivant](docs/captures/08-episode-suivant.jpg)<br>**Les épisodes s’enchaînent**<br>Le suivant est prêt avant la fin, avec un compte à rebours. | ![Passer l’intro](docs/captures/09-passer-intro.jpg)<br>**Passer l’intro**<br>Temps exacts pour les animés, appris pour les autres séries. |
 | ![Reprise](docs/captures/06-reprise.jpg)<br>**Reprendre ou recommencer**<br>Retour arrête net ; la reprise repart à la bonne minute. | ![TV en direct](docs/captures/11-tv-direct.jpg)<br>**TV en direct et guide**<br>Seules les chaînes qui marchent sont gardées, Madagascar en tête. |
+| ![Pour toi](docs/captures/40-pour-toi.jpg)<br>**Pour toi**<br>Tes goûts analysés d’après ce que tu regardes : une grande sélection et des rangées par genre. | ![Plateformes](docs/captures/42-plateformes.jpg)<br>**Catalogues par plateforme**<br>Netflix, Prime Video, Disney+… chacune rangée par genre, plus tes listes Trakt. |
 | ![Qui regarde ?](docs/captures/17-qui-regarde.jpg)<br>**Un profil par personne**<br>Reprises, listes et historique séparés, profil Enfants, code PIN. | ![Mise à jour](docs/captures/38-mise-a-jour.jpg)<br>**Toujours à jour**<br>Kodi installe les nouvelles versions ; Raketa Flow propose de redémarrer quand rien ne joue. |
 
 ## En images
@@ -26,7 +27,7 @@ Kodi 21 (Omega) est nécessaire. L’installation pas à pas est dans [install/R
 Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream simulé : les affiches, les vidéos et la bande-annonce sont des images de test.
 
 <details>
-<summary><b>Voir les 39 captures</b></summary>
+<summary><b>Voir les 43 captures</b></summary>
 
 | | |
 |---|---|
@@ -49,6 +50,8 @@ Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream 
 | ![Mes chaînes](docs/captures/34-mes-chaines.jpg) Mes chaînes : principales, masquées, pays affichés | ![Mode tactile](docs/captures/35-mode-tactile.jpg) Mode tactile : catalogues en pastilles et grille d’affiches, comme la page TV |
 | ![Barre tactile](docs/captures/36-barre-de-lecture-tactile.jpg) Mode tactile : toucher la barre pour aller à un endroit | ![Bande-annonce](docs/captures/37-bande-annonce.jpg) Bande-annonce pendant la recherche des liens |
 | ![Mise à jour](docs/captures/38-mise-a-jour.jpg) Après une mise à jour : « Redémarrer », jamais pendant une vidéo | ![Menu tactile](docs/captures/39-menu-tactile.jpg) Mode tactile : toutes les rubriques en grosses tuiles |
+| ![Pour toi](docs/captures/40-pour-toi.jpg) « Pour toi » : rangées par genre d’après tes visionnages | ![Marqueurs](docs/captures/41-marqueurs-et-plateforme.jpg) Page Netflix : marqueur « Vu » et barre de lecture sur les affiches |
+| ![Plateformes](docs/captures/42-plateformes.jpg) Mes listes → Plateformes | ![Plateforme en mode tactile](docs/captures/43-plateforme-tactile.jpg) Page Crunchyroll en mode tactile, avec « S1 · E6 » sur la série en cours |
 
 </details>
 
@@ -56,7 +59,7 @@ Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream 
 
 ### Un écran simple
 
-- **Menu à gauche** : Rechercher, Accueil, Films, Séries, Animés, Mes listes, Documentaires, Replay, vStream, Mes extensions, TV en direct, Guide TV, Ma liste (Trakt, quand Elementum est relié à ton compte Trakt), **Réglages** et **Quitter**. Fermé, il ne montre que les icônes ; il s’ouvre avec ←. Il tient sur l’écran en entier : Réglages et Quitter sont toujours visibles.
+- **Menu à gauche** : Rechercher, Accueil, Pour toi, Films, Séries, Animés, Mes listes, Documentaires, Replay, vStream, Mes extensions, TV en direct, Guide TV, Ma liste (Trakt, quand Elementum est relié à ton compte Trakt), **Réglages** et **Quitter**. Fermé, il ne montre que les icônes ; il s’ouvre avec ←. Il tient sur l’écran en entier : Réglages et Quitter sont toujours visibles.
 - **Accueil en rangées** : la grande image et le résumé du titre sélectionné, puis Continuer à regarder, À suivre, « Parce que tu as regardé… », « La saga … », Top 10 du jour (avec les grands chiffres), Films tendance et Séries tendance (Trakt), Chaînes TV (tes favoris en premier), Films à l’affiche et Animés tendance.
 - **16 rangées par rubrique**, chargées au fur et à mesure :
   - **Films** : à l’affiche, Top 10, tendances, populaires et box-office Trakt, puis par genre (action, comédie, horreur, science-fiction, thriller, famille, romance) et films français ;
@@ -68,13 +71,37 @@ Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream 
 - **Rubrique vStream** : tout le menu de vStream (Films, Séries, Japanimes, Documentaires, Dramas, sites…) dans le design Raketa Flow, sans quitter le skin.
 - **Recherche rangée par catégories** : Films, Séries, Animés, Sagas, Chaînes TV et « Sur les sites », chacune avec son nombre de résultats.
 - **Sagas** : sur un film qui fait partie d’une saga (Dune, Harry Potter…), le menu contextuel propose **Voir la saga**, et la rangée « La saga … » de l’accueil montre les autres opus dans l’ordre de sortie.
-- **Mes listes** : tes listes de lecture (6 au plus) et la file **À suivre**. Le menu contextuel d’un titre propose **Lire ensuite** et **Ajouter à une liste**.
+- **Mes listes** : tes listes de lecture (6 au plus), la file **À suivre** et la rangée **Plateformes** (voir plus bas). Le menu contextuel d’un titre propose **Lire ensuite** et **Ajouter à une liste**.
 - **Même habillage partout** : dans les dossiers de vStream, d’Elementum ou d’autres extensions, le menu et le design restent. Films, séries et saisons s’affichent en affiches, les épisodes en vignettes, les menus en liste.
 - **Défilement continu** : vStream découpe ses listes en pages. Raketa Flow les met bout à bout, et la suite se charge seule quand on approche de la fin, sans élément « Page 2 > ».
 - **Écran de démarrage Raketa Flow** dès le lancement de Kodi (« powered by Kodi »), puis un écran d’ouverture avec une vraie barre de progression, son pourcentage et l’étape en cours.
 - **Accueil préparé avant de s’ouvrir** : pendant l’écran d’ouverture, Raketa Flow charge les rangées de l’accueil qui manquent ou sont périmées (deux à la fois, celles qui manquent d’abord). L’accueil s’ouvre quand elles sont prêtes, au plus 20 s après (35 s sur une petite box) ; **OK** l’ouvre tout de suite. Avec plusieurs profils, « Qui regarde ? » passe d’abord et l’accueil est préparé pour le profil choisi. Ensuite, Films, Séries, Animés, Documentaires… se mettent à jour en arrière-plan, dans l’ordre du menu, quand la box ne fait rien.
 - **Recherche avec suggestions** : pendant la frappe, des affiches de films et de séries (TMDB) apparaissent au-dessus du clavier, avec tes recherches récentes. **↑** pour y aller, **OK** pour lancer la recherche.
 - **Pastille d’activité** en bas à droite : elle dit ce qui se passe en arrière-plan (chargement du catalogue, ouverture d’un dossier, réveil d’Elementum…) pour que l’écran ne paraisse jamais figé.
+
+### Pour toi, marqueurs et plateformes
+
+- **Marqueurs sur les affiches**, partout (accueil, rubriques, recherche, listes) :
+  - **Vu** sur un film terminé ;
+  - une **barre de lecture** sur un titre commencé ;
+  - **S1 · E6** sur une série en cours (le dernier épisode lancé) ;
+  - une petite icône en haut à droite : un **signet** pour un titre de tes listes, une **flèche de téléchargement** pour un titre téléchargé.
+
+  Ils se mettent à jour tout seuls après chaque visionnage.
+- **Pour toi** (dans le menu) : Raketa Flow analyse ce que tu regardes (genres des films et des séries, ce qui est récent compte plus) et en tire :
+  - **Sélection pour toi** : un grand mélange de tes genres préférés ;
+  - des rangées **par genre** (« Action : films pour toi », « Drame : films pour toi »…), surtout des films, et des rangées de séries d’après les genres des séries que tu regardes ;
+  - les titres **déjà vus** sont retirés.
+
+  Sans historique, la rubrique propose des genres variés. Chaque profil a sa propre analyse ; le profil Enfants reste limité à ses genres.
+- **Plateformes** (dans **Mes listes**) : Netflix, Prime Video, Disney+, Apple TV+, Canal+, Max, Paramount+, Hulu et Crunchyroll. Chaque plateforme ouvre sa page, dans le design de l’accueil :
+  - films et séries populaires, nouveautés, mieux notés ;
+  - des rangées **par genre** (films d’action, comédies, thrillers ; séries dramatiques, policières, de science-fiction) ;
+  - Crunchyroll : animés populaires, nouveaux, mieux notés, films d’animation japonaise et animés par genre ;
+  - la rangée **Listes Trakt : Netflix** (par exemple) : les listes publiques Trakt à son nom, les plus aimées d’abord.
+
+  Les catalogues viennent de TMDB (« disponible sur ») et sont lus par vStream. Les noms sont écrits en texte sur les tuiles : aucun logo officiel. Le pays des catalogues se choisit dans **Réglages Raketa Flow → Lecture → Pays des catalogues des plateformes** (France par défaut ; Hulu est toujours lu aux États-Unis).
+- **Tes listes Trakt** : la tuile **Ajouter une liste Trakt…** de la rangée Plateformes demande l’adresse d’une liste publique, par exemple `https://trakt.tv/users/<nom>/lists/<liste>` (l’adresse `app.trakt.tv` marche aussi). La liste s’ajoute comme une tuile, avec ses films et ses séries ; un appui long sur la tuile la retire. Les adresses TV Time (`tvtime.trakt.tv/…`) ne se lisent pas : ouvre la même liste sur trakt.tv et copie cette adresse.
 
 ### Lecture en un clic
 
@@ -319,7 +346,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 372 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 392 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;
@@ -337,6 +364,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - la 2.6.2 (`tests/test_tv_start.py`) : IPTV Simple éteint tant qu’aucune chaîne n’est prête et laissé allumé avec des chaînes, une liste à soi ou des chaînes déjà dans Kodi ; réparation quand la liste est prête mais pas lue ; instance vide de Kodi reprise, autre instance vide éteinte, liste à soi gardée ; menu TV pendant l’analyse ; rapport d’arrêt brusque (sortie propre ignorée, erreurs récentes seulement, cas sans erreur) ; pause quand la mémoire est presque pleine.
   - la 2.7.0 (`tests/test_iptv_clean.py`, `tests/test_tv_choices.py`, `tests/test_touch.py`) : liste Raketa Flow (chaînes payantes jamais gardées, doublons, Madagascar en tête et reconnu grâce au CSV, TVM du Mozambique pas prise pour une chaîne malgache, groupes devinés ou rangés par pays, source en panne notée dans le rapport, guide d’une source pas recopié), chaînes déjà vérifiées pas retestées sur la box, ajout de la liste dans une case libre ; chaînes masquées, pays affichés, chaînes principales toujours gardées, liste complète gardée si les choix ne laissent rien, recherche de chaîne ; repérage d’un téléphone ou d’une tablette, fait une seule fois.
   - la 2.9.0 (`tests/test_trailer.py`, `tests/test_updates.py`) : choix de la bande-annonce (TMDB, YouTube seulement si l’extension est là), arrêt immédiat à la fin de la recherche, jamais une vraie vidéo arrêtée à sa place, réglage avec ou sans le son ; mise à jour repérée au redémarrage du service par Kodi ou au démarrage suivant, version d’avant retrouvée depuis une 2.8, question posée seulement au repos et une seule fois, « Nouveautés » puis « Redémarrer », pas de faux rapport d’arrêt brusque après une mise à jour, liste des chaînes refaite quand les règles changent.
+  - la 2.13.0 (`tests/test_foryou_marks_platforms.py`) : marqueurs (vu, en cours, série en cours, listes et téléchargements), analyse des goûts (genres des films et des séries à part, récent qui compte plus), rangées « Pour toi » riches et sans titres vus, profil Enfants, page de chaque plateforme (pays, Hulu aux États-Unis, genres, nouveautés datées, page animés), adresses Trakt acceptées et refusées (TV Time), tuiles et textes présents ;
   - la 2.12.1 (`tests/test_touch.py`) : en mode tactile, accueil et rubriques faits comme la page TV (pastilles et grille, plus aucune rangée qui glisse), catalogue de la pastille choisie affiché dans la grille, titre en haut qui suit l’affiche choisie, barre de navigation avec ses noms (Retour, Accueil, Rechercher, Menu), Retour qui ramène à l’Accueil depuis une autre rubrique ;
   - la 2.12.0 (`tests/test_touch.py`) : en mode tactile, menu en texte caché et remplacé par la barre de gros boutons (au moins 110 px), ▲ / ▼ qui changent de rangée, menu en tuiles qui se ferme avant d’ouvrir la rubrique, moins de rangées par rubrique (sauf Mes listes, Mes extensions et la recherche), Retour qui ne vise plus le menu caché et ramène à l’Accueil, bouton ✕ dans chaque fenêtre (sans rien choisir sur le menu de l’appui long), affichage rechargé quand le mode tactile s’allume ;
   - la 2.11.3 (`tests/test_review_2113.py`, `tests/test_tv_scroll.py`, `tests/test_osd.py`, `tests/test_touch.py`) : boutons du lecteur assez larges pour leur texte en français et en anglais (« Synchro son » était coupé), et toujours centrés ; menu d’une chaîne qui se ferme pendant que Raketa Flow le range sans jamais toucher un bouton déjà détruit ; pas de seconde fenêtre « Passer l’intro » pendant le saut ; « Épisode suivant » retiré si la vidéo s’arrête pendant la vérification ; file « À suivre » lue toutes les 30 s seulement ; une seule relance de la TV pour un favori et une analyse ; TV bloquée réparée même sur la page TV, jamais pendant une vidéo ; entrée du menu allumée dans le Guide TV ; titres de l’accueil réécrits quand la langue de Kodi change ; iPhone et iPad en mode tactile ;
@@ -363,6 +391,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
   - en 2.6.2 : IPTV Simple allumé sans liste (Kodi bloqué sur « Starting ») puis éteint par Raketa Flow ; une analyse lancée en arrière-plan qui éteint la TV, l’avancement sur la page TV, **TV en direct** cliqué pendant l’analyse (message avec l’avancement), puis la TV démarrée seule à la fin de l’analyse et la page « Chaînes TV » ouverte ; la réparation au démarrage quand les chaînes sont prêtes mais pas lues ; un arrêt brusque de Kodi (processus tué) signalé au démarrage suivant avec son rapport.
   - en 2.7.0 : **Gérer… → Gestionnaire de chaînes** ouvert deux fois sans écran noir ni fermeture de Kodi, le gestionnaire de groupes, la recherche TV ; une analyse de 8 chaînes de 4 pays, puis Belgique, Cameroun et « Sans pays » décochés (5 chaînes dans IPTV Simple), une chaîne masquée (4 chaînes), une chaîne principale passée en tête avec sa ★, la recherche « afric » qui trouve et lance Africanews ; en mode tactile, avec la souris : bouton ←, ouverture d’un dossier sans toucher le menu, barre de lecture touchée à 4 endroits (5 %, 26 %, 76 %, 99 % pour 4, 25, 75 et 98 % visés). La liste GitHub a été construite et publiée par GitHub Actions.
   - en 2.9.0 : la bande-annonce qui passe à droite pendant la recherche des liens, puis s’arrête au moment où la vraie vidéo démarre ; une **vraie mise à jour automatique de Kodi** (dépôt de test local) pendant un film : le film continue, le service relancé par Kodi le suit toujours, aucune fenêtre pendant la lecture, puis après l’arrêt la question « Redémarrer » au bout de 20 s, « Nouveautés » qui montre les changements, « Redémarrer » qui recharge Raketa Flow ; la liste des chaînes refaite après la mise à jour.
+  - en 2.13.0 : marqueur « Vu » et barre de lecture sur les affiches, « S1 · E6 » sur une série en cours ; « Pour toi » avec la sélection (sans les titres vus) et ses rangées Action, Drame, Romance et « Drame : séries pour toi » ; Mes listes → Plateformes (rangée qui ne se chargeait pas avant), page Netflix puis Retour vers « Mes listes » ; page Crunchyroll en mode tactile (pastilles et grille) ; adresse TV Time refusée avec un message ; adresse trakt.tv lue mais refusée hors ligne (machine de test sans accès à Trakt) ;
   - en 2.12.1 (mode tactile, à la souris) : pastille « Films tendance » touchée, son catalogue dans la grille ; 4ᵉ affiche touchée : c’est bien ce titre qui se lance (avant : toujours la première de la rangée) ; appui long sur la 6ᵉ : ses options, fermées par ✕ ; grille qui défile ; Menu → Films, puis Retour vers l’Accueil ; page TV et dossiers vStream avec la nouvelle barre ; **mode box** (sans le mode tactile) comparé pixel par pixel à la 2.11.3 : accueil, menu, rubrique, menu de l’appui long, réglages et liste de choix identiques ;
   - en 2.12.0 (mode tactile, à la souris) : accueil avec la barre de gros boutons et deux rangées entières ; ▼ et ▲ d’une rangée à l’autre ; Menu → Films, Séries, TV en direct, Réglages et vStream ; ← depuis Films et depuis un dossier vStream ; Retour (touche) de Films à l’Accueil du premier coup ; Rechercher ouvre le clavier ; ✕ sur le menu de l’appui long (aucune action, aucun favori ajouté) et sur une liste de choix (rien de choisi) ; aucune erreur dans le journal de Kodi ;
   - en 2.11.3 (test complet) : démarrage, « Qui regarde ? », accueil, Films, Séries, Animés, Documentaires, Replay, Mes listes, vStream (dossier et sous-dossier dans le design) et Mes extensions remplis ; recherche « orbite » rangée par catégories ; un film lancé (écran de chargement, lien mort écarté), Retour, puis « Reprendre à 2:09 » ; un épisode avec « Épisode suivant » en haut et « Passer l’intro » flottant, préparé à la moitié puis enchaîné ; TV : favori ajouté sans que la liste bouge et retrouvé dans « ★ Favoris » en quittant la TV, une chaîne lancée (« EN DIRECT », ni Suivant ni Intro) puis arrêtée net par Retour ; Guide TV, réglages de Raketa Flow et de Kodi, profils, menu Quitter ; passage de Kodi en anglais puis en français ;
@@ -377,6 +406,7 @@ Le détail de l’audit 2.5.1 (ce qui a été vérifié, chaque défaut trouvé 
 ## Limites connues
 
 - Rien n’a encore été essayé sur une **vraie Mi Box**, ni avec les vrais sites de vStream.
+- **Plateformes, Pour toi et listes Trakt** : TMDB et Trakt ne sont pas joignables depuis la machine de test. Les rangées ont été vérifiées avec un vStream simulé, qui ne filtre pas par plateforme ni par genre. Une plateforme dépend de ce que TMDB sait de sa disponibilité dans le pays choisi : un catalogue peut être plus petit que sur la plateforme elle-même.
 - **Mise à jour rapide des chaînes** : elle a besoin d’une première analyse complète en 2.10.0 (faite seule après la mise à jour). La reprise des chaînes mortes de GitHub n’a pas été essayée avec le vrai fichier : il sera publié par le prochain passage de la tâche GitHub (en attendant, la box teste comme avant).
 - **Liste Raketa Flow** : elle est testée depuis les serveurs de GitHub (aux États-Unis). Une chaîne bloquée hors de son pays peut y paraître morte et être retirée, ou marcher là-bas et pas chez toi ; mets **Tout retester sur cette box (sans les vérifications GitHub)** (onglet **TV en direct**) pour tout revérifier depuis ta box. Sur une petite box, au-delà de 2 000 chaînes vérifiées, les dernières (pays les plus lointains) ne sont pas gardées. Les catégories des chaînes sans groupe connu sont devinées d’après leur nom.
 - **Mode tactile** : essayé dans Kodi avec une souris, pas sur un vrai téléphone ni sur un iPhone ; les gestes (glisser, appui long) sont ceux de Kodi.

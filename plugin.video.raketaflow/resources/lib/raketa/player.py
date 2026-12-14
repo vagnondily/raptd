@@ -89,6 +89,11 @@ def bump_continue_row(defer_if_browsing=False):
     kodi.HOME.clearProperty(CONTINUE_PENDING)
     publish_continue_flag()
     kodi.HOME.setProperty('raketa.rev', str(int(time.time())))
+    try:
+        from . import marks
+        marks.publish_revision()          # « Vu », avancement… sur les affiches des autres rangées
+    except Exception as error:          # jamais bloquant pour « Continuer »
+        kodi.log('Marques des affiches : %s' % error)
     return True
 
 
@@ -192,6 +197,7 @@ def _gather_details(work_info):
         work_info['plot'] = xbmc.getInfoLabel('ListItem.Plot') or saved.get('plot', '')
         if trailer.address(xbmc.getInfoLabel('ListItem.Trailer')):
             work_info['trailer'] = xbmc.getInfoLabel('ListItem.Trailer')
+        work_info['genres'] = xbmc.getInfoLabel('ListItem.Genre') or saved.get('genres', '')   # « Pour toi »
         work_info['meta'] = details.meta_line(
             xbmc.getInfoLabel('ListItem.Year'), xbmc.getInfoLabel('ListItem.Genre'),
             xbmc.getInfoLabel('ListItem.Duration(mins)'), xbmc.getInfoLabel('ListItem.Rating'),
@@ -204,6 +210,7 @@ def _gather_details(work_info):
     work_info['art'] = saved.get('art') or {}
     work_info['plot'] = saved.get('plot', '')
     work_info['meta'] = saved.get('meta', '')
+    work_info['genres'] = saved.get('genres', '')
     if saved.get('name'):
         work_info['name'] = saved['name']
     if kodi.HOME.getProperty(NEXT_PREFIX + 'url') and _same_work(kodi.HOME.getProperty(NEXT_PREFIX + 'url'),
@@ -240,6 +247,7 @@ def _complete_details(work_info):
         merged.update(dict((k, v) for k, v in (work_info.get('art') or {}).items() if v))
         work_info['art'] = merged
         work_info['plot'] = work_info.get('plot') or found.get('plot', '')
+        work_info['genres'] = work_info.get('genres') or ' / '.join(found.get('genres') or [])
         if not work_info.get('meta'):
             work_info['meta'] = details.meta_line(found.get('year'), ' / '.join(found.get('genres') or []),
                                                   found.get('runtime') if work_info.get('kind') != 'episode' else 0,
@@ -473,7 +481,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
 
 def _entry_fields(work_info):
     keep = ('kind', 'title', 'year', 'tmdb', 'show', 'season', 'episode', 'art', 'play_url', 'show_key',
-            'anime', 'name', 'plot', 'meta')
+            'anime', 'name', 'plot', 'meta', 'genres')
     return dict((k, work_info[k]) for k in keep if work_info.get(k) not in (None, ''))
 
 

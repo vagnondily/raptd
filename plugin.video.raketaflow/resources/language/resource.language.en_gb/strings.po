@@ -2827,3 +2827,203 @@ msgstr ""
 msgctxt "#33241"
 msgid "★ Favourites updated when you leave TV"
 msgstr ""
+
+msgctxt "#33242"
+msgid "S%d · E%d"
+msgstr ""
+
+msgctxt "#33250"
+msgid "Action"
+msgstr ""
+
+msgctxt "#33251"
+msgid "Adventure"
+msgstr ""
+
+msgctxt "#33252"
+msgid "Animation"
+msgstr ""
+
+msgctxt "#33253"
+msgid "Comedy"
+msgstr ""
+
+msgctxt "#33254"
+msgid "Crime"
+msgstr ""
+
+msgctxt "#33255"
+msgid "Documentary"
+msgstr ""
+
+msgctxt "#33256"
+msgid "Drama"
+msgstr ""
+
+msgctxt "#33257"
+msgid "Family"
+msgstr ""
+
+msgctxt "#33258"
+msgid "Fantasy"
+msgstr ""
+
+msgctxt "#33259"
+msgid "History"
+msgstr ""
+
+msgctxt "#33260"
+msgid "Horror"
+msgstr ""
+
+msgctxt "#33261"
+msgid "Music"
+msgstr ""
+
+msgctxt "#33262"
+msgid "Mystery"
+msgstr ""
+
+msgctxt "#33263"
+msgid "Romance"
+msgstr ""
+
+msgctxt "#33264"
+msgid "Science fiction"
+msgstr ""
+
+msgctxt "#33265"
+msgid "Thriller"
+msgstr ""
+
+msgctxt "#33266"
+msgid "War"
+msgstr ""
+
+msgctxt "#33267"
+msgid "Western"
+msgstr ""
+
+msgctxt "#33268"
+msgid "Kids"
+msgstr ""
+
+msgctxt "#33270"
+msgid "Picked for you"
+msgstr ""
+
+msgctxt "#33271"
+msgid "%s movies for you"
+msgstr ""
+
+msgctxt "#33272"
+msgid "%s and %s"
+msgstr ""
+
+msgctxt "#33273"
+msgid "Top rated: %s"
+msgstr ""
+
+msgctxt "#33274"
+msgid "New: %s"
+msgstr ""
+
+msgctxt "#33275"
+msgid "%s series for you"
+msgstr ""
+
+msgctxt "#33276"
+msgid "Anime for you"
+msgstr ""
+
+msgctxt "#33280"
+msgid "Popular movies"
+msgstr ""
+
+msgctxt "#33281"
+msgid "Popular series"
+msgstr ""
+
+msgctxt "#33282"
+msgid "New movies"
+msgstr ""
+
+msgctxt "#33283"
+msgid "Top rated movies"
+msgstr ""
+
+msgctxt "#33284"
+msgid "%s movies"
+msgstr ""
+
+msgctxt "#33285"
+msgid "%s series"
+msgstr ""
+
+msgctxt "#33286"
+msgid "Trakt lists: %s"
+msgstr ""
+
+msgctxt "#33287"
+msgid "Add a Trakt list…"
+msgstr ""
+
+msgctxt "#33288"
+msgid "Address of a Trakt list (trakt.tv/users/…/lists/…)"
+msgstr ""
+
+msgctxt "#33289"
+msgid "Not a Trakt list address. TV Time lists cannot be read: open the same list on trakt.tv and copy its address."
+msgstr ""
+
+msgctxt "#33290"
+msgid "List added: %s"
+msgstr ""
+
+msgctxt "#33291"
+msgid "This Trakt list cannot be read. Check the address, that the list is public and the connection."
+msgstr ""
+
+msgctxt "#33292"
+msgid "Movies in this list"
+msgstr ""
+
+msgctxt "#33293"
+msgid "Series in this list"
+msgstr ""
+
+msgctxt "#33294"
+msgid "Remove this Trakt list"
+msgstr ""
+
+msgctxt "#33295"
+msgid "Trakt list removed"
+msgstr ""
+
+msgctxt "#33296"
+msgid "New series"
+msgstr ""
+
+msgctxt "#33297"
+msgid "Popular anime"
+msgstr ""
+
+msgctxt "#33298"
+msgid "New anime"
+msgstr ""
+
+msgctxt "#33299"
+msgid "Top rated anime"
+msgstr ""
+
+msgctxt "#33300"
+msgid "Anime movies"
+msgstr ""
+
+msgctxt "#33301"
+msgid "%s anime"
+msgstr ""
+
+msgctxt "#33302"
+msgid "Country of the streaming platform catalogues"
+msgstr ""

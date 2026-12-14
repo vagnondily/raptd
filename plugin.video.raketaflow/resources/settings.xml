@@ -21,6 +21,7 @@
     <setting id="trailer_search" type="enum" label="33213" lvalues="33214|33215|33212" default="0" />
     <setting id="elementum_fallback" type="enum" label="32924" lvalues="32925|32926|32927" default="0" />
     <setting id="endless_scroll" type="bool" label="32701" default="true" />
+    <setting id="providers_region" type="labelenum" label="33302" values="FR|BE|CH|CA|US|GB|DE|ES|IT|MG" default="FR" />
   </category>
   <category label="32710">
     <setting type="lsep" label="32711" />

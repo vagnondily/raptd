@@ -249,9 +249,10 @@ def refresh_rows():
 
     def later():
         try:
-            from . import discover, recommend
+            from . import discover, recommend, taste
             recommend.publish_because()
             discover.publish_saga(recommend.because_source())
+            taste.publish()
         except Exception as error:
             kodi.log('Profil : rangées %s' % error)
     threading.Thread(target=later).start()

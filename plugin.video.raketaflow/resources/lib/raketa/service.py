@@ -381,7 +381,7 @@ class Service(object):
             return
         position = session.total if finished else session.position
         fields = dict((k, info[k]) for k in ('kind', 'title', 'year', 'tmdb', 'show', 'season', 'episode',
-                                             'art', 'play_url', 'show_key', 'anime', 'name')
+                                             'art', 'play_url', 'show_key', 'anime', 'name', 'genres')
                       if info.get(k) not in (None, ''))
         player.resume_store().save_position(info['key'], position, session.total, **fields)
         player.bump_continue_row()
@@ -991,7 +991,7 @@ def _republish_on_language(seen, current=None):
         return seen
     if seen:
         kodi.log('Langue de Kodi : %s → %s, titres de l’accueil réécrits' % (seen, current))
-        for name in ('profiles', 'lists', 'extensions', 'downloads'):
+        for name in ('profiles', 'lists', 'extensions', 'downloads', 'taste', 'providers'):
             try:
                 module = importlib.import_module('.' + name, __package__)
                 (module.publish_rows if name == 'extensions' else module.publish)()
@@ -1012,6 +1012,11 @@ def _publish_rows():
         discover.publish_saga(recommend.because_source())
     except Exception as error:
         kodi.log('Rangées de l’accueil : %s' % error, xbmc.LOGWARNING)
+    try:
+        from . import taste
+        taste.publish()                 # « Pour toi » : goûts recalculés avec le titre qui vient d'être vu
+    except Exception as error:
+        kodi.log('Pour toi : %s' % error, xbmc.LOGWARNING)
 
 
 def run():

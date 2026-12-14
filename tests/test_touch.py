@@ -121,7 +121,7 @@ def test_menu_window_has_big_tiles_and_closes_before_acting():
     close = _controls(root, 10)[0]
     assert close.findtext('onclick') == 'Dialog.Close(1181)'
     assert int(close.findtext('height')) >= 110
-    for list_id, count in ((100, 10), (200, 6)):
+    for list_id, count in ((100, 10), (200, 7)):
         panel = _controls(root, list_id)[0]
         items = panel.find('content').findall('item')
         assert len(items) == count, list_id
@@ -234,7 +234,8 @@ def test_touch_grid_loads_the_chosen_catalogue():
     var = re.search(r'<variable name="TouchGridContent">(.*?)</variable>', text, re.S).group(1)
     for n in range(1, 17):
         cond = 'String.IsEqual(Container(5900).ListItem.Property(row),r%d) + ' % n
-        assert var.count(cond) == 6, n       # 4 rangées spéciales, « Continuer », les autres
+        # 5 rangées spéciales, « Continuer », celles de l'extension (avec les marques), les autres
+        assert var.count(cond) == 8, n
     # pas de chargement progressif dans la grille : une seule liste à la fois
     assert 'raketa.depth' not in var
     label = re.search(r'<variable name="PillLabel">(.*?)</variable>', text, re.S).group(1)

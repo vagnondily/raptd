@@ -158,6 +158,8 @@
   </include>
 
   <variable name="FocusFanart">
+    <!-- Tuile de plateforme (« Mes listes ») : son image est un nom écrit, pas une image de fond. -->
+    <value condition="!String.IsEmpty(ListItem.Property(raketa.platform))">background.jpg</value>
     <value condition="!String.IsEmpty(ListItem.Art(fanart))">$INFO[ListItem.Art(fanart)]</value>
     <value condition="!String.IsEmpty(ListItem.Art(landscape))">$INFO[ListItem.Art(landscape)]</value>
     <value>background.jpg</value>
@@ -194,6 +196,7 @@
   </variable>
   <!-- Mode tactile : les mêmes, lues sur l'affiche choisie dans la grille de l'accueil. -->
   <variable name="TouchFanart">
+    <value condition="!String.IsEmpty(Container(5950).ListItem.Property(raketa.platform))">background.jpg</value>
     <value condition="!String.IsEmpty(Container(5950).ListItem.Art(fanart))">$INFO[Container(5950).ListItem.Art(fanart)]</value>
     <value condition="!String.IsEmpty(Container(5950).ListItem.Art(landscape))">$INFO[Container(5950).ListItem.Art(landscape)]</value>
     <value>background.jpg</value>
@@ -535,12 +538,75 @@
         <info>ListItem.PercentPlayed</info>
         <visible>Integer.IsGreater(ListItem.PercentPlayed,0)</visible>
       </control>
+      <include>PosterMarks</include>
       <control type="image">
         <left>11</left><top>5</top><width>218</width><height>318</height>
         <texture border="16">focus_ring.png</texture><colordiffuse>focus</colordiffuse>
         <visible>$PARAM[focused]</visible>
       </control>
     </definition>
+  </include>
+
+  <!-- Marqueurs d'une affiche (posés par l'extension, voir raketa/marks.py) :
+       « ✓ Vu » ; « S2 · E5 » pour une série commencée ; barre d'avancement d'un film commencé ;
+       marque-page si le titre est dans une liste ou « À suivre » ; « Téléchargé ». -->
+  <include name="PosterMarks">
+    <control type="group">
+      <left>30</left><top>24</top>
+      <visible>String.IsEqual(ListItem.Property(raketa.mark),watched) | String.IsEqual(ListItem.Property(raketa.mark),show)</visible>
+      <control type="image">
+        <left>0</left><top>0</top><width>124</width><height>34</height>
+        <texture border="12">rounded.png</texture><colordiffuse>E60A0A0D</colordiffuse>
+      </control>
+      <control type="image">
+        <left>7</left><top>6</top><width>22</width><height>22</height>
+        <texture colordiffuse="accent">icons/check.png</texture>
+        <visible>String.IsEqual(ListItem.Property(raketa.mark),watched)</visible>
+      </control>
+      <control type="label">
+        <left>34</left><top>0</top><width>86</width><height>34</height>
+        <font>font10</font><textcolor>text</textcolor><aligny>center</aligny><scroll>false</scroll>
+        <label>$LOCALIZE[31342]</label>
+        <visible>String.IsEqual(ListItem.Property(raketa.mark),watched)</visible>
+      </control>
+      <control type="image">
+        <left>7</left><top>6</top><width>22</width><height>22</height>
+        <texture colordiffuse="accent">icons/play.png</texture>
+        <visible>String.IsEqual(ListItem.Property(raketa.mark),show)</visible>
+      </control>
+      <control type="label">
+        <left>32</left><top>0</top><width>90</width><height>34</height>
+        <font>font10</font><textcolor>text</textcolor><aligny>center</aligny><scroll>false</scroll>
+        <label>$INFO[ListItem.Property(raketa.markline)]</label>
+        <visible>String.IsEqual(ListItem.Property(raketa.mark),show)</visible>
+      </control>
+    </control>
+    <control type="group">
+      <left>168</left><top>24</top>
+      <visible>String.IsEqual(ListItem.Property(raketa.saved),true) | String.IsEqual(ListItem.Property(raketa.offline),true)</visible>
+      <control type="image">
+        <left>0</left><top>0</top><width>40</width><height>40</height>
+        <texture border="12">rounded.png</texture><colordiffuse>E60A0A0D</colordiffuse>
+      </control>
+      <control type="image">
+        <left>8</left><top>8</top><width>24</width><height>24</height>
+        <texture colordiffuse="text">icons/bookmark.png</texture>
+        <visible>String.IsEqual(ListItem.Property(raketa.saved),true) + !String.IsEqual(ListItem.Property(raketa.offline),true)</visible>
+      </control>
+      <control type="image">
+        <left>8</left><top>8</top><width>24</width><height>24</height>
+        <texture colordiffuse="accent">icons/download.png</texture>
+        <visible>String.IsEqual(ListItem.Property(raketa.offline),true)</visible>
+      </control>
+    </control>
+    <!-- Film commencé : barre d'avancement (raketa.markpct, de 1 à 99 %). -->
+    <control type="group">
+      <visible>String.IsEqual(ListItem.Property(raketa.mark),progress)</visible>
+      <control type="progress">
+        <left>34</left><top>298</top><width>172</width><height>6</height>
+        <info>ListItem.Property(raketa.markpct)</info>
+      </control>
+    </control>
   </include>
 
   <!-- Vignette 16:9 (reprises, chaînes, épisodes, sites) avec titre et sous-titre. -->

@@ -37,6 +37,8 @@ ICONS = {
     'guide': 'view_timeline', 'extension': 'extension', 'keyboard': 'keyboard', 'cc': 'closed_caption',
     'power': 'power_settings_new', 'cc_off': 'closed_caption_disabled',
     'sync': 'av_timer', 'star': 'star',
+    # Marqueurs des affiches, « Pour toi » et plateformes (2.13.0)
+    'bookmark': 'bookmark', 'foryou': 'wand_stars', 'providers': 'subscriptions',
     # Pack premium : lecture instantanée, téléchargements, profils
     'bolt': 'bolt', 'download': 'download', 'downloading': 'downloading', 'person': 'person',
     'kids': 'child_care', 'lock': 'lock', 'premium': 'workspace_premium', 'add': 'add',
@@ -86,7 +88,7 @@ def main():
     args = parser.parse_args()
 
     filled = {'play', 'pause', 'stop', 'next', 'prev', 'check', 'info', 'rocket', 'skip', 'cc', 'cc_off', 'extension',
-              'sync', 'star', 'bolt', 'person', 'kids', 'lock', 'premium'}
+              'sync', 'star', 'bolt', 'person', 'kids', 'lock', 'premium', 'bookmark'}
     for name, symbol in ICONS.items():
         save(svg_icon(args.symbols, symbol, 64, fill=name in filled), MEDIA, 'icons', name + '.png')
 

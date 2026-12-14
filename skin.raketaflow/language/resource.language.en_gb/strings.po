@@ -1231,3 +1231,15 @@ msgstr ""
 msgctxt "#31341"
 msgid "Menu"
 msgstr ""
+
+msgctxt "#31342"
+msgid "Watched"
+msgstr ""
+
+msgctxt "#31343"
+msgid "For you"
+msgstr ""
+
+msgctxt "#31344"
+msgid "Streaming platforms"
+msgstr ""

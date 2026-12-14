@@ -1231,3 +1231,15 @@ msgstr "Gros boutons et grille d’affiches, pour un téléphone ou une tablette
 msgctxt "#31341"
 msgid "Menu"
 msgstr "Menu"
+
+msgctxt "#31342"
+msgid "Watched"
+msgstr "Vu"
+
+msgctxt "#31343"
+msgid "For you"
+msgstr "Pour toi"
+
+msgctxt "#31344"
+msgid "Streaming platforms"
+msgstr "Plateformes"

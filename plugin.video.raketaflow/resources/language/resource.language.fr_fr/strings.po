@@ -2827,3 +2827,203 @@ msgstr "Retirer des favoris TV"
 msgctxt "#33241"
 msgid "★ Favourites updated when you leave TV"
 msgstr "★ Favoris mis à jour en quittant la TV"
+
+msgctxt "#33242"
+msgid "S%d · E%d"
+msgstr "S%d · E%d"
+
+msgctxt "#33250"
+msgid "Action"
+msgstr "Action"
+
+msgctxt "#33251"
+msgid "Adventure"
+msgstr "Aventure"
+
+msgctxt "#33252"
+msgid "Animation"
+msgstr "Animation"
+
+msgctxt "#33253"
+msgid "Comedy"
+msgstr "Comédie"
+
+msgctxt "#33254"
+msgid "Crime"
+msgstr "Policier"
+
+msgctxt "#33255"
+msgid "Documentary"
+msgstr "Documentaire"
+
+msgctxt "#33256"
+msgid "Drama"
+msgstr "Drame"
+
+msgctxt "#33257"
+msgid "Family"
+msgstr "Famille"
+
+msgctxt "#33258"
+msgid "Fantasy"
+msgstr "Fantastique"
+
+msgctxt "#33259"
+msgid "History"
+msgstr "Histoire"
+
+msgctxt "#33260"
+msgid "Horror"
+msgstr "Horreur"
+
+msgctxt "#33261"
+msgid "Music"
+msgstr "Musique"
+
+msgctxt "#33262"
+msgid "Mystery"
+msgstr "Mystère"
+
+msgctxt "#33263"
+msgid "Romance"
+msgstr "Romance"
+
+msgctxt "#33264"
+msgid "Science fiction"
+msgstr "Science-fiction"
+
+msgctxt "#33265"
+msgid "Thriller"
+msgstr "Thriller"
+
+msgctxt "#33266"
+msgid "War"
+msgstr "Guerre"
+
+msgctxt "#33267"
+msgid "Western"
+msgstr "Western"
+
+msgctxt "#33268"
+msgid "Kids"
+msgstr "Enfants"
+
+msgctxt "#33270"
+msgid "Picked for you"
+msgstr "Sélection pour toi"
+
+msgctxt "#33271"
+msgid "%s movies for you"
+msgstr "%s : films pour toi"
+
+msgctxt "#33272"
+msgid "%s and %s"
+msgstr "%s et %s"
+
+msgctxt "#33273"
+msgid "Top rated: %s"
+msgstr "Pépites : %s"
+
+msgctxt "#33274"
+msgid "New: %s"
+msgstr "Nouveautés : %s"
+
+msgctxt "#33275"
+msgid "%s series for you"
+msgstr "%s : séries pour toi"
+
+msgctxt "#33276"
+msgid "Anime for you"
+msgstr "Animés pour toi"
+
+msgctxt "#33280"
+msgid "Popular movies"
+msgstr "Films populaires"
+
+msgctxt "#33281"
+msgid "Popular series"
+msgstr "Séries populaires"
+
+msgctxt "#33282"
+msgid "New movies"
+msgstr "Nouveaux films"
+
+msgctxt "#33283"
+msgid "Top rated movies"
+msgstr "Films les mieux notés"
+
+msgctxt "#33284"
+msgid "%s movies"
+msgstr "Films · %s"
+
+msgctxt "#33285"
+msgid "%s series"
+msgstr "Séries · %s"
+
+msgctxt "#33286"
+msgid "Trakt lists: %s"
+msgstr "Listes Trakt : %s"
+
+msgctxt "#33287"
+msgid "Add a Trakt list…"
+msgstr "Ajouter une liste Trakt…"
+
+msgctxt "#33288"
+msgid "Address of a Trakt list (trakt.tv/users/…/lists/…)"
+msgstr "Adresse d'une liste Trakt (trakt.tv/users/…/lists/…)"
+
+msgctxt "#33289"
+msgid "Not a Trakt list address. TV Time lists cannot be read: open the same list on trakt.tv and copy its address."
+msgstr "Ce n'est pas l'adresse d'une liste Trakt. Les listes TV Time ne sont pas lisibles : ouvre la même liste sur trakt.tv et copie son adresse."
+
+msgctxt "#33290"
+msgid "List added: %s"
+msgstr "Liste ajoutée : %s"
+
+msgctxt "#33291"
+msgid "This Trakt list cannot be read. Check the address, that the list is public and the connection."
+msgstr "Liste Trakt illisible. Vérifie l'adresse, que la liste est publique et la connexion."
+
+msgctxt "#33292"
+msgid "Movies in this list"
+msgstr "Films de la liste"
+
+msgctxt "#33293"
+msgid "Series in this list"
+msgstr "Séries de la liste"
+
+msgctxt "#33294"
+msgid "Remove this Trakt list"
+msgstr "Retirer cette liste Trakt"
+
+msgctxt "#33295"
+msgid "Trakt list removed"
+msgstr "Liste Trakt retirée"
+
+msgctxt "#33296"
+msgid "New series"
+msgstr "Nouvelles séries"
+
+msgctxt "#33297"
+msgid "Popular anime"
+msgstr "Animés populaires"
+
+msgctxt "#33298"
+msgid "New anime"
+msgstr "Nouveaux animés"
+
+msgctxt "#33299"
+msgid "Top rated anime"
+msgstr "Animés les mieux notés"
+
+msgctxt "#33300"
+msgid "Anime movies"
+msgstr "Films d'animation japonaise"
+
+msgctxt "#33301"
+msgid "%s anime"
+msgstr "Animés · %s"
+
+msgctxt "#33302"
+msgid "Country of the streaming platform catalogues"
+msgstr "Pays des catalogues des plateformes"

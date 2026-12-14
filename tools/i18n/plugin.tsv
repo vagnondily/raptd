@@ -705,3 +705,53 @@
 33239	Add to TV favourites	Ajouter aux favoris TV
 33240	Remove from TV favourites	Retirer des favoris TV
 33241	★ Favourites updated when you leave TV	★ Favoris mis à jour en quittant la TV
+33242	S%d · E%d	S%d · E%d
+33250	Action	Action
+33251	Adventure	Aventure
+33252	Animation	Animation
+33253	Comedy	Comédie
+33254	Crime	Policier
+33255	Documentary	Documentaire
+33256	Drama	Drame
+33257	Family	Famille
+33258	Fantasy	Fantastique
+33259	History	Histoire
+33260	Horror	Horreur
+33261	Music	Musique
+33262	Mystery	Mystère
+33263	Romance	Romance
+33264	Science fiction	Science-fiction
+33265	Thriller	Thriller
+33266	War	Guerre
+33267	Western	Western
+33268	Kids	Enfants
+33270	Picked for you	Sélection pour toi
+33271	%s movies for you	%s : films pour toi
+33272	%s and %s	%s et %s
+33273	Top rated: %s	Pépites : %s
+33274	New: %s	Nouveautés : %s
+33275	%s series for you	%s : séries pour toi
+33276	Anime for you	Animés pour toi
+33280	Popular movies	Films populaires
+33281	Popular series	Séries populaires
+33282	New movies	Nouveaux films
+33283	Top rated movies	Films les mieux notés
+33284	%s movies	Films · %s
+33285	%s series	Séries · %s
+33286	Trakt lists: %s	Listes Trakt : %s
+33287	Add a Trakt list…	Ajouter une liste Trakt…
+33288	Address of a Trakt list (trakt.tv/users/…/lists/…)	Adresse d'une liste Trakt (trakt.tv/users/…/lists/…)
+33289	Not a Trakt list address. TV Time lists cannot be read: open the same list on trakt.tv and copy its address.	Ce n'est pas l'adresse d'une liste Trakt. Les listes TV Time ne sont pas lisibles : ouvre la même liste sur trakt.tv et copie son adresse.
+33290	List added: %s	Liste ajoutée : %s
+33291	This Trakt list cannot be read. Check the address, that the list is public and the connection.	Liste Trakt illisible. Vérifie l'adresse, que la liste est publique et la connexion.
+33292	Movies in this list	Films de la liste
+33293	Series in this list	Séries de la liste
+33294	Remove this Trakt list	Retirer cette liste Trakt
+33295	Trakt list removed	Liste Trakt retirée
+33296	New series	Nouvelles séries
+33297	Popular anime	Animés populaires
+33298	New anime	Nouveaux animés
+33299	Top rated anime	Animés les mieux notés
+33300	Anime movies	Films d'animation japonaise
+33301	%s anime	Animés · %s
+33302	Country of the streaming platform catalogues	Pays des catalogues des plateformes

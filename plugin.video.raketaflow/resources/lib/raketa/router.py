@@ -50,7 +50,7 @@ def _title_menu(entry):
     return menu
 
 
-def _listitem(entry, resume=None, near_end=False, index=None, list_name=None):
+def _listitem(entry, resume=None, near_end=False, index=None, list_name=None, mark=None):
     item = xbmcgui.ListItem(entry.get('label') or entry.get('title', ''))
     if entry.get('art'):
         item.setArt(entry['art'])
@@ -69,6 +69,9 @@ def _listitem(entry, resume=None, near_end=False, index=None, list_name=None):
         context.append((T(32316), 'RunPlugin(%s)' % manual))
     elif entry.get('playable'):
         item.setProperty('IsPlayable', 'true')
+    if mark:
+        from . import marks
+        marks.apply(item, mark, T(33242))               # « Vu », avancement, « S2 · E5 », liste…
     if near_end:
         item.setProperty('raketa.near_end', 'true')
     if index is not None:
@@ -99,10 +102,12 @@ def _end(handle, content, widget, succeeded=True):
 
 
 def _add(handle, entries, more=False):
+    from . import marks
     last = len(entries) - NEAR_END if more else len(entries) + 1
+    known = marks.current() if any(marks.key_of(e) for e in entries) else {}
     for index, entry in enumerate(entries):
-        xbmcplugin.addDirectoryItem(handle, entry['path'], _listitem(entry, near_end=index >= last, index=index),
-                                    bool(entry.get('folder')))
+        item = _listitem(entry, near_end=index >= last, index=index, mark=marks.lookup(known, entry))
+        xbmcplugin.addDirectoryItem(handle, entry['path'], item, bool(entry.get('folder')))
 
 
 def list_path(handle, path, widget, params=None):
@@ -247,6 +252,20 @@ def list_because(handle, params, widget):
     _end(handle, 'movies' if not widget else 'videos', widget)
 
 
+def list_foryou(handle, params, widget):
+    """Une rangée « Pour toi » (sélection mélangée, ou un genre préféré)."""
+    from . import taste
+    spec = dict((k, params[k]) for k in ('p', 'k', 'g') if params.get(k))
+    try:
+        entries = taste.entries(spec)
+    except Exception as error:          # pas de réseau, vStream absent : rangée vide, jamais d'erreur
+        kodi.log('Pour toi (%s) : %s' % (spec, error), xbmc.LOGWARNING)
+        entries = []
+    _add(handle, entries)
+    _end(handle, catalog.content_type(entries) if not widget and entries else 'videos' if widget else 'movies',
+         widget)
+
+
 def search(handle, query):
     """Recherche rangée par catégories (Films, Séries, Animés, Sagas, Chaînes TV…) sur l'accueil."""
     from . import discover, suggest
@@ -269,10 +288,13 @@ def search(handle, query):
 def list_found(handle, cat, query, widget):
     """Une rangée de résultats de recherche (les listes vStream viennent du cache)."""
     from . import discover
+    from . import marks
     entries = discover.results(query, cat)
+    known = marks.current() if any(marks.key_of(e) for e in entries) else {}
     for entry in entries:
         folder = bool(entry.get('folder'))
-        xbmcplugin.addDirectoryItem(handle, entry['path'], _listitem(entry), folder)
+        item = _listitem(entry, mark=marks.lookup(known, entry))
+        xbmcplugin.addDirectoryItem(handle, entry['path'], item, folder)
     _end(handle, catalog.content_type(entries) if cat != 'tv' else 'videos', widget)
 
 
@@ -286,7 +308,9 @@ def list_saga(handle, saga_id, exclude, widget):
 def list_list(handle, name, widget):
     """Une liste de lecture (ou la file « À suivre ») : « Tout lire » puis ses titres."""
     from . import lists
+    from . import marks
     items = lists.lists().items(name)
+    known = marks.current() if items else {}
     if items and name != lists.QUEUE:
         play_all = xbmcgui.ListItem(T(32440))        # tuile sans image : le texte s'affiche en grand
         xbmcplugin.addDirectoryItem(handle, plugin_url(a='list_play', n=name), play_all, False)
@@ -295,7 +319,8 @@ def list_list(handle, name, widget):
                  'path': saved.get('url', ''), 'kind': saved.get('kind'), 'tmdb': saved.get('tmdb'),
                  'year': saved.get('year'), 'list_key': saved.get('key'),
                  'mediatype': {'show': 'tvshow', 'episode': 'episode'}.get(saved.get('kind'), 'movie')}
-        xbmcplugin.addDirectoryItem(handle, entry['path'], _listitem(entry, list_name=name),
+        mark = dict(marks.lookup(known, entry) or {}, saved=False)     # déjà dans cette liste
+        xbmcplugin.addDirectoryItem(handle, entry['path'], _listitem(entry, list_name=name, mark=mark),
                                     bool(saved.get('folder')))
     _end(handle, 'movies' if not widget else 'videos', widget)
 
@@ -496,6 +521,8 @@ def run(argv):
         list_continue(handle, widget)
     elif action == 'because':
         list_because(handle, params, widget)
+    elif action == 'foryou':
+        list_foryou(handle, params, widget)
     elif action == 'suggest':
         # Le skin ne sait pas encoder la saisie dans l'adresse (« Fast & Furious » serait coupé) :
         # le texte est relu dans le clavier ; q ne sert qu'à faire changer l'adresse.
@@ -528,6 +555,16 @@ def run(argv):
         list_list(handle, params.get('n', ''), widget)
     elif action == 'lists_row':
         list_manage_row(handle, widget)
+    elif action in ('providers', 'platform', 'trakt_list_add', 'trakt_list_remove'):
+        from . import providers
+        if action == 'providers':
+            providers.list_row(handle, widget)
+        elif action == 'platform':
+            providers.open_page(params.get('id', ''))
+        elif action == 'trakt_list_add':
+            providers.add_trakt_list()
+        else:
+            providers.remove_trakt_list(params.get('id', ''))
     elif action in ('list_add', 'queue_add', 'list_play', 'list_manage', 'list_new', 'list_remove', 'list_top'):
         from . import lists
         if action == 'list_add':

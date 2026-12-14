@@ -58,9 +58,17 @@ def custom(k):
 # section -> (titre affiché, icône, [(titre de rangée, adresse, style poster|wide|top)])
 # Rangées spéciales, remplies par l'extension (propriétés raketa.<nom>.label / .path) :
 # « @because » Parce que tu as regardé X, « @saga » La saga X, « @queue » À suivre,
-# « @downloads » Téléchargements (hors connexion).
-SPECIAL = {'@because': 'because', '@saga': 'saga', '@queue': 'queue', '@downloads': 'downloads'}
+# « @downloads » Téléchargements (hors connexion), « @foryou » Sélection pour toi.
+SPECIAL = {'@because': 'because', '@saga': 'saga', '@queue': 'queue', '@downloads': 'downloads',
+           '@foryou': 'foryou'}
 LISTS = 6                 # rangées « Mes listes » (une par liste de lecture)
+FORYOU = 12               # rangées « Pour toi » (goûts analysés par l'extension : raketa/taste.py)
+
+
+def foryourow(k):
+    """Rangée « Pour toi » n° k : publiée par l'extension (raketa.foryou.*), lue au clic."""
+    base = 'Window(Home).Property(raketa.foryou.r%d.' % k
+    return ('$INFO[%slabel)]' % base, '$INFO[%spath)]' % base, 'poster')
 
 
 def listrow(k):
@@ -74,6 +82,7 @@ SECTIONS = [
         (L(31120), P + 'a=continue&w=1', 'wide'),
         ('@downloads', '@downloads', 'wide'),
         ('@queue', '@queue', 'poster'),
+        ('@foryou', '@foryou', 'poster'),
         ('@because', '@because', 'poster'),
         ('@saga', '@saga', 'poster'),
         (L(31146), row('movies_trending', '&max=10'), 'top'),
@@ -83,6 +92,8 @@ SECTIONS = [
         (L(31121), row('movies_now'), 'poster'),
         (L(31241), row('trakt_anime_trending'), 'poster'),
     ]),
+    # Pour toi : sélection mélangée puis rangées par genre préféré (films surtout), sans les titres vus.
+    ('foryou', L(31343), 'foryou', [foryourow(k) for k in range(1, FORYOU + 1)]),
     ('movies', L(31101), 'movies', [
         (L(31126), row('movies_now'), 'poster'),
         (L(31147), row('movies_trending', '&max=10'), 'top'),
@@ -132,7 +143,8 @@ SECTIONS = [
     ('lists', L(31225), 'list',
      [('@downloads', '@downloads', 'wide'), ('@queue', '@queue', 'poster')]
      + [listrow(k) for k in range(1, LISTS + 1)]
-     + [(L(31226), P + 'a=lists_row&w=1', 'wide')]),
+     # Plateformes (Netflix, Prime Video…) : catalogues TMDB et listes Trakt, puis genres.
+     + [(L(31344), P + 'a=providers&w=1', 'wide'), (L(31226), P + 'a=lists_row&w=1', 'wide')]),
     ('docs', L(31104), 'docs', [
         (L(31244), row('trakt_docs'), 'poster'),
         (L(31134), row('docs_movies'), 'poster'),
@@ -174,6 +186,7 @@ NOT_KIDS = 'String.IsEmpty(%s)' % 'Window(Home).Property(raketa.kids)'
 KIDS_SECTIONS = {
     'home': [(L(31120), P + 'a=continue&w=1', 'wide'),
              ('@queue', '@queue', 'poster'),
+             ('@foryou', '@foryou', 'poster'),
              ('@because', '@because', 'poster'),
              (L(31270), row('kids_movies'), 'poster'),
              (L(31273), row('kids_series'), 'poster'),
@@ -219,7 +232,9 @@ def leading_personal(rows):
     attendraient un palier que personne n'atteint (une rangée vide ne prend pas le focus)."""
     count = 0
     for _label, path, _style in rows:
-        if path in SPECIAL or 'a=continue' in path:
+        # Les emplacements « Mes listes » aussi : souvent vides (moins de 6 listes), ils ne doivent
+        # pas bloquer « Plateformes » et « Gérer mes listes » qui les suivent.
+        if path in SPECIAL or 'a=continue' in path or 'raketa.lists.r' in path:
             count += 1
         else:
             break
@@ -511,6 +526,11 @@ def timers():
            '    <description>Première rangée après un changement de section</description>',
            '    <start reset="true">Window.IsActive(Home) + String.IsEqual(%s,1)</start>' % prop('jump'),
            '    <stop>String.IsEmpty(%s) | !Window.IsActive(Home)</stop>' % prop('jump')]
+    # Page d'une plateforme (ouverte depuis « Mes listes », absente du menu) : le menu de
+    # gauche se place sur « Mes listes », pour que Gauche / Retour y ramènent.
+    lists_at = sidebar_index()['lists']
+    out.append('    <onstart condition="String.IsEqual(%s,platform) + !Skin.HasSetting(raketa_touch)">'
+               'SetFocus(9000,%d,absolute)</onstart>' % (prop('section'), lists_at))
     for n in range(1, ROWS + 1):
         cond = row_visible(n) + ''.join(' + ![%s]' % row_visible(k) for k in range(1, n))
         out.append('    <onstart condition="%s">SetFocus(%d)</onstart>' % (escape(cond), list_id(n)))
@@ -623,14 +643,19 @@ def row_content_values(n, first='', near=''):
     path = prop('r%d.path' % n)
     specials = [('String.IsEqual(%s,%s)' % (path, key), name) for key, name in sorted(SPECIAL.items())]
     plain = ''.join(' + !%s' % cond for cond, _ in specials)
-    out = ['    <value condition="%s%s%s">$INFO[%s]</value>' % (first, cond, near, prop(name + '.path'))
+    # Rangées de l'extension : rechargées quand les marques des affiches changent (raketa.marks,
+    # changé par le service après une lecture : « Vu », avancement, épisode en cours).
+    marks = '$INFO[%s,&amp;mk=]' % prop('marks')
+    out = ['    <value condition="%s%s%s">$INFO[%s]%s</value>' % (first, cond, near, prop(name + '.path'), marks)
            for cond, name in specials]
+    ours = 'String.Contains(%s,plugin.video.raketaflow)' % path
     out += [
         # « Continuer » se recharge quand le service change raketa.rev (fin de lecture).
         '    <value condition="%sString.Contains(%s,a=continue)%s">$INFO[%s]$INFO[%s,&amp;rev=]</value>'
         % (first, path, near, path, prop('rev')),
-        '    <value condition="%s!String.Contains(%s,a=continue)%s%s">$INFO[%s]</value>'
-        % (first, path, plain, near, path),
+        '    <value condition="%s!String.Contains(%s,a=continue) + %s%s%s">$INFO[%s]%s</value>'
+        % (first, path, ours, plain, near, path, marks),
+        '    <value condition="%s!%s%s%s">$INFO[%s]</value>' % (first, ours, plain, near, path),
     ]
     return out
 
@@ -846,8 +871,9 @@ def touch_rail(onright):
     return out
 
 
-TOUCH_PRIMARY = ('home', 'search', 'movies', 'series', 'anime', 'livetv', 'lists', 'settings', 'profile', 'power')
-TOUCH_SECONDARY = ('guide', 'docs', 'replay', 'vstream', 'extensions', 'mylist')
+# Rechercher est aussi sur le rail : sa tuile passe en bas, « Pour toi » prend sa place.
+TOUCH_PRIMARY = ('home', 'foryou', 'movies', 'series', 'anime', 'livetv', 'lists', 'settings', 'profile', 'power')
+TOUCH_SECONDARY = ('search', 'guide', 'docs', 'replay', 'vstream', 'extensions', 'mylist')
 
 
 def menu_entries():
@@ -1001,7 +1027,7 @@ def touch_menu():
             '      <left>60</left><top>840</top><width>1800</width><height>140</height>',
             '      <orientation>horizontal</orientation><scrolltime>160</scrolltime>',
             '      <onup>100</onup><ondown>noop</ondown>']
-    out += tile_layouts(200, 300, 140, 44, 20, 68, 50, 'font13_semi')
+    out += tile_layouts(200, 257, 140, 44, 20, 68, 50, 'font13_semi')      # 7 tuiles sur 1800 px
     out.append('      <content>')
     for key in TOUCH_SECONDARY:
         out += touch_menu_item(key, entries[key])
@@ -1016,13 +1042,20 @@ def touch_menu():
     return out
 
 
+def sidebar_index():
+    """Position de chaque entrée dans le menu de gauche (0 = Rechercher)."""
+    keys = ['search'] + [key for key, _t, _i, _r in SECTIONS if key != 'mylist'] + ['livetv', 'guide']
+    index = dict((key, n) for n, key in enumerate(keys))
+    index['mylist'] = len(keys)
+    return index
+
+
 def sidebar_select():
     """Place la sélection du menu sur la section affichée à l'ouverture de chaque fenêtre.
 
     SetFocus(9000,n,absolute) choisit l'élément n du menu ; on rend ensuite le focus au contenu."""
-    keys = ['search'] + [key for key, _t, _i, _r in SECTIONS if key != 'mylist'] + ['livetv', 'guide']
-    index = dict((key, n) for n, key in enumerate(keys))
-    index['mylist'] = len(keys)
+    index = sidebar_index()
+    keys = sorted((k for k in index if k != "mylist"), key=index.get)
     out = ['  <include name="SidebarSelectHome">',
            # premier affichage de l'accueil : « Accueil » (élément 1) plutôt que « Rechercher »
            '    <onload condition="String.IsEmpty(%s)">Control.Move(9000,1)</onload>' % prop('section'),
