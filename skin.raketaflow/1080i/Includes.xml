@@ -223,6 +223,11 @@
     <value condition="String.IsEqual(Window(Home).Property(raketa.next.queue),1)">$LOCALIZE[31235]</value>
     <value>$LOCALIZE[31052]$INFO[Window(Home).Property(raketa.next.label),  ·  ]</value>
   </variable>
+  <!-- Bouton du haut du lecteur : « Épisode suivant », ou « Suivant » pour la file « À suivre ». -->
+  <variable name="OSDNextButton">
+    <value condition="String.IsEqual(Window(Home).Property(raketa.next.queue),1)">$LOCALIZE[31087]</value>
+    <value>$LOCALIZE[31052]</value>
+  </variable>
   <variable name="OSDSubsIcon">
     <value condition="VideoPlayer.SubtitlesEnabled + VideoPlayer.HasSubtitles">icons/cc.png</value>
     <value>icons/cc_off.png</value>

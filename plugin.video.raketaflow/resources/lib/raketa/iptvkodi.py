@@ -502,13 +502,20 @@ def _iptv_scan(background=False, interactive=False):
     _write(report_path, report)
     clear_checkpoint()            # tout est écrit : plus rien à reprendre (une coupure avant reprend ici)
     if _read_text(m3u_path) != before or not _pvr_uses(m3u_path, guide):
-        if interactive or not background or not _pvr_uses(m3u_path):
-            # Demandée par l'utilisateur, ou TV pas encore réglée : relue tout de suite, mais
-            # jamais au milieu d'une chaîne.
+        if not _pvr_uses(m3u_path):
+            # TV pas encore réglée (aucune chaîne à faire défiler) : tout de suite, mais jamais
+            # au milieu d'une chaîne.
             monitor = xbmc.Monitor()
             while _tv_playing() and not monitor.abortRequested():
                 monitor.waitForAbort(5)
             configure_pvr(m3u_path, guide)
+        elif (interactive or not background) and not tv_in_use():
+            configure_pvr(m3u_path, guide)               # demandée par l'utilisateur
+        elif interactive or not background:
+            # Sur une page TV ou pendant une chaîne : relue en la quittant (la liste des chaînes
+            # repartirait sinon en haut pendant qu'on la parcourt).
+            from . import tvfav
+            tvfav.reload_soon('analyse terminée')
         else:
             request_tv_reload('analyse automatique')     # quand la TV ne sert pas
     else:
@@ -798,8 +805,11 @@ def quick_update(force=False, interactive=False):
     kodi.log('Chaînes mises à jour sans analyse : liste Raketa Flow du %s, %d chaînes (%s)'
              % (github.get('date', '?'), len(kept), 'changées' if changed else 'les mêmes'))
     if changed:
-        if interactive and not _tv_playing():
+        if interactive and not tv_in_use():
             configure_pvr(m3u_path, current_guide())
+        elif interactive:
+            from . import tvfav
+            tvfav.reload_soon('liste Raketa Flow du %s' % github.get('date', '?'))
         else:
             request_tv_reload('liste Raketa Flow du %s' % github.get('date', '?'))
     publish_status()
@@ -1119,7 +1129,7 @@ def tv_gate():
     la TV est réparée."""
     if has_channels():
         m3u_path, report_path = _paths()
-        if kodi.has_addon(PVR_ID) and not _pvr_uses(m3u_path) and not _tv_playing():
+        if kodi.has_addon(PVR_ID) and not _pvr_uses(m3u_path) and not tv_in_use():
             kodi.log('IPTV Simple ne lisait pas la liste de Raketa Flow : TV réparée')
             configure_pvr(m3u_path, current_guide())
         return False

@@ -2815,3 +2815,15 @@ msgstr ""
 msgctxt "#33238"
 msgid "Keep watching"
 msgstr ""
+
+msgctxt "#33239"
+msgid "Add to TV favourites"
+msgstr ""
+
+msgctxt "#33240"
+msgid "Remove from TV favourites"
+msgstr ""
+
+msgctxt "#33241"
+msgid "★ Favourites updated when you leave TV"
+msgstr ""

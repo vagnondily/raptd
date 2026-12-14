@@ -37,7 +37,7 @@
         <visible>VideoPlayer.Content(livetv)</visible>
       </control>
       <control type="label">
-        <left>120</left><top>96</top><width>1400</width><height>80</height>
+        <left>120</left><top>96</top><width>1280</width><height>80</height>
         <font>font30_title</font><textcolor>text</textcolor>
         <label>$INFO[VideoPlayer.Title]</label>
       </control>
@@ -48,11 +48,56 @@
       </control>
     </control>
 
-    <!-- Aperçu de l'épisode suivant quand « Suivant » est sélectionné. -->
+    <!-- Épisode suivant : en haut à droite, sous l'heure, bien visible et loin des autres
+         commandes. Le service vérifie dès le début de la vidéo s'il y a une suite (raketa.next.url) :
+         sinon, pas de bouton. Grisé (et sauté par la télécommande) si la suite n'a aucun lien.
+         Lecture hors Raketa Flow : la liste de lecture de Kodi (Player.HasNext).
+         ▲ depuis la barre de lecture (ou depuis « Passer l'intro »). -->
     <control type="group">
-      <left>1180</left><top>430</top>
-      <visible>Control.HasFocus(100) + String.IsEqual(Container(100).ListItem.Property(key),next) + !String.IsEmpty(Window(Home).Property(raketa.next.url))</visible>
+      <left>1400</left><top>124</top>
+      <visible>Player.HasMedia + !VideoPlayer.Content(livetv) + [!String.IsEmpty(Window(Home).Property(raketa.next.url)) | [Player.HasNext + String.IsEmpty(Window(Home).Property(raketa.playing))]]</visible>
+      <animation effect="slide" start="0,-40" end="0,0" time="250" tween="cubic" easing="out">WindowOpen</animation>
+      <control type="button" id="120">
+        <left>0</left><top>0</top><width>400</width><height>72</height>
+        <label>$VAR[OSDNextButton]</label>
+        <font>font13_semi</font><align>left</align><aligny>center</aligny><textoffsetx>78</textoffsetx>
+        <textcolor>text</textcolor><focusedcolor>focustext</focusedcolor><disabledcolor>mute</disabledcolor>
+        <texturenofocus border="16" colordiffuse="E6111523">rounded.png</texturenofocus>
+        <texturefocus border="16" colordiffuse="focus">rounded.png</texturefocus>
+        <visible>Player.HasMedia + !VideoPlayer.Content(livetv) + [!String.IsEmpty(Window(Home).Property(raketa.next.url)) | [Player.HasNext + String.IsEmpty(Window(Home).Property(raketa.playing))]]</visible>
+        <enable>!String.IsEqual(Window(Home).Property(raketa.next.state),none)</enable>
+        <onclick condition="!String.IsEmpty(Window(Home).Property(raketa.next.url))">Dialog.Close(videoosd)</onclick>
+        <onclick condition="!String.IsEmpty(Window(Home).Property(raketa.next.url))">RunPlugin(plugin://plugin.video.raketaflow/?a=next)</onclick>
+        <onclick condition="String.IsEmpty(Window(Home).Property(raketa.next.url))">PlayerControl(Next)</onclick>
+        <onleft>noop</onleft><onright>noop</onright><onup>noop</onup>
+        <ondown condition="Control.IsVisible(130)">130</ondown>
+        <ondown condition="!Control.IsVisible(130) + Control.IsVisible(87)">87</ondown>
+        <ondown condition="!Control.IsVisible(130) + !Control.IsVisible(87)">100</ondown>
+      </control>
+      <control type="image">
+        <left>26</left><top>14</top><width>44</width><height>44</height>
+        <texture colordiffuse="text">icons/next.png</texture>
+        <visible>!Control.HasFocus(120) + !String.IsEqual(Window(Home).Property(raketa.next.state),none)</visible>
+      </control>
+      <control type="image">
+        <left>26</left><top>14</top><width>44</width><height>44</height>
+        <texture colordiffuse="focustext">icons/next.png</texture>
+        <visible>Control.HasFocus(120)</visible>
+      </control>
+      <control type="image">
+        <left>26</left><top>14</top><width>44</width><height>44</height>
+        <texture colordiffuse="mute">icons/next.png</texture>
+        <visible>String.IsEqual(Window(Home).Property(raketa.next.state),none)</visible>
+      </control>
+    </control>
+
+    <!-- Aperçu de l'épisode suivant quand ce bouton est sélectionné (plus bas si la jauge de
+         préparation est affichée sous l'heure). -->
+    <control type="group">
+      <left>1180</left><top>214</top>
+      <visible>Control.HasFocus(120) + !String.IsEmpty(Window(Home).Property(raketa.next.url))</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <animation effect="slide" end="0,170" time="0" condition="!String.IsEmpty(Window(Home).Property(raketa.nextprep)) + !String.IsEqual(Window(Home).Property(raketa.nextprep.mode),ask)">Conditional</animation>
       <control type="image">
         <left>0</left><top>0</top><width>620</width><height>380</height>
         <texture border="16">rounded.png</texture><colordiffuse>glass</colordiffuse>
@@ -110,7 +155,8 @@
         <onleft>Action(StepBack)</onleft>
         <onright>Action(StepForward)</onright>
         <onclick>Action(PlayPause)</onclick>
-        <onup>noop</onup>
+        <onup condition="Control.IsVisible(130)">130</onup>
+        <onup condition="!Control.IsVisible(130)">120</onup>
         <ondown>100</ondown>
         <visible>Player.SeekEnabled + !VideoPlayer.Content(livetv)</visible>
       </control>
@@ -207,11 +253,35 @@
       </control>
     </control>
 
+    <!-- « Passer l'intro » : bouton flottant au-dessus de la barre, à droite, pour les épisodes
+         (séries, animés) pendant leurs 15 premières minutes (propriété raketa.intro.offer du
+         service). Jamais pour un film ni la TV. Intro connue (AniSkip ou apprise) : saute à sa
+         fin ; sinon +85 s, retenu pour les épisodes suivants. -->
+    <control type="button" id="130">
+      <left>1460</left><top>736</top><width>340</width><height>68</height>
+      <label>$LOCALIZE[31158]  ›</label>
+      <font>font13_semi</font><align>center</align><aligny>center</aligny>
+      <textcolor>FFF5F7FA</textcolor><focusedcolor>FF080B16</focusedcolor>
+      <texturenofocus border="16" colordiffuse="E6111523">rounded.png</texturenofocus>
+      <texturefocus border="16" colordiffuse="FFF5F7FA">rounded.png</texturefocus>
+      <onclick>Dialog.Close(videoosd)</onclick>
+      <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=skipintro)</onclick>
+      <onleft>noop</onleft><onright>noop</onright>
+      <onup>120</onup>
+      <ondown condition="Control.IsVisible(87)">87</ondown>
+      <ondown condition="!Control.IsVisible(87)">100</ondown>
+      <visible>Player.HasMedia + VideoPlayer.Content(episodes) + !String.IsEmpty(Window(Home).Property(raketa.intro.offer))</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    </control>
+
     <!-- Rangée d'icônes. -->
     <control type="list" id="100">
       <left>120</left><top>914</top><width>1680</width><height>132</height>
       <orientation>horizontal</orientation><scrolltime>150</scrolltime>
-      <onup>87</onup><ondown>noop</ondown>
+      <onup condition="Control.IsVisible(87)">87</onup>
+      <onup condition="!Control.IsVisible(87) + Control.IsVisible(130)">130</onup>
+      <onup condition="!Control.IsVisible(87) + !Control.IsVisible(130)">120</onup>
+      <ondown>noop</ondown>
       <!-- Boutons centrés : décalage selon leur nombre (il change entre film, épisode et TV). -->
       <animation effect="slide" end="700,0" time="0" condition="Integer.IsEqual(Container(100).NumItems,2)">Conditional</animation>
       <animation effect="slide" end="630,0" time="0" condition="Integer.IsEqual(Container(100).NumItems,3)">Conditional</animation>
@@ -303,22 +373,6 @@
           <label>$LOCALIZE[31051]</label><icon>icons/next.png</icon>
           <onclick>Action(ChannelUp)</onclick>
           <visible>VideoPlayer.Content(livetv)</visible>
-        </item>
-        <item>
-          <label>$LOCALIZE[31158]</label><icon>icons/skip.png</icon>
-          <onclick>Dialog.Close(videoosd)</onclick>
-          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=skipintro)</onclick>
-          <visible>!VideoPlayer.Content(livetv) + !String.IsEmpty(Window(Home).Property(raketa.playing))</visible>
-        </item>
-        <!-- Épisode suivant : grisé si aucune source n'a été trouvée, absent s'il n'y en a pas. -->
-        <item>
-          <label>$LOCALIZE[31087]</label><icon>icons/next.png</icon>
-          <property name="key">next</property>
-          <property name="state">$INFO[Window(Home).Property(raketa.next.state)]</property>
-          <onclick condition="!String.IsEmpty(Window(Home).Property(raketa.next.url)) + !String.IsEqual(Window(Home).Property(raketa.next.state),none)">Dialog.Close(videoosd)</onclick>
-          <onclick condition="!String.IsEmpty(Window(Home).Property(raketa.next.url)) + !String.IsEqual(Window(Home).Property(raketa.next.state),none)">RunPlugin(plugin://plugin.video.raketaflow/?a=next)</onclick>
-          <onclick condition="String.IsEmpty(Window(Home).Property(raketa.next.url))">PlayerControl(Next)</onclick>
-          <visible>!VideoPlayer.Content(livetv) + [!String.IsEmpty(Window(Home).Property(raketa.next.url)) | Player.HasNext]</visible>
         </item>
         <item>
           <label>$LOCALIZE[31070]</label><icon>icons/episodes.png</icon>

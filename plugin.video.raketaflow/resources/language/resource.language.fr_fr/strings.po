@@ -2815,3 +2815,15 @@ msgstr "La suite est prête"
 msgctxt "#33238"
 msgid "Keep watching"
 msgstr "Continuer à regarder"
+
+msgctxt "#33239"
+msgid "Add to TV favourites"
+msgstr "Ajouter aux favoris TV"
+
+msgctxt "#33240"
+msgid "Remove from TV favourites"
+msgstr "Retirer des favoris TV"
+
+msgctxt "#33241"
+msgid "★ Favourites updated when you leave TV"
+msgstr "★ Favoris mis à jour en quittant la TV"

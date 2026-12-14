@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """Chaînes TV favorites : en tête de la TV (groupe « ★ Favoris »), de l'accueil et de la recherche.
 
-On les marque par le menu contextuel d'une chaîne (« Favori TV »). La liste M3U de Raketa Flow est
-réécrite tout de suite (favoris en tête, groupe à part) ; la TV la relit un peu plus tard, quand
-aucune chaîne n'est regardée, pour qu'une série de clics ne la redémarre qu'une fois.
+On les marque par le menu contextuel d'une chaîne (« Ajouter aux favoris TV »). La liste M3U de
+Raketa Flow est réécrite tout de suite (favoris en tête, groupe à part) ; la TV la relit plus tard,
+une fois qu'on a quitté les pages TV et qu'aucune chaîne n'est regardée (2.11.2) : relire la TV vide
+puis remplit la liste des chaînes, et la sélection repartait sur la chaîne 1 en pleine descente.
 """
 import json
 import os
@@ -13,6 +14,7 @@ import time
 from . import textmatch
 
 RELOAD_PROPERTY = 'raketa.tvfav.reload'   # heure à partir de laquelle la TV relit la liste
+REASON_PROPERTY = 'raketa.tvfav.reason'   # pourquoi (journal)
 NAME_PROPERTY = 'raketa.channel'         # nom de la chaîne sur les éléments de la rangée TV (sans ★)
 RELOAD_DELAY = 20                          # secondes après le dernier favori ajouté ou retiré
 _GROUP = re.compile(r'group-title="([^"]*)"')
@@ -142,30 +144,49 @@ def group_label():
 
 def apply_to_list():
     """Réécrit la liste M3U de Raketa Flow et demande à la TV de la relire bientôt."""
-    from . import iptvkodi, kodi, tvtools
+    from . import iptvkodi, tvtools
     m3u_path, _ = iptvkodi._paths()
     if not os.path.exists(m3u_path):
         return False
     text = iptvkodi._read_text(m3u_path)
     tvtools.publish()          # favoris en tête, et toujours visibles même dans un pays décoché
     if iptvkodi._read_text(m3u_path) != text:
-        kodi.HOME.setProperty(RELOAD_PROPERTY, str(time.time() + RELOAD_DELAY))
+        reload_soon('favoris, chaînes masquées ou pays affichés', RELOAD_DELAY)
     return True
 
 
-def reload_if_due():
-    """Appelé par le service : la TV relit la liste une fois les clics finis, jamais pendant une chaîne."""
+def reload_soon(reason, delay=0):
+    """La TV relira sa liste dès qu'on aura quitté les pages TV (et au plus tôt dans `delay` s)."""
+    from . import kodi
+    kodi.HOME.setProperty(RELOAD_PROPERTY, str(time.time() + delay))
+    kodi.HOME.setProperty(REASON_PROPERTY, reason)
+
+
+def reload_if_due(in_use=None):
+    """Appelé par le service : la TV relit la liste une fois les clics finis, jamais pendant une
+    chaîne ni sur une page TV (la liste des chaînes repartirait en haut)."""
     from . import iptvkodi, kodi
     try:
         due = float(kodi.HOME.getProperty(RELOAD_PROPERTY) or 0)
     except ValueError:
         due = 0
-    if not due or time.time() < due or iptvkodi._tv_playing():
-        return
+    if not due or time.time() < due or (iptvkodi.tv_in_use() if in_use is None else in_use):
+        return False
     kodi.HOME.clearProperty(RELOAD_PROPERTY)
+    reason = kodi.HOME.getProperty(REASON_PROPERTY) or 'liste changée'
+    kodi.HOME.clearProperty(REASON_PROPERTY)
     m3u_path, _ = iptvkodi._paths()
     iptvkodi.configure_pvr(m3u_path, iptvkodi.current_guide())
-    kodi.log('TV : liste relue (favoris, chaînes masquées ou pays affichés)')
+    kodi.log('TV : liste relue (%s)' % reason)
+    return True
+
+
+def current_name(label=''):
+    """Nom de la chaîne sélectionnée (celle du menu contextuel), sans ★ ni mise en forme."""
+    import xbmc
+    name = (xbmc.getInfoLabel('ListItem.Property(%s)' % NAME_PROPERTY)
+            or xbmc.getInfoLabel('ListItem.ChannelName') or label)
+    return textmatch.strip_tags(name).lstrip(u'\u2605 ').strip()
 
 
 def toggle_from_context():
@@ -175,17 +196,23 @@ def toggle_from_context():
     from . import kodi
     from .kodi import T
     item = sys.listitem
-    name = (xbmc.getInfoLabel('ListItem.Property(%s)' % NAME_PROPERTY)
-            or xbmc.getInfoLabel('ListItem.ChannelName') or item.getLabel())
-    name = textmatch.strip_tags(name).lstrip(u'\u2605 ').strip()
+    name = current_name(item.getLabel())
     if not name:
         return
     logo = item.getArt('thumb') or item.getArt('icon') or xbmc.getInfoLabel('ListItem.Icon')
     added = favourites().toggle(name, logo)
-    kodi.notify((T(32460) if added else T(32461)) % name)
+    from . import iptvkodi
+    on_tv_page = iptvkodi.tv_in_use()
+    # Sur une page TV, la liste n'est relue qu'en la quittant : on le dit, pour qu'on ne cherche pas
+    # tout de suite la chaîne dans « ★ Favoris ».
+    kodi.notify((T(32460) if added else T(32461)) % name, heading=T(33241) if on_tv_page else kodi.NAME,
+                ms=4000 if on_tv_page else 3000)
     apply_to_list()
     _reload_home_row()
-    xbmc.executebuiltin('Container.Refresh')
+    # Les étoiles d'une liste Raketa Flow (recherche de chaînes…) ; jamais sur la TV de Kodi, dont la
+    # liste ne change qu'une fois relue.
+    if xbmc.getInfoLabel('Container.FolderPath').startswith('plugin://plugin.video.raketaflow/'):
+        xbmc.executebuiltin('Container.Refresh')
 
 
 def _reload_home_row(rows=16):

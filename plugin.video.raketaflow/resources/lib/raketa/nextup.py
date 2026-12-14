@@ -20,6 +20,12 @@ USER_AGENT = 'RaketaFlow/2.0 (Kodi)'
 
 INTRO, OUTRO, RECAP = 'op', 'ed', 'recap'
 
+# Bouton flottant « Passer l'intro » des commandes du lecteur (propriétés de la fenêtre Home).
+INTRO_OFFER = 'raketa.intro.offer'     # '1' : bouton affiché (épisode, début de l'épisode)
+INTRO_END = 'raketa.intro.end'         # fin (s) de l'intro connue en cours, sinon vide
+INTRO_OFFER_UNTIL = 15 * 60            # au-delà, plus d'intro à passer
+INTRO_SKIPPED = 'raketa.intro.skipped' # '1' : intro passée avec ce bouton (le bouton disparaît)
+
 
 # --- Épisode suivant -------------------------------------------------------------------
 
@@ -142,6 +148,27 @@ def learned_intro(history):
     length = (ends[len(ends) // 2] - middle) if ends else 85.0
     length = max(30.0, min(150.0, length))
     return {'type': INTRO, 'start': max(0.0, middle - 3), 'end': middle + length, 'learned': True}
+
+
+def intro_offer(is_episode, position, segment, enabled=True, intro_over=False):
+    """(offre, fin) pour le bouton « Passer l'intro » des commandes du lecteur.
+
+    Épisodes de séries et d'animés seulement, pendant leurs 15 premières minutes : jamais pour un
+    film ni la TV, et plus une fois l'intro passée (`intro_over`). `fin` est la fin de l'intro ou
+    du récap connu en cours (AniSkip, ou appris des sauts précédents) : le bouton y saute
+    directement ; sinon il avance de 85 s."""
+    if not enabled or not is_episode or position >= INTRO_OFFER_UNTIL:
+        return '', ''
+    if segment and segment.get('type') != OUTRO:
+        return '1', '%d' % int(segment['end'])
+    if intro_over:
+        return '', ''
+    return '1', ''
+
+
+def intro_is_over(segments, position):
+    """L'intro connue de cet épisode (AniSkip ou apprise) est derrière nous."""
+    return any(s.get('type') == INTRO and position >= s['end'] - 2 for s in segments or [])
 
 
 def active_segment(segments, position, margin=1.0):

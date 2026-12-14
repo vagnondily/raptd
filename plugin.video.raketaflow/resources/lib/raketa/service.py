@@ -21,7 +21,7 @@ from . import kodi, nextup, player, stall, trailer
 from .kodi import T
 
 SCAN_AGES = (0, 24 * 3600, 7 * 24 * 3600)   # jamais, chaque jour, chaque semaine
-PREPARE_AFTER = 45                          # secondes de lecture avant de chercher la suite (bouton)
+PREPARE_AFTER = 4                           # secondes de lecture avant de vérifier s'il y a une suite
 PREPARE_AT = 0.5                            # part de la vidéo vue avant de chercher les liens de la suite
 STILL_IDLE = 90 * 60                        # 1 h 30 sans toucher la télécommande
 DEBRID_EVERY = 3 * 3600                     # entretien des comptes premium
@@ -54,6 +54,7 @@ class Session(object):
         self.switching = False         # changement de qualité en cours
         self.declined_up = False       # « revenir en HD ? » refusé : on ne redemande pas
         self.saved_at = time.time()    # dernier enregistrement de la position pendant la lecture
+        self.intro_done = False        # intro passée avec le bouton des commandes du lecteur
 
     @property
     def is_episode(self):
@@ -89,6 +90,7 @@ class Service(object):
         self.lock = threading.Lock()
         self.skip_dialog = None
         self.upnext_dialog = None
+        self.intro_offer = ('', '')     # bouton « Passer l'intro » des commandes du lecteur
         self.auto_chain = 0            # épisodes enchaînés sans toucher la télécommande
         self.freeze = stall.FreezeWatch()      # vidéo figée (réseau lent ou coupé)
         self.freeze_shown = ''
@@ -403,7 +405,9 @@ class Service(object):
             session.saved_at = time.time()
             self._checkpoint(session)
         if not session.prepare_started and session.position > PREPARE_AFTER \
-                and kodi.setting_bool('prepare_next', True) and (session.is_episode or _queue_waiting()):
+                and (session.is_episode or _queue_waiting()):
+            # Dès le début : y a-t-il une suite ? Oui : bouton « Épisode suivant » (liens cherchés à
+            # la moitié, ou tout de suite si on le presse). Non : pas de bouton.
             session.prepare_started = True
             threading.Thread(target=self._prepare_next, args=(session,)).start()
         if not session.is_episode and not session.recos_started and session.total - session.position < 600:
@@ -458,6 +462,13 @@ class Service(object):
 
     def _skip(self, session):
         segment = nextup.active_segment(session.segments, session.position)
+        enabled = session.is_episode and session.position < nextup.INTRO_OFFER_UNTIL \
+            and kodi.setting_bool('skip_button', True)
+        if kodi.HOME.getProperty(nextup.INTRO_SKIPPED):
+            kodi.HOME.clearProperty(nextup.INTRO_SKIPPED)
+            session.intro_done = True
+        over = session.intro_done or nextup.intro_is_over(session.segments, session.position)
+        self._publish_intro(nextup.intro_offer(session.is_episode, session.position, segment, enabled, over))
         dialog = self.skip_dialog
         if dialog and (dialog.closed or not segment or id(segment) != dialog.segment_id):
             if dialog.result == 'skip':
@@ -467,15 +478,17 @@ class Service(object):
             self.skip_dialog = None
         if not segment or id(segment) in session.handled or segment['type'] == nextup.OUTRO:
             return
-        session.handled.add(id(segment))
         if not kodi.setting_bool('skip_button', True):
+            session.handled.add(id(segment))
             return
         if kodi.setting_bool('skip_auto', False) and not segment.get('learned'):
+            session.handled.add(id(segment))
             self._seek(segment['end'])
             kodi.notify(T(32330) if segment['type'] == nextup.INTRO else T(32331), ms=2000)
             return
         if xbmc.getCondVisibility('Window.IsActive(videoosd) | Window.IsActive(seekbar)'):
-            return
+            return      # commandes ouvertes : leur bouton « Passer l'intro » ; celui-ci à leur fermeture
+        session.handled.add(id(segment))
         from .windows import SkipDialog
         label = T(32332) if segment['type'] == nextup.INTRO else T(32333)
         dialog = SkipDialog.create(label=label)
@@ -564,6 +577,13 @@ class Service(object):
             if dialog and not dialog.closed:
                 dialog.close()
             setattr(self, name, None)
+        self._publish_intro(('', ''))
+
+    def _publish_intro(self, offer):
+        if offer != self.intro_offer:
+            self.intro_offer = offer
+            kodi.HOME.setProperty(nextup.INTRO_OFFER, offer[0])
+            kodi.HOME.setProperty(nextup.INTRO_END, offer[1])
 
     # --- Préparations en arrière-plan ---------------------------------------------------------
 
@@ -574,6 +594,8 @@ class Service(object):
         if not upcoming or session.stop.is_set():
             return
         session.upcoming = upcoming
+        if not kodi.setting_bool('prepare_next', True):
+            return               # pas de préparation à la moitié : le bouton la lance quand on le presse
         while not session.stop.is_set() and not half_way(session):
             session.stop.wait(2.0)
         if not session.stop.is_set():
@@ -785,6 +807,11 @@ class Service(object):
 
     def _loop(self):
         waited = 0.0
+        try:
+            from . import ctxmenu        # menu d'une chaîne : un seul bouton favori
+            threading.Thread(target=ctxmenu.watch, args=(self.monitor.abortRequested,)).start()
+        except Exception as error:
+            kodi.log('Menu des chaînes : %s' % error, xbmc.LOGWARNING)
         next_scan = 90.0          # analyse TV : vérifiée toutes les heures (Kodi peut tourner des jours)
         try:
             from . import iptvkodi
@@ -836,8 +863,12 @@ class Service(object):
                     kodi.log('Comptes premium : %s' % error, xbmc.LOGWARNING)
             if waited >= 15 and not self.session:
                 try:
+                    player.flush_continue_bump()   # rangée « Continuer » reportée (télécommande dedans)
+                except Exception as error:
+                    kodi.log('Continuer : %s' % error, xbmc.LOGWARNING)
+                try:
                     from . import tvfav
-                    tvfav.reload_if_due()      # favoris TV ajoutés : la TV relit sa liste (pas pendant une chaîne)
+                    tvfav.reload_if_due()      # favoris, choix ou analyse : relue hors des pages TV
                 except Exception as error:
                     kodi.log('Favoris TV : %s' % error, xbmc.LOGWARNING)
                 try:

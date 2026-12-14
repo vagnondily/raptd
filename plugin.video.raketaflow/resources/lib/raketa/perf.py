@@ -567,7 +567,7 @@ def reload_rows(row_ids):
     (Kodi remettrait la sélection au début). Renvoie les rangées qui restent à recharger."""
     if not row_ids:
         return set()
-    if xbmc.getCondVisibility('Window.IsActive(Home) + !Control.HasFocus(9000) + !Control.HasFocus(7000)'):
+    if kodi.browsing_rows():
         return set(row_ids)            # la télécommande est dans une rangée : plus tard
     stamp = str(int(time.time()))
     for n in range(1, SKIN_ROWS + 1):

@@ -77,9 +77,26 @@ def publish_continue_flag(has_entries=None):
             xbmc.executebuiltin('Skin.SetBool(raketa_has_continue,%s)' % ('true' if has_entries else 'false'))
 
 
-def bump_continue_row():
+CONTINUE_PENDING = 'raketa.rev.pending'
+
+
+def bump_continue_row(defer_if_browsing=False):
+    """Recharge la rangée « Continuer ». Travail de fond (defer_if_browsing) : jamais pendant que la
+    télécommande est dans une rangée, qui repartirait au début ; le service le refait plus tard."""
+    if defer_if_browsing and kodi.browsing_rows():
+        kodi.HOME.setProperty(CONTINUE_PENDING, '1')
+        return False
+    kodi.HOME.clearProperty(CONTINUE_PENDING)
     publish_continue_flag()
     kodi.HOME.setProperty('raketa.rev', str(int(time.time())))
+    return True
+
+
+def flush_continue_bump():
+    """Service : la rangée « Continuer » reportée est rechargée une fois la télécommande sortie."""
+    if kodi.HOME.getProperty(CONTINUE_PENDING):
+        return bump_continue_row(defer_if_browsing=True)
+    return False
 
 
 # --- Propriétés lues par le skin --------------------------------------------------------
@@ -1520,6 +1537,9 @@ def _play_behind(params, auto=False, player=None, sleep=None):
     if resume_at is None or current.replaced():
         return
     kodi.HOME.setProperty(LAST_REQUEST, '%.3f' % time.time())
+    # L'épisode en cours s'arrête : l'écran de chargement de la suite (image, résumé, étape) prend
+    # sa place pendant la vérification des liens, au lieu de l'accueil et d'une simple barre.
+    set_loading(work_info, T(32301))
     if instant:
         if play_candidates(-1, [instant], work_info, resume_at, stop_first=True):
             return

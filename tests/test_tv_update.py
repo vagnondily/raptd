@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from test_player_features import _fake_kodi_modules  # noqa: E402
 
 _fake_kodi_modules()
-from raketa import iptv, iptvkodi, kodi, tvtools  # noqa: E402
+from raketa import iptv, iptvkodi, kodi, tvfav, tvtools  # noqa: E402
 
 TODAY = time.strftime('%Y-%m-%d')
 CLEAN = iptvkodi.RAKETA_LIST_BASE + 'raketa-clean.m3u'
@@ -155,9 +155,10 @@ def test_asked_from_the_settings_the_tv_is_reread_at_once_unless_a_channel_plays
     assert box.configured == [(str(box.m3u), '')]
     assert box.notified[-1] == 'Mises à jour : liste du %s' % iptvkodi._day(TODAY)
     box.publish_github(1001, [('TVM', 'http://gh/tvm', 'MG', TODAY), ('Kolo TV', 'http://gh/kolo', 'MG', TODAY)])
-    box.conditions = {'VideoPlayer.Content(livetv)'}
+    box.conditions = {'Player.HasMedia', 'VideoPlayer.Content(livetv)'}
     assert iptvkodi.check_now() is True
-    assert len(box.configured) == 1 and box.home.props[iptvkodi.TV_RELOAD]    # pas au milieu d'une chaîne
+    # pas au milieu d'une chaîne : relue dès qu'on quitte la TV (2.11.2)
+    assert len(box.configured) == 1 and box.home.props[tvfav.RELOAD_PROPERTY]
     assert iptvkodi.check_now() is False
     assert box.notified[-1].startswith('Déjà à jour')
 

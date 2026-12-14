@@ -74,6 +74,12 @@ def notify(message, heading=NAME, ms=3000, icon=None):
     xbmcgui.Dialog().notification(heading, message, icon or ICON, ms, False)
 
 
+def browsing_rows():
+    """La télécommande est dans une rangée de l'accueil : la recharger maintenant la ramènerait au
+    début (on attend qu'elle en sorte)."""
+    return xbmc.getCondVisibility('Window.IsActive(Home) + !Control.HasFocus(9000) + !Control.HasFocus(7000)')
+
+
 def set_activity(text=''):
     """Pastille « ça travaille » du skin (bas à droite) pendant un travail de fond."""
     if text:

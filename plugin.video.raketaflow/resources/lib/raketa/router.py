@@ -11,7 +11,7 @@ import xbmc
 import xbmcgui
 import xbmcplugin
 
-from . import catalog, kodi, listing, player, vstream
+from . import catalog, ctxmenu, kodi, listing, player, vstream
 from .catalog import plugin_url
 from .kodi import T
 
@@ -337,6 +337,7 @@ def list_tv_row(handle, widget):
         item = _listitem(entry)
         item.setLabel2(now)
         item.setProperty(tvfav.NAME_PROPERTY, channel['label'])   # nom sans ★ pour « Favori TV »
+        item.setProperty(ctxmenu.HIDE_PROPERTY, 'true')           # un seul bouton favori (le nôtre)
         xbmcplugin.addDirectoryItem(handle, entry['path'], item, False)
     _end(handle, 'videos', widget)
 
@@ -451,11 +452,21 @@ def set_speed():
 
 
 def skip_forward(seconds=85):
-    """Bouton « Passer l'intro (+85 s) » : saute, et retient l'intro pour les épisodes suivants."""
+    """Bouton « Passer l'intro » des commandes du lecteur : jusqu'à la fin de l'intro connue en
+    cours (AniSkip ou apprise), sinon +85 s, retenu pour les épisodes suivants."""
+    from . import nextup
     xbmc_player = xbmc.Player()
     try:
         position = xbmc_player.getTime()
     except RuntimeError:
+        return
+    try:
+        known_end = float(kodi.HOME.getProperty(nextup.INTRO_END) or 0)
+    except ValueError:
+        known_end = 0
+    kodi.HOME.setProperty(nextup.INTRO_SKIPPED, '1')      # intro passée : le bouton s'en va
+    if known_end > position + 2:
+        xbmc_player.seekTime(known_end)
         return
     xbmc_player.seekTime(position + seconds)
     info = player._playing_info()

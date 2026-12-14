@@ -9,9 +9,8 @@ Les chaînes principales (favoris ★) restent toujours visibles.
 """
 import json
 import re
-import time
 
-from . import iptv, iptvorg, textmatch, tvfav
+from . import ctxmenu, iptv, iptvorg, textmatch, tvfav
 
 UNKNOWN = '-'        # « pays inconnu » dans le filtre
 
@@ -203,11 +202,15 @@ def kodi_log(message):
 
 
 def apply_now():
-    """Choix changé : la liste de la TV est réécrite et relue dès qu'aucune chaîne n'est regardée."""
+    """Choix changé : la liste de la TV est réécrite, et relue une fois les pages TV quittées
+    (jamais pendant qu'on fait défiler les chaînes : elle repartirait en haut)."""
     xbmc, _, _, kodi = _kodi()
+    from . import iptvkodi
     count = publish()
-    kodi.HOME.setProperty(tvfav.RELOAD_PROPERTY, str(time.time() + 2))
-    kodi.notify(kodi.T(33199) % count)
+    tvfav.reload_soon('chaînes choisies', 2)
+    on_tv_page = iptvkodi.tv_in_use()
+    kodi.notify(kodi.T(33199) % count, heading=kodi.T(33241) if on_tv_page else kodi.NAME,
+                ms=4000 if on_tv_page else 3000)
     return count
 
 
@@ -380,6 +383,7 @@ def list_search(handle, query):
     for entry in found:
         item = _listitem(entry)
         item.setProperty(tvfav.NAME_PROPERTY, entry['label'].lstrip(u'★ '))
+        item.setProperty(ctxmenu.HIDE_PROPERTY, 'true')           # un seul bouton favori (le nôtre)
         xbmcplugin.addDirectoryItem(handle, entry['path'], item, False)
     if not found:
         kodi.notify(kodi.T(33201) % query)

@@ -107,6 +107,7 @@ class _Flow(object):
         for name in ('_gather_details', '_complete_details', '_find_imdb'):
             mp.setattr(player, name, lambda info: info)
         mp.setattr(player, '_instant_source', lambda key: None)
+        mp.setattr(player, 'criteria_text', lambda: 'MULTI › VF')
         mp.setattr(player, '_resume_position', lambda key, info=None: 0)
         mp.setattr(player, '_asks_resume', lambda key: False)
         mp.setattr(player, '_playing_info', lambda: {'key': 'episode:current'})
@@ -130,7 +131,8 @@ class _Flow(object):
     def play_candidates(self, handle, candidates, work_info, resume_at=0, stop_first=False):
         gauge_left = any(k.startswith('raketa.nextprep') for k in self.home.props)
         self.started.append({'paths': [c['path'] for c in candidates], 'stop_first': stop_first,
-                             'gauge_left': gauge_left, 'video_on': self.video.on})
+                             'gauge_left': gauge_left, 'video_on': self.video.on,
+                             'loading': self.home.getProperty('raketa.loading.title')})
         return True
 
     def run(self, auto=False, sleep=None):
@@ -371,6 +373,14 @@ def test_pressing_next_takes_over_the_automatic_gauge(monkeypatch):
 
 # --- « Suivant » : la suite prête après un moment, on demande avant de couper -------------------
 
+def test_switching_shows_the_next_episode_loading_screen_not_the_home(monkeypatch):
+    # L'épisode en cours s'arrête pour la suite : pendant l'essai des liens, l'écran de chargement
+    # de la suite (image, résumé, étape) et pas l'accueil avec une simple barre.
+    flow = _Flow(monkeypatch)
+    flow.run()
+    assert flow.started and flow.started[0]['stop_first'] and flow.started[0]['loading']
+
+
 def test_next_ready_at_once_switches_without_asking(monkeypatch):
     flow = _Flow(monkeypatch)
     _cards(monkeypatch, 'play')
@@ -492,8 +502,8 @@ def test_next_searches_while_the_video_keeps_playing_then_switches(monkeypatch):
     assert gauge[player.PREP_HEAD] == TEXTS[33232]
     assert int(gauge[player.PREP_PCT]) >= 40 * 100 // (player.SEARCH_SHARE + 5)
     assert gauge[player.PREP_ARC].startswith('gauge/arc_')
-    assert flow.started == [{'paths': ['http://host/ep6.mp4'], 'stop_first': True,
-                             'gauge_left': False, 'video_on': True}]   # la suite remplace la vidéo
+    assert flow.started == [{'paths': ['http://host/ep6.mp4'], 'stop_first': True, 'gauge_left': False,
+                             'video_on': True, 'loading': 'Lanterns'}]   # la suite remplace la vidéo
     assert _Bar.made and all(bar.closed for bar in _Bar.made)
 
 

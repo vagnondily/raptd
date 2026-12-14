@@ -585,7 +585,7 @@ msgid "Français · English"
 msgstr ""
 
 msgctxt "#31158"
-msgid "Intro"
+msgid "Skip intro"
 msgstr ""
 
 msgctxt "#31160"

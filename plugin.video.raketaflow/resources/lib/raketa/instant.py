@@ -115,5 +115,5 @@ def warm(busy, now=time.time):
             done += 1
             kodi.log('Lecture instantanée : %s prêt (%d sources)' % (info['title'], len(ranked)))
     if done:
-        player.bump_continue_row()
+        player.bump_continue_row(defer_if_browsing=True)     # badges « Prêt »
     return bool(done)

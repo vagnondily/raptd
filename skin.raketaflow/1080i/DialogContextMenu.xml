@@ -6,6 +6,10 @@
 <window>
   <defaultcontrol always="true">996</defaultcontrol>
   <depth>0.52</depth>
+  <!-- Fondu court : sur une chaîne, Raketa Flow cache le bouton favori de Kodi (il en reste un seul)
+       pendant ce temps, sans qu'on voie la liste bouger. -->
+  <animation effect="fade" start="0" end="100" time="140" delay="90">WindowOpen</animation>
+  <animation effect="fade" start="100" end="0" time="90">WindowClose</animation>
   <controls>
     <control type="image" id="999">
       <left>0</left><top>0</top><width>1920</width><height>2040</height>
