@@ -777,7 +777,7 @@
 33323	This video lasts %s, but “%s” lasts %s: it is probably not the right video.	Cette vidéo dure %s, mais « %s » dure %s : ce n'est sans doute pas la bonne.
 33324	Keep this video	Garder cette vidéo
 33325	Another source	Autre source
-33326	✕ Bad source: never use it again for this title	✕ Mauvaise source : ne plus l'utiliser pour ce titre
+33326	Bad source: never use it again for this title	Mauvaise source : ne plus l'utiliser pour ce titre
 33327	Source removed for this title: trying the next one	Source écartée pour ce titre : essai de la suivante
 33328	✓ duration checked	✓ durée vérifiée
 33329	! duration much shorter than the title	! durée bien plus courte que le titre

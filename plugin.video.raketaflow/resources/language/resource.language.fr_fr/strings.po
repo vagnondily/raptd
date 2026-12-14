@@ -3117,8 +3117,8 @@ msgid "Another source"
 msgstr "Autre source"
 
 msgctxt "#33326"
-msgid "✕ Bad source: never use it again for this title"
-msgstr "✕ Mauvaise source : ne plus l'utiliser pour ce titre"
+msgid "Bad source: never use it again for this title"
+msgstr "Mauvaise source : ne plus l'utiliser pour ce titre"
 
 msgctxt "#33327"
 msgid "Source removed for this title: trying the next one"

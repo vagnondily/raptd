@@ -186,6 +186,22 @@ def monitor():
     return _Sleeper()
 
 
+KODI_WAITING = 'Window.IsActive(busydialog) | Window.IsActive(busydialognocancel)'
+
+
+def wait_free(limit=60, should_stop=lambda: False):
+    """Kodi attend encore la réponse d'une extension (son « Patiente… », par exemple vStream qui
+    résout un hébergeur lent, ou YouTube pour une bande-annonce). Lancer une autre lecture à ce
+    moment le fait quitter net (« two concurrent busydialogs », Kodi 21) : on attend qu'il ait fini.
+    False si l'attente dépasse limit secondes (ne rien lancer alors)."""
+    end = time.time() + max(0, limit)
+    watch = monitor()
+    while xbmc.getCondVisibility(KODI_WAITING):
+        if time.time() >= end or should_stop() or watch.waitForAbort(0.25):
+            return False
+    return True
+
+
 def playing():
     """xbmc.Player().isPlaying(), sans créer de Player (sûr dans un fil)."""
     return bool(xbmc.getCondVisibility('Player.HasMedia'))

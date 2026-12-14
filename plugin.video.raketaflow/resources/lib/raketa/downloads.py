@@ -566,7 +566,8 @@ def manage(key):
     kodi.log('Téléchargement %s : %s (%s)' % (entry.get('title'), action, heading))
     if action == 'play' and entry.get('play_url'):
         import xbmc
-        xbmc.executebuiltin('PlayMedia(%s)' % entry['play_url'])
+        if kodi.wait_free(30):
+            xbmc.executebuiltin('PlayMedia(%s)' % entry['play_url'])
     elif action == 'pause':
         toggle_pause(key)
     elif action == 'remove':

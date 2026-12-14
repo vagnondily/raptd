@@ -160,7 +160,8 @@ class _Events(object):
         self.over = threading.Event()
 
     def play(self, url, item, windowed):
-        self.player.play(url, item, windowed)
+        if kodi.wait_free(10):            # (Kodi qui attend une autre extension : pas de bande-annonce)
+            self.player.play(url, item, windowed)
 
     def stop(self):
         self.player.stop()

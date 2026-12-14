@@ -530,6 +530,9 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
     dialog.create(kodi.NAME, T(32301))
     state = {'resolved': handle is None or handle < 0}
     host_stats = hoststats.load()
+    # Un hébergeur que vStream résout encore (Kodi attend sa réponse) : la source suivante n'est
+    # lancée qu'une fois Kodi libre, sinon il quitte net. 90 s en tout pour toute la série d'essais.
+    free_by = time.time() + 90
 
     def on_try(index, cand):
         text = T(32302) % (index + 1, total, sources.describe(cand))
@@ -554,6 +557,10 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             xbmcplugin.setResolvedUrl(handle, True, item)
             state['resolved'] = True
         else:
+            if not kodi.wait_free(free_by - time.time(), dialog.iscanceled):
+                kodi.log('Kodi attend toujours un hébergeur : pas d\'autre essai', xbmc.LOGWARNING)
+                return False
+            began = time.time()
             watcher.play(path, item)
         # Un hébergeur qui démarre d'habitude en 4 s n'a pas besoin de 30 s d'attente.
         wait = hoststats.wait_for(host_stats, hoststats.host_key(cand), timeout)
@@ -1392,6 +1399,9 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
             if state is not None:
                 state['resolved'] = True
         else:
+            if not kodi.wait_free(60):
+                kodi.log('%s : Kodi attend toujours une extension, torrent non lancé' % title, xbmc.LOGWARNING)
+                break
             watcher.play(play, item)
         started = _wait_for_torrent(watcher)
         kodi.HOME.clearProperty('raketa.loading.torrent')
@@ -1573,7 +1583,8 @@ def play_url(url, behind=False, auto=False):
     behind : si une vidéo joue, elle continue pendant que la suite se prépare (petite jauge)."""
     params = dict(parse_qsl(urlsplit(url).query))
     if params.get('a') != 'play':
-        xbmc.executebuiltin('PlayMedia(%s)' % url)
+        if kodi.wait_free(30):
+            xbmc.executebuiltin('PlayMedia(%s)' % url)
         return
     if behind and kodi.setting_bool('autoplay', True) and xbmc.Player().isPlayingVideo():
         play_behind(params, auto)
@@ -2434,6 +2445,8 @@ def change_source():
     if choice < 0:
         return
     _, kind, chosen = options[choice]
+    if kind != 'bad' and (chosen.get('path') if kind == 'link' else source_id(chosen)) == current:
+        return                          # la source qui joue déjà : rien à relancer
     try:
         position = int(xbmc.Player().getTime())
     except RuntimeError:
