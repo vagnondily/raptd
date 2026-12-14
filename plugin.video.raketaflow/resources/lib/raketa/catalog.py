@@ -87,6 +87,15 @@ ROWS['series_kdrama'] = vstream.tmdb_url('showSeries', siteUrl=_TV,
 ROWS['series_french'] = vstream.tmdb_url('showSeries', siteUrl=_TV, term=_popular(10, with_original_language='fr'))
 ROWS['anime_action'] = vstream.tmdb_url('showSeries', siteUrl=_TV,
                                         term=_popular(20, with_original_language='ja', with_genres='16,10759'))
+# Animés par genre (séries japonaises d'animation, TMDB : virgule = « et »).
+for _rid, _genre in (('comedy', '16,35'), ('fantasy', '16,10765'), ('drama', '16,18'),
+                     ('mystery', '16,9648'), ('family', '16,10751')):
+    ROWS['anime_' + _rid] = vstream.tmdb_url('showSeries', siteUrl=_TV,
+                                             term=_popular(20, with_original_language='ja', with_genres=_genre))
+# Tuiles « Par genre » des Animés : (rangée, texte de l'extension).
+ANIME_GENRES = (('anime_action', 33402), ('anime_comedy', 33403), ('anime_fantasy', 33404),
+                ('anime_drama', 33405), ('anime_mystery', 33406), ('anime_family', 33407),
+                ('anime_films', 33408))
 ROWS['anime_films'] = vstream.tmdb_url('showMovies', siteUrl=_MOVIES,
                                        term=_popular(20, with_original_language='ja', with_genres=16))
 # Profil Enfants : films classés tous publics (US « G » ou « PG ») et séries du genre TMDB Enfants.

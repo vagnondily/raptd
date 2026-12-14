@@ -1247,3 +1247,27 @@ msgstr ""
 msgctxt "#31345"
 msgid "Explore"
 msgstr ""
+
+msgctxt "#31346"
+msgid "Today's top 10 anime"
+msgstr ""
+
+msgctxt "#31347"
+msgid "Comedy anime"
+msgstr ""
+
+msgctxt "#31348"
+msgid "Fantasy and sci-fi anime"
+msgstr ""
+
+msgctxt "#31349"
+msgid "Drama anime"
+msgstr ""
+
+msgctxt "#31350"
+msgid "Mystery and thriller anime"
+msgstr ""
+
+msgctxt "#31351"
+msgid "Family anime"
+msgstr ""

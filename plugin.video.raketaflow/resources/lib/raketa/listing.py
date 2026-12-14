@@ -3,7 +3,7 @@
 import os
 import time
 
-from . import catalog, kodi, sources, store, vstream
+from . import catalog, direct, kodi, sources, store, vstream
 
 MAX_PAGES = 20          # pages vStream enchaînées au plus dans une même liste
 
@@ -59,11 +59,22 @@ def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False):
         from . import perf
         if not perf.elementum_wake(wait=20, should_stop=lambda: not still_wanted()):
             return (_unpack(cached) if cached is not None else ([], [], None))
-    with gate.vstream_slot(still_wanted) as slot:
-        if not slot.acquired:
-            kodi.log('Liste abandonnée (plus affichée ou box occupée) : %s' % path)
-            return (_unpack(cached) if cached is not None else ([], [], None))
-        items = kodi.list_directory(path)
+    items, direct_next = None, None
+    if direct.supports(path):
+        # TMDB / Trakt lus en un seul appel, sans attendre une place ni lancer vStream.
+        begin = time.time()
+        found = direct.read(path, direct.kodi_config())
+        if found is not None:
+            items, direct_next = found
+            kodi.log('Liste lue directement en %.1f s (%d titres)' % (time.time() - begin, len(items)),
+                     kodi.xbmc.LOGDEBUG)
+    if items is None:
+        # Dossier ouvert à la main : il passe devant les rangées qui se chargent en fond.
+        with gate.vstream_slot(still_wanted, priority=not widget) as slot:
+            if not slot.acquired:
+                kodi.log('Liste abandonnée (plus affichée ou box occupée) : %s' % path)
+                return (_unpack(cached) if cached is not None else ([], [], None))
+            items = kodi.list_directory(path)
     for item in items:
         item['params'] = vstream.params_of(item['path'])
         if vstream.is_hoster(item['params']):
@@ -77,6 +88,7 @@ def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False):
             next_page = entry['path']
             continue
         entries.append(entry)
+    next_page = next_page or direct_next
     if entries and not hosters:
         store_.put(key, {'entries': entries, 'next': next_page})
         refresh_queue().pop(key)

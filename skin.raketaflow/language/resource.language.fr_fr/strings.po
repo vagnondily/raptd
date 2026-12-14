@@ -1247,3 +1247,27 @@ msgstr "Plateformes"
 msgctxt "#31345"
 msgid "Explore"
 msgstr "Explorer"
+
+msgctxt "#31346"
+msgid "Today's top 10 anime"
+msgstr "Top 10 des animés"
+
+msgctxt "#31347"
+msgid "Comedy anime"
+msgstr "Animés comiques"
+
+msgctxt "#31348"
+msgid "Fantasy and sci-fi anime"
+msgstr "Animés fantastiques et SF"
+
+msgctxt "#31349"
+msgid "Drama anime"
+msgstr "Animés dramatiques"
+
+msgctxt "#31350"
+msgid "Mystery and thriller anime"
+msgstr "Animés mystère et suspense"
+
+msgctxt "#31351"
+msgid "Family anime"
+msgstr "Animés pour toute la famille"

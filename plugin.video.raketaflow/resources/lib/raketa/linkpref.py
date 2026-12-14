@@ -1,0 +1,86 @@
+# -*- coding: utf-8 -*-
+"""Même genre de lien d'un épisode à l'autre.
+
+Quand un épisode a joué (lien vStream ou torrent, trouvé seul ou choisi à la main), on note ce qui
+le caractérise : le site et l'hébergeur et la langue d'un lien, l'équipe qui a sorti le torrent
+(« [AnoZu] », « -ToonsHub »), sa qualité. Pour l'épisode suivant de la même série, les sources de
+même genre passent devant les autres ; s'il n'y en a pas, l'ordre habituel reste.
+
+Rien ici ne parle à Kodi : le rangement se teste seul."""
+
+import re
+
+PREF_MAX_AGE = 120 * 24 * 3600      # une série reprise après quelques mois garde son genre de lien
+
+_BRACKET = re.compile(u'^\\s*[\\[\\(【]([^\\]\\)】]{2,40})[\\]\\)】]')
+_TAIL = re.compile(r'-([A-Za-z0-9][A-Za-z0-9_]{1,30})$')
+_NOT_GROUP = re.compile(r'^(?:\d{3,4}p|[xh]\.?26[45]|hevc|avc|web|webrip|dl|bluray|aac\d*|ddp?\d*|'
+                        r'e?ac3|opus|flac|multi|vostfr|vf|vff|truefrench|french|dual|subs?|proper|repack|'
+                        r'\d+)$', re.I)
+
+
+def _norm(text):
+    return re.sub(r'[^a-z0-9]+', '', (text or '').lower())
+
+
+def release_group(name):
+    """Équipe qui a sorti un torrent : « [AnoZu] Overgeared - 01 » → anozu,
+    « Overgeared.S01E01.1080p.WEB-DL-ToonsHub.mkv » → toonshub, sinon ''."""
+    name = (name or '').strip()
+    if not name:
+        return ''
+    found = _BRACKET.match(name)
+    if found and not _NOT_GROUP.match(found.group(1).strip()):
+        return _norm(found.group(1))
+    base = re.sub(r'\.(mkv|mp4|avi|ts|m4v|webm)$', '', name, flags=re.I).strip()
+    base = re.sub(r'\s*\[[^\]]*\]\s*$', '', base)        # « … -Groupe [rartv] » : l'étiquette du site
+    found = _TAIL.search(base)
+    if found and not _NOT_GROUP.match(found.group(1)):
+        return _norm(found.group(1))
+    return ''
+
+
+def from_source(cand, torrent=False):
+    """Ce qu'on retient d'une source qui a joué."""
+    cand = cand or {}
+    if torrent:
+        pref = {'kind': 'torrent', 'group': release_group(cand.get('name')),
+                'provider': _norm(cand.get('provider')), 'height': cand.get('height') or 0,
+                'lang': cand.get('lang') or ''}
+    else:
+        pref = {'kind': 'link', 'site': _norm(cand.get('site')), 'host': _norm(cand.get('host')),
+                'height': cand.get('height') or 0, 'lang': cand.get('lang') or ''}
+    return dict((k, v) for k, v in pref.items() if v)
+
+
+def _score(cand, pref, torrent):
+    if not pref:
+        return 0
+    lang = pref.get('lang')
+    if lang and cand.get('lang') and cand.get('lang') != lang:
+        return 0                                   # une autre langue n'est pas « le même genre »
+    if torrent:
+        score = 0
+        group = release_group(cand.get('name'))
+        if group and group == pref.get('group'):
+            score += 3
+        if pref.get('provider') and _norm(cand.get('provider')) == pref['provider'] \
+                and cand.get('height') and cand.get('height') == pref.get('height'):
+            score += 1
+        return score
+    score = 0
+    if pref.get('site') and _norm(cand.get('site')) == pref['site']:
+        score += 2
+    if pref.get('host') and _norm(cand.get('host')) == pref['host']:
+        score += 1
+    return score
+
+
+def same_kind_first(cands, pref, torrent=False):
+    """Les sources du même genre que l'épisode précédent d'abord (les plus proches en tête), les
+    autres ensuite, chacune dans l'ordre reçu (qui suit déjà les règles de l'utilisateur)."""
+    if not cands or not pref or (pref.get('kind') == 'torrent') != bool(torrent):
+        return list(cands or [])
+    scored = [(-_score(c, pref, torrent), i, c) for i, c in enumerate(cands)]
+    scored.sort(key=lambda t: (t[0], t[1]))
+    return [c for _, _, c in scored]

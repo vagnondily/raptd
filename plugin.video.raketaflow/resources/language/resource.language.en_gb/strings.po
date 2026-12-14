@@ -3383,3 +3383,51 @@ msgstr ""
 msgctxt "#33396"
 msgid "Profile %s no longer followed (%d lists removed)"
 msgstr ""
+
+msgctxt "#33397"
+msgid "Looking for other sources"
+msgstr ""
+
+msgctxt "#33398"
+msgid "Other sources are ready: the video goes on until you choose"
+msgstr ""
+
+msgctxt "#33399"
+msgid "No other source found: the video goes on"
+msgstr ""
+
+msgctxt "#33400"
+msgid "Nothing arrived yet · Try again"
+msgstr ""
+
+msgctxt "#33401"
+msgid "The site or the network is slow. Try again in a moment."
+msgstr ""
+
+msgctxt "#33402"
+msgid "Action"
+msgstr ""
+
+msgctxt "#33403"
+msgid "Comedy"
+msgstr ""
+
+msgctxt "#33404"
+msgid "Fantasy & sci-fi"
+msgstr ""
+
+msgctxt "#33405"
+msgid "Drama"
+msgstr ""
+
+msgctxt "#33406"
+msgid "Mystery"
+msgstr ""
+
+msgctxt "#33407"
+msgid "Family"
+msgstr ""
+
+msgctxt "#33408"
+msgid "Films"
+msgstr ""

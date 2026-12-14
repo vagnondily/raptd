@@ -23,7 +23,8 @@ MORE_PAGES = 2            # pages ajoutées à chaque fin de liste atteinte
 NEAR_END = 12             # éléments « presque à la fin » qui déclenchent la suite
 SKIN_ROWS = 16            # emplacements de rangées du skin (comme discover.ROWS)
 ANIME_ROWS = ('anime_popular', 'anime_news', 'anime_top', 'trakt_anime_trending', 'trakt_anime_popular',
-              'trakt_anime_movies', 'anime_action', 'anime_films', 'kids_anime')
+              'trakt_anime_movies', 'anime_action', 'anime_films', 'kids_anime', 'anime_comedy',
+              'anime_fantasy', 'anime_drama', 'anime_mystery', 'anime_family')
 SPEEDS = (0.8, 0.9, 1.0, 1.1, 1.25, 1.5)
 
 
@@ -135,6 +136,13 @@ def list_path(handle, path, widget, params=None):
             a='browse', u=path, n=params.get('n', ''), an=params.get('an', ''), pages=pages + MORE_PAGES))
         xbmcplugin.setProperty(handle, 'raketa.count', str(len(entries)))
     _add(handle, entries, more)
+    if not entries and not hosters and not widget:
+        # Rien reçu (site lent, réseau, box occupée) : pas de dossier vide, Kodi reviendrait à
+        # l'accueil. On propose de réessayer.
+        item = xbmcgui.ListItem(T(33400))
+        item.setArt({'icon': 'special://skin/media/icons/refresh.png'})
+        kodi.set_info(item, {'plot': T(33401)})
+        xbmcplugin.addDirectoryItem(handle, plugin_url(a='refresh'), item, False)
     if next_page and not more and not widget:
         item = xbmcgui.ListItem(T(32344))
         item.setArt({'icon': 'special://skin/media/icons/next.png'})
@@ -170,6 +178,29 @@ def list_row(handle, row_id, widget, limit=''):
     if widget:
         params['_wanted'] = row_still_wanted(row_id)
     list_path(handle, path, widget, params)
+
+
+def list_anime_genres(handle, widget):
+    """Tuiles « Par genre » des Animés : chacune ouvre la liste complète du genre. Image : un titre
+    du genre déjà chargé sur la box (rien n'est téléchargé pour ces tuiles)."""
+    store_ = listing.cache()
+    used = set()
+    for row_id, text_id in catalog.ANIME_GENRES:
+        path = catalog.ROWS[row_id]
+        label = T(text_id)
+        cached, _ = store_.get_with_age('w:an:' + path)
+        art = {'icon': 'special://skin/media/icons/anime.png'}
+        for entry in listing._unpack(cached)[0] if cached is not None else []:
+            fanart = (entry.get('art') or {}).get('fanart')
+            if fanart and fanart not in used:
+                used.add(fanart)
+                art.update(fanart=fanart, landscape=fanart, thumb=fanart)
+                break
+        item = xbmcgui.ListItem(label)
+        item.setArt(art)
+        kodi.set_info(item, {'title': label})
+        xbmcplugin.addDirectoryItem(handle, plugin_url(a='browse', u=path, n=label, an='1'), item, True)
+    _end(handle, 'videos', widget)
 
 
 def list_continue(handle, widget):
@@ -531,6 +562,10 @@ def _run(argv, handle, params):
         if params.get('n') and handle >= 0:
             xbmcplugin.setPluginCategory(handle, params['n'])   # titre de l'en-tête du skin
         list_path(handle, params.get('u', ''), widget, params)
+    elif action == 'refresh':
+        xbmc.executebuiltin('Container.Refresh')
+    elif action == 'anime_genres':
+        list_anime_genres(handle, widget)
     elif action == 'continue':
         list_continue(handle, widget)
     elif action == 'because':

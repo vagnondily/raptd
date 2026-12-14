@@ -115,6 +115,11 @@ class _Flow(object):
         mp.setattr(player, 'play_candidates', self.play_candidates)
         mp.setattr(player, 'try_elementum', lambda handle, info, resume_at=0, **k: self.elementum.append(info) and False)
         mp.setattr(player, '_all_failed', lambda *a: self.notes.append('all failed'))
+        # Torrents : None = Elementum trop ancien pour une liste (son propre écran, comme avant).
+        self.torrents = None
+        mp.setattr(player, 'find_torrents_quiet', lambda *a, **k: self.torrents)
+        mp.setattr(player, 'show_pref', lambda info: {})
+        mp.setattr(player, 'elementum_for_next', lambda *a: True)
         player.set_next({'url': NEXT_URL, 'name': 'Mauvaise image', 'label': 'S1E6'}, 'ready')
 
     def find_ranked(self, work, key, progress=lambda t, p: None, should_stop=lambda: False, **kwargs):
