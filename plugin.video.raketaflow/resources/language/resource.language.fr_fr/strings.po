@@ -1957,8 +1957,8 @@ msgid "Adapt the quality to the connection (lower it if the video keeps loading)
 msgstr "Adapter la qualité à la connexion (la baisser si la vidéo recharge souvent)"
 
 msgctxt "#32965"
-msgid "Raketa Flow log (for developers)"
-msgstr "Journal de Raketa Flow (pour les développeurs)"
+msgid "Raketa Flow log"
+msgstr "Journal de Raketa Flow"
 
 msgctxt "#32966"
 msgid "Preparing the home screen…"
@@ -3275,3 +3275,103 @@ msgstr "Renommer cette box"
 msgctxt "#33368"
 msgid "Name of this box (e.g. Living room, Bedroom, Phone)"
 msgstr "Nom de cette box (ex. Salon, Chambre, Téléphone)"
+
+msgctxt "#33369"
+msgid "Automatic recovery: %.0f MB of cache cleared"
+msgstr "Récupération automatique : %.0f Mo de cache vidés"
+
+msgctxt "#33370"
+msgid "%d damaged saved lists removed (they reload by themselves)"
+msgstr "%d listes enregistrées abîmées retirées (elles se rechargent toutes seules)"
+
+msgctxt "#33371"
+msgid "vStream’s cache was damaged: it was rebuilt"
+msgstr "Le cache de vStream était abîmé : il a été refait"
+
+msgctxt "#33372"
+msgid "Kodi stopped twice in a row: careful mode for 30 min (home opens without preparing its rows, no trailer, TV scan postponed)"
+msgstr "Kodi s’est arrêté deux fois de suite : mode prudent pendant 30 min (accueil ouvert sans préparation, pas de bande-annonce, analyse TV reportée)"
+
+msgctxt "#33373"
+msgid "Kodi was not responding (frozen screen) for %d s"
+msgstr "Kodi ne répondait plus (écran figé) depuis %d s"
+
+msgctxt "#33374"
+msgid "Kodi had been frozen for %d s (black or still screen): Raketa Flow closed it"
+msgstr "Kodi était figé depuis %d s (écran noir ou immobile) : Raketa Flow l’a fermé"
+
+msgctxt "#33375"
+msgid "Kodi was frozen: Raketa Flow closed it and cleared the cache. Details: Settings → Raketa Flow log"
+msgstr "Kodi était figé : Raketa Flow l’a fermé et a vidé le cache. Détails : Réglages → Journal de Raketa Flow"
+
+msgctxt "#33376"
+msgid "Kodi stopped suddenly last time: cache cleared, all is ready. Details: Settings → Raketa Flow log"
+msgstr "Kodi s’était arrêté brusquement : cache vidé, tout est prêt. Détails : Réglages → Journal de Raketa Flow"
+
+msgctxt "#33377"
+msgid "Clear the cache after a crash"
+msgstr "Vider le cache après un plantage"
+
+msgctxt "#33378"
+msgid "Close Kodi if it stays frozen for 2 min (black screen)"
+msgstr "Fermer Kodi s’il reste figé 2 min (écran noir)"
+
+msgctxt "#33380"
+msgid "%s, line %d"
+msgstr "%s, ligne %d"
+
+msgctxt "#33381"
+msgid "the home screen"
+msgstr "l'accueil"
+
+msgctxt "#33382"
+msgid "Problem with \"%s\". Details: Settings › Box and performance › Raketa Flow log"
+msgstr "Souci avec « %s ». Détails : Réglages › Box et performances › Journal de Raketa Flow"
+
+msgctxt "#33383"
+msgid "TV add-on %s could not reach its server (%d tries) and kept the TV stuck: turned off (Add-ons › My add-ons › PVR clients to turn it back on)"
+msgstr "L'extension TV %s ne trouvait pas son serveur (%d essais) et bloquait la TV : désactivée (Extensions › Mes extensions › Clients PVR pour la rallumer)"
+
+msgctxt "#33384"
+msgid "TV add-on \"%s\" could not reach its server: turned off"
+msgstr "L'extension TV « %s » ne trouvait pas son serveur : désactivée"
+
+msgctxt "#33385"
+msgid "%s · \"%s\": %s (%s · version %s)"
+msgstr "%s · « %s » : %s (%s · version %s)"
+
+msgctxt "#33386"
+msgid "Add-on %s: %s (%d times)"
+msgstr "Extension %s : %s (%d fois)"
+
+msgctxt "#33387"
+msgid "TV add-on %s cannot reach its server (%d times): it keeps Kodi's TV stuck"
+msgstr "L'extension TV %s n'arrive pas à joindre son serveur (%d fois) : elle bloque la TV de Kodi"
+
+msgctxt "#33388"
+msgid "Site unreachable: %s (%d times)"
+msgstr "Site injoignable : %s (%d fois)"
+
+msgctxt "#33389"
+msgid "The box ran out of memory (Android closed apps)"
+msgstr "La box a manqué de mémoire (Android a fermé des applis)"
+
+msgctxt "#33390"
+msgid "IN SHORT"
+msgstr "EN BREF"
+
+msgctxt "#33391"
+msgid "Nothing unusual found."
+msgstr "Rien d'anormal repéré."
+
+msgctxt "#33392"
+msgid "DETAILS FOR DEVELOPERS (latest first)"
+msgstr "DÉTAILS POUR LES DÉVELOPPEURS (les plus récents en haut)"
+
+msgctxt "#33393"
+msgid "Turn off a TV add-on that keeps failing (not Raketa Flow's)"
+msgstr "Désactiver une extension TV qui échoue sans cesse (autre que celle de Raketa Flow)"
+
+msgctxt "#33394"
+msgid "Something went wrong. Details: Settings › Box and performance › Raketa Flow log"
+msgstr "Un souci est survenu. Détails : Réglages › Box et performances › Journal de Raketa Flow"

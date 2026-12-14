@@ -176,6 +176,9 @@
     <setting id="elementum_mode" type="enum" label="32956" lvalues="32952|32957|32958" default="0" />
     <setting type="action" label="32959" action="RunPlugin(plugin://plugin.video.raketaflow/?a=warm)" />
     <setting type="action" label="32960" action="RunPlugin(plugin://plugin.video.raketaflow/?a=clean)" />
+    <setting id="crash_clean" type="bool" label="33377" default="true" />
+    <setting id="freeze_quit" type="bool" label="33378" default="true" />
+    <setting id="pvr_guard" type="bool" label="33393" default="true" />
     <setting type="action" label="32965" action="RunPlugin(plugin://plugin.video.raketaflow/?a=devlog)" />
     <setting id="warm_done" type="bool" label="32950" default="false" visible="false" />
     <setting id="vstream_seen" type="text" label="32950" default="" visible="false" />

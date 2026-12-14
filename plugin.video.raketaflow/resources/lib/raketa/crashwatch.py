@@ -87,6 +87,9 @@ def analyse(lines, flag):
         return []
     when = flag.get('beat') or flag.get('started') or 0
     report = [T(33171) % time.strftime('%d/%m %H:%M', time.localtime(when)) if when else T(33171) % '?']
+    if flag.get('frozen'):
+        # Kodi ne répondait plus (écran figé, souvent noir), vu par le guet de recover.py.
+        report.append((T(33374) if flag.get('frozen_quit') else T(33373)) % int(flag['frozen']))
     if flag.get('doing'):
         report.append(T(33172) % flag['doing'])
     if flag.get('free_mb'):
@@ -116,12 +119,8 @@ def _stamp(line):
 
 
 def _old_log_lines():
-    path = xbmcvfs.translatePath('special://logpath/kodi.old.log')
-    try:
-        with open(path, encoding='utf-8', errors='replace') as handle:
-            return handle.readlines()[-600:]
-    except (IOError, OSError):
-        return []
+    from . import problems
+    return problems.read_tail(xbmcvfs.translatePath('special://logpath/kodi.old.log'), 256 * 1024)[-600:]
 
 
 def start(now=None, report=True):
@@ -136,12 +135,24 @@ def start(now=None, report=True):
     except Exception as error:
         kodi.log('Arrêt précédent : analyse impossible (%s)' % error, xbmc.LOGWARNING)
     report = found
+    cleaned = []
     if report:
+        try:
+            from . import recover
+            cleaned = recover.after_crash(previous, now)   # caches vidés, mode prudent si ça replante
+        except Exception as error:
+            kodi.log('Récupération après l’arrêt brusque : %s' % error, xbmc.LOGWARNING)
+        report = report[:1] + cleaned + report[1:]
         with open(report_path(), 'w', encoding='utf-8') as handle:
             handle.write('\n'.join(report) + '\n')
         for line in report[:4]:
             kodi.log('Arrêt brusque précédent : %s' % line.strip())
-        kodi.notify(T(33170), ms=8000)
+        if previous.get('frozen_quit'):
+            kodi.notify(T(33375), ms=10000)
+        elif cleaned:
+            kodi.notify(T(33376), ms=8000)
+        else:
+            kodi.notify(T(33170), ms=8000)
     write_flag({'running': True, 'started': now, 'beat': now, 'free_mb': free_mb(), 'doing': '',
                 'version': kodi.ADDON.getAddonInfo('version')})
     return bool(report)

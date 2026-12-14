@@ -12,13 +12,12 @@
         <left>0</left><top>0</top><width>400</width><height>140</height>
         <texture>white.png</texture><colordiffuse>shade</colordiffuse>
       </control>
-      <control type="image">
-        <left>40</left><top>46</top><width>48</width><height>48</height>
-        <texture>white.png</texture><colordiffuse>accent</colordiffuse>
-        <animation effect="rotate" end="-360" center="auto" time="1200" loop="true" reversible="false" condition="true">Conditional</animation>
-      </control>
+      <include content="RaketaOrbit">
+        <param name="left">16</param><param name="top">10</param><param name="size">120</param>
+        <param name="logo_size">48</param><param name="logo_left">36</param>
+      </include>
       <control type="label">
-        <left>120</left><top>0</top><width>260</width><height>140</height>
+        <left>150</left><top>0</top><width>230</width><height>140</height>
         <aligny>center</aligny><label>$LOCALIZE[31001]</label><textcolor>text</textcolor>
       </control>
     </control>

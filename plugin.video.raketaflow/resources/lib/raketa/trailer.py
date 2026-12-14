@@ -30,6 +30,11 @@ YOUTUBE_PLAY = 'plugin://plugin.video.youtube/play/?video_id=%s'
 SOUND, SILENT, OFF = 0, 1, 2
 BEAT = 'raketa.trailer.beat'            # heure du dernier signe de vie de la recherche qui la montre
 SHOWN = 'raketa.trailer.shown'          # l'image avance : le cadre s'affiche (jamais un cadre noir)
+# Demandée « en fenêtre » mais pas encore partie. Kodi retient « démarrer en fenêtre » jusqu'à la
+# lecture suivante si celle-ci n'est jamais allée jusqu'au bout (YouTube en échec, recherche coupée) :
+# le film d'après partirait alors derrière l'accueil (son et « Reprise à 2:30 » sans l'image, vu sur
+# une Mi Box 2 en 2.14.5). Le service remet cette lecture-là en plein écran (service._bring_to_front).
+WINDOWED = 'raketa.trailer.windowed'
 START_WAIT = 12        # secondes : bande-annonce demandée mais pas encore partie (YouTube la prépare)
 PAUSE_AFTER_FAILURE = 6 * 3600   # YouTube n'a rien donné : plus de bande-annonce pendant 6 h
 OFF_UNTIL = 'raketa.trailer.off_until'  # Kodi ne dit pas quand YouTube échoue : on ne l'attend qu'une fois
@@ -71,6 +76,12 @@ def playing():
     été lancée depuis."""
     return (bool(kodi.HOME.getProperty(PROPERTY)) and not kodi.HOME.getProperty(PLAYING_PROPERTY)
             and _alive())
+
+
+def on_screen():
+    """Une recherche montre (ou va montrer) sa bande-annonce, même si une vraie lecture a été
+    annoncée : la vidéo qui joue peut être la bande-annonce, qui doit rester dans son cadre."""
+    return bool(kodi.HOME.getProperty(PROPERTY)) and _alive()
 
 
 def cleanup_stale(player=None):
@@ -225,6 +236,7 @@ class Trailer(object):
             self.events = _Events(self.player)
             item = xbmcgui.ListItem(self.work_info.get('title', ''), path=url)
             kodi.log('Bande-annonce pendant la recherche : %s' % url)
+            kodi.HOME.setProperty(WINDOWED, '1')
             self.events.play(url, item, True)        # dans le cadre de l'écran, pas en plein écran
         # Ce fil suit la bande-annonce jusqu'à ce que stop() ait fini (au plus une heure).
         begin = time.time()
@@ -236,6 +248,8 @@ class Trailer(object):
             kodi.HOME.setProperty(BEAT, str(time.time()))
             if events is not None:
                 events.poll()
+                if events.started.is_set() and kodi.HOME.getProperty(WINDOWED):
+                    kodi.HOME.clearProperty(WINDOWED)   # partie : Kodi a oublié « en fenêtre »
             if events is not None and not shown and getattr(events, 'shown', events.started).is_set():
                 shown = True
                 if not self.cancelled.is_set():

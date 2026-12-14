@@ -15,11 +15,12 @@
       <left>560</left><top>440</top><width>800</width><height>200</height>
       <texture border="16">rounded.png</texture><colordiffuse>F0101016</colordiffuse>
     </control>
-    <control type="image">
-      <left>612</left><top>516</top><width>48</width><height>48</height>
-      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
-      <animation effect="rotate" end="-360" center="auto" time="1200" loop="true" reversible="false" condition="true">Conditional</animation>
+    <control type="group">
       <visible>!String.IsEqual(Window(Home).Property(raketa.stall),lost)</visible>
+      <include content="RaketaOrbit">
+        <param name="left">576</param><param name="top">480</param><param name="size">120</param>
+        <param name="logo_size">48</param><param name="logo_left">36</param>
+      </include>
     </control>
     <control type="image">
       <left>612</left><top>516</top><width>48</width><height>48</height>

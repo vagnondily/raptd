@@ -147,11 +147,10 @@
           <label>$INFO[Window(Home).Property(raketa.loading.status)]</label>
         </control>
       </control>
-      <control type="image">
-        <left>1700</left><top>60</top><width>140</width><height>140</height>
-        <texture>logo_mark.png</texture><aspectratio>keep</aspectratio>
-        <animation effect="fade" start="100" end="40" time="900" pulse="true" condition="true">Conditional</animation>
-      </control>
+      <include content="RaketaOrbit">
+        <param name="left">1700</param><param name="top">14</param><param name="size">180</param>
+        <param name="logo_size">76</param><param name="logo_left">52</param>
+      </include>
     </control>
 
     <control type="group">

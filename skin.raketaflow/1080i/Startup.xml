@@ -269,6 +269,12 @@
       <label>$INFO[Window(Home).Property(raketa.boot.pct),, %]</label>
     </control>
 
+    <!-- Orbites néon à droite du pourcentage : Kodi travaille (même quand le pourcentage attend).
+         Pas à gauche : elles mordaient sur le « R » du logo et sur l'étape en cours. -->
+    <include content="RaketaOrbit">
+      <param name="left">1272</param><param name="top">896</param><param name="size">54</param>
+      <param name="logo_visible">false</param>
+    </include>
     <control type="label">
       <left>560</left><top>940</top><width>800</width><height>40</height>
       <align>center</align><aligny>center</aligny><font>font12</font><textcolor>mute</textcolor>

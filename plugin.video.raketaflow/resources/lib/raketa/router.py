@@ -499,8 +499,18 @@ def skip_forward(seconds=85):
 
 
 def run(argv):
+    """Entrée de l'extension. Aucune erreur ne remonte à Kodi (son « Raketa Flow error — Check
+    the log » ne dit rien d'utile) : elle est gardée en clair dans le Journal de Raketa Flow."""
     handle = int(argv[1]) if len(argv) > 1 and argv[1].lstrip('-').isdigit() else -1
     params = dict(parse_qsl(argv[2][1:] if len(argv) > 2 else ''))
+    try:
+        _run(argv, handle, params)
+    except Exception:
+        from . import problems
+        problems.report(params.get('a', ''), params, handle)
+
+
+def _run(argv, handle, params):
     resume_flag = len(argv) > 3 and argv[3] == 'resume:true'
     action = params.get('a', '')
     widget = params.get('w') == '1'

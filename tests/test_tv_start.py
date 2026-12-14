@@ -221,6 +221,9 @@ def test_start_beat_stop_cycle(tmp_path, monkeypatch):
 
 def test_start_after_sudden_stop_reports_once(tmp_path, monkeypatch):
     told = _watch_files(tmp_path, monkeypatch, LOG_SILENT)
+    from raketa import recover
+    monkeypatch.setattr(kodi, 'setting_bool', lambda key, default=False: False if key == 'crash_clean' else default)
+    assert recover.after_crash({}) == []          # nettoyage coupé : l'ancien message reste
     crashwatch.start(now=100)
     crashwatch.beat(now=160)                                         # puis Kodi est tué : pas de stop()
     assert crashwatch.start(now=300) is True and told == ['<33170>']

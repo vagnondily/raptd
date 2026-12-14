@@ -133,6 +133,9 @@ class Service(object):
             self.playing_file = ''
         self.tv_channel = _current_channel() if xbmc.getCondVisibility('PVR.IsPlayingTV') else None
         raw = kodi.HOME.getProperty(player.PLAYING_PROPERTY)
+        front = threading.Thread(target=_bring_to_front, args=(bool(raw),))
+        front.daemon = True
+        front.start()
         if not raw and player.elementum_file(self.playing_file):
             # Elementum relance la lecture quand le torrent est prêt, ou la lecture vient de ses menus
             # (Trakt) : même lecteur Raketa Flow (épisode suivant, reprise, « À suivre »).
@@ -815,6 +818,13 @@ class Service(object):
             crashwatch.start(report=not restarted)   # arrêt brusque la fois d'avant : rapport dans le journal
         except Exception as error:
             kodi.log('Suivi des arrêts : %s' % error, xbmc.LOGWARNING)
+        try:
+            from . import recover
+            self.freeze_watch = recover.FreezeWatch(self.monitor.abortRequested)
+            self.freeze_watch.start()        # Kodi figé (écran noir) : noté, puis fermé au bout de 2 min
+        except Exception as error:
+            self.freeze_watch = None
+            kodi.log('Guet de Kodi figé : %s' % error, xbmc.LOGWARNING)
         if restarted:
             self._adopt_playback()
         else:
@@ -899,8 +909,25 @@ class Service(object):
             kodi.log('Rangées personnelles : %s' % error, xbmc.LOGWARNING)
         _boot(T(32966), started, 30)
         try:
-            # L'accueil s'ouvre avec ses rangées déjà là : préparées pendant l'écran d'ouverture
-            # (temps limité ; OK sur la télécommande ouvre l'accueil tout de suite).
+            from . import recover
+            safe = recover.safe_mode()
+        except Exception:
+            safe = False
+        if safe:
+            # Kodi vient de replanter deux fois : l'accueil s'ouvre tout de suite, sans tout
+            # préparer d'un coup (les rangées se chargent ensuite, une par une).
+            kodi.log('Mode prudent : accueil ouvert sans préparation')
+        else:
+            self._warm_home(started)
+        _boot(T(32966), started, 100)
+        kodi.HOME.setProperty('raketa.boot.done', '1')
+        kodi.set_activity('')
+        kodi.log('Démarrage : prêt en %.1f s' % (time.time() - started))
+
+    def _warm_home(self, started):
+        """L'accueil s'ouvre avec ses rangées déjà là : préparées pendant l'écran d'ouverture
+        (temps limité ; OK sur la télécommande ouvre l'accueil tout de suite)."""
+        try:
             from . import perf
             ready, total = perf.boot_warm(
                 report=lambda text, pct: _boot(text, started, pct),
@@ -910,10 +937,6 @@ class Service(object):
                 kodi.log('Accueil préparé : %d/%d rangées' % (ready, total))
         except Exception as error:
             kodi.log('Préparation de l’accueil : %s' % error, xbmc.LOGWARNING)
-        _boot(T(32966), started, 100)
-        kodi.HOME.setProperty('raketa.boot.done', '1')
-        kodi.set_activity('')
-        kodi.log('Démarrage : prêt en %.1f s' % (time.time() - started))
 
     def _loop(self):
         waited = 0.0
@@ -930,10 +953,17 @@ class Service(object):
             tv_resume = False
         if tv_resume:
             next_scan = 40.0
+        try:
+            from . import recover
+            if recover.safe_mode():
+                next_scan = max(next_scan, recover.SAFE_FOR)   # Kodi replante : la TV attend
+        except Exception:
+            pass
         next_trakt = 300.0
         next_debrid = 20.0
         next_beat = 60.0
         next_sync = 25.0           # partage entre box : regardé toutes les 10 s (petit fichier)
+        next_pvr = 45.0            # extension TV étrangère qui échoue sans fin : vue toutes les 5 min
         try:
             from . import iptvkodi
             iptvkodi.publish_status()          # « Chaînes mises à jour le … » sur la page TV
@@ -959,6 +989,11 @@ class Service(object):
                 loader = threading.Thread(target=downloads.Worker(self.monitor).run)
                 loader.daemon = True
                 loader.start()
+            if waited >= next_pvr:
+                next_pvr = waited + 300
+                guard = threading.Thread(target=_check_foreign_pvr)
+                guard.daemon = True
+                guard.start()
             if (waited >= next_scan and not self.session and not xbmc.Player().isPlaying()
                     and (tv_resume or xbmc.getGlobalIdleTime() >= 30)):
                 next_scan = waited + 3600    # dans son propre fil : le service continue de suivre la lecture
@@ -1017,6 +1052,8 @@ class Service(object):
             self.session.stop.set()        # recherches de l'épisode suivant, suggestions : on arrête
             self._save(self.session, False)
         self._close_dialogs()
+        if getattr(self, 'freeze_watch', None):
+            self.freeze_watch.stop()
         try:
             from . import crashwatch
             crashwatch.stop()              # arrêt normal : rien à signaler au prochain démarrage
@@ -1141,6 +1178,47 @@ def _wait_for_profile(monitor, limit=300):
            and time.time() - begin < limit):
         monitor.waitForAbort(0.3)
     kodi.HOME.clearProperty(profiles.PICKING)
+
+
+def _bring_to_front(ours, wait=20.0, cond=None, run=None, sleep=time.sleep):
+    """Une vraie lecture qui démarre derrière l'accueil passe en plein écran.
+
+    Kodi retient « démarrer en fenêtre » quand une lecture demandée ainsi (la bande-annonce de
+    l'écran de recherche) n'a jamais démarré : YouTube en échec, recherche coupée. La lecture
+    suivante (un lien partagé par une autre box, une chaîne TV…) part alors derrière l'accueil : le
+    son et « Reprise à 2:30 », mais pas l'image (vu sur une Mi Box 2 en 2.14.5, reproduit dans
+    Kodi 21). ours : lecture Raketa Flow, toujours voulue en plein écran.
+
+    Kodi refuse d'ouvrir le plein écran tant qu'une fenêtre comme la recherche des liens est
+    ouverte : on attend qu'elle se ferme (wait secondes au plus), puis une seule fois, pour ne
+    jamais forcer quelqu'un qui revient exprès à l'accueil. True si la lecture a été ramenée."""
+    cond = cond or xbmc.getCondVisibility
+    run = run or xbmc.executebuiltin
+    leaked = kodi.HOME.getProperty(trailer.WINDOWED)
+    if leaked:
+        kodi.HOME.clearProperty(trailer.WINDOWED)
+    if not (ours or leaked):
+        return False
+    deadline = time.time() + wait
+    while time.time() < deadline:
+        if (not cond('Player.HasVideo') or cond('Window.IsActive(fullscreenvideo)')
+                or trailer.on_screen()):
+            return False
+        if not cond('System.HasActiveModalDialog'):
+            run('ActivateWindow(fullscreenvideo)')
+            kodi.log('Lecture partie derrière l\'accueil : ramenée en plein écran')
+            return True
+        sleep(0.25)
+    return False
+
+
+def _check_foreign_pvr():
+    """Extension TV étrangère (pvr.dvbviewer…) qui ne trouve pas son serveur : désactivée."""
+    try:
+        from . import problems
+        problems.check_foreign_pvr()
+    except Exception as error:
+        kodi.log('Extensions TV : %s' % error, xbmc.LOGWARNING)
 
 
 def _maybe_scan_tv():

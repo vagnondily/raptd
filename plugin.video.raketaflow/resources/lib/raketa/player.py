@@ -731,11 +731,21 @@ def _play_queue_head():
         play_url(head['url'])
 
 
+_PREVIEWS = []          # bande-annonce de la recherche en cours (arrêtée même si la recherche plante)
+
+
 def play_work(handle, params, kodi_resume_flag=False, manual=False):
     """Lecture en un clic ; l'écran de chargement est toujours retiré, même en cas d'erreur."""
     try:
         _play_work(handle, params, kodi_resume_flag, manual)
     finally:
+        while _PREVIEWS:
+            preview = _PREVIEWS.pop()
+            if not preview.done.is_set():
+                try:
+                    preview.stop()             # la recherche a planté : la bande-annonce ne reste pas
+                except Exception as error:
+                    kodi.log('Bande-annonce : %s' % error, xbmc.LOGWARNING)
         clear_loading()
         job, TorrentPrefetch._current = TorrentPrefetch._current, None
         if job:
@@ -847,6 +857,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False):
         return not bg['on'] and not bg.get('closed')
 
     preview = trailer.Trailer(work_info, before_play=release_kodi)   # à droite du résumé pendant la recherche
+    _PREVIEWS.append(preview)
     preview.start()
     TorrentPrefetch.start_for(work_info)         # box puissante : torrents cherchés en même temps
     search_began = time.time()
@@ -1080,12 +1091,21 @@ class TorrentPrefetch(object):
 
 
 def _prefetch_wanted(work_info):
+    """Une simple préparation : elle ne doit jamais empêcher la recherche des liens."""
+    try:
+        return _prefetch_allowed(work_info)
+    except Exception as error:
+        kodi.log('Torrents préparés : %s' % error, xbmc.LOGWARNING)
+        return False
+
+
+def _prefetch_allowed(work_info):
     if kodi.setting_int('elementum_fallback', 0) != 0 or not kodi.setting_bool('torrent_prefetch', True):
         return False
     if not elementum_url(work_info) or not work_info.get('key'):
         return False
-    from . import perf
-    if perf.light_mode() or not kodi.has_addon(ELEMENTUM_ID):
+    from . import perf, recover
+    if perf.light_mode() or recover.safe_mode() or not kodi.has_addon(ELEMENTUM_ID):
         return False
     if torrents.not_released({'kind': work_info.get('kind'), 'released': work_info.get('released')}):
         return False

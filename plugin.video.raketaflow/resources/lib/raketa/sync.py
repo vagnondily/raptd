@@ -886,6 +886,21 @@ def _already_shared(part, key, field, value):
     return entry.get(field) == value and entry.get('at', 0) >= time.time() - REFRESH_AFTER
 
 
+def _never_fails(function):
+    """Le partage aide la lecture, il ne doit jamais l'arrêter (une vidéo qui vient de démarrer,
+    une recherche en cours) : une erreur ici est seulement notée dans le journal."""
+    def guarded(*args, **kwargs):
+        try:
+            return function(*args, **kwargs)
+        except Exception as error:
+            _log('Partage (%s) : %s' % (function.__name__, error))
+            return None
+    guarded.__name__ = function.__name__
+    guarded.__doc__ = function.__doc__
+    return guarded
+
+
+@_never_fails
 def note_link(key, path, info=None):
     if not key or not _safe_link(path) or not linked():
         return
@@ -893,6 +908,7 @@ def note_link(key, path, info=None):
         _note('links', key, {'path': path, 'info': _fields(info or {}, INFO_KEYS)})
 
 
+@_never_fails
 def drop_link(key, path=None):
     """Le lien partagé pour ce titre ne marche plus : les autres box le sauront. Seulement s'il
     est toujours celui partagé (une autre box a pu en trouver un nouveau entre-temps)."""
@@ -901,6 +917,7 @@ def drop_link(key, path=None):
         _note('links', key, {'path': '', 'gone': gone})
 
 
+@_never_fails
 def note_torrent(key, entry):
     if not key or not entry or not _safe_torrent(entry.get('play')) or not linked():
         return
@@ -910,12 +927,14 @@ def note_torrent(key, entry):
         _note('torrents', key, {'entry': entry})
 
 
+@_never_fails
 def drop_torrent(key, play=None):
     gone = ((load_shared()['torrents'].get(key) or {}).get('entry') or {}).get('play')
     if gone and (play is None or play == gone):
         _note('torrents', key, {'entry': {}, 'gone': gone})
 
 
+@_never_fails
 def note_bad(key, ident):
     if ident:
         _note('bad', key, ident)

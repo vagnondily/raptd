@@ -368,24 +368,24 @@ def ensure_splash():
 
 
 def show_log():
-    """Réglages > « Journal de Raketa Flow » : les lignes utiles du journal de Kodi, les plus récentes d'abord."""
+    """Réglages > « Journal de Raketa Flow » : un résumé en clair, puis les lignes utiles du
+    journal de Kodi (les plus récentes d'abord). Seule la fin du journal est lue : il s'ouvre
+    tout de suite, même gros."""
     import xbmcgui
-    path = xbmcvfs.translatePath('special://logpath/kodi.log')
-    lines = []
-    try:
-        with open(path, encoding='utf-8', errors='replace') as handle:
-            for line in handle:
-                if kodi.ADDON_ID in line or 'ERROR' in line or ' error <' in line:
-                    lines.append(line.rstrip())
-    except (IOError, OSError) as error:
-        lines = [str(error)]
-    text = '\n'.join(reversed(lines[-400:])) or '-'     # le plus récent en haut
-    from . import crashwatch
-    stop = crashwatch.last_report()     # dernier arrêt brusque de Kodi, en tête
-    head = '%s\n%s' % (path, kodi.ADDON.getAddonInfo('version'))
+    from . import crashwatch, problems
+    path = problems.kodi_log_path()
+    lines = problems.read_tail(path)
+    parts = ['Raketa Flow %s' % kodi.ADDON.getAddonInfo('version')]
+    stop = crashwatch.last_report()     # dernier arrêt brusque de Kodi : sa 1re ligne dans « En bref »
+    brief = problems.summary(lines, enabled=kodi.addon_enabled)
     if stop:
-        head += '\n\n' + stop
-    xbmcgui.Dialog().textviewer(T(32965), '%s\n\n%s' % (head, text), usemono=True)
+        brief = ['• ' + stop.splitlines()[0]] + brief
+    parts.append('%s\n%s' % (T(33390), '\n'.join(brief) if brief else T(33391)))
+    parts.append('%s\n%s' % (T(33392), '\n'.join(problems.raw_lines(lines)) or '-'))
+    if stop:
+        parts.append(stop)              # le rapport complet, après le résumé
+    parts.append(path)
+    xbmcgui.Dialog().textviewer(T(32965), '\n\n'.join(parts), usemono=True)
 
 
 # --- Stockage ----------------------------------------------------------------------------------
@@ -417,9 +417,11 @@ def clean_storage():
     freed = _remove_old_files(xbmcvfs.translatePath('special://home/addons/packages/'), PACKAGE_AGE,
                               ('.zip',))
     freed += _remove_old_files(xbmcvfs.translatePath('special://temp/archive_cache/'), PACKAGE_AGE)
-    from . import listing
-    freed += _remove_old_files(os.path.dirname(kodi.profile_path('cache', 'x')), listing.STALE_MAX,
-                               ('.json',))
+    from . import listing, recover
+    cache = os.path.dirname(kodi.profile_path('cache', 'x'))
+    freed += _remove_old_files(cache, listing.STALE_MAX, ('.json',))
+    freed += recover.clear_temp(xbmcvfs.translatePath('special://temp/'), recent=600)
+    freed += recover.clear_bad_json(cache)[1]          # listes abîmées (illisibles)
     kodi.set_setting('last_clean', str(int(time.time())))
     kodi.log('Nettoyage : %.1f Mo libérés' % (freed / 1048576.0))
     return freed / 1048576.0

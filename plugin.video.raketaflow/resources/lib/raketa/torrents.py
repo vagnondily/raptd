@@ -51,12 +51,24 @@ def not_released(work_info, today=None):
     prétend l'avoir est un faux (souvent un « .exe »). Les épisodes ne sont pas concernés."""
     if work_info.get('kind') == 'episode':
         return False
-    date = str(work_info.get('released') or '')[:10]
+    released = parse_day(work_info.get('released'))
+    return bool(released) and released > (today or datetime.date.today())
+
+
+def parse_day(value):
+    """« 2026-07-17 » -> date, sinon None.
+
+    Jamais datetime.strptime : dans Kodi (Python 3.11 sur Android), il garde le module _strptime du
+    premier script qui l'a appelé ; une fois ce script fini, tout appel suivant lève « TypeError:
+    'NoneType' object is not callable » (la recherche des liens s'arrêtait net, seule la
+    bande-annonce restait)."""
+    parts = str(value or '')[:10].split('-')
+    if len(parts) != 3 or not all(part.isdigit() for part in parts):
+        return None
     try:
-        released = datetime.datetime.strptime(date, '%Y-%m-%d').date()
+        return datetime.date(int(parts[0]), int(parts[1]), int(parts[2]))
     except ValueError:
-        return False
-    return released > (today or datetime.date.today())
+        return None
 
 
 # --- Adresses d'Elementum -------------------------------------------------------------------
