@@ -497,6 +497,96 @@ def apply_cache():
     _set('filecache.chunksize', 131072)
 
 
+# --- « Playback failed » de Kodi -----------------------------------------------------------------
+# Kodi joue un titre cliqué sur une affiche par sa file de lecture. Quand l'extension répond « rien à
+# lire » (recherche annulée, aucune source, torrent abandonné par Elementum) plus de 20 s après le clic,
+# cette file affiche « Playback failed » (code de Kodi 21 : PlayListPlayer::Play, playlisttimeout = 20 s,
+# compteur d'échecs remis à zéro seulement par une lecture réussie). Une recherche vStream puis
+# Elementum dure souvent plus de 20 s : le message tombait par-dessus l'écran de Raketa Flow. Ces deux
+# réglages avancés de Kodi le suppriment (le reste de la file de lecture fonctionne comme avant).
+# Kodi ne les lit qu'au démarrage : actifs après le prochain lancement de Kodi.
+ADVANCED_FILE = 'special://masterprofile/advancedsettings.xml'
+QUIET_PLAYBACK = (('playlistretries', '-1'), ('playlisttimeout', '0'))
+QUIET_WRITTEN = 'raketa.quietfail.written'     # écrit pendant cette session de Kodi (pas encore lu)
+
+
+def quiet_advanced(text):
+    """Contenu d'advancedsettings.xml avec les réglages de QUIET_PLAYBACK. Rien d'autre ne change
+    (commentaires et réglages de l'utilisateur gardés tels quels). None : fichier illisible ou qui
+    n'est pas un advancedsettings de Kodi (on n'y touche pas)."""
+    import re
+    import xml.etree.ElementTree as ET
+    if not (text or '').strip():
+        lines = ['<advancedsettings version="1.0">',
+                 '  <!-- Raketa Flow : pas de « Playback failed » quand une extension ne trouve rien -->']
+        lines += ['  <%s>%s</%s>' % (tag, value, tag) for tag, value in QUIET_PLAYBACK]
+        return '\n'.join(lines + ['</advancedsettings>', ''])
+    try:
+        root = ET.fromstring(text.encode('utf-8'))
+    except (ET.ParseError, ValueError):
+        return None
+    if root.tag != 'advancedsettings':
+        return None
+    out = text
+    for tag, value in QUIET_PLAYBACK:
+        child = root.find(tag)
+        if child is not None:
+            if (child.text or '').strip() == value:
+                continue
+            out, count = re.subn(r'<%s(\s[^>]*)?>[^<]*</%s>' % (tag, tag), '<%s>%s</%s>' % (tag, value, tag),
+                                 out, count=1)
+            if not count:
+                return None
+        else:
+            end = out.rfind('</advancedsettings>')
+            if end < 0:
+                return None
+            out = out[:end] + '  <%s>%s</%s>\n' % (tag, value, tag) + out[end:]
+    try:
+        check = ET.fromstring(out.encode('utf-8'))
+    except (ET.ParseError, ValueError):
+        return None
+    if any((check.findtext(tag) or '').strip() != value for tag, value in QUIET_PLAYBACK):
+        return None
+    return out
+
+
+def ensure_quiet_playback(path=None):
+    """Appelé par le service à chaque démarrage. 'active' : Kodi a lu les réglages à son lancement ;
+    'written' : ils viennent d'être posés (actifs au prochain lancement de Kodi) ; 'skipped' : fichier
+    de l'utilisateur illisible, laissé tel quel."""
+    path = path or xbmcvfs.translatePath(ADVANCED_FILE)
+    try:
+        with open(path, encoding='utf-8') as handle:
+            text = handle.read()
+    except FileNotFoundError:
+        text = ''
+    except (IOError, OSError, UnicodeDecodeError) as error:
+        kodi.log('advancedsettings.xml illisible (%s) : laissé tel quel' % error, xbmc.LOGWARNING)
+        return 'skipped'
+    wanted = quiet_advanced(text)
+    if wanted is None:
+        kodi.log('advancedsettings.xml n\'est pas un fichier de Kodi valide : laissé tel quel', xbmc.LOGWARNING)
+        return 'skipped'
+    if wanted == text:
+        return 'written' if kodi.HOME.getProperty(QUIET_WRITTEN) else 'active'
+    temp = path + '.raketa.tmp'
+    try:
+        folder = os.path.dirname(path)
+        if folder and not os.path.isdir(folder):
+            os.makedirs(folder)
+        with open(temp, 'w', encoding='utf-8') as handle:
+            handle.write(wanted)
+        os.replace(temp, path)
+    except (IOError, OSError) as error:
+        kodi.log('advancedsettings.xml : écriture impossible (%s)' % error, xbmc.LOGWARNING)
+        return 'skipped'
+    kodi.HOME.setProperty(QUIET_WRITTEN, '1')
+    kodi.log('advancedsettings.xml : plus de « Playback failed » quand une recherche ne trouve rien '
+             '(actif au prochain lancement de Kodi)')
+    return 'written'
+
+
 def first_run_check():
     """Appelé par le service : propose l'assistant tant qu'il n'a jamais été lancé."""
     if kodi.setting_bool('setup_done', False):

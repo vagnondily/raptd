@@ -814,6 +814,11 @@ class Service(object):
         except Exception as error:
             kodi.log('Mise à jour faite : %s' % error, xbmc.LOGWARNING)
         try:
+            from . import setup
+            self.quiet_playback = setup.ensure_quiet_playback()   # plus de « Playback failed » de Kodi
+        except Exception as error:
+            kodi.log('Réglages avancés de Kodi : %s' % error, xbmc.LOGWARNING)
+        try:
             from . import crashwatch
             crashwatch.start(report=not restarted)   # arrêt brusque la fois d'avant : rapport dans le journal
         except Exception as error:

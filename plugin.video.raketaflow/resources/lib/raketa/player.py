@@ -1453,13 +1453,13 @@ def _hide_kodi_failure(seconds=4):
     import threading
 
     def close():
-        monitor = xbmc.Monitor()
+        # Pas de xbmc.Monitor dans un fil court (Kodi peut encore lui parler après sa fin).
+        # Depuis 2.15.1 ce message n'apparaît plus (advancedsettings.xml) : filet de sécurité.
         for _ in range(int(seconds * 10)):
             if xbmc.getCondVisibility('Window.IsVisible(okdialog)'):
                 xbmc.executebuiltin('Dialog.Close(okdialog,true)')
                 return
-            if monitor.waitForAbort(0.1):
-                return
+            time.sleep(0.1)
     threading.Thread(target=close).start()
 
 
