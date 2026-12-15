@@ -86,17 +86,48 @@ def test_hidden_rows_never_load_a_play_address():
     assert 'a=info_similar' in contents['5040']
 
 
+def _nav(control, tag):
+    return [(e.get('condition'), e.text) for e in control.findall(tag)]
+
+
 def test_rows_chain_up_and_down_and_close_the_page_on_click():
     controls = {c.get('id'): c for c in _dialog().iter('control') if c.get('id')}
-    assert controls['100'].findtext('ondown') == '5010'
-    chain = {'5010': ('100', '5020'), '5020': ('5010', '5030'), '5030': ('5020', '5040'), '5040': ('5030', None)}
-    for lid, (up, down) in chain.items():
-        assert controls[lid].findtext('onup') == up
-        assert controls[lid].findtext('ondown') == down
-    for lid in ('5020', '5030', '5040'):
-        clicks = [c.text for c in controls[lid].findall('onclick')]
-        assert clicks[0] == 'Dialog.Close(movieinformation)'      # sinon la page reste sur la vidéo
-        assert any(c.startswith('PlayMedia(') for c in clicks) and any(c.startswith('ActivateWindow(Videos,') for c in clicks)
+    # Boutons de lecture → saisons (série) ou saga (film) ou suggestions.
+    assert _nav(controls['100'], 'ondown')[0] == ('Control.IsVisible(61)', '5010')
+    # Série : saisons à gauche, épisodes à droite ; les deux remontent aux boutons, descendent aux suggestions.
+    assert _nav(controls['5010'], 'onright') == [(None, '5020')]
+    assert _nav(controls['5020'], 'onleft') == [(None, '5010')]
+    for lid in ('5010', '5020'):
+        assert _nav(controls[lid], 'onup') == [(None, '100')]
+        assert _nav(controls[lid], 'ondown') == [(None, '5040')]
+    assert _nav(controls['5030'], 'ondown') == [(None, '5040')]
+    assert ('Control.IsVisible(61)', '5010') in _nav(controls['5040'], 'onup')
+    # Un clic sur une saison ouvre ses épisodes ; un clic sur un épisode le lance, page fermée d'abord.
+    assert [c.text for c in controls['5010'].findall('onclick')] == ['SetFocus(5020)']
+    clicks = [c.text for c in controls['5020'].findall('onclick')]
+    assert clicks[0] == 'Dialog.Close(movieinformation)'      # sinon la page reste sur la vidéo
+    assert any(c.startswith('PlayMedia(') for c in clicks) and any(c.startswith('ActivateWindow(Videos,') for c in clicks)
+    # Saga et suggestions : un clic ouvre la page du titre (ou le lance, au choix dans les réglages).
+    for lid in ('5030', '5040'):
+        assert [i.get('content') for i in controls[lid].findall('include')] == ['InfoTitleClick']
+    includes = open(os.path.join(SKIN, 'Includes.xml'), encoding='utf-8').read()
+    block = re.search(r'<include name="InfoTitleClick">(.*?)</include>', includes, re.S).group(1)
+    actions = re.findall(r'<onclick[^>]*>(.*?)</onclick>', block)
+    assert actions[0] == 'Dialog.Close(movieinformation)'
+    assert 'a=page&amp;$INFO[ListItem.Property(raketa.q)]' in actions[1]
+    assert 'raketa_click_play' in block
+
+
+def test_play_buttons_read_their_address_before_closing_the_page():
+    # Une fois la page fermée, Kodi ne peut plus lire la liste 5005 : la lecture doit partir avant.
+    controls = {c.get('id'): c for c in _dialog().iter('control') if c.get('id')}
+    for bid, pos in (('21', 0), ('22', 1)):
+        clicks = [c.text for c in controls[bid].findall('onclick')]
+        assert clicks == ['PlayMedia($ESCINFO[Container(5005).ListItemAbsolute(%d).FolderPath])' % pos,
+                          'Dialog.Close(movieinformation)']
+    # Chaque page s'ouvre sur Lecture / Continuer, jamais sur le bouton choisi la fois d'avant.
+    group = controls['100'].find('defaultcontrol')
+    assert group is not None and group.text == '21' and group.get('always') == 'true'
 
 
 def test_focus_frames_only_on_the_row_that_has_focus():
@@ -108,7 +139,7 @@ def test_focus_frames_only_on_the_row_that_has_focus():
 
 def test_episodes_row_is_shown_as_soon_as_there_are_seasons():
     # Kodi ne charge jamais une rangée cachée : attendre des épisodes pour l'afficher la laisserait vide.
-    group = [c for c in _dialog().iter('control') if c.get('id') == '62'][0]
+    group = [c for c in _dialog().iter('control') if c.get('id') == '61'][0]
     visible = group.findtext('visible')
     assert 'Container(5010).NumItems' in visible and 'Container(5020)' not in visible
 

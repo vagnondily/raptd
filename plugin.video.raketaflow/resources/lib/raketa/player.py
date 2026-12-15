@@ -619,6 +619,18 @@ def _asks_resume(key):
     return bool(key) and kodi.setting_int('resume_mode', 1) == 1 and bool(resume_store().resume_point(key))
 
 
+def chosen_start(params, key):
+    """Départ déjà choisi sur la page du titre (st=…), sans reposer la question « Reprendre ? » :
+    « Recommencer » (st=0) part du début, « Continuer » (st=resume) là où l'on s'était arrêté.
+    None : rien n'a été choisi, on demande comme d'habitude."""
+    start = params.get('st')
+    if start == '0':
+        return 0
+    if start == 'resume':
+        return resume_store().resume_point(key) or 0
+    return None
+
+
 def _resume_position(key, work_info=None):
     """Reprendre (avec l'heure) ou recommencer : au choix."""
     mode = kodi.setting_int('resume_mode', 1)    # 0 toujours reprendre, 1 demander, 2 jamais
@@ -851,6 +863,8 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
     if not manual and not _while_searching(handle, work_info):
         return
     kodi.HOME.setProperty(LAST_REQUEST, '%.3f' % time.time())
+    if resume_at is None:
+        resume_at = chosen_start(params, key)
     if resume_at is None:
         resume_at = _resume_position(key, work_info)
     if resume_at is None:

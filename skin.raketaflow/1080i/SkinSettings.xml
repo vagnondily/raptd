@@ -119,6 +119,13 @@
         <onclick>Skin.ToggleSetting(back_keeps_playing)</onclick>
         <visible>String.IsEqual(Container(9100).ListItem.Property(cat),play)</visible>
       </control>
+      <control type="radiobutton" id="138">
+        <width>780</width><height>84</height>
+        <label>$LOCALIZE[31363]</label>
+        <selected>Skin.HasSetting(raketa_click_play)</selected>
+        <onclick>Skin.ToggleSetting(raketa_click_play)</onclick>
+        <visible>String.IsEqual(Container(9100).ListItem.Property(cat),play)</visible>
+      </control>
       <control type="radiobutton" id="135">
         <width>780</width><height>84</height>
         <label>$LOCALIZE[31222]</label>

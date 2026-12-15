@@ -3499,3 +3499,27 @@ msgstr "%s ne répond pas depuis ta connexion (bloquée hors de son pays, ou en 
 msgctxt "#33425"
 msgid "Kodi was closed without « Quit » while nobody was using it (%s), probably by Android: nothing to fix."
 msgstr "Kodi a été fermé sans « Quitter » pendant qu'il ne servait pas (%s), sans doute par Android : rien à corriger."
+
+msgctxt "#33426"
+msgid "Play"
+msgstr "Lecture"
+
+msgctxt "#33427"
+msgid "Continue"
+msgstr "Continuer"
+
+msgctxt "#33428"
+msgid "Start over"
+msgstr "Recommencer"
+
+msgctxt "#33429"
+msgid "Play  S%d · E%d"
+msgstr "Lecture  S%d · É%d"
+
+msgctxt "#33430"
+msgid "Continue  S%d · E%d"
+msgstr "Continuer  S%d · É%d"
+
+msgctxt "#33431"
+msgid "From episode 1"
+msgstr "Depuis l'épisode 1"

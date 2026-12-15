@@ -1,13 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Page d'un titre (appui long › Informations, ou touche Info).
-     Haut : affiche, titre, infos, résumé et boutons (8 = lire, 9 = reprendre, 11 = bande-annonce).
-     Dessous, en descendant :
-       série : les saisons (5010, pastilles) puis les épisodes de la saison choisie (5020) ;
+<!-- Page d'un titre : un clic sur un film ou une série l'ouvre (appui long › Informations aussi).
+     Haut : affiche, titre, infos, résumé et boutons de lecture :
+       21 = « Lecture » ou « Continuer » (série : « Continuer S2 · É5 », épisode en cours ou suivant),
+       22 = « Recommencer » (série : depuis l'épisode 1), 11 = bande-annonce.
+       Ces boutons viennent de la liste 5005 (a=info_play) ; 8 et 9 (boutons de Kodi) ne servent
+       qu'aux titres venus d'ailleurs, sans « raketa.q ».
+     Dessous :
+       série : deux colonnes, les saisons à gauche (5010) et à droite les épisodes de la saison
+               surlignée (5020) ; un clic sur un épisode le lance ;
        film  : toute la saga, 1, 2, 3… (5030) ;
-       tous  : « Tu pourrais aimer » (5040).
-     Chaque rangée n'apparaît que si elle a quelque chose à montrer. La page défile (50). -->
+       tous  : « Tu pourrais aimer » (5040) ; un clic ouvre la page de ce titre.
+     Chaque bloc n'apparaît que s'il a quelque chose à montrer. La page défile (50). -->
 <window>
   <defaultcontrol always="true">100</defaultcontrol>
+  <!-- Saison et épisode à reprendre : voir les minuteurs raketa_info_season / raketa_info_episode. -->
+  <onunload>ClearProperty(raketa.infoseason,home)</onunload>
+  <onunload>ClearProperty(raketa.infoep,home)</onunload>
   <controls>
     <include>Background</include>
     <include content="FanartBackdrop"><param name="art" value="$VAR[FocusFanart]" /></include>
@@ -18,6 +26,16 @@
       <animation effect="fade" start="0" end="100" time="250">Visible</animation>
       <animation effect="fade" start="100" end="0" time="250">Hidden</animation>
     </control>
+    <!-- Boutons de lecture de ce titre (invisible à l'écran, mais chargée : Kodi ne remplit jamais
+         une liste cachée). -->
+    <control type="list" id="5005">
+      <left>0</left><top>0</top><width>1</width><height>1</height>
+      <orientation>vertical</orientation>
+      <visible>!String.IsEmpty(ListItem.Property(raketa.q))</visible>
+      <itemlayout width="1" height="1" />
+      <focusedlayout width="1" height="1" />
+      <content>plugin://plugin.video.raketaflow/?a=info_play&amp;$INFO[ListItem.Property(raketa.q)]</content>
+    </control>
     <control type="grouplist" id="50">
       <left>0</left><top>0</top><width>1920</width><height>1080</height>
       <orientation>vertical</orientation><itemgap>0</itemgap>
@@ -26,52 +44,73 @@
 
       <!-- Haut de la page -->
       <control type="group" id="60">
-        <width>1920</width><height>660</height>
+        <width>1920</width><height>560</height>
         <defaultcontrol>100</defaultcontrol>
         <control type="image">
-          <left>140</left><top>120</top><width>320</width><height>480</height>
+          <left>130</left><top>80</top><width>270</width><height>405</height>
           <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
         </control>
         <control type="image">
-          <left>140</left><top>120</top><width>320</width><height>480</height>
+          <left>130</left><top>80</top><width>270</width><height>405</height>
           <texture diffuse="mask_poster.png" background="true">$VAR[PosterArt]</texture>
           <aspectratio>scale</aspectratio>
         </control>
         <control type="label">
-          <left>520</left><top>110</top><width>1280</width><height>90</height>
+          <left>450</left><top>70</top><width>1340</width><height>90</height>
           <font>font30_title</font><textcolor>text</textcolor>
           <label>$INFO[ListItem.Title]</label>
         </control>
         <control type="label">
-          <left>520</left><top>204</top><width>1280</width><height>44</height>
+          <left>450</left><top>160</top><width>1340</width><height>44</height>
           <font>font13_semi</font><textcolor>accent</textcolor>
           <label>$VAR[MetaLine]</label>
         </control>
         <control type="textbox">
-          <left>520</left><top>262</top><width>1180</width><height>220</height>
+          <left>450</left><top>214</top><width>1240</width><height>164</height>
           <font>font13</font><textcolor>dim</textcolor>
           <label>$INFO[ListItem.Plot]</label>
           <autoscroll delay="6000" time="2000" repeat="8000">true</autoscroll>
         </control>
+        <!-- « Il reste 12 min » : sous les boutons, ce que « Continuer » va reprendre. -->
+        <control type="label">
+          <left>450</left><top>486</top><width>1340</width><height>40</height>
+          <font>font12</font><textcolor>mute</textcolor>
+          <label>$INFO[Container(5005).ListItemAbsolute(0).Label2]</label>
+        </control>
         <control type="grouplist" id="100">
-          <left>520</left><top>510</top><width>1300</width><height>84</height>
+          <left>450</left><top>396</top><width>1400</width><height>84</height>
           <orientation>horizontal</orientation><itemgap>16</itemgap>
-          <ondown>5010</ondown>
+          <!-- Chaque page s'ouvre sur Lecture / Continuer, jamais sur le bouton choisi la fois d'avant. -->
+          <defaultcontrol always="true">21</defaultcontrol>
+          <ondown condition="Control.IsVisible(61)">5010</ondown>
+          <ondown condition="!Control.IsVisible(61) + Control.IsVisible(63)">5030</ondown>
+          <ondown condition="!Control.IsVisible(61) + !Control.IsVisible(63)">5040</ondown>
+          <!-- Lecture / Continuer : son texte et son adresse viennent de la liste 5005. -->
+          <control type="button" id="21">
+            <width>420</width><height>80</height>
+            <label>$VAR[InfoPlayLabel]</label><align>center</align><textoffsetx>16</textoffsetx>
+            <!-- Lecture d'abord : une fois la page fermée, Kodi ne peut plus lire l'adresse du bouton. -->
+            <onclick condition="Integer.IsGreater(Container(5005).NumItems,0)">PlayMedia($ESCINFO[Container(5005).ListItemAbsolute(0).FolderPath])</onclick>
+            <onclick>Dialog.Close(movieinformation)</onclick>
+            <visible>!String.IsEmpty(ListItem.Property(raketa.q))</visible>
+          </control>
+          <control type="button" id="22">
+            <width>320</width><height>80</height>
+            <label>$INFO[Container(5005).ListItemAbsolute(1).Label]</label><align>center</align><textoffsetx>16</textoffsetx>
+            <onclick>PlayMedia($ESCINFO[Container(5005).ListItemAbsolute(1).FolderPath])</onclick>
+            <onclick>Dialog.Close(movieinformation)</onclick>
+            <visible>!String.IsEmpty(ListItem.Property(raketa.q)) + Integer.IsGreater(Container(5005).NumItems,1)</visible>
+          </control>
+          <!-- Titres venus d'ailleurs (sans « raketa.q ») : les boutons de Kodi. -->
           <control type="button" id="8">
             <width>300</width><height>80</height>
             <label>$LOCALIZE[31010]</label><align>center</align><textoffsetx>10</textoffsetx>
-            <visible>!String.IsEqual(ListItem.DBType,tvshow) + !String.IsEqual(ListItem.DBType,season)</visible>
+            <visible>String.IsEmpty(ListItem.Property(raketa.q)) + !String.IsEqual(ListItem.DBType,tvshow) + !String.IsEqual(ListItem.DBType,season)</visible>
           </control>
           <control type="button" id="9">
             <width>300</width><height>80</height>
             <label>$LOCALIZE[31011]</label><align>center</align><textoffsetx>10</textoffsetx>
-            <visible>ListItem.IsResumable</visible>
-          </control>
-          <control type="button" id="20">
-            <width>340</width><height>80</height>
-            <label>$LOCALIZE[31352]</label><align>center</align><textoffsetx>10</textoffsetx>
-            <onclick>SetFocus(5010)</onclick>
-            <visible>String.IsEqual(ListItem.DBType,tvshow)</visible>
+            <visible>String.IsEmpty(ListItem.Property(raketa.q)) + ListItem.IsResumable</visible>
           </control>
           <control type="button" id="11">
             <width>320</width><height>80</height>
@@ -81,90 +120,95 @@
         </control>
       </control>
 
-      <!-- Série : saisons -->
+      <!-- Série : les saisons à gauche, les épisodes de la saison surlignée à droite -->
       <control type="group" id="61">
-        <width>1920</width><height>150</height>
+        <width>1920</width><height>520</height>
         <defaultcontrol>5010</defaultcontrol>
         <visible>String.IsEqual(ListItem.DBType,tvshow) + [Integer.IsGreater(Container(5010).NumItems,0) | Container(5010).IsUpdating]</visible>
         <control type="label">
-          <left>140</left><top>10</top><width>1200</width><height>44</height>
+          <left>140</left><top>0</top><width>360</width><height>44</height>
           <font>font14_bold</font><textcolor>text</textcolor>
-          <label>$LOCALIZE[31353]</label>
+          <label>$LOCALIZE[31361]</label>
         </control>
         <control type="list" id="5010">
-          <left>130</left><top>60</top><width>1700</width><height>76</height>
-          <orientation>horizontal</orientation>
-          <onup>100</onup><ondown>5020</ondown>
+          <left>130</left><top>50</top><width>380</width><height>460</height>
+          <orientation>vertical</orientation>
+          <onright>5020</onright><onleft>noop</onleft>
+          <onup>100</onup><ondown>5040</ondown>
           <scrolltime tween="quadratic">200</scrolltime>
           <onclick>SetFocus(5020)</onclick>
           <content>$VAR[InfoSeasonsPath]</content>
-          <itemlayout width="236" height="76">
+          <itemlayout width="380" height="76">
             <control type="image">
-              <left>10</left><top>6</top><width>216</width><height>64</height>
+              <left>6</left><top>6</top><width>360</width><height>64</height>
               <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
             </control>
             <control type="label">
-              <left>10</left><top>6</top><width>216</width><height>64</height>
-              <font>font13_semi</font><textcolor>dim</textcolor><align>center</align><aligny>center</aligny>
+              <left>34</left><top>6</top><width>310</width><height>64</height>
+              <font>font13_semi</font><textcolor>dim</textcolor><aligny>center</aligny>
               <label>$INFO[ListItem.Label]</label>
             </control>
           </itemlayout>
-          <focusedlayout width="236" height="76">
+          <focusedlayout width="380" height="76">
+            <!-- La saison surlignée reste marquée quand on passe aux épisodes. -->
             <control type="image">
-              <left>10</left><top>6</top><width>216</width><height>64</height>
-              <texture border="16">rounded.png</texture><colordiffuse>accent</colordiffuse>
+              <left>6</left><top>6</top><width>360</width><height>64</height>
+              <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
               <visible>Control.HasFocus(5010)</visible>
             </control>
             <control type="image">
-              <left>10</left><top>6</top><width>216</width><height>64</height>
+              <left>6</left><top>6</top><width>360</width><height>64</height>
               <texture border="16">rounded.png</texture><colordiffuse>line</colordiffuse>
               <visible>!Control.HasFocus(5010)</visible>
             </control>
+            <control type="image">
+              <left>6</left><top>20</top><width>6</width><height>36</height>
+              <texture border="3">rounded.png</texture><colordiffuse>accent</colordiffuse>
+              <visible>!Control.HasFocus(5010)</visible>
+            </control>
             <control type="label">
-              <left>10</left><top>6</top><width>216</width><height>64</height>
-              <font>font13_semi</font><align>center</align><aligny>center</aligny>
-              <textcolor>focustext</textcolor>
+              <left>34</left><top>6</top><width>310</width><height>64</height>
+              <font>font13_semi</font><textcolor>focustext</textcolor><aligny>center</aligny>
               <label>$INFO[ListItem.Label]</label>
               <visible>Control.HasFocus(5010)</visible>
             </control>
             <control type="label">
-              <left>10</left><top>6</top><width>216</width><height>64</height>
-              <font>font13_semi</font><align>center</align><aligny>center</aligny>
-              <textcolor>text</textcolor>
+              <left>34</left><top>6</top><width>310</width><height>64</height>
+              <font>font13_semi</font><textcolor>text</textcolor><aligny>center</aligny>
               <label>$INFO[ListItem.Label]</label>
               <visible>!Control.HasFocus(5010)</visible>
             </control>
           </focusedlayout>
         </control>
-      </control>
 
-      <!-- Série : épisodes de la saison choisie -->
-      <control type="group" id="62">
-        <width>1920</width><height>380</height>
-        <defaultcontrol>5020</defaultcontrol>
-        <!-- Visible dès qu'il y a des saisons : Kodi ne charge jamais une rangée cachée, donc les
-             épisodes de la saison choisie ne viendraient pas si la rangée attendait d'en avoir. -->
-        <visible>String.IsEqual(ListItem.DBType,tvshow) + Integer.IsGreater(Container(5010).NumItems,0)</visible>
         <control type="label">
-          <left>140</left><top>4</top><width>1200</width><height>44</height>
+          <left>560</left><top>0</top><width>1260</width><height>44</height>
           <font>font14_bold</font><textcolor>text</textcolor>
-          <label>$INFO[Container(5010).ListItem.Label]</label>
+          <label>$INFO[Container(5010).ListItem.Label]$INFO[Container(5020).NumItems,  ·  , $LOCALIZE[31362]]</label>
+        </control>
+        <control type="label">
+          <left>560</left><top>200</top><width>1260</width><height>60</height>
+          <font>font13</font><textcolor>mute</textcolor>
+          <label>$LOCALIZE[31001]</label>
+          <visible>Container(5020).IsUpdating + Integer.IsEqual(Container(5020).NumItems,0)</visible>
         </control>
         <control type="list" id="5020">
-          <left>120</left><top>44</top><width>1720</width><height>330</height>
-          <orientation>horizontal</orientation>
-          <onup>5010</onup><ondown>5030</ondown>
-          <!-- Kodi laisserait cette page par-dessus la vidéo : on la ferme, puis on ouvre ou on lit. -->
+          <left>550</left><top>50</top><width>1280</width><height>460</height>
+          <orientation>vertical</orientation>
+          <onleft>5010</onleft><onright>noop</onright>
+          <onup>100</onup><ondown>5040</ondown>
+          <scrolltime tween="quadratic">200</scrolltime>
+          <!-- Un clic sur un épisode le lance. Kodi laisserait cette page par-dessus la vidéo :
+               on la ferme d'abord. -->
           <onclick>Dialog.Close(movieinformation)</onclick>
           <onclick condition="ListItem.IsFolder">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath],return)</onclick>
           <onclick condition="!ListItem.IsFolder">PlayMedia($ESCINFO[ListItem.FolderPath])</onclick>
-          <scrolltime tween="quadratic">200</scrolltime>
           <content>$VAR[InfoEpisodesPath]</content>
-          <itemlayout width="424" height="330">
-            <include content="WideTile" />
+          <itemlayout width="1280" height="152">
+            <include content="EpisodeRow" />
           </itemlayout>
-          <focusedlayout width="424" height="330">
-            <include content="WideTile"><param name="focused" value="Control.HasFocus(5020)" /></include>
+          <focusedlayout width="1280" height="152">
+            <include content="EpisodeRow"><param name="focused" value="Control.HasFocus(5020)" /></include>
           </focusedlayout>
         </control>
       </control>
@@ -182,11 +226,8 @@
         <control type="list" id="5030">
           <left>120</left><top>50</top><width>1720</width><height>340</height>
           <orientation>horizontal</orientation>
-          <onup>5020</onup><ondown>5040</ondown>
-          <!-- Kodi laisserait cette page par-dessus la vidéo : on la ferme, puis on ouvre ou on lit. -->
-          <onclick>Dialog.Close(movieinformation)</onclick>
-          <onclick condition="ListItem.IsFolder">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath],return)</onclick>
-          <onclick condition="!ListItem.IsFolder">PlayMedia($ESCINFO[ListItem.FolderPath])</onclick>
+          <onup>100</onup><ondown>5040</ondown>
+          <include content="InfoTitleClick"><param name="list" value="5030" /></include>
           <scrolltime tween="quadratic">200</scrolltime>
           <content>plugin://plugin.video.raketaflow/?a=info_saga&amp;k=$INFO[ListItem.DBType]&amp;id=$INFO[ListItem.UniqueID(tmdb)]</content>
           <itemlayout width="240" height="340"><include content="PosterTile" /></itemlayout>
@@ -209,11 +250,10 @@
         <control type="list" id="5040">
           <left>120</left><top>50</top><width>1720</width><height>340</height>
           <orientation>horizontal</orientation>
-          <onup>5030</onup>
-          <!-- Kodi laisserait cette page par-dessus la vidéo : on la ferme, puis on ouvre ou on lit. -->
-          <onclick>Dialog.Close(movieinformation)</onclick>
-          <onclick condition="ListItem.IsFolder">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath],return)</onclick>
-          <onclick condition="!ListItem.IsFolder">PlayMedia($ESCINFO[ListItem.FolderPath])</onclick>
+          <onup condition="Control.IsVisible(61)">5010</onup>
+          <onup condition="!Control.IsVisible(61) + Control.IsVisible(63)">5030</onup>
+          <onup condition="!Control.IsVisible(61) + !Control.IsVisible(63)">100</onup>
+          <include content="InfoTitleClick"><param name="list" value="5040" /></include>
           <scrolltime tween="quadratic">200</scrolltime>
           <content>plugin://plugin.video.raketaflow/?a=info_similar&amp;k=$INFO[ListItem.DBType]&amp;id=$INFO[ListItem.UniqueID(tmdb)]</content>
           <itemlayout width="240" height="340"><include content="PosterTile" /></itemlayout>

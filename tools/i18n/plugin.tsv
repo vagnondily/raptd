@@ -873,3 +873,9 @@
 33423	This channel answers but Kodi cannot play it. Try another one.	Cette chaîne répond mais Kodi ne sait pas la lire. Essaie-en une autre.
 33424	%s does not answer from your connection (blocked outside its country, or down).	%s ne répond pas depuis ta connexion (bloquée hors de son pays, ou en panne).
 33425	Kodi was closed without « Quit » while nobody was using it (%s), probably by Android: nothing to fix.	Kodi a été fermé sans « Quitter » pendant qu'il ne servait pas (%s), sans doute par Android : rien à corriger.
+33426	Play	Lecture
+33427	Continue	Continuer
+33428	Start over	Recommencer
+33429	Play  S%d · E%d	Lecture  S%d · É%d
+33430	Continue  S%d · E%d	Continuer  S%d · É%d
+33431	From episode 1	Depuis l'épisode 1

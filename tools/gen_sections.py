@@ -322,6 +322,9 @@ def tile_list(n):
         '        <focusposition>0</focusposition><movement>0</movement>',
         '        <scrolltime tween="cubic" easing="out">220</scrolltime>',
         '        <preloaditems>1</preloaditems>',
+        # Un clic sur un film ou une série ouvre sa page (Lecture, saisons, saga…) ; « Continuer » et
+        # « Téléchargements » n'ont pas raketa.page : le clic y reprend la lecture.
+        '        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>',
     ] + ROW_NAV + [
         # Chargement progressif : atteindre la rangée n charge les rangées jusqu'à n + 2.
         '        <onfocus condition="Integer.IsLess(%s,%d)">SetProperty(raketa.depth,%d,home)</onfocus>'
@@ -482,6 +485,7 @@ def touch_home():
             '        <preloaditems>1</preloaditems>',
             '        <onup>SetProperty(raketa.pills,1,home)</onup><onup>%d</onup>' % PILLS,
             '        <onleft>9093</onleft>',
+            '        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>',
             '        <onfocus>ClearProperty(raketa.pills,home)</onfocus>'] + TOUCH_BACK + [
             # pendant le chargement d'un autre catalogue, les anciennes affiches s'estompent
             '        <animation effect="fade" start="100" end="25" time="150" condition="Container(%d).IsUpdating">'
@@ -620,6 +624,47 @@ def timers():
         out.append('    <onstart condition="Control.IsVisible(%d)">SetFocus(%d,$INFO[%s],absolute)</onstart>'
                    % (view, view, prop('scrollpos')))
     out += ['    <onstart>ClearProperty(raketa.scrollpos,home)</onstart>',
+            '  </timer>']
+    # Page d'une série : les deux colonnes s'ouvrent sur la saison et l'épisode à reprendre
+    # (ou S1 · É1). Sans cela, Kodi garde la place de la page précédente (une autre série).
+    # raketa.for : la page à qui appartiennent les boutons (5005), pour ne pas suivre ceux
+    # d'une page précédente. Une seule fois par page (raketa.infoseason / infoep), dans les
+    # 12 premières secondes, et seulement si l'on est encore sur le bouton de lecture : on ne
+    # déplace jamais ce que l'on parcourt. raketa_info_open compte le temps depuis l'ouverture.
+    page_q = 'ListItem.Property(raketa.q)'
+    buttons = 'Container(5005).ListItemAbsolute(0)'
+    fresh = ('Window.IsActive(movieinformation) + Control.HasFocus(21)'
+             ' + !Integer.IsGreater(Skin.TimerElapsedSecs(raketa_info_open),12)'
+             ' + String.IsEqual(%s.Property(raketa.for),%s)' % (buttons, page_q))
+    out += ['  <timer>',
+            '    <name>raketa_info_open</name>',
+            '    <description>Page d\'un titre : temps depuis son ouverture</description>',
+            '    <start reset="true">Window.IsActive(movieinformation)</start>',
+            '    <stop>!Window.IsActive(movieinformation)</stop>',
+            '  </timer>',
+            '  <timer>',
+            '    <name>raketa_info_season</name>',
+            '    <description>Page d\'une série : ouvre la saison à reprendre</description>',
+            '    <start reset="true">%s + Integer.IsGreater(Container(5010).NumItems,0)'
+            ' + !String.IsEmpty(%s.Property(raketa.seasonpos))'
+            ' + !String.IsEqual(Window(Home).Property(raketa.infoseason),%s)</start>' % (fresh, buttons, page_q),
+            '    <stop>!Window.IsActive(movieinformation) | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_info_season),0)</stop>',
+            '    <onstart>SetProperty(raketa.infoseason,$INFO[%s],home)</onstart>' % page_q,
+            '    <onstart>SetFocus(5010,$INFO[%s.Property(raketa.seasonpos)],absolute)</onstart>' % buttons,
+            '    <onstart>SetFocus(21)</onstart>',
+            '  </timer>',
+            '  <timer>',
+            '    <name>raketa_info_episode</name>',
+            '    <description>Page d\'une série : place la colonne sur l\'épisode à reprendre</description>',
+            '    <start reset="true">%s + String.IsEqual(Window(Home).Property(raketa.infoseason),%s)'
+            ' + !String.IsEqual(Window(Home).Property(raketa.infoep),%s)'
+            ' + Integer.IsGreater(Container(5020).NumItems,0)'
+            ' + String.IsEqual(Container(5020).ListItemAbsolute(0).Season,%s.Property(raketa.season))</start>'
+            % (fresh, page_q, page_q, buttons),
+            '    <stop>!Window.IsActive(movieinformation) | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_info_episode),0)</stop>',
+            '    <onstart>SetProperty(raketa.infoep,$INFO[%s],home)</onstart>' % page_q,
+            '    <onstart>SetFocus(5020,$INFO[%s.Property(raketa.epos)],absolute)</onstart>' % buttons,
+            '    <onstart>SetFocus(21)</onstart>',
             '  </timer>']
     # Commandes du lecteur : elles s'effacent seules (5 s en lecture, 15 s en
     # pause), sauf si un menu (audio, sous-titres, source…) est ouvert par-dessus.

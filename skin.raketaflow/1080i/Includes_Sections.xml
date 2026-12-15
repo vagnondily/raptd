@@ -1589,6 +1589,7 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
+        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <onleft>9000</onleft>
         <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),1)">SetProperty(raketa.depth,1,home)</onfocus>
@@ -1640,6 +1641,7 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
+        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <onleft>9000</onleft>
         <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),2)">SetProperty(raketa.depth,2,home)</onfocus>
@@ -1692,6 +1694,7 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
+        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <onleft>9000</onleft>
         <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),3)">SetProperty(raketa.depth,3,home)</onfocus>
@@ -1744,6 +1747,7 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
+        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <onleft>9000</onleft>
         <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),4)">SetProperty(raketa.depth,4,home)</onfocus>
@@ -1796,6 +1800,7 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
+        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <onleft>9000</onleft>
         <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),5)">SetProperty(raketa.depth,5,home)</onfocus>
@@ -1848,6 +1853,7 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
+        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <onleft>9000</onleft>
         <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),6)">SetProperty(raketa.depth,6,home)</onfocus>
@@ -1900,6 +1906,7 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
+        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <onleft>9000</onleft>
         <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),7)">SetProperty(raketa.depth,7,home)</onfocus>
@@ -1952,6 +1959,7 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
+        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <onleft>9000</onleft>
         <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),8)">SetProperty(raketa.depth,8,home)</onfocus>
@@ -2004,6 +2012,7 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
+        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <onleft>9000</onleft>
         <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),9)">SetProperty(raketa.depth,9,home)</onfocus>
@@ -2056,6 +2065,7 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
+        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <onleft>9000</onleft>
         <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),10)">SetProperty(raketa.depth,10,home)</onfocus>
@@ -2108,6 +2118,7 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
+        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <onleft>9000</onleft>
         <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),11)">SetProperty(raketa.depth,11,home)</onfocus>
@@ -2160,6 +2171,7 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
+        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <onleft>9000</onleft>
         <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),12)">SetProperty(raketa.depth,12,home)</onfocus>
@@ -2212,6 +2224,7 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
+        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <onleft>9000</onleft>
         <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),13)">SetProperty(raketa.depth,13,home)</onfocus>
@@ -2264,6 +2277,7 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
+        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <onleft>9000</onleft>
         <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),14)">SetProperty(raketa.depth,14,home)</onfocus>
@@ -2316,6 +2330,7 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
+        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <onleft>9000</onleft>
         <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),15)">SetProperty(raketa.depth,15,home)</onfocus>
@@ -2368,6 +2383,7 @@
         <focusposition>0</focusposition><movement>0</movement>
         <scrolltime tween="cubic" easing="out">220</scrolltime>
         <preloaditems>1</preloaditems>
+        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <onleft>9000</onleft>
         <onback>9000</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),16)">SetProperty(raketa.depth,16,home)</onfocus>
@@ -2523,6 +2539,7 @@
         <preloaditems>1</preloaditems>
         <onup>SetProperty(raketa.pills,1,home)</onup><onup>5900</onup>
         <onleft>9093</onleft>
+        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <onfocus>ClearProperty(raketa.pills,home)</onfocus>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),home)">SetFocus(9099)</onback>
         <animation effect="fade" start="100" end="25" time="150" condition="Container(5950).IsUpdating">Conditional</animation>

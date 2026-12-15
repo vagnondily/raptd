@@ -3499,3 +3499,27 @@ msgstr ""
 msgctxt "#33425"
 msgid "Kodi was closed without « Quit » while nobody was using it (%s), probably by Android: nothing to fix."
 msgstr ""
+
+msgctxt "#33426"
+msgid "Play"
+msgstr ""
+
+msgctxt "#33427"
+msgid "Continue"
+msgstr ""
+
+msgctxt "#33428"
+msgid "Start over"
+msgstr ""
+
+msgctxt "#33429"
+msgid "Play  S%d · E%d"
+msgstr ""
+
+msgctxt "#33430"
+msgid "Continue  S%d · E%d"
+msgstr ""
+
+msgctxt "#33431"
+msgid "From episode 1"
+msgstr ""

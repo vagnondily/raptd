@@ -204,7 +204,20 @@
        sa lecture : chargée comme dossier, elle démarrerait la recherche des liens). -->
   <!-- w=1 : chargées comme une rangée (une page, sans « Réessayer », sans changer la vue de la
        fenêtre Vidéos restée derrière la page du titre). -->
+  <!-- Page d'un titre : « Lecture » tant que ses boutons chargent, puis « Continuer S2 · É5 »… -->
+  <variable name="InfoPlayLabel">
+    <value condition="Integer.IsGreater(Container(5005).NumItems,0)">$INFO[Container(5005).ListItemAbsolute(0).Label]</value>
+    <value>$LOCALIZE[31010]</value>
+  </variable>
+  <!-- Nom d'un épisode sans « S1 E2 » (posé par l'extension), sinon son titre. -->
+  <variable name="EpisodeName">
+    <value condition="!String.IsEmpty(ListItem.Property(raketa.epname))">$INFO[ListItem.Property(raketa.epname)]</value>
+    <value condition="!String.IsEmpty(ListItem.Title)">$INFO[ListItem.Title]</value>
+    <value>$INFO[ListItem.Label]</value>
+  </variable>
   <variable name="InfoSeasonsPath">
+    <!-- Série d'un dossier de la fenêtre Vidéos : son adresse mène à sa page, ses saisons sont à part. -->
+    <value condition="String.IsEqual(ListItem.DBType,tvshow) + !String.IsEmpty(ListItem.Property(raketa.seasons))">$INFO[ListItem.Property(raketa.seasons)]&amp;w=1</value>
     <value condition="String.IsEqual(ListItem.DBType,tvshow) + !String.Contains(ListItem.FolderPath,a=play) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/?)">$INFO[ListItem.FolderPath]&amp;w=1</value>
     <value condition="String.IsEqual(ListItem.DBType,tvshow) + !String.Contains(ListItem.FolderPath,a=play)">$INFO[ListItem.FolderPath]</value>
   </variable>
@@ -330,6 +343,7 @@
   </variable>
 
   <variable name="SettingsHelp">
+    <value condition="Control.HasFocus(138)">$LOCALIZE[31364]</value>
     <value condition="Control.HasFocus(9100) + String.IsEqual(Container(9100).ListItem.Property(cat),play)">$LOCALIZE[31356]</value>
     <value condition="Control.HasFocus(9100) + String.IsEqual(Container(9100).ListItem.Property(cat),tv)">$LOCALIZE[31357]</value>
     <value condition="Control.HasFocus(9100) + String.IsEqual(Container(9100).ListItem.Property(cat),sources)">$LOCALIZE[31358]</value>
@@ -703,6 +717,75 @@
     <value condition="!String.IsEmpty(ListItem.Property(raketa.dl.state))">icons/downloading.png</value>
     <value>icons/bolt.png</value>
   </variable>
+
+  <!-- Page d'un titre : clic sur un titre de la saga ou de « Tu pourrais aimer » : sa page à son
+       tour (« a=page »), ou la lecture si le réglage « Lancer la lecture dès le clic » est choisi.
+       Kodi laisserait la page par-dessus la vidéo : on la ferme d'abord. -->
+  <include name="InfoTitleClick">
+    <onclick>Dialog.Close(movieinformation)</onclick>
+    <onclick condition="!String.IsEmpty(ListItem.Property(raketa.q)) + !Skin.HasSetting(raketa_click_play)">RunPlugin(plugin://plugin.video.raketaflow/?a=page&amp;$INFO[ListItem.Property(raketa.q)])</onclick>
+    <onclick condition="[String.IsEmpty(ListItem.Property(raketa.q)) | Skin.HasSetting(raketa_click_play)] + ListItem.IsFolder">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath],return)</onclick>
+    <onclick condition="[String.IsEmpty(ListItem.Property(raketa.q)) | Skin.HasSetting(raketa_click_play)] + !ListItem.IsFolder">PlayMedia($ESCINFO[ListItem.FolderPath])</onclick>
+  </include>
+
+  <!-- Épisode dans la page d'une série : image, « 3. Le retour », durée, résumé ; « Vu » ou avancement. -->
+  <include name="EpisodeRow">
+    <param name="focused" default="false" />
+    <definition>
+      <control type="image">
+        <left>0</left><top>4</top><width>1270</width><height>144</height>
+        <texture border="16">rounded.png</texture><colordiffuse>panel2</colordiffuse>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="image">
+        <left>12</left><top>12</top><width>228</width><height>128</height>
+        <texture border="16">rounded.png</texture><colordiffuse>line</colordiffuse>
+      </control>
+      <control type="image">
+        <left>12</left><top>12</top><width>228</width><height>128</height>
+        <texture diffuse="mask_landscape.png" background="true">$VAR[WideArt]</texture>
+        <aspectratio>scale</aspectratio>
+      </control>
+      <control type="progress">
+        <left>24</left><top>126</top><width>204</width><height>6</height>
+        <info>ListItem.Property(raketa.markpct)</info>
+        <visible>String.IsEqual(ListItem.Property(raketa.mark),progress)</visible>
+      </control>
+      <control type="group">
+        <left>196</left><top>20</top>
+        <visible>String.IsEqual(ListItem.Property(raketa.mark),watched)</visible>
+        <control type="image">
+          <left>0</left><top>0</top><width>36</width><height>36</height>
+          <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
+        </control>
+        <control type="image">
+          <left>6</left><top>6</top><width>24</width><height>24</height>
+          <texture colordiffuse="FF080B16">icons/check.png</texture>
+        </control>
+      </control>
+      <control type="image">
+        <left>3</left><top>3</top><width>246</width><height>146</height>
+        <texture border="16">focus_ring.png</texture><colordiffuse>focus</colordiffuse>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="label">
+        <left>266</left><top>14</top><width>980</width><height>40</height>
+        <font>font13_semi</font><textcolor>text</textcolor>
+        <label>$INFO[ListItem.Episode,,.  ]$VAR[EpisodeName]</label>
+        <scroll>$PARAM[focused]</scroll>
+      </control>
+      <control type="label">
+        <left>266</left><top>52</top><width>980</width><height>30</height>
+        <font>font12</font><textcolor>mute</textcolor>
+        <label>$INFO[ListItem.Duration(mins),, min]</label>
+      </control>
+      <control type="textbox">
+        <left>266</left><top>82</top><width>980</width><height>60</height>
+        <font>font12</font><textcolor>dim</textcolor>
+        <label>$INFO[ListItem.Plot]</label>
+      </control>
+    </definition>
+  </include>
 
   <include name="WideTile">
     <param name="focused" default="false" />

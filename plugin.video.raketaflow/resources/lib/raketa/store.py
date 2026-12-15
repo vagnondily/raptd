@@ -86,6 +86,10 @@ class ResumeStore(object):
     def get(self, key):
         return self._all().get(key)
 
+    def all(self):
+        """Toutes les reprises {clé: entrée} (page d'un titre : où en est-on de la série)."""
+        return self._all()
+
     def update(self, key, touch=True, **fields):
         """touch=False : complète l'entrée sans changer sa place dans « Continuer » (travail de fond)."""
         with locked(self.path):

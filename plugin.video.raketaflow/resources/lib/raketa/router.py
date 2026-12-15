@@ -12,7 +12,7 @@ import xbmc
 import xbmcgui
 import xbmcplugin
 
-from . import catalog, ctxmenu, kodi, listing, player, vstream
+from . import catalog, ctxmenu, kodi, listing, player, titlepage, vstream
 from .catalog import plugin_url
 from .kodi import T
 
@@ -52,7 +52,9 @@ def _title_menu(entry):
     return menu
 
 
-def _listitem(entry, resume=None, near_end=False, index=None, list_name=None, mark=None):
+def _listitem(entry, resume=None, near_end=False, index=None, list_name=None, mark=None, page=True):
+    """page : un clic sur ce film ou cette série ouvre sa page (pas dans « Continuer » ni
+    « Téléchargements », où le clic reprend la lecture)."""
     item = xbmcgui.ListItem(entry.get('label') or entry.get('title', ''))
     art = catalog.clean_art(entry.get('art'))      # anciens éléments en cache : « False » écarté
     if art:
@@ -72,6 +74,17 @@ def _listitem(entry, resume=None, near_end=False, index=None, list_name=None, ma
         context.append((T(32316), 'RunPlugin(%s)' % manual))
     elif entry.get('playable'):
         item.setProperty('IsPlayable', 'true')
+    if entry.get('kind') == 'episode':
+        from . import episodes
+        item.setProperty('raketa.epname', episodes.episode_name(entry))   # page : « 3. Le retour »
+    query = titlepage.page_query(entry)
+    if query:
+        item.setProperty(titlepage.QUERY, query)          # boutons de la page, page d'une suggestion
+        if page:
+            item.setProperty(titlepage.PAGE, 'true')
+        seasons = titlepage.seasons_path(entry)
+        if seasons:
+            item.setProperty(titlepage.SEASONS, seasons)
     if mark:
         from . import marks
         marks.apply(item, mark, T(33242))               # « Vu », avancement, « S2 · E5 », liste…
@@ -104,12 +117,30 @@ def _end(handle, content, widget, succeeded=True):
         xbmc.executebuiltin('Container.SetViewMode(%d)' % VIEWS[content])
 
 
-def _add(handle, entries, more=False):
+def _opens_page():
+    """Un clic sur un film ou une série ouvre sa page (réglage du skin, oui par défaut)."""
+    return xbmc.getSkinDir() == 'skin.raketaflow' and not xbmc.getCondVisibility(titlepage.CLICK_PLAY)
+
+
+def _add(handle, entries, more=False, page=False):
+    """page : dossier de la fenêtre Vidéos. Le skin n'y voit pas les clics : un film ou une série
+    y mène donc à « a=page », qui ouvre sa page (les rangées de l'accueil le font sans Python)."""
     from . import marks
     last = len(entries) - NEAR_END if more else len(entries) + 1
     known = marks.current() if any(marks.key_of(e) for e in entries) else {}
+    pages = page and _opens_page()
     for index, entry in enumerate(entries):
         item = _listitem(entry, near_end=index >= last, index=index, mark=marks.lookup(known, entry))
+        _add_item(handle, entry, item, pages)
+
+
+def _add_item(handle, entry, item, pages=False):
+    """Ajoute un élément ; pages : un film ou une série y mène à sa page (« a=page »)."""
+    target = titlepage.page_path(entry) if pages else ''
+    if target:
+        item.setProperty('IsPlayable', 'false')         # Kodi lance l'adresse comme une commande
+        xbmcplugin.addDirectoryItem(handle, target, item, False)
+    else:
         xbmcplugin.addDirectoryItem(handle, entry['path'], item, bool(entry.get('folder')))
 
 
@@ -138,7 +169,7 @@ def list_path(handle, path, widget, params=None):
         xbmcplugin.setProperty(handle, 'raketa.more', plugin_url(
             a='browse', u=path, n=params.get('n', ''), an=params.get('an', ''), pages=pages + MORE_PAGES))
         xbmcplugin.setProperty(handle, 'raketa.count', str(len(entries)))
-    _add(handle, entries, more)
+    _add(handle, entries, more, page=not widget)
     if not entries and not hosters and not widget:
         # Rien reçu (site lent, réseau, box occupée) : pas de dossier vide, Kodi reviendrait à
         # l'accueil. On propose de réessayer.
@@ -239,7 +270,7 @@ def list_continue(handle, widget):
                          # numéro TMDB, pas « Dark S01E02 S00E00 » sans numéro.
                          'tmdb': entry.get('tmdb'), 'tvshowtitle': entry.get('show'),
                          'season': entry.get('season'), 'episode': entry.get('episode')}
-        item = _listitem(listing_entry, (entry.get('position', 0), entry.get('total', 0)))
+        item = _listitem(listing_entry, (entry.get('position', 0), entry.get('total', 0)), page=False)
         if entry['key'] in offline and downloads.local_file(entry['key']):
             item.setProperty('raketa.offline', 'true')    # badge « Téléchargé » : sur la box, même sans internet
         elif instant.is_ready(entry, cache.stamp(entry['key'])):
@@ -268,7 +299,8 @@ def list_downloads(handle, widget):
                          'mediatype': 'episode' if entry.get('kind') == 'episode' else 'movie'}
         saved = resume.get(entry['key']) or {}
         position, total = saved.get('position', 0), saved.get('total', 0)
-        item = _listitem(listing_entry, (position, total) if position and total else None, list_name='')
+        item = _listitem(listing_entry, (position, total) if position and total else None, list_name='',
+                         page=False)
         manage = 'RunPlugin(%s)' % plugin_url(a='dl_manage', key=entry['key'])
         if state == downloads.DONE:
             item.setProperty('raketa.offline', 'true')
@@ -300,7 +332,7 @@ def _repair_art(entry):
 def list_because(handle, params, widget):
     from . import recommend
     entries = recommend.similar({'kind': params.get('k'), 'tmdb': params.get('id')}, limit=20)
-    _add(handle, entries)
+    _add(handle, entries, page=not widget)
     _end(handle, 'movies' if not widget else 'videos', widget)
 
 
@@ -313,7 +345,7 @@ def list_foryou(handle, params, widget):
     except Exception as error:          # pas de réseau, vStream absent : rangée vide, jamais d'erreur
         kodi.log('Pour toi (%s) : %s' % (spec, error), xbmc.LOGWARNING)
         entries = []
-    _add(handle, entries)
+    _add(handle, entries, page=not widget)
     _end(handle, catalog.content_type(entries) if not widget and entries else 'videos' if widget else 'movies',
          widget)
 
@@ -343,17 +375,16 @@ def list_found(handle, cat, query, widget):
     from . import marks
     entries = discover.results(query, cat)
     known = marks.current() if any(marks.key_of(e) for e in entries) else {}
+    pages = not widget and _opens_page()
     for entry in entries:
-        folder = bool(entry.get('folder'))
-        item = _listitem(entry, mark=marks.lookup(known, entry))
-        xbmcplugin.addDirectoryItem(handle, entry['path'], item, folder)
+        _add_item(handle, entry, _listitem(entry, mark=marks.lookup(known, entry)), pages)
     _end(handle, catalog.content_type(entries) if cat != 'tv' else 'videos', widget)
 
 
 def list_saga(handle, saga_id, exclude, widget):
     """Rangée « La saga X » : les autres films de la collection, dans l'ordre de sortie."""
     from . import discover
-    _add(handle, discover.other_parts(discover.saga_entries(saga_id), exclude))
+    _add(handle, discover.other_parts(discover.saga_entries(saga_id), exclude), page=not widget)
     _end(handle, 'movies' if not widget else 'videos', widget)
 
 
@@ -376,12 +407,74 @@ def list_info_similar(handle, kind, tmdb):
     _end(handle, 'videos', True)
 
 
+def list_info_play(handle, params, page_q=''):
+    """Page d'un titre : ses boutons de lecture (« Lecture », « Continuer S2 · É5 », « Recommencer »).
+    Le skin lit le texte et l'adresse de chaque élément ; rien n'est lancé ici.
+    page_q : l'adresse de la page, telle que le skin l'a passée. Le skin la compare à celle de la
+    page ouverte pour ne pas suivre les boutons d'une page précédente. Pour une série, la saison
+    et l'épisode du premier bouton disent où ouvrir les deux colonnes (raketa.seasonpos/epos)."""
+    from . import episodes
+    buttons = titlepage.play_buttons(params, player.resume_store().all(), episodes.next_for)
+    show = params.get('k') in ('show', 'tvshow')
+    where = titlepage.open_at(buttons) if show else None
+    for button in buttons:
+        role, left = button['role'], button.get('left') or 0
+        if role == 'restart':
+            label, label2 = T(33428), T(33431) if show else ''
+        elif role == 'resume':
+            label = T(33430) % (button['season'], button['episode']) if show else T(33427)
+            label2 = T(32340) % left if left else ''
+        else:
+            label = T(33429) % (button['season'], button['episode']) if show else T(33426)
+            label2 = ''
+        item = xbmcgui.ListItem(label, label2)
+        item.setProperty('IsPlayable', 'true')
+        item.setProperty('raketa.role', role)
+        item.setProperty('raketa.for', page_q)
+        if where:
+            item.setProperty('raketa.season', str(where['season']))
+            item.setProperty('raketa.seasonpos', str(where['seasonpos']))
+            item.setProperty('raketa.epos', str(where['epos']))
+        xbmcplugin.addDirectoryItem(handle, button['url'], item, False)
+    _end(handle, 'videos', True)
+
+
+def open_page(params):
+    """Ouvre la page d'un film ou d'une série (dossier de la fenêtre Vidéos, suggestion d'une page).
+    Ses images viennent de l'adresse ; le résumé, de la fiche TMDB (gardée 14 jours)."""
+    from . import direct
+    kind = 'show' if params.get('k') in ('show', 'tvshow') else 'movie'
+    tmdb = str(params.get('id') or '')
+    if not tmdb.isdigit() or not params.get('t'):
+        return
+    details = None
+    conf = direct.kodi_config()
+    if conf:
+        try:
+            info = direct.details(conf, 'tv' if kind == 'show' else 'movie', tmdb)
+            made = info and (direct._show_item(conf, info) if kind == 'show' else direct._movie_item(conf, info))
+            details = made or None
+        except Exception as error:      # pas de réseau : la page s'ouvre quand même, sans résumé
+            kodi.log('Page %s : fiche TMDB absente (%s)' % (tmdb, error), xbmc.LOGWARNING)
+    entry = titlepage.page_entry(params, details)
+    from . import marks
+    item = _listitem(entry, mark=marks.lookup(marks.current(), entry))
+    item.setPath(entry['path'])
+    if kind == 'show':
+        try:
+            item.setIsFolder(True)
+        except AttributeError:       # pragma: no cover (Kodi 19)
+            pass
+    xbmcgui.Dialog().info(item)
+
+
 def list_list(handle, name, widget):
     """Une liste de lecture (ou la file « À suivre ») : « Tout lire » puis ses titres."""
     from . import lists
     from . import marks
     items = lists.lists().items(name)
     known = marks.current() if items else {}
+    pages = not widget and _opens_page()
     if items and name != lists.QUEUE:
         play_all = xbmcgui.ListItem(T(32440))        # tuile sans image : le texte s'affiche en grand
         xbmcplugin.addDirectoryItem(handle, plugin_url(a='list_play', n=name), play_all, False)
@@ -391,8 +484,8 @@ def list_list(handle, name, widget):
                  'year': saved.get('year'), 'list_key': saved.get('key'),
                  'mediatype': {'show': 'tvshow', 'episode': 'episode'}.get(saved.get('kind'), 'movie')}
         mark = dict(marks.lookup(known, entry) or {}, saved=False)     # déjà dans cette liste
-        xbmcplugin.addDirectoryItem(handle, entry['path'], _listitem(entry, list_name=name, mark=mark),
-                                    bool(saved.get('folder')))
+        entry['folder'] = bool(saved.get('folder'))
+        _add_item(handle, entry, _listitem(entry, list_name=name, mark=mark), pages)
     _end(handle, 'movies' if not widget else 'videos', widget)
 
 
@@ -650,6 +743,11 @@ def _run(argv, handle, params):
         list_info_saga(handle, params.get('id', ''), params.get('k', 'movie'))
     elif action == 'info_similar':
         list_info_similar(handle, params.get('k', ''), params.get('id', ''))
+    elif action == 'info_play':
+        raw = argv[2][1:] if len(argv) > 2 else ''
+        list_info_play(handle, params, raw.split('&', 1)[1] if raw.startswith('a=info_play&') else '')
+    elif action == 'page':
+        open_page(params)
     elif action == 'tv':
         play_channel(params.get('id', ''))
     elif action == 'tv_row':
