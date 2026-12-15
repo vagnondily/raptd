@@ -556,7 +556,8 @@ def test_no_link_keeps_the_video_and_says_so(monkeypatch):
     flow = _Flow(monkeypatch, ranked=[])
     flow.run()
     assert flow.started == [] and flow.video.stops == 0
-    assert flow.elementum                                        # Elementum essayé (selon le réglage)
+    # Pendant l'épisode, jamais l'écran d'Elementum par-dessus (il coupait la vidéo sans demander).
+    assert flow.elementum == []
     assert flow.notes == ['Aucun lien pour Saison 1 · Épisode 6  ·  Mauvaise image']
     # Bouton « Suivant » grisé, suite gardée : pas de carte « À suivre » qui ne lancerait rien au
     # générique (le service voit l'état « none »).
@@ -663,3 +664,15 @@ def test_countdown_card_leaves_when_next_is_pressed(monkeypatch):
     svc._upnext(object())
     assert card.closed and svc.upnext_dialog is None and started == []
     gauge.close()
+
+
+def test_change_source_search_is_not_taken_for_a_pressed_next(monkeypatch):
+    # Avant : pendant « Changer de source », la fin de l'épisode n'enchaînait plus rien et la carte
+    # « À suivre » se fermait, comme si « Suivant » avait été pressé.
+    home = _Home()
+    monkeypatch.setattr(player.kodi, 'HOME', home)
+    home.props.update({player.PREP: 'Épisode 5', player.PREP_BEAT: str(time.time()),
+                       player.PREP_MODE: 'play', player.PREP_TOKEN: 'show|1|5@src1000.000'})
+    assert not player.preparing_next() and not player.preparing_next('show|1|5')
+    home.props[player.PREP_TOKEN] = 'show|1|6@1000.000'                  # vrai « Suivant »
+    assert player.preparing_next() and player.preparing_next('show|1|6')

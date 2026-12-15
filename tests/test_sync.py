@@ -424,6 +424,21 @@ def _elementum_env(monkeypatch, player, plays):
     monkeypatch.setattr(player, '_play_torrents',
                         lambda handle, entries, info, resume_at=0, state=None: plays.append((handle, entries)) or
                         entries[0].get('works', False))
+    monkeypatch.setattr(player, '_prepared_torrents', lambda info: [])   # rien de préparé avant
+
+
+def test_torrents_prepared_during_the_video_are_used_without_a_new_search(monkeypatch):
+    # Avant : la fin de l'épisode relançait Burst (jusqu'à 2 min) alors que la suite était prête.
+    player = _player(monkeypatch)
+    plays, searched = [], []
+    _elementum_env(monkeypatch, player, plays)
+    monkeypatch.setattr(sync, 'shared_torrent', lambda key: None)
+    monkeypatch.setattr(player, '_known_torrent', lambda info: None)
+    ready = [{'play': TORRENT, 'hash': 'ABC', 'works': True}]
+    monkeypatch.setattr(player, '_prepared_torrents', lambda info: ready)
+    monkeypatch.setattr(player, '_torrent_search', lambda info, dialog: searched.append(1) or 'stop')
+    assert player.try_elementum(-1, {'key': 'k', 'title': 'Dune', 'kind': 'movie'})
+    assert plays == [(-1, ready)] and searched == []
 
 
 def test_shared_torrent_skips_the_burst_search(monkeypatch):
@@ -679,7 +694,7 @@ def test_next_episode_torrent_search_puts_the_same_team_first(monkeypatch):
     monkeypatch.setattr(player.torrents, 'play_url', lambda cand, info: 'plugin://elementum/' + cand['name'])
     monkeypatch.setattr(player.torrents, 'describe', lambda cand: cand['name'])
     monkeypatch.setattr(player, 'without_bad', lambda cands, key, cache=None: list(cands))
-    monkeypatch.setattr(player, 'source_cache', lambda: type('C', (), {'put': lambda self, k, v: None})())
+    monkeypatch.setattr(player, 'source_cache', lambda: type('C', (), {'put': lambda self, k, v: None, 'get': lambda self, k, age=None: None})())
     monkeypatch.setattr(player, 'show_pref',
                         lambda info: {'kind': 'torrent', 'group': 'bon', 'lang': 'fr', 'height': 1080})
     player.try_elementum(-1, {'key': 'ep:1:1:3', 'title': 'Show', 'kind': 'episode', 'show_key': 'show:1'})

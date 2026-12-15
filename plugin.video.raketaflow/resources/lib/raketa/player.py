@@ -1224,6 +1224,15 @@ def _torrent_search(work_info, dialog):
     return torrents.fetch(work_info, should_stop=stop)
 
 
+def _prepared_torrents(work_info):
+    """Torrents classés gardés par une recherche récente (préparation de la suite)."""
+    key = work_info.get('key')
+    if not key:
+        return []
+    cached = (source_cache().get(torrent_cache_key(key), SOURCES_MAX_AGE) or {}).get('ranked') or []
+    return without_bad(cached, key)
+
+
 def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_shared=True, search=True):
     """Réglage « Si vStream ne trouve rien » : chercher en torrent automatiquement, demander ou jamais.
 
@@ -1265,7 +1274,8 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_s
         except Exception as error:
             kodi.log('Règles Elementum : %s' % error, xbmc.LOGWARNING)
         shared = _known_torrent(work_info) if use_shared else None
-        found = 'shared' if shared else _torrent_search(work_info, dialog)
+        prepared = None if shared else _prepared_torrents(work_info)
+        found = 'shared' if shared else ('prepared' if prepared else _torrent_search(work_info, dialog))
     finally:
         dialog.close()
     if found == 'stop':
@@ -1289,6 +1299,19 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_s
         return try_elementum(handle, work_info, resume_at, asked=True, state=state, use_shared=False)
     if found is None:
         return _play_torrents(handle, [{'play': url, 'label': ''}], work_info, resume_at, state)
+    if found == 'prepared':
+        # Torrents déjà cherchés et classés pendant la vidéo (« Suivant », « Changer de source ») :
+        # pas une seconde recherche Burst de 2 min pour la même suite.
+        kodi.log('%s : %d torrents déjà préparés, sans nouvelle recherche' % (title, len(prepared)))
+        if _play_torrents(handle, prepared[:TORRENT_TRIES], work_info, resume_at, state):
+            return True
+        if state is not None and state.get('told'):
+            return False                           # Retour pendant l'essai : on s'arrête là
+        source_cache().put(torrent_cache_key(work_info['key']), {'ranked': []})   # usés : vraie recherche
+        if handle is not None and handle >= 0:
+            _hide_kodi_failure()
+            handle = -1
+        return try_elementum(handle, work_info, resume_at, asked=True, state=state, use_shared=False)
     ranked, rejected, fakes = torrents.rank(found, prefs_from_settings(), work_info)
     ranked = without_bad(ranked, work_info.get('key'))     # torrents signalés « mauvais » pour ce titre
     kodi.log('%s : %d torrents, %d gardés, %d écartés dont %d faux fichiers'
@@ -1808,8 +1831,7 @@ def play_next(auto=False):
         if not xbmcgui.Dialog().yesno(kodi.NAME, T(32319)):
             return
     kodi.HOME.setProperty('raketa.autonext', '1' if auto else '0')
-    if kodi.HOME.getProperty(NEXT_PREFIX + 'via') == 'elementum' and not (
-            kodi.setting_bool('autoplay', True) and xbmc.Player().isPlayingVideo()):
+    if kodi.HOME.getProperty(NEXT_PREFIX + 'via') == 'elementum' and not xbmc.Player().isPlayingVideo():
         # La suite n'existe pas sur les sites vStream et rien ne joue plus (fin de l'épisode) :
         # directement Elementum, sans nouvelle recherche. Pendant l'épisode, elle se prépare derrière
         # lui (play_url ci-dessous) : petite jauge, puis « La suite est prête ».
@@ -1871,7 +1893,12 @@ def preparing_next(key=None):
         return False
     if kodi.HOME.getProperty(PREP_MODE) == 'auto':
         return False            # (« ask » compte : la carte « La suite est prête » est ouverte)
-    return key is None or kodi.HOME.getProperty(PREP_TOKEN).rsplit('@', 1)[0] == key
+    token = kodi.HOME.getProperty(PREP_TOKEN)
+    if '@src' in token:
+        # « Changer de source » cherche pour le titre en cours, pas la suite : le service doit
+        # toujours enchaîner à la fin de l'épisode et garder sa carte « À suivre ».
+        return False
+    return key is None or token.rsplit('@', 1)[0] == key
 
 
 class _Gauge(object):
@@ -2119,9 +2146,12 @@ def _play_behind(params, auto=False, player=None, sleep=None):
             # de recherche coupait l'épisode en cours), avec la même question quand ils sont prêts.
             found = find_torrents_quiet(work_info, cancelled, torrent_progress)
             if found is None and not cancelled():
-                gauge.close()                  # Elementum trop ancien pour une liste : son propre écran
+                # Burst trop long ou Elementum trop ancien pour une liste. Pendant l'épisode (bouton
+                # « Suivant »), jamais l'écran d'Elementum par-dessus : il coupait la vidéo sans
+                # demander. La suite est marquée sans lien ; à la fin de l'épisode, on réessaiera.
+                gauge.close()
                 _mark_next(work_info, 'none')
-                if not try_elementum(-1, work_info, _saved_resume(key)):
+                if (not auto and current.playing()) or not try_elementum(-1, work_info, _saved_resume(key)):
                     kodi.notify(T(33236) % _prep_label(work_info), ms=6000)
                 return
             torrent_list = found or []

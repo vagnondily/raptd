@@ -10,6 +10,9 @@ Rien ici ne parle à Kodi : le rangement se teste seul."""
 
 import re
 
+DEAD = 'dead'                      # = linkcheck.DEAD (pas d'import : linkpref reste sans Kodi)
+LOW_SEEDS = 3                      # = torrents.MIN_SEEDS
+
 PREF_MAX_AGE = 120 * 24 * 3600      # une série reprise après quelques mois garde son genre de lien
 
 _BRACKET = re.compile(u'^\\s*[\\[\\(【]([^\\]\\)】]{2,40})[\\]\\)】]')
@@ -60,6 +63,8 @@ def _score(cand, pref, torrent):
     if lang and cand.get('lang') and cand.get('lang') != lang:
         return 0                                   # une autre langue n'est pas « le même genre »
     if torrent:
+        if cand.get('seeds') is not None and cand.get('seeds', 0) < LOW_SEEDS:
+            return 0                               # presque sans sources : chaque essai peut durer 5 min
         score = 0
         group = release_group(cand.get('name'))
         if group and group == pref.get('group'):
@@ -81,6 +86,8 @@ def same_kind_first(cands, pref, torrent=False):
     autres ensuite, chacune dans l'ordre reçu (qui suit déjà les règles de l'utilisateur)."""
     if not cands or not pref or (pref.get('kind') == 'torrent') != bool(torrent):
         return list(cands or [])
-    scored = [(-_score(c, pref, torrent), i, c) for i, c in enumerate(cands)]
-    scored.sort(key=lambda t: (t[0], t[1]))
-    return [c for _, _, c in scored]
+    # Un lien marqué mort n'est jamais remonté (site du même genre en panne : ses liens morts
+    # passaient devant les vivants et usaient tous les essais).
+    scored = [(c.get('alive') == DEAD, -_score(c, pref, torrent), i, c) for i, c in enumerate(cands)]
+    scored.sort(key=lambda t: t[:3])
+    return [t[3] for t in scored]

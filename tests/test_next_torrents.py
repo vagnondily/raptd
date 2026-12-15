@@ -188,3 +188,22 @@ def test_change_source_searches_while_the_video_plays(monkeypatch):
     assert flow.searches == []                       # épisode en torrent : pas de recherche vStream
     assert chosen and flow.video.stops == 0
     assert not any(k.startswith('raketa.nextprep') for k in flow.home.props)
+
+
+def test_dead_links_of_the_same_site_are_never_moved_up():
+    # Site de l'épisode précédent en panne : ses liens morts passaient devant les vivants.
+    from raketa import linkpref as lp
+    pref = {'kind': 'link', 'site': 'coflix', 'host': 'uqload'}
+    cands = [{'site': 'other', 'host': 'x', 'n': 1},
+             {'site': 'Coflix', 'host': 'uqload', 'alive': 'dead', 'n': 2},
+             {'site': 'Coflix', 'host': 'voe', 'n': 3}]
+    assert [c['n'] for c in lp.same_kind_first(cands, pref)] == [3, 1, 2]
+
+
+def test_a_same_team_torrent_without_seeds_is_not_moved_up():
+    from raketa import linkpref as lp
+    pref = {'kind': 'torrent', 'group': 'anozu'}
+    cands = [{'name': 'Show S01E02 1080p', 'seeds': 50, 'n': 1},
+             {'name': '[AnoZu] Show - 02', 'seeds': 1, 'n': 2},
+             {'name': '[AnoZu] Show - 02 1080p', 'seeds': 20, 'n': 3}]
+    assert [c['n'] for c in lp.same_kind_first(cands, pref, torrent=True)] == [3, 1, 2]
