@@ -3467,3 +3467,7 @@ msgstr ""
 msgctxt "#33417"
 msgid "Close the settings to see your downloads"
 msgstr ""
+
+msgctxt "#33418"
+msgid "Kodi is still busy with a source: try again in a moment"
+msgstr ""

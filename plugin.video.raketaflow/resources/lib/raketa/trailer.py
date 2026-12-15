@@ -158,10 +158,15 @@ class _Events(object):
         self.started = threading.Event()
         self.shown = threading.Event()
         self.over = threading.Event()
+        self.asked_at = time.time()
 
     def play(self, url, item, windowed):
-        if kodi.wait_free(10):            # (Kodi qui attend une autre extension : pas de bande-annonce)
+        """Kodi doit être libre (attendu avant, hors du verrou de Trailer) : sinon rien n'est lancé."""
+        self.asked_at = time.time()
+        if kodi.wait_free(0):
             self.player.play(url, item, windowed)
+        else:
+            self.over.set()               # pas lancée : stop() n'a rien à attendre
 
     def stop(self):
         self.player.stop()
@@ -225,6 +230,10 @@ class Trailer(object):
             return
         if self.before_play is not None and not self.before_play():
             return                      # Kodi n'a pas pu être libéré (recherche passée en arrière-plan)
+        # Kodi qui attend encore une autre extension : on attend ici, hors du verrou (stop() n'attend
+        # jamais derrière cette attente, la vraie vidéo n'est pas retardée).
+        if not kodi.wait_free(10, self.cancelled.is_set):
+            return
         with self.lock:
             if self.cancelled.is_set():
                 return
@@ -286,7 +295,8 @@ class Trailer(object):
                 # Demandée mais pas encore partie : on attend qu'elle parte (ou échoue) pour l'arrêter,
                 # sinon elle partirait après la vraie vidéo et la remplacerait (et Kodi, qui
                 # préparerait les deux à la fois, peut planter).
-                deadline = time.time() + START_WAIT + 2
+                # (compté depuis la demande de la bande-annonce, pas depuis la fin de la recherche)
+                deadline = min(time.time(), getattr(events, 'asked_at', time.time())) + START_WAIT + 2
                 while not events.started.is_set() and not events.over.is_set() and time.time() < deadline:
                     if self.monitor.abortRequested():
                         break

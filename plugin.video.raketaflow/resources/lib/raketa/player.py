@@ -520,7 +520,8 @@ def _stop_current(settle=False):
 
 def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False, report=None):
     """Essaie les sources dans l'ordre. Le premier essai passe par setResolvedUrl si Kodi l'attend.
-    report (dict) reçoit 'cancelled' : True si l'utilisateur a arrêté avec Retour (rien n'a échoué)."""
+    report (dict) reçoit 'cancelled' : True si l'utilisateur a arrêté avec Retour (rien n'a échoué),
+    et 'stuck' : True si Kodi est resté occupé par un hébergeur (les sources restantes non essayées)."""
     if stop_first:
         _stop_current()
     max_tries = max(1, kodi.setting_int('max_tries', 5))
@@ -531,8 +532,9 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
     state = {'resolved': handle is None or handle < 0}
     host_stats = hoststats.load()
     # Un hébergeur que vStream résout encore (Kodi attend sa réponse) : la source suivante n'est
-    # lancée qu'une fois Kodi libre, sinon il quitte net. 90 s en tout pour toute la série d'essais.
-    free_by = time.time() + 90
+    # lancée qu'une fois Kodi libre, sinon il quitte net. Jusqu'à 45 s pour chaque essai ; Kodi
+    # toujours occupé : on s'arrête là (les sources restantes ne sont pas comptées comme mortes).
+    free_wait = 45
 
     def on_try(index, cand):
         text = T(32302) % (index + 1, total, sources.describe(cand))
@@ -557,8 +559,10 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             xbmcplugin.setResolvedUrl(handle, True, item)
             state['resolved'] = True
         else:
-            if not kodi.wait_free(free_by - time.time(), dialog.iscanceled):
-                kodi.log('Kodi attend toujours un hébergeur : pas d\'autre essai', xbmc.LOGWARNING)
+            if not kodi.wait_free(free_wait, dialog.iscanceled):
+                if not dialog.iscanceled():
+                    kodi.log('Kodi attend toujours un hébergeur : pas d\'autre essai', xbmc.LOGWARNING)
+                    state['stuck'] = True
                 return False
             began = time.time()
             watcher.play(path, item)
@@ -576,10 +580,12 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
         return False
 
     try:
-        winner, _ = nextup.try_in_order(candidates, attempt, max_tries, dialog.iscanceled, on_try)
+        winner, _ = nextup.try_in_order(candidates, attempt, max_tries,
+                                        lambda: dialog.iscanceled() or state.get('stuck'), on_try)
     finally:
         if report is not None:
             report['cancelled'] = bool(dialog.iscanceled())
+            report['stuck'] = bool(state.get('stuck'))
         dialog.close()
         clear_loading()
     if winner:
@@ -1069,8 +1075,23 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
         _fail(handle, None)
         offer_manual(work, ranked, work_info, resume_at)
         return
-    if not play_candidates(handle, candidates, work_info, resume_at, stop_first=handle is None or handle < 0):
-        _all_failed(work, ranked, work_info, resume_at)
+    outcome = {}
+    if not play_candidates(handle, candidates, work_info, resume_at, stop_first=handle is None or handle < 0,
+                           report=outcome):
+        _after_all_tried(work, ranked, work_info, resume_at, outcome)
+
+
+def _after_all_tried(work, ranked, work_info, resume_at, outcome):
+    """Aucune source n'a joué. Retour pendant les essais : rien de plus (ni Elementum ni liste de
+    choix). Kodi resté occupé par un hébergeur : les sources restent gardées, on le dit."""
+    if outcome.get('cancelled'):
+        clear_loading()
+        return
+    if outcome.get('stuck'):
+        clear_loading()
+        kodi.notify(T(33418), ms=7000)
+        return
+    _all_failed(work, ranked, work_info, resume_at)
 
 
 def _all_failed(work, ranked, work_info, resume_at):
@@ -1437,8 +1458,13 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
                 kodi.log('%s : Kodi attend toujours une extension, torrent non lancé' % title, xbmc.LOGWARNING)
                 break
             watcher.play(play, item)
-        started = _wait_for_torrent(watcher)
+        waited = {}
+        started = _wait_for_torrent(watcher, outcome=waited)
         kodi.HOME.clearProperty('raketa.loading.torrent')
+        if not started and waited.get('stopped'):
+            kodi.log('%s : mise en mémoire du torrent arrêtée avec Retour' % title)
+            _told(state)
+            break                                  # Retour : ni torrent suivant, ni torrent oublié
         if started:
             playing = _playing_file()
             if not torrents.is_video_path(playing):
@@ -1582,8 +1608,13 @@ def info_from_tag(media_type, show, title, season, episode, year, tmdb, find_sho
     return info
 
 
-def _wait_for_torrent(watcher, timeout=TORRENT_TIMEOUT):
-    """Elementum affiche ses propres fenêtres (recherche, choix, mise en mémoire) : on attend la fin."""
+STOPPED_BY_HAND = 12          # fenêtre d'Elementum fermée moins de 12 s après une touche : Retour
+
+
+def _wait_for_torrent(watcher, timeout=TORRENT_TIMEOUT, outcome=None):
+    """Elementum affiche ses propres fenêtres (recherche, choix, mise en mémoire) : on attend la fin.
+    outcome['stopped'] : sa mise en mémoire a été arrêtée avec Retour (rien n'a échoué)."""
+    outcome = {} if outcome is None else outcome
     begin = time.time()
     idle_since = None
     monitor = kodi.monitor()
@@ -1602,10 +1633,13 @@ def _wait_for_torrent(watcher, timeout=TORRENT_TIMEOUT):
                                       ' | Window.IsVisible(yesnodialog) | Window.IsVisible(okdialog)'
                                       ' | Player.HasMedia | Player.Caching')
         if not busy and time.time() - begin > 8:
+            if idle_since is None and xbmc.getGlobalIdleTime() < STOPPED_BY_HAND:
+                outcome['stopped'] = True          # la fenêtre d'Elementum vient d'être fermée à la main
             idle_since = idle_since or time.time()
             if time.time() - idle_since > 8:
                 return False
         else:
+            outcome.pop('stopped', None)
             idle_since = None
         monitor.waitForAbort(0.5)
     return False
@@ -2141,10 +2175,17 @@ def _play_behind(params, auto=False, player=None, sleep=None, go=False):
         # Même genre de lien que l'épisode précédent : s'il venait d'un torrent (animés surtout), les
         # torrents d'abord, cherchés pendant la vidéo ; vStream seulement s'ils ne donnent rien.
         torrents_first = not instant and _torrents_first(work_info)
+        followed = None
         if torrents_first and not cancelled():
+            # Le service cherche peut-être déjà ces torrents (préparation à mi-épisode) : on suit sa
+            # recherche, puis on reprend sa liste gardée, au lieu d'une seconde recherche Burst.
+            followed = '' if retry else _follow_service(params, gauge, current, cancelled, sleep)
             torrent_list = find_torrents_quiet(work_info, cancelled, torrent_progress) or []
         if not instant and not torrent_list and not cancelled():
-            state = '' if retry else _follow_service(params, gauge, current, cancelled, sleep)
+            if followed is not None:
+                state = followed
+            else:
+                state = '' if retry else _follow_service(params, gauge, current, cancelled, sleep)
             if state != 'none' and not cancelled():
                 ranked, results, dropped, _ = find_ranked(
                     work, key, lambda text, pct: gauge.update(pct * 100 // (SEARCH_SHARE + 5), text),
@@ -2200,10 +2241,12 @@ def _play_behind(params, auto=False, player=None, sleep=None, go=False):
     # sa place pendant la vérification des liens, au lieu de l'accueil et d'une simple barre.
     set_loading(work_info, T(32301))
     if torrent_list and not instant:
-        if _play_torrents(None, torrent_list[:TORRENT_TRIES], work_info, resume_at):
+        outcome = {}
+        if _play_torrents(None, torrent_list[:TORRENT_TRIES], work_info, resume_at, outcome):
             return
-        if torrent_list[0].get('mine'):
-            _forget_torrent(work_info, torrent_list[0])
+        if outcome.get('told'):
+            return                             # Retour : rien n'a échoué, le torrent reste retenu
+        _forget_torrent(work_info, torrent_list[0])    # retenu ici, ou venu d'une autre box : oublié
         play_work(-1, params, resume_at=resume_at)     # aucun n'a démarré : recherche normale, sans reposer la question
         return
     if instant:
@@ -2215,8 +2258,9 @@ def _play_behind(params, auto=False, player=None, sleep=None, go=False):
         _forget_instant(key, instant)
         play_work(-1, params, resume_at=resume_at)   # lien mémorisé mort : recherche normale, sans reposer la question
         return
-    if not play_candidates(-1, ranked, work_info, resume_at, stop_first=True):
-        _all_failed(work, ranked, work_info, resume_at)
+    outcome = {}
+    if not play_candidates(-1, ranked, work_info, resume_at, stop_first=True, report=outcome):
+        _after_all_tried(work, ranked, work_info, resume_at, outcome)
 
 
 def _torrents_first(work_info):

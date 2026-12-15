@@ -172,6 +172,43 @@ def test_previous_episode_in_torrent_means_torrents_first(monkeypatch):
     assert flow.played_torrents
 
 
+def test_torrents_first_follows_the_service_search_before_its_own(monkeypatch):
+    flow = _torrent_flow(monkeypatch, pref={'kind': 'torrent', 'group': 'anozu'})
+    order = []
+    monkeypatch.setattr(player, '_follow_service', lambda *a: order.append('service') or 'ready')
+    real = player.find_torrents_quiet
+    monkeypatch.setattr(player, 'find_torrents_quiet', lambda *a, **k: order.append('burst') or real(*a, **k))
+    flow.run()
+    assert order[:2] == ['service', 'burst'] and order.count('service') == 1 and flow.played_torrents
+
+
+def _failing_torrents(monkeypatch, flow, told):
+    def play_torrents(handle, entries, work_info, resume_at=0, state=None):
+        flow.played_torrents.append({'entries': entries})
+        if told and state is not None:
+            state['told'] = True                    # Retour pendant la mise en mémoire
+        return False
+    monkeypatch.setattr(player, '_play_torrents', play_torrents)
+    forgot, searched = [], []
+    monkeypatch.setattr(player, '_forget_torrent', lambda info, entry: forgot.append(entry.get('hash')))
+    monkeypatch.setattr(player, 'play_work', lambda handle, params, **k: searched.append(1))
+    return forgot, searched
+
+
+def test_back_during_the_next_torrent_keeps_it_and_searches_nothing(monkeypatch):
+    flow = _torrent_flow(monkeypatch)
+    forgot, searched = _failing_torrents(monkeypatch, flow, told=True)
+    flow.run()
+    assert flow.played_torrents and forgot == [] and searched == []
+
+
+def test_a_next_torrent_that_fails_is_forgotten_then_searched(monkeypatch):
+    flow = _torrent_flow(monkeypatch)
+    forgot, searched = _failing_torrents(monkeypatch, flow, told=False)
+    flow.run()
+    assert forgot == ['aaa'] and searched == [1]    # (aussi un torrent venu d'une autre box)
+
+
 def test_nothing_at_all_greys_next_and_the_video_goes_on(monkeypatch):
     flow = _torrent_flow(monkeypatch, torrents=[])
     flow.run()

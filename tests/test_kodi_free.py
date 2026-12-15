@@ -105,5 +105,26 @@ def test_next_source_is_never_started_while_kodi_still_waits(monkeypatch):
     monkeypatch.setattr(player.kodi, 'wait_free', lambda *a, **k: next(free))
     cands = [{'path': 'plugin://vstream/a', 'host': 'a'}, {'path': 'plugin://vstream/b', 'host': 'b'},
              {'path': 'plugin://vstream/c', 'host': 'c'}]
-    assert player.play_candidates(None, cands, {'title': 'T', 'key': ''}) is False
+    report = {}
+    assert player.play_candidates(None, cands, {'title': 'T', 'key': ''}, report=report) is False
     assert _Watcher.plays == ['plugin://vstream/a']      # b et c jamais lancés par-dessus
+    assert report.get('stuck') and not report.get('cancelled')
+    waits = []
+    monkeypatch.setattr(player.kodi, 'wait_free', lambda limit, *a, **k: waits.append(limit) or True)
+    _Watcher.plays = []
+    player.play_candidates(None, cands, {'title': 'T', 'key': ''})
+    assert len(_Watcher.plays) == 3 and waits == [45, 45, 45]     # chaque essai a sa propre attente
+
+
+def test_back_or_busy_kodi_after_the_tries_opens_nothing_else(monkeypatch):
+    seen = []
+    monkeypatch.setattr(player, 'clear_loading', lambda: None)
+    monkeypatch.setattr(player, '_all_failed', lambda *a: seen.append('failed'))
+    monkeypatch.setattr(player.kodi, 'notify', lambda text, **k: seen.append(text))
+    monkeypatch.setattr(player, 'T', lambda n: 'T%d' % n)
+    player._after_all_tried(None, [], {'key': 'k'}, 0, {'cancelled': True})
+    assert seen == []                                   # Retour : ni Elementum ni liste de choix
+    player._after_all_tried(None, [], {'key': 'k'}, 0, {'stuck': True})
+    assert seen == ['T33418']                           # sources gardées, on le dit
+    player._after_all_tried(None, [], {'key': 'k'}, 0, {})
+    assert seen[-1] == 'failed'

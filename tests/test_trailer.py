@@ -416,3 +416,34 @@ def test_trailer_plays_on_a_small_box_too(monkeypatch):
     assert trailer.Trailer({'trailer': 'http://x/t.mp4', 'tmdb': '1'}).wanted()
     monkeypatch.setattr(trailer, 'mode', lambda: trailer.OFF)          # « Désactivée » dans les réglages
     assert not trailer.Trailer({'trailer': 'http://x/t.mp4', 'tmdb': '1'}).wanted()
+
+
+def test_stop_is_not_held_while_the_trailer_waits_for_a_busy_kodi(monkeypatch):
+    # Kodi attend encore une autre extension : la bande-annonce attend hors du verrou, et stop()
+    # (la vraie vidéo trouvée) n'attend pas derrière elle.
+    _flow(monkeypatch)
+    release = threading.Event()
+    monkeypatch.setattr(kodi, 'wait_free', lambda limit=60, should_stop=lambda: False: (
+        release.wait(5) and not should_stop()))
+    preview = trailer.Trailer({'trailer': 'http://x/t.mp4', 'tmdb': '1'})
+    preview.start()
+    time.sleep(0.2)
+    begin = time.time()
+    preview.stop()
+    assert time.time() - begin < 1
+    release.set()
+    time.sleep(0.2)
+    assert _Events.made == []                        # arrêtée avant de partir : jamais lancée
+
+
+def test_stop_waits_for_a_late_trailer_from_its_request_not_from_now(monkeypatch):
+    _flow(monkeypatch)
+    monkeypatch.setattr(trailer, 'START_WAIT', 1.0)
+    _Events.fail = True                              # YouTube prépare encore
+    preview = trailer.Trailer({'trailer': 'http://x/t.mp4', 'tmdb': '1'})
+    preview.start()
+    assert _wait(lambda: _Events.made and _Events.made[0].played)
+    _Events.made[0].asked_at = time.time() - 2.9     # demandée il y a presque 3 s
+    begin = time.time()
+    preview.stop()
+    assert time.time() - begin < 0.6                 # plus besoin d'attendre START_WAIT entier

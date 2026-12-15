@@ -229,10 +229,61 @@ def test_failed_torrents_forget_the_pending_title(home, monkeypatch):
     monkeypatch.setattr(player, 'set_progress', lambda *a, **k: 0)
     monkeypatch.setattr(player, '_Watcher', _Watcher)
     monkeypatch.setattr(player, '_listitem', lambda *a, **k: None)
-    monkeypatch.setattr(player, '_wait_for_torrent', lambda watcher: False)
+    monkeypatch.setattr(player, '_wait_for_torrent', lambda watcher, **kw: False)
     assert player._play_torrents(None, [{'play': 'plugin://plugin.video.elementum/play?uri=x'}],
                                  {'key': 'movie:1', 'title': 'Film'}) is False
     assert home.getProperty(player.ELEMENTUM_PENDING) == ''
+
+
+def test_back_during_torrent_buffering_is_not_a_failure(home, monkeypatch):
+    # La fenêtre de mise en mémoire d'Elementum fermée juste après une touche : c'est Retour.
+    class _Watcher(object):
+        started = error = False
+
+        def is_running(self):
+            return False
+    clock = [1000.0]
+    monkeypatch.setattr(player.time, 'time', lambda: clock[0])
+
+    class _Monitor(object):
+        def abortRequested(self):
+            return False
+
+        def waitForAbort(self, seconds):
+            clock[0] += seconds
+            return False
+    monkeypatch.setattr(kodi, 'monitor', lambda: _Monitor())
+    monkeypatch.setattr(player.xbmc, 'getCondVisibility', lambda cond: False, raising=False)
+    monkeypatch.setattr(player.xbmc, 'getGlobalIdleTime', lambda: 2, raising=False)
+    outcome = {}
+    assert player._wait_for_torrent(_Watcher(), outcome=outcome) is False and outcome.get('stopped')
+    monkeypatch.setattr(player.xbmc, 'getGlobalIdleTime', lambda: 300, raising=False)    # personne n'a touché
+    outcome = {}
+    assert player._wait_for_torrent(_Watcher(), outcome=outcome) is False and not outcome.get('stopped')
+
+
+def test_torrent_loop_stops_without_trying_the_next_after_back(home, monkeypatch):
+    class _Watcher(object):
+        def play(self, url, item):
+            pass
+    monkeypatch.setattr(player, 'T', lambda number: '%s')
+    for name in ('set_loading', 'clear_loading'):
+        monkeypatch.setattr(player, name, lambda *a, **k: None)
+    monkeypatch.setattr(player, 'set_progress', lambda *a, **k: 0)
+    monkeypatch.setattr(player, '_Watcher', _Watcher)
+    monkeypatch.setattr(player, '_listitem', lambda *a, **k: None)
+    monkeypatch.setattr(kodi, 'wait_free', lambda *a: True)
+    tried = []
+
+    def wait(watcher, outcome=None, **kw):
+        tried.append(1)
+        outcome['stopped'] = True
+        return False
+    monkeypatch.setattr(player, '_wait_for_torrent', wait)
+    state = {}
+    entries = [{'play': 'plugin://plugin.video.elementum/play?uri=%d' % n} for n in range(3)]
+    assert player._play_torrents(None, entries, {'key': 'movie:1', 'title': 'Film'}, state=state) is False
+    assert tried == [1] and state.get('told')
 
 
 def test_resume_question_is_not_asked_twice():

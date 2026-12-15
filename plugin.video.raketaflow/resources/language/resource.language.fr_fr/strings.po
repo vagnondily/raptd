@@ -3467,3 +3467,7 @@ msgstr "Mettre à jour Raketa Flow automatiquement (puis proposer de redémarrer
 msgctxt "#33417"
 msgid "Close the settings to see your downloads"
 msgstr "Ferme les réglages pour voir tes téléchargements"
+
+msgctxt "#33418"
+msgid "Kodi is still busy with a source: try again in a moment"
+msgstr "Kodi est encore occupé par une source : réessaie dans un instant"
