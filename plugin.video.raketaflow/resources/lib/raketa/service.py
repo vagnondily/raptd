@@ -1410,9 +1410,10 @@ def _check_foreign_pvr():
 
 
 def _maybe_scan_tv():
-    """Analyse des chaînes au démarrage si la dernière date de plus d'un jour (ou d'une semaine).
-    En arrière-plan, avec moins de connexions, en pause pendant une vidéo, et la TV ne redémarre
-    que si la liste des chaînes a changé."""
+    """Toutes les heures quand rien ne joue. Analyse des chaînes (tests sur la box) si la dernière
+    date de plus d'un jour (ou d'une semaine), en arrière-plan, en pause pendant une vidéo ; la TV ne
+    redémarre que si la liste des chaînes a changé. Sinon, ou si l'analyse automatique est sur
+    « Jamais », la liste de GitHub est reprise dès qu'elle change (aucun test, quelques secondes)."""
     from . import iptvkodi
     if kodi.playing():
         return
@@ -1425,23 +1426,26 @@ def _maybe_scan_tv():
             kodi.log('Analyse TV reprise : %s' % error, xbmc.LOGWARNING)
             kodi.set_activity('')
         return
+    if not iptvkodi.configured_sources():
+        return
     max_age = SCAN_AGES[min(2, max(0, kodi.setting_int('iptv_auto', 1)))]
-    if not max_age or not iptvkodi.configured_sources():
+    if max_age:
+        age = iptvkodi.last_scan_age()
+        changed = iptvkodi.sources_changed()
+        outdated = iptvkodi.scan_outdated()      # Raketa Flow mis à jour avec de nouvelles règles TV
+        if age is None or age > max_age or changed or outdated:
+            kodi.log('Analyse TV automatique%s' % (' (listes changées)' if changed else
+                                                     ' (nouvelle version de Raketa Flow)' if outdated else ''))
+            try:
+                iptvkodi.iptv_scan(background=True)
+            except Exception as error:
+                kodi.log('Analyse TV automatique : %s' % error, xbmc.LOGWARNING)
+                kodi.set_activity('')
+            return
+    # La liste Raketa Flow de GitHub est reprise dès qu'elle est publiée, sans rien retester. Avant
+    # la 2.16.2, « Jamais » coupait aussi cette reprise : la TV restait sur une vieille liste.
+    if not kodi.setting_bool('iptv_github_sync', True):
         return
-    age = iptvkodi.last_scan_age()
-    changed = iptvkodi.sources_changed()
-    outdated = iptvkodi.scan_outdated()      # Raketa Flow mis à jour avec de nouvelles règles TV
-    if age is None or age > max_age or changed or outdated:
-        kodi.log('Analyse TV automatique%s' % (' (listes changées)' if changed else
-                                                 ' (nouvelle version de Raketa Flow)' if outdated else ''))
-        try:
-            iptvkodi.iptv_scan(background=True)
-        except Exception as error:
-            kodi.log('Analyse TV automatique : %s' % error, xbmc.LOGWARNING)
-            kodi.set_activity('')
-        return
-    # Pas d'analyse à faire : la liste Raketa Flow de la nuit est reprise dès qu'elle est publiée,
-    # sans rien retester (quelques secondes).
     try:
         iptvkodi.quick_update()
     except Exception as error:

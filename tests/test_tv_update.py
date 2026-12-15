@@ -11,13 +11,15 @@ sys.path.insert(0, os.path.dirname(__file__))
 from test_player_features import _fake_kodi_modules  # noqa: E402
 
 _fake_kodi_modules()
+import test_sound_and_startup  # noqa: E402  (xbmc.Player factice pour player.py, importé par service)
+PLAYER_STUB = test_sound_and_startup
 from raketa import iptv, iptvkodi, kodi, tvfav, tvtools  # noqa: E402
 
 TODAY = time.strftime('%Y-%m-%d')
 CLEAN = iptvkodi.RAKETA_LIST_BASE + 'raketa-clean.m3u'
 TEXTS = {33222: 'Recherche…', 33223: 'Analyse complète ?', 33224: 'Mises à jour : liste du %s',
          33225: 'Déjà à jour : liste du %s', 33226: 'Chaînes mises à jour le %s à %s', 33227: '%d chaînes',
-         33228: 'liste GitHub du %s', 32604: 'Lecture de %s'}
+         33228: 'liste GitHub du %s', 32604: 'Lecture de %s', 33419: ', vérifiée à %s'}
 
 
 class _Home(object):
@@ -349,3 +351,54 @@ def test_full_scan_does_not_test_channels_already_known_dead(tmp_path, monkeypat
     except _Stop:
         pass
     assert [c['name'] for c in planned] == ['Morte GitHub', 'Morte ici', 'Nouvelle']
+
+
+def test_the_tv_page_shows_when_the_box_last_read_the_github_list(tmp_path, monkeypatch):
+    # « liste GitHub du 14/12 » seule ne dit pas si la box a regardé ce matin : l'heure de la
+    # dernière lecture de GitHub s'affiche, même quand il n'y avait rien de neuf.
+    box = _Box(tmp_path, monkeypatch)
+    monkeypatch.setattr(iptvkodi, 'publish_status', lambda: None)
+    box.scanned()
+    box.publish_github(1000, [('TVM', 'http://gh/tvm', 'MG', TODAY)])
+    assert iptvkodi.quick_update() is True
+    first = box.read_report()['github_checked']
+    assert first
+    report = box.read_report()
+    report['github_checked'] = 1                         # lue il y a longtemps
+    box.report.write_text(json.dumps(report), encoding='utf-8')
+    assert iptvkodi.quick_update() is False              # même liste : rien de neuf…
+    checked = box.read_report()['github_checked']
+    assert checked >= first                              # … mais l'heure de lecture est notée
+    text = iptvkodi.status_text()
+    assert 'liste GitHub du' in text and ', vérifiée à %s' % time.strftime('%H:%M', time.localtime(checked)) in text
+    # Plus d'un jour sans lecture : l'heure n'est plus montrée (elle tromperait).
+    report = box.read_report()
+    report['github_checked'] = int(time.time()) - 2 * 86400
+    assert 'vérifiée' not in iptvkodi.status_text(report)
+
+
+def test_github_list_is_still_taken_when_automatic_testing_is_never(tmp_path, monkeypatch):
+    # « Analyse automatique : Jamais » coupait aussi la reprise de la liste GitHub (qui ne teste
+    # rien) : la TV restait sur une vieille liste. Seule l'analyse sur la box est coupée désormais.
+    from raketa import service
+    box = _Box(tmp_path, monkeypatch, iptv_auto='0')
+    calls = []
+    monkeypatch.setattr(service.kodi, 'playing', lambda: False)
+    monkeypatch.setattr(iptvkodi, 'scan_pending', lambda: False)
+    monkeypatch.setattr(iptvkodi, 'configured_sources', lambda: [('Raketa', CLEAN)])
+    monkeypatch.setattr(iptvkodi, 'last_scan_age', lambda: 10 * 86400)        # très vieille analyse
+    monkeypatch.setattr(iptvkodi, 'sources_changed', lambda: False)
+    monkeypatch.setattr(iptvkodi, 'scan_outdated', lambda: False)
+    monkeypatch.setattr(iptvkodi, 'iptv_scan', lambda **k: calls.append('scan'))
+    monkeypatch.setattr(iptvkodi, 'quick_update', lambda **k: calls.append('github'))
+    service._maybe_scan_tv()
+    assert calls == ['github']                       # pas de tests sur la box, mais la liste de GitHub
+    box.settings['iptv_github_sync'] = 'false'
+    service._maybe_scan_tv()
+    assert calls == ['github']                       # reprise coupée à la main : plus rien
+    box.settings.update({'iptv_auto': '1', 'iptv_github_sync': 'true'})
+    service._maybe_scan_tv()
+    assert calls == ['github', 'scan']               # chaque jour : analyse due, elle passe d'abord
+    monkeypatch.setattr(iptvkodi, 'last_scan_age', lambda: 3600)
+    service._maybe_scan_tv()
+    assert calls == ['github', 'scan', 'github']     # analyse récente : la liste de GitHub seulement

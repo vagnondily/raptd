@@ -5,8 +5,12 @@
 name: Liste TV Raketa Flow
 
 on:
+  # GitHub retarde ou saute parfois une tâche planifiée (le 14/12 : 15 h de retard). Le passage de
+  # 14:17 rattrape celui de la nuit ; le second qui arrive voit la liste du jour déjà publiée et
+  # s'arrête (une seule liste par jour, la TV des box n'est pas relue pour rien).
   schedule:
     - cron: '17 2 * * *'        # chaque nuit, 05:17 à Madagascar
+    - cron: '17 14 * * *'       # rattrapage, 17:17 à Madagascar
   workflow_dispatch:
   push:
     branches: [main]
@@ -31,10 +35,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Liste du jour déjà publiée ?
+        id: today
+        if: github.event_name == 'schedule'
+        run: |
+          published=''
+          if git fetch -q --depth 1 origin iptv-list 2>/dev/null; then
+            published=$(git show FETCH_HEAD:report.json 2>/dev/null \
+              | python3 -c "import json, sys; print(json.load(sys.stdin).get('date', ''))" 2>/dev/null || true)
+          fi
+          if [ "$published" = "$(date -u +%F)" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Liste du $published déjà publiée : rien à refaire." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Tester les chaînes
+        if: steps.today.outputs.skip != 'true'
         run: python3 tools/iptv_clean.py --out out --workers 48 --timeout 10
 
       - name: Publier sur la branche iptv-list
+        if: steps.today.outputs.skip != 'true'
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

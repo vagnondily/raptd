@@ -217,8 +217,8 @@ msgid "Channels tested at once"
 msgstr "Chaînes testées en même temps"
 
 msgctxt "#32064"
-msgid "Automatic update"
-msgstr "Mise à jour automatique"
+msgid "Automatic channel test on this box"
+msgstr "Analyse automatique des chaînes sur cette box"
 
 msgctxt "#32065"
 msgid "Never"
@@ -3471,3 +3471,11 @@ msgstr "Ferme les réglages pour voir tes téléchargements"
 msgctxt "#33418"
 msgid "Kodi is still busy with a source: try again in a moment"
 msgstr "Kodi est encore occupé par une source : réessaie dans un instant"
+
+msgctxt "#33419"
+msgid ", checked at %s"
+msgstr ", vérifiée à %s"
+
+msgctxt "#33420"
+msgid "Take GitHub's newer channel list as soon as it is out (no test, even with \"Never\")"
+msgstr "Reprendre la liste de GitHub dès qu'elle est publiée (sans test, même sur « Jamais »)"

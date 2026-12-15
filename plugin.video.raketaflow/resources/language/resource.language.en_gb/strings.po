@@ -217,7 +217,7 @@ msgid "Channels tested at once"
 msgstr ""
 
 msgctxt "#32064"
-msgid "Automatic update"
+msgid "Automatic channel test on this box"
 msgstr ""
 
 msgctxt "#32065"
@@ -3470,4 +3470,12 @@ msgstr ""
 
 msgctxt "#33418"
 msgid "Kodi is still busy with a source: try again in a moment"
+msgstr ""
+
+msgctxt "#33419"
+msgid ", checked at %s"
+msgstr ""
+
+msgctxt "#33420"
+msgid "Take GitHub's newer channel list as soon as it is out (no test, even with \"Never\")"
 msgstr ""

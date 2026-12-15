@@ -52,7 +52,7 @@
 32061	One version per channel (the best)	Une seule version par chaîne (la meilleure)
 32062	Test timeout per channel (seconds)	Délai de test par chaîne (secondes)
 32063	Channels tested at once	Chaînes testées en même temps
-32064	Automatic update	Mise à jour automatique
+32064	Automatic channel test on this box	Analyse automatique des chaînes sur cette box
 32065	Never	Jamais
 32066	At start-up, once a day	Au démarrage, une fois par jour
 32067	At start-up, once a week	Au démarrage, une fois par semaine
@@ -866,3 +866,5 @@
 33416	Update Raketa Flow automatically (then offer to restart, never during a video)	Mettre à jour Raketa Flow automatiquement (puis proposer de redémarrer, jamais pendant une vidéo)
 33417	Close the settings to see your downloads	Ferme les réglages pour voir tes téléchargements
 33418	Kodi is still busy with a source: try again in a moment	Kodi est encore occupé par une source : réessaie dans un instant
+33419	, checked at %s	, vérifiée à %s
+33420	Take GitHub's newer channel list as soon as it is out (no test, even with "Never")	Reprendre la liste de GitHub dès qu'elle est publiée (sans test, même sur « Jamais »)

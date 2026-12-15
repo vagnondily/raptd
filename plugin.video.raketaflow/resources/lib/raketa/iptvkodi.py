@@ -530,6 +530,7 @@ def _iptv_scan(background=False, interactive=False):
         # Liste Raketa Flow injoignable : pas de version notée, la mise à jour rapide la reprendra.
         'raketa_version': '' if raketa_failed else list_version(github_report),
         'raketa_date': '' if raketa_failed else github_report.get('date', ''),
+        'github_checked': int(time.time()) if github_report and not raketa_failed else 0,
         'guide_local': guide if guide != epg else '', 'guide_retry': guide_retry,
         'groups': _group_counts(kept),
         'sources': [{'name': n, 'url': u} for n, u in sources],
@@ -883,6 +884,7 @@ def quick_update(force=False, interactive=False):
     if not version:
         return None
     if version == report.get('raketa_version') and not force:
+        _note_checked(report)        # « vérifiée à 06:10 » : la box a bien regardé, rien de neuf
         return False
     try:
         found = iptv.parse_m3u(iptv.load_playlist(raketa[1], timeout=25), raketa[0])
@@ -917,7 +919,8 @@ def quick_update(force=False, interactive=False):
     tvtools.publish()
     changed = _read_text(m3u_path) != before
     report.update({'raketa_version': version, 'raketa_date': github.get('date', ''),
-                   'quick_time': int(time.time()), 'groups': _group_counts(kept)})
+                   'quick_time': int(time.time()), 'github_checked': int(time.time()),
+                   'groups': _group_counts(kept)})
     report.setdefault('stats', {})['kept'] = len(kept)
     from .store import _write
     _write(report_path, report)
@@ -933,6 +936,14 @@ def quick_update(force=False, interactive=False):
             request_tv_reload('liste Raketa Flow du %s' % github.get('date', '?'))
     publish_status()
     return changed
+
+
+def _note_checked(report):
+    """Heure à laquelle la box a lu la liste GitHub (montrée sur la page TV)."""
+    report['github_checked'] = int(time.time())
+    from .store import _write
+    _write(_paths()[1], report)
+    publish_status()
 
 
 def check_now():
@@ -1005,6 +1016,9 @@ def status_text(report=None):
         text += '  ·  ' + T(33227) % count
     if report.get('raketa_date'):
         text += '  ·  ' + T(33228) % _day(report['raketa_date'])
+        checked = int(report.get('github_checked') or 0)
+        if checked and time.time() - checked < 86400:
+            text += T(33419) % time.strftime('%H:%M', time.localtime(checked))
     return text
 
 
