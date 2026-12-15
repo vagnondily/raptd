@@ -128,6 +128,7 @@
   <category label="32090">
     <setting id="burst_sources" type="enum" label="32750" lvalues="32751|32752|32753" default="0" />
     <setting id="burst_applied" type="text" label="" default="" visible="false" />
+    <setting id="elementum_library" type="bool" label="" default="false" visible="false" />
     <setting id="torrent_folder" type="folder" source="auto" option="writeable" label="32091" default="" />
     <setting type="action" label="32092" action="RunPlugin(plugin://plugin.video.raketaflow/?a=elementum_apply)" />
     <setting type="action" label="32093" action="RunPlugin(plugin://plugin.video.raketaflow/?a=trakt_auth)" />

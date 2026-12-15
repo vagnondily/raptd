@@ -891,16 +891,23 @@ def quick_update(force=False, interactive=False):
     except Exception as error:
         kodi.log('Liste Raketa Flow illisible : %s' % error, xbmc.LOGWARNING)
         return None
-    ready = []
+    ready, gone_here = [], 0
+    dead = load_dead()
+    favourites, lang, starred = _order_prefs()
     for channel in found:
         checked = iptv.checked_probe(channel)
-        if checked:
-            channel['probe'] = checked
-            ready.append(channel)
+        if not checked:
+            continue
+        if iptv.url_key(channel['url']) in dead and not protected_channel(channel, favourites, starred):
+            gone_here += 1        # morte depuis cette box (bloquée ici) : une autre adresse est prise
+            continue
+        channel['probe'] = checked
+        ready.append(channel)
+    if gone_here:
+        kodi.log('Liste Raketa Flow : %d chaînes mortes sur cette box écartées' % gone_here)
     if not ready:
         kodi.log('Liste Raketa Flow : aucune chaîne vérifiée récemment, analyse complète nécessaire')
         return None
-    favourites, lang, starred = _order_prefs()
     ready, _ = iptvorg.test_order(ready, favourites, lang, ready_cap(), favourite_names=starred)
     seen, combined = set(), []
     for channel in ready + own:
@@ -1134,6 +1141,76 @@ def save_dead(channels, previous, now=None):
     from .store import _write
     _write(_dead_path(), {'time': int(now), 'dead': dead})
     return len(dead)
+
+
+# --- Chaîne qui ne s'ouvre pas sur cette box -------------------------------------------------------
+
+OPEN_PROBE_TIMEOUT = 7          # s par requête du test fait pendant qu'une chaîne s'ouvre
+
+
+def channel_by_name(name, text=None):
+    """La chaîne de la liste de la TV qui porte ce nom (comme parse_m3u la donne), ou None."""
+    from . import tvfav
+    wanted = tvfav.key(name)
+    if not wanted:
+        return None
+    text = _read_text(_paths()[0]) if text is None else text
+    for block in tvtools.parse_blocks(text or '')[1]:
+        if tvfav.key(iptv.split_extinf(block[0])[1]) == wanted:
+            found = iptv.parse_m3u('#EXTM3U\n' + '\n'.join(block))
+            return found[0] if found else None
+    return None
+
+
+def check_channel(name, timeout=OPEN_PROBE_TIMEOUT):
+    """(chaîne, résultat du test) : la box teste elle-même le flux d'une chaîne de la TV.
+    (None, None) si la chaîne n'est pas dans la liste ou ne se teste pas (plugin://, rtmp…)."""
+    try:
+        channel = channel_by_name(name)
+    except Exception as error:
+        kodi.log('Chaîne %s : liste illisible (%s)' % (name, error), xbmc.LOGWARNING)
+        return None, None
+    if not channel or not iptv.testable(channel.get('url')):
+        return None, None
+    return channel, iptv.probe(channel, timeout=timeout)
+
+
+def protected_channel(channel, favourites=None, starred=None):
+    """Chaîne principale ★ ou d'un pays favori (Madagascar) : jamais retirée sur un seul échec,
+    elle est retestée à chaque analyse (une chaîne locale peut avoir une panne passagère)."""
+    from . import tvfav
+    if favourites is None or starred is None:
+        favourites, _, starred = _order_prefs()
+    countries = set(c.strip().lower() for c in favourites if c and c.strip())
+    keys = set(tvfav.key(n) for n in starred or ())
+    return tvfav.key(channel.get('name')) in keys or iptvorg.country_of(channel) in countries
+
+
+def note_dead_here(channel, now=None):
+    """La box vient de vérifier qu'une chaîne ne marche pas depuis sa connexion (bloquée hors de son
+    pays, ou serveur en panne) : notée morte pour 3 jours et retirée de la TV. La prochaine mise à
+    jour de la liste reprend une autre adresse de la même chaîne s'il y en a une. Les chaînes
+    principales ★ et celles des pays favoris restent. True si la chaîne a été retirée."""
+    if protected_channel(channel):
+        return False
+    now = now or time.time()
+    dead = load_dead(now)
+    dead[iptv.url_key(channel['url'])] = now
+    from .store import _write
+    _write(_dead_path(), {'time': int(now), 'dead': dead})
+    report = _read_report()
+    if report and report.get('raketa_version'):
+        report['raketa_version'] = ''       # la liste GitHub sera reprise (sans cette adresse) au repos
+        _write(_paths()[1], report)
+    tvtools.publish()
+    request_tv_reload('chaîne %s morte ici' % channel.get('name', '?'))
+    kodi.log('Chaîne %s : ne marche pas depuis cette box, retirée pour 3 jours' % channel.get('name', '?'))
+    return True
+
+
+def dead_here_keys(now=None):
+    """Empreintes des chaînes mortes sur cette box (moins de 3 jours)."""
+    return set(load_dead(now))
 
 
 def skip_known(channels, tested, dead, favourites=(), starred=()):

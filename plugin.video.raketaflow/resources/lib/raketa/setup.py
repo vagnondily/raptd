@@ -6,6 +6,7 @@ extras (YouTube, Catch-up TV & More, Trakt) et la partie torrent (Elementum + Bu
 TMDb Helper). Puis la langue, le clavier, la mémoire de lecture et l'écran de démarrage.
 """
 import os
+import re
 import time
 
 import xbmc
@@ -437,7 +438,32 @@ def elementum_rules():
         # l'utilisateur a déjà mis dans « Bloquer » sont gardés.
         'require_release_type': 'true', 'additional_filters': 'true', 'block': burst_block,
     }
+    if kodi.setting_bool('elementum_library', False):
+        elementum['local_force_library'] = 'true'           # Android 10+ : son programme ne peut pas tourner
     return {ELEMENTUM: elementum, BURST: burst}
+
+
+ELEMENTUM_DENIED = re.compile(r'\[plugin\.video\.elementum\].*Unable to start binary.*(?:Errno 13|Permission denied)',
+                              re.I)
+
+
+def elementum_library_if_needed(lines=None):
+    """Android 10 et plus (téléphones, box récentes) refusent de lancer le programme d'Elementum
+    (« Permission denied ») : Elementum démarre alors en mode bibliothèque, mais seulement après cet
+    échec, noté en erreur critique à chaque démarrage. Vu une fois dans le journal de Kodi, Elementum
+    est réglé pour démarrer directement en mode bibliothèque. True si c'est fait maintenant."""
+    if kodi.setting_bool('elementum_library', False):
+        return False
+    if lines is None:
+        from . import problems
+        lines = problems.read_tail(problems.kodi_log_path(), 256 * 1024)
+    if not any(ELEMENTUM_DENIED.search(line) for line in lines or ()):
+        return False
+    kodi.set_setting('elementum_library', 'true')
+    kodi.log('Elementum : son programme ne peut pas tourner sur cet appareil (Android 10 ou plus), '
+             'il démarrera directement en mode bibliothèque')
+    apply_elementum_rules()        # écrit tout de suite si Elementum est éveillé, sinon à son réveil
+    return True
 
 
 def burst_block(current):

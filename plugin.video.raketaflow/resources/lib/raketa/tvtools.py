@@ -48,20 +48,33 @@ def channels_of(text):
     return [dict(block_info(b), block=b) for b in parse_blocks(text)[1]]
 
 
-def filter_m3u(text, hidden=(), countries=(), keep=()):
+def block_url(block):
+    lines = [line.strip() for line in block if line.strip() and not line.startswith('#')]
+    return lines[-1] if lines else ''
+
+
+def filter_m3u(text, hidden=(), countries=(), keep=(), dead=(), home=()):
     """La liste sans les chaînes masquées ni celles des pays non choisis.
 
     hidden : noms des chaînes masquées ; countries : codes des pays gardés (vide = tous ;
-    UNKNOWN pour les chaînes sans pays) ; keep : noms toujours gardés (chaînes principales)."""
+    UNKNOWN pour les chaînes sans pays) ; keep : noms toujours gardés (chaînes principales) ;
+    dead : empreintes des adresses mortes sur cette box (retirées, sauf chaînes principales et
+    chaînes des pays favoris `home`)."""
     hidden = set(tvfav.key(n) for n in hidden)
     keep = set(tvfav.key(n) for n in keep)
     countries = set(c.lower() for c in countries if c)
+    dead = set(dead or ())
+    home = set(c.lower() for c in home if c)
     header, blocks = parse_blocks(text)
     out = list(header)
     for block in blocks:
         info = block_info(block)
-        if info['key'] in keep or (info['key'] not in hidden
-                                   and (not countries or info['country'] in countries)):
+        if info['key'] in keep:
+            out.extend(block)
+            continue
+        if dead and info['country'] not in home and iptv.url_key(block_url(block)) in dead:
+            continue                     # ne marche pas depuis cette box (retestée dans 3 jours)
+        if info['key'] not in hidden and (not countries or info['country'] in countries):
             out.extend(block)
     return '\n'.join(out) + '\n'
 
@@ -181,7 +194,12 @@ def publish():
         return 0
     data = choices().load()
     names = tvfav.favourites().names()
-    filtered = filter_m3u(text, data['hidden'], data['countries'], keep=names)
+    try:
+        dead, home = iptvkodi.dead_here_keys(), iptvkodi.favourite_countries()
+    except Exception as error:
+        kodi_log('Chaînes mortes sur cette box illisibles : %s' % error)
+        dead, home = (), ()
+    filtered = filter_m3u(text, data['hidden'], data['countries'], keep=names, dead=dead, home=home)
     if not parse_blocks(filtered)[1]:
         # Tout est masqué : une TV sans aucune chaîne resterait bloquée au démarrage (« PVR manager
         # is starting up »). Les choix sont gardés mais pas appliqués.

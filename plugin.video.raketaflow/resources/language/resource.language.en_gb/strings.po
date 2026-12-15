@@ -3479,3 +3479,23 @@ msgstr ""
 msgctxt "#33420"
 msgid "Take GitHub's newer channel list as soon as it is out (no test, even with \"Never\")"
 msgstr ""
+
+msgctxt "#33421"
+msgid "%s does not work from your connection: removed from your list for 3 days."
+msgstr ""
+
+msgctxt "#33422"
+msgid "Internet is not answering: check the connection, then try again."
+msgstr ""
+
+msgctxt "#33423"
+msgid "This channel answers but Kodi cannot play it. Try another one."
+msgstr ""
+
+msgctxt "#33424"
+msgid "%s does not answer from your connection (blocked outside its country, or down)."
+msgstr ""
+
+msgctxt "#33425"
+msgid "Kodi was closed without « Quit » while nobody was using it (%s), probably by Android: nothing to fix."
+msgstr ""

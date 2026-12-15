@@ -16,6 +16,7 @@ from .kodi import T
 BEAT_EVERY = 60            # s : l'état de la session est noté une fois par minute
 LOW_MEMORY_MB = 90         # en dessous, les travaux de fond attendent (la box est à bout)
 RECENT_ERRORS = 120        # s : seules les erreurs des 2 dernières minutes avant l'arrêt comptent
+UNUSED_GAP = 30 * 60       # s : relancé si longtemps après son dernier signe de vie, Kodi ne servait plus
 STAMP = re.compile(r'(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)')
 CLEAN_MARKS = ('Exiting the application', 'application stopped', 'Application stopped')
 ERROR_LINE = re.compile(r'\b(error|fatal|critical)\s*<|Traceback|Segmentation|SIGSEGV|SIGABRT|'
@@ -28,6 +29,24 @@ def _flag_path():
 
 def report_path():
     return kodi.profile_path('last_stop.txt')
+
+
+def quiet_path():
+    """Présent quand le dernier arrêt n'était pas un plantage (Kodi fermé pendant qu'il ne servait pas)."""
+    return kodi.profile_path('last_stop.quiet')
+
+
+def closed_unused(report, flag, now):
+    """Arrêt sans aucune erreur, sans vidéo ni chaîne en cours, et Kodi relancé longtemps après son
+    dernier signe de vie : Android l'a fermé en arrière-plan (téléphone, box qui manque de mémoire)
+    ou la box a été débranchée pendant qu'elle ne servait pas. Pas un plantage à signaler."""
+    if not report or flag.get('frozen'):
+        return False
+    when = flag.get('beat') or flag.get('started') or 0
+    doing = flag.get('doing') or ''
+    if not when or now - when < UNUSED_GAP or T(33177) in doing or T(33178) in doing:
+        return False
+    return T(33175) not in report         # aucune erreur dans la fin du journal de Kodi
 
 
 def read_flag(path=None):
@@ -136,15 +155,22 @@ def start(now=None, report=True):
         kodi.log('Arrêt précédent : analyse impossible (%s)' % error, xbmc.LOGWARNING)
     report = found
     cleaned = []
-    if report:
+    if report and closed_unused(report, previous, now):
+        # Rien de cassé : pas de cache vidé, pas de mode prudent, pas d'alerte. Une ligne pour le
+        # journal (détails), hors du résumé « En bref ».
+        when = previous.get('beat') or previous.get('started') or now
+        report = [T(33425) % time.strftime('%d/%m %H:%M', time.localtime(when))] + report[1:]
+        _write_report(report, quiet=True)
+        kodi.log('Arrêt précédent : %s' % report[0])
+        report = []
+    elif report:
         try:
             from . import recover
             cleaned = recover.after_crash(previous, now)   # caches vidés, mode prudent si ça replante
         except Exception as error:
             kodi.log('Récupération après l’arrêt brusque : %s' % error, xbmc.LOGWARNING)
         report = report[:1] + cleaned + report[1:]
-        with open(report_path(), 'w', encoding='utf-8') as handle:
-            handle.write('\n'.join(report) + '\n')
+        _write_report(report, quiet=False)
         for line in report[:4]:
             kodi.log('Arrêt brusque précédent : %s' % line.strip())
         if previous.get('frozen_quit'):
@@ -156,6 +182,23 @@ def start(now=None, report=True):
     write_flag({'running': True, 'started': now, 'beat': now, 'free_mb': free_mb(), 'doing': '',
                 'version': kodi.ADDON.getAddonInfo('version')})
     return bool(report)
+
+
+def _write_report(lines, quiet):
+    with open(report_path(), 'w', encoding='utf-8') as handle:
+        handle.write('\n'.join(lines) + '\n')
+    try:
+        if quiet:
+            with open(quiet_path(), 'w', encoding='utf-8') as handle:
+                handle.write('1')
+        elif os.path.exists(quiet_path()):
+            os.remove(quiet_path())
+    except (IOError, OSError):
+        pass
+
+
+def last_stop_was_quiet():
+    return os.path.exists(quiet_path())
 
 
 def beat(now=None):

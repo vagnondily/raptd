@@ -197,6 +197,7 @@ def test_sudden_stop_without_error_points_to_android_memory(monkeypatch):
 def _watch_files(tmp_path, monkeypatch, old_log):
     monkeypatch.setattr(crashwatch, '_flag_path', lambda: str(tmp_path / 'session.json'))
     monkeypatch.setattr(crashwatch, 'report_path', lambda: str(tmp_path / 'last_stop.txt'))
+    monkeypatch.setattr(crashwatch, 'quiet_path', lambda: str(tmp_path / 'last_stop.quiet'))
     monkeypatch.setattr(crashwatch, '_old_log_lines', lambda: old_log)
     monkeypatch.setattr(crashwatch, 'free_mb', lambda: 180)
     monkeypatch.setattr(crashwatch, 'doing_now', lambda: 'Accueil')

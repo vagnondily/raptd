@@ -389,7 +389,7 @@ def show_log():
     parts = ['Raketa Flow %s' % kodi.ADDON.getAddonInfo('version')]
     stop = crashwatch.last_report()     # dernier arrêt brusque de Kodi : sa 1re ligne dans « En bref »
     brief = problems.summary(lines, enabled=kodi.addon_enabled)
-    if stop:
+    if stop and not crashwatch.last_stop_was_quiet():   # Kodi fermé pendant qu'il ne servait pas : rien à dire
         brief = ['• ' + stop.splitlines()[0]] + brief
     parts.append('%s\n%s' % (T(33390), '\n'.join(brief) if brief else T(33391)))
     parts.append('%s\n%s' % (T(33392), '\n'.join(problems.raw_lines(lines)) or '-'))
