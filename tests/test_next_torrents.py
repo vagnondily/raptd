@@ -240,3 +240,18 @@ def test_a_same_team_torrent_without_seeds_is_not_moved_up():
              {'name': '[AnoZu] Show - 02', 'seeds': 1, 'n': 2},
              {'name': '[AnoZu] Show - 02 1080p', 'seeds': 20, 'n': 3}]
     assert [c['n'] for c in lp.same_kind_first(cands, pref, torrent=True)] == [3, 1, 2]
+
+
+def test_a_torrent_chosen_here_wins_over_another_box_link(monkeypatch):
+    # Lien L joué, puis torrent T choisi à la main : la fois suivante, L (encore partagé) revenait.
+    from raketa import downloads
+    monkeypatch.setattr(downloads, 'local_file', lambda key: None)
+    monkeypatch.setattr(player.kodi, 'setting_bool', lambda key, default=False: default)
+
+    class _Store(object):
+        def get(self, key):
+            return {'last_source': '', 'last_torrent': dict(TORRENT)}
+    monkeypatch.setattr(player, 'resume_store', lambda: _Store())
+    monkeypatch.setattr(player, '_shared_link', lambda key: {'path': 'plugin://plugin.video.vstream/?L',
+                                                             'info': {'host': 'voe'}})
+    assert player._instant_source(NEXT_KEY) is None

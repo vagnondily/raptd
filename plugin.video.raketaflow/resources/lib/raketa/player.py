@@ -28,7 +28,7 @@ PLAYING_PROPERTY = 'raketa.playing'
 NEXT_PREFIX = 'raketa.next.'
 NEXT_KEYS = ('url', 'name', 'label', 'thumb', 'fanart', 'plot', 'state', 'queue', 'via')
 NEXT_PROGRESS = ('pct', 'step', 'beat')      # avancement de la préparation faite par le service
-LOADING_KEYS = ('title', 'sub', 'fanart', 'poster', 'logo', 'meta', 'plot', 'criteria', 'status', 'pct', 'step')
+LOADING_KEYS = ('title', 'sub', 'fanart', 'poster', 'logo', 'meta', 'plot', 'criteria', 'status', 'pct', 'step', 'torrent')
 SEARCH_SHARE = 75      # la recherche des sites remplit les 3/4 de la barre, les essais de liens le reste
 SOURCES_MAX_AGE = 3 * 3600
 CHECK_TOP = 8           # sources vérifiées avant lecture
@@ -869,8 +869,10 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
     remembered = saved.get('last_source')
     remembered_info = saved.get('last_source_info') or {}
     shared = None
-    if not remembered and not manual:
-        shared = _shared_link(key)            # trouvé par une autre box reliée : pas de recherche
+    if not remembered and not manual and not saved.get('last_torrent'):
+        # Trouvé par une autre box reliée : pas de recherche. Jamais devant le torrent que cette
+        # box a choisi en dernier (il relançait l'ancien lien partagé à la place).
+        shared = _shared_link(key)
         if shared:
             remembered, remembered_info = shared['path'], shared['info']
     tried = None
@@ -2285,6 +2287,8 @@ def _instant_source(key):
         cand = dict(saved.get('last_source_info') or {}, path=remembered)
         cand.setdefault('host', T(32308))
         return cand
+    if saved.get('last_torrent'):
+        return None                     # dernier choix ici : un torrent (cherché avec les torrents)
     shared = _shared_link(key)
     if shared:
         cand = dict(shared['info'], path=shared['path'], shared=True)
