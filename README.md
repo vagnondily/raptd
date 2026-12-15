@@ -160,7 +160,7 @@ Ensuite :
   - pour toutes les séries, Raketa Flow apprend : quand tu sautes l’intro avec ce bouton, il propose de la passer au même moment dans les épisodes suivants ;
   - le saut peut être automatique.
 - **Fin de film** : des titres proches de celui que tu viens de voir (recommandations TMDB) sont proposés.
-- **Sous-titres** : a4kSubtitles les télécharge automatiquement dans la langue de l’interface quand l’audio est dans une autre langue.
+- **Sous-titres** : a4kSubtitles les télécharge automatiquement dans la langue de l’interface quand l’audio est dans une autre langue. Depuis la 2.16.6, rien ne s’affiche pendant la recherche (plus de fenêtre « a4kSubtitles — Searching… » au milieu de la vidéo) : Raketa Flow passe par l’API d’a4kSubtitles, dans un appel à part, et dit juste en bas de l’écran, 3 s, quels sous-titres il a ajoutés. Avec une vieille version d’a4kSubtitles sans API, l’ancienne fenêtre revient.
 - **Audio, Sous-titres et Décalage** : choix de la piste audio, des sous-titres, de leur taille et de leur décalage (avance ou retard) sans quitter la vidéo.
 - **Décalage des sous-titres** : dans le lecteur, **Audio et sous-titres → Décalage des sous-titres**. **←** et **→** les avancent ou les retardent de 0,1 s (au doigt : **‹** et **›**), **OK** ou **Retour** ferme. La valeur choisie s’affiche dans le panneau. Pendant l’intro d’un épisode, le bouton « Passer l’intro » s’efface le temps du réglage.
 
@@ -424,7 +424,7 @@ Dans une fenêtre de réglages d’extension, **Retour enregistre** tes changeme
 
 ## Tests
 
-- **Tests automatiques** (`python3 -m pytest tests`, 675 tests). Ils couvrent :
+- **Tests automatiques** (`python3 -m pytest tests`, 683 tests). Ils couvrent :
   - le choix de la source ;
   - le repli quand aucune source n’atteint la qualité minimale, et l’absence de lecture quand ce repli est interdit ;
   - le cas où toutes les sources sont mortes ou sans vidéo ;

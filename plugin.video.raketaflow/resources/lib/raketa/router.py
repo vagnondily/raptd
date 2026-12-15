@@ -732,6 +732,9 @@ def _run(argv, handle, params):
         extensions.list_addons(handle)
     elif action == 'job':
         player.run_job(params.get('do', ''), params.get('token', ''))
+    elif action == 'subsearch':
+        from . import subs
+        subs.run_search_job(params.get('key', ''))
     elif action == 'next':
         player.play_next(auto=params.get('auto') == '1', go=params.get('go') == '1')
     elif action == 'episodes':
