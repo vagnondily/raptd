@@ -67,6 +67,7 @@ class _Pvr(object):
         monkeypatch.setattr(kodi, 'addon_enabled', lambda addon_id: self.enabled)
         monkeypatch.setattr(kodi, 'jsonrpc', self.jsonrpc)
         monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
+        monkeypatch.setattr(kodi, 'profile_path', lambda *parts: str(tmp_path.joinpath(*parts)))
 
     def jsonrpc(self, method, params=None):
         self.calls.append((method, params))

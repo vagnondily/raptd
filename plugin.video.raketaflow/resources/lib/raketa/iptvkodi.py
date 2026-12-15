@@ -617,14 +617,31 @@ def _pvr_uses(m3u_path, guide=''):
 TV_MODULES = ('inputstream.ffmpegdirect', 'inputstream.adaptive', 'inputstream.rtmp')
 
 
-def repair_modules():
-    """Rallume les modules de lecture de la TV éteints. Renvoie la liste de ceux rallumés."""
+MODULE_RETRY = 1800                   # un module que Kodi refuse de rallumer : nouvel essai 30 min après
+_MODULE_TRIED = 'raketa.tv.module.%s'
+
+
+def repair_modules(now=None):
+    """Rallume les modules de lecture de la TV éteints. Renvoie la liste de ceux vraiment rallumés
+    (vérifié après coup). Un module que Kodi garde éteint (cassé, incompatible) n'est pas
+    redemandé à chaque chaîne : un essai toutes les 30 min au plus."""
+    now = time.time() if now is None else now
     fixed = []
     for addon_id in TV_MODULES:
         try:
-            if kodi.has_addon(addon_id) and not kodi.addon_enabled(addon_id):
-                kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': addon_id, 'enabled': True})
+            if not kodi.has_addon(addon_id) or kodi.addon_enabled(addon_id):
+                continue
+            tried = kodi.HOME.getProperty(_MODULE_TRIED % addon_id)
+            if tried and now - float(tried) < MODULE_RETRY:
+                continue
+            kodi.HOME.setProperty(_MODULE_TRIED % addon_id, '%d' % now)
+            kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': addon_id, 'enabled': True})
+            if kodi.addon_enabled(addon_id):
+                kodi.HOME.clearProperty(_MODULE_TRIED % addon_id)
                 fixed.append(addon_id)
+            else:
+                kodi.log('Module TV %s : Kodi le garde éteint (nouvel essai dans 30 min)' % addon_id,
+                         xbmc.LOGWARNING)
         except Exception as error:
             kodi.log('Module TV %s : %s' % (addon_id, error), xbmc.LOGWARNING)
     if fixed:
@@ -636,7 +653,7 @@ def repair_modules():
 
 def restart_tv(reason=''):
     """IPTV Simple relancé sur la liste de Raketa Flow (instance réécrite et rallumée)."""
-    if not has_channels() or pvr_has_own_list():
+    if not has_channels() or pvr_has_own_list() or instance_switched_off():
         return False
     repair_modules()
     m3u_path, _ = _paths()
@@ -646,6 +663,17 @@ def restart_tv(reason=''):
         from . import problems
         problems.note_fix(T(33410))
     return done
+
+
+def instance_switched_off():
+    """L'instance « Raketa TV » d'IPTV Simple a été éteinte à la main (Kodi n'éteint jamais une
+    instance tout seul) : la TV de Raketa Flow n'est alors ni réparée ni rallumée."""
+    folder = xbmcvfs.translatePath('special://profile/addon_data/%s/' % PVR_ID)
+    for path in _instance_files(folder).values():
+        text = _read_text(path) or ''
+        if '>%s<' % INSTANCE_NAME in text and '>false<' in _enabled_line(text):
+            return True
+    return False
 
 
 def _enabled_line(text):
@@ -1262,7 +1290,8 @@ def tv_gate():
     if has_channels():
         m3u_path, report_path = _paths()
         repair_modules()
-        if kodi.has_addon(PVR_ID) and not _pvr_uses(m3u_path) and not _repair_would_disturb():
+        if (kodi.has_addon(PVR_ID) and not _pvr_uses(m3u_path) and not _repair_would_disturb()
+                and not pvr_has_own_list() and not instance_switched_off()):
             kodi.log('IPTV Simple ne lisait pas la liste de Raketa Flow (éteint ou instance éteinte) : '
                      'TV réparée')
             configure_pvr(m3u_path, current_guide())
@@ -1304,7 +1333,11 @@ def tv_wait(window='TVChannels', wait=20):
                     break
             if xbmc.getCondVisibility('PVR.HasTVChannels') or aborted or attempt:
                 break
-            # Toujours aucune chaîne : IPTV Simple est allumé mais bloqué. Relancé une fois.
+            # Toujours aucune chaîne. IPTV Simple allumé sur la bonne liste : il charge encore (longue
+            # liste, petite box), on attend sans le couper. Éteint ou sur une autre liste : relancé,
+            # une fois toutes les 5 min au plus.
+            if not _restart_allowed(m3u_ready=_paths()[0]):
+                continue
             restart_tv('aucune chaîne après %d s' % wait)
         xbmc.executebuiltin('ActivateWindow(%s)' % window)
         return 'opened'
@@ -1313,6 +1346,21 @@ def tv_wait(window='TVChannels', wait=20):
         return 'opened'
     iptv_scan(background=True, interactive=True)    # pas de liste : en ajouter ; sinon analyser
     return 'scan'
+
+
+TV_RESTARTED = 'raketa.tv.restarted'
+
+
+def _restart_allowed(m3u_ready, now=None):
+    """tv_wait : relancer IPTV Simple n'aide que s'il est éteint ou ne lit pas la liste."""
+    now = time.time() if now is None else now
+    if kodi.addon_enabled(PVR_ID) and _pvr_uses(m3u_ready):
+        return False
+    last = kodi.HOME.getProperty(TV_RESTARTED)
+    if last and now - float(last) < 300:
+        return False
+    kodi.HOME.setProperty(TV_RESTARTED, '%d' % now)
+    return True
 
 
 def pvr_has_own_list():
@@ -1365,9 +1413,41 @@ def configure_pvr(m3u_path, epg_url):
     body.append('</settings>')
     iptv.write_text(target, '\n'.join(body) + '\n')    # d'un coup : jamais un réglage à moitié écrit
     # Redémarrer l'add-on pour qu'il relise ses instances (un seul démarrage s'il était éteint).
+    # Une marque sur le disque pendant l'arrêt : si Kodi est coupé à ce moment-là, la TV est
+    # rallumée au démarrage suivant (resume_pvr) au lieu de rester éteinte.
     if kodi.addon_enabled(PVR_ID):
+        _mark_restart(True)
         kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR_ID, 'enabled': False})
         xbmc.sleep(1500)
     kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR_ID, 'enabled': True})
+    _mark_restart(False)
     kodi.log('IPTV Simple configuré : %s' % target)
+    return True
+
+
+def _restart_mark():
+    return kodi.profile_path('tv_restarting')
+
+
+def _mark_restart(on):
+    try:
+        if on:
+            with open(_restart_mark(), 'w') as handle:
+                handle.write('%d' % time.time())
+        elif os.path.exists(_restart_mark()):
+            os.remove(_restart_mark())
+    except OSError as error:
+        kodi.log('TV, marque de relance : %s' % error, xbmc.LOGWARNING)
+
+
+def resume_pvr():
+    """Démarrage du service : Kodi a été coupé pendant une relance d'IPTV Simple (éteint puis pas
+    rallumé). La TV est rallumée. Renvoie True si c'était le cas."""
+    if not os.path.exists(_restart_mark()):
+        return False
+    _mark_restart(False)
+    if not kodi.has_addon(PVR_ID) or kodi.addon_enabled(PVR_ID):
+        return False
+    kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR_ID, 'enabled': True})
+    kodi.log('TV rallumée : Kodi avait été coupé pendant sa relance')
     return True

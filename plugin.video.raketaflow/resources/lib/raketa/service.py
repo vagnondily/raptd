@@ -146,7 +146,8 @@ class Service(object):
             return                      # bande-annonce de l'écran de recherche : pas une vraie lecture
         self.media_since = self.media_since or time.time()
         if self.opening_channel:
-            self.tv_failures = []        # une chaîne s'ouvre : la TV marche
+            with _TV_LOCK:
+                self.tv_failures = []    # une chaîne s'ouvre : la TV marche
         self.opening_channel = None
         trailer.restore_sound()
         try:
@@ -336,17 +337,27 @@ class Service(object):
         flux de cette chaîne est en panne : on le dit clairement."""
         from . import iptvkodi
         now = time.time()
-        self.tv_failures = [(t, c) for t, c in list(self.tv_failures) if now - t < 600] + [(now, channel)]
-        kodi.log('Chaîne %s : pas d\'image (échec %d en 10 min)' % (channel, len(self.tv_failures)))
+        name = _channel_name(channel)     # numéro (lecture) ou nom (page TV) : toujours le nom
+        with _TV_LOCK:
+            self.tv_failures = ([(t, c) for t, c in list(self.tv_failures) if now - t < 600]
+                                + [(now, name)])
+            count = len(self.tv_failures)
+            distinct = set(c for _, c in self.tv_failures)
+            restart = len(distinct) >= 3 and now - self.tv_restarted > 1800
+            if restart:
+                self.tv_restarted = now
+                self.tv_failures = []
+        kodi.log('Chaîne %s : pas d\'image (échec %d en 10 min)' % (name, count))
         try:
             if iptvkodi.repair_modules():
                 kodi.notify(T(33411), ms=7000)
                 return
-            distinct = set(c for _, c in self.tv_failures)
-            if len(distinct) >= 3 and now - self.tv_restarted > 1800:
-                self.tv_restarted = now
-                self.tv_failures = []
-                if iptvkodi.restart_tv('%d chaînes sans image' % len(distinct)):
+            if restart:
+                if xbmc.getCondVisibility('Player.HasMedia'):
+                    # Une autre chaîne ou une vidéo a démarré entre-temps : on ne la coupe pas, la TV
+                    # sera relancée dès qu'elle ne sert plus.
+                    iptvkodi.request_tv_reload('%d chaînes sans image' % len(distinct))
+                elif iptvkodi.restart_tv('%d chaînes sans image' % len(distinct)):
                     kodi.notify(T(33412), ms=8000)
                     return
             kodi.notify(T(33413), ms=6000)
@@ -971,6 +982,11 @@ class Service(object):
         except Exception as error:
             self.freeze_watch = None
             kodi.log('Guet de Kodi figé : %s' % error, xbmc.LOGWARNING)
+        try:
+            from . import iptvkodi
+            iptvkodi.resume_pvr()            # Kodi coupé pendant une relance de la TV : rallumée
+        except Exception as error:
+            kodi.log('TV au démarrage : %s' % error, xbmc.LOGWARNING)
         if restarted:
             self._adopt_playback()
         else:
@@ -1005,6 +1021,7 @@ class Service(object):
         """Service relancé pendant une lecture : on reprend son suivi sans la déranger."""
         if trailer.playing() or not self.player.isPlayingVideo():
             return
+        self.media_since = self.media_since or time.time()     # le guet de Kodi figé la voit
         try:
             self.playing_file = self.player.getPlayingFile()
         except RuntimeError:
@@ -1207,6 +1224,21 @@ class Service(object):
             crashwatch.stop()              # arrêt normal : rien à signaler au prochain démarrage
         except Exception as error:
             kodi.log('Suivi des arrêts : %s' % error, xbmc.LOGWARNING)
+
+
+_TV_LOCK = threading.Lock()          # échecs des chaînes comptés depuis plusieurs fils
+
+
+def _channel_name(channel):
+    """Nom d'une chaîne, qu'on ait son numéro pour Kodi (lecture) ou déjà son nom (page TV)."""
+    if isinstance(channel, int):
+        try:
+            details = (kodi.jsonrpc('PVR.GetChannelDetails', {'channelid': channel, 'properties': ['channel']})
+                       or {}).get('channeldetails') or {}
+            return details.get('channel') or details.get('label') or str(channel)
+        except Exception:
+            return str(channel)
+    return channel
 
 
 def _focused_channel():

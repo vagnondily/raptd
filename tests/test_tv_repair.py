@@ -18,22 +18,49 @@ def _texts(monkeypatch):
     monkeypatch.setattr(problems, 'note_fix', lambda text, now=None: None)
 
 
-def test_switched_off_raketa_instance_is_switched_back_on(tmp_path, monkeypatch):
-    # Kodi éteint une instance après une erreur : le fichier pointe toujours sur la liste,
-    # mais la TV est vide. Elle doit être réparée, pas prise pour « déjà bonne ».
+def _raketa_instance(pvr, enabled):
+    (pvr.folder / 'instance-settings-1.xml').write_text(
+        '<settings version="2">\n'
+        '    <setting id="kodi_addon_instance_name">Raketa TV</setting>\n'
+        '    <setting id="kodi_addon_instance_enabled">%s</setting>\n'
+        '    <setting id="m3uPath">%s</setting>\n</settings>\n' % ('true' if enabled else 'false', pvr.m3u))
+
+
+def test_raketa_instance_switched_off_by_hand_stays_off(tmp_path, monkeypatch):
+    # Kodi n'éteint jamais une instance tout seul (seulement l'add-on entier, après une panne) :
+    # une instance « Raketa TV » éteinte l'a été à la main, elle n'est pas rallumée.
     _texts(monkeypatch)
     pvr = _Pvr(tmp_path, monkeypatch, enabled=True, channels=True)
     monkeypatch.setattr(iptvkodi, '_tv_playing', lambda: False)
     monkeypatch.setattr(iptvkodi, 'current_guide', lambda: '')
-    (pvr.folder / 'instance-settings-1.xml').write_text(
-        '<settings version="2">\n'
-        '    <setting id="kodi_addon_instance_name">Raketa TV</setting>\n'
-        '    <setting id="kodi_addon_instance_enabled">false</setting>\n'
-        '    <setting id="m3uPath">%s</setting>\n</settings>\n' % pvr.m3u)
+    _raketa_instance(pvr, enabled=False)
+    assert iptvkodi.instance_switched_off()
+    iptvkodi.tv_gate()
+    assert '<setting id="kodi_addon_instance_enabled">false</setting>' in pvr.file(1)
+    assert pvr.toggles() == []
+    assert iptvkodi.restart_tv('test') is False
+
+
+def test_tv_addon_switched_off_by_kodi_is_switched_back_on(tmp_path, monkeypatch):
+    # Kodi éteint IPTV Simple après une panne : la liste est prête, la TV est réparée.
+    _texts(monkeypatch)
+    pvr = _Pvr(tmp_path, monkeypatch, enabled=False, channels=True)
+    monkeypatch.setattr(iptvkodi, '_tv_playing', lambda: False)
+    monkeypatch.setattr(iptvkodi, 'current_guide', lambda: '')
+    _raketa_instance(pvr, enabled=True)
     assert not iptvkodi._pvr_uses(str(pvr.m3u))
     iptvkodi.tv_gate()
-    assert '<setting id="kodi_addon_instance_enabled">true</setting>' in pvr.file(1)
     assert pvr.toggles()[-1] is True and iptvkodi._pvr_uses(str(pvr.m3u))
+    assert not os.path.exists(str(tmp_path / 'tv_restarting'))      # marque retirée une fois rallumée
+
+
+def test_kodi_stopped_while_the_tv_restarts_is_switched_back_on(tmp_path, monkeypatch):
+    _texts(monkeypatch)
+    pvr = _Pvr(tmp_path, monkeypatch, enabled=False, channels=True)
+    (tmp_path / 'tv_restarting').write_text('1')        # Kodi coupé entre l'arrêt et le redémarrage
+    assert iptvkodi.resume_pvr() is True
+    assert pvr.toggles() == [True] and not (tmp_path / 'tv_restarting').exists()
+    assert iptvkodi.resume_pvr() is False                # plus de marque : rien
 
 
 def test_switched_off_playback_modules_are_switched_back_on(tmp_path, monkeypatch):
@@ -53,13 +80,51 @@ def test_switched_off_playback_modules_are_switched_back_on(tmp_path, monkeypatc
     assert iptvkodi.repair_modules() == []                  # déjà rallumés : rien de plus
 
 
-def test_tv_menu_restarts_a_tv_that_stays_empty(monkeypatch):
-    seen = _tv_wait_env(monkeypatch, channels=True)
+def test_a_module_kodi_keeps_off_is_not_claimed_nor_retried_every_time(tmp_path, monkeypatch):
+    _texts(monkeypatch)
+    pvr = _Pvr(tmp_path, monkeypatch, enabled=True, channels=True)
+    props = {}
+    monkeypatch.setattr(kodi.HOME, 'getProperty', lambda key: props.get(key, ''), raising=False)
+    monkeypatch.setattr(kodi.HOME, 'setProperty', lambda key, value: props.__setitem__(key, value), raising=False)
+    monkeypatch.setattr(kodi.HOME, 'clearProperty', lambda key: props.pop(key, None), raising=False)
+    monkeypatch.setattr(kodi, 'has_addon', lambda addon_id: addon_id == 'inputstream.adaptive')
+    monkeypatch.setattr(kodi, 'addon_enabled', lambda addon_id: False)      # Kodi refuse de le rallumer
+    assert iptvkodi.repair_modules(now=1000) == []           # pas annoncé comme réparé
+    assert iptvkodi.repair_modules(now=1100) == []
+    asks = [p for m, p in pvr.calls if m == 'Addons.SetAddonEnabled']
+    assert len(asks) == 1                                    # pas redemandé à chaque chaîne
+    iptvkodi.repair_modules(now=1000 + iptvkodi.MODULE_RETRY + 1)
+    assert len([p for m, p in pvr.calls if m == 'Addons.SetAddonEnabled']) == 2
+
+
+def _restart_env(monkeypatch, seen, enabled, reads_list):
+    props = {}
     monkeypatch.setattr(iptvkodi.xbmc, 'getCondVisibility', lambda cond: False, raising=False)
+    monkeypatch.setattr(iptvkodi, '_paths', lambda: ('/x/raketa.m3u', '/x/report.json'))
+    monkeypatch.setattr(kodi, 'addon_enabled', lambda addon_id: enabled)
+    monkeypatch.setattr(iptvkodi, '_pvr_uses', lambda m3u_path, guide='': reads_list)
+    monkeypatch.setattr(kodi.HOME, 'getProperty', lambda key: props.get(key, ''), raising=False)
+    monkeypatch.setattr(kodi.HOME, 'setProperty', lambda key, value: props.__setitem__(key, value), raising=False)
     restarts = []
     monkeypatch.setattr(iptvkodi, 'restart_tv', lambda reason='': restarts.append(reason) or True)
+    return restarts
+
+
+def test_tv_menu_restarts_a_tv_that_stays_empty(monkeypatch):
+    seen = _tv_wait_env(monkeypatch, channels=True)
+    restarts = _restart_env(monkeypatch, seen, enabled=False, reads_list=False)
     assert iptvkodi.tv_wait('TVChannels', wait=1) == 'opened'
     assert len(restarts) == 1 and seen['builtin'] == ['ActivateWindow(TVChannels)']
+    assert iptvkodi.tv_wait('TVChannels', wait=1) == 'opened'
+    assert len(restarts) == 1                    # pas une seconde relance dans les 5 minutes
+
+
+def test_tv_menu_does_not_restart_a_tv_that_is_just_slow(monkeypatch):
+    # IPTV Simple allumé sur la liste de Raketa : il charge encore (longue liste, petite box).
+    seen = _tv_wait_env(monkeypatch, channels=True)
+    restarts = _restart_env(monkeypatch, seen, enabled=True, reads_list=True)
+    assert iptvkodi.tv_wait('TVChannels', wait=1) == 'opened'
+    assert restarts == [] and seen['builtin'] == ['ActivateWindow(TVChannels)']
 
 
 def test_own_provider_list_still_loading_is_opened_not_scanned(monkeypatch):
@@ -165,3 +230,44 @@ def test_an_emptied_favourite_countries_field_means_no_favourite(monkeypatch):
     assert iptvkodi.favourite_countries() == []
     monkeypatch.setattr(iptvkodi.kodi, 'setting', lambda key, default='': ' MG; fr ,re' if key == 'iptv_favourite' else '')
     assert iptvkodi.favourite_countries() == ['mg', 'fr', 're']
+
+
+def test_same_channel_by_number_and_by_name_counts_once(monkeypatch):
+    # Kodi donne le numéro d'une chaîne qui s'ouvre, la page TV donne son nom : c'est la même chaîne.
+    svc, notes, restarts = _service(monkeypatch)
+    names = {1: 'TVM', 2: 'RTA'}
+    monkeypatch.setattr(kodi, 'jsonrpc', lambda method, params=None: (
+        {'channeldetails': {'channel': names[params['channelid']]}} if method == 'PVR.GetChannelDetails' else None))
+    for channel in (1, 'TVM', 2):
+        svc._tv_failed(channel)
+    assert restarts == [] and notes == [33413, 33413, 33413]          # deux chaînes, pas trois
+
+
+def test_tv_is_not_restarted_under_a_channel_that_now_plays(monkeypatch):
+    from raketa import service
+    svc, notes, restarts = _service(monkeypatch)
+    reloads = []
+    monkeypatch.setattr(iptvkodi, 'request_tv_reload', lambda reason='': reloads.append(reason))
+    monkeypatch.setattr(service.xbmc, 'getCondVisibility', lambda cond: cond == 'Player.HasMedia', raising=False)
+    for channel in ('A', 'B', 'C'):
+        svc._tv_failed(channel)
+    assert restarts == [] and len(reloads) == 1      # relancée dès qu'elle ne sert plus
+
+
+def test_playback_found_after_a_service_restart_counts_as_busy(monkeypatch):
+    from raketa import service
+    svc = service.Service.__new__(service.Service)
+    svc.lock = service.threading.Lock()
+    monkeypatch.setattr(service.trailer, 'playing', lambda: False)
+
+    class _Player(object):
+        def isPlayingVideo(self):
+            return True
+
+        def getPlayingFile(self):
+            return 'http://x/film.mkv'
+    svc.player = _Player()
+    monkeypatch.setattr(service.xbmc, 'getCondVisibility', lambda cond: False, raising=False)
+    monkeypatch.setattr(kodi.HOME, 'getProperty', lambda key: '', raising=False)
+    svc._adopt_playback()
+    assert svc.media_since > 0                     # le guet de Kodi figé ne ferme pas Kodi en pleine vidéo
