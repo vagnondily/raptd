@@ -3463,3 +3463,7 @@ msgstr "Aucun téléchargement pour l’instant. Pour télécharger un film ou u
 msgctxt "#33416"
 msgid "Update Raketa Flow automatically (then offer to restart, never during a video)"
 msgstr "Mettre à jour Raketa Flow automatiquement (puis proposer de redémarrer, jamais pendant une vidéo)"
+
+msgctxt "#33417"
+msgid "Close the settings to see your downloads"
+msgstr "Ferme les réglages pour voir tes téléchargements"

@@ -59,11 +59,13 @@ def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False, dir
         from . import perf
         if not perf.elementum_wake(wait=20, should_stop=lambda: not still_wanted()):
             return (_unpack(cached) if cached is not None else ([], [], None))
-    items, direct_next = None, None
+    items, direct_next, incomplete = None, None, False
     if direct.supports(path):
         # TMDB / Trakt lus en un seul appel, sans attendre une place ni lancer vStream.
         begin = time.time()
-        found = direct.read(path, direct.kodi_config())
+        conf = direct.kodi_config()
+        found = direct.read(path, conf)
+        incomplete = bool(getattr(conf, 'incomplete', False))
         if found is not None:
             items, direct_next = found
             kodi.log('Liste lue directement en %.1f s (%d titres)' % (time.time() - begin, len(items)),
@@ -91,7 +93,18 @@ def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False, dir
             continue
         entries.append(entry)
     next_page = next_page or direct_next
-    if entries and not hosters:
+    if entries and not hosters and incomplete:
+        # Des titres sans affiche (fiches TMDB trop lentes) : une copie complète déjà gardée reste ;
+        # sinon celle-ci sert, et la rangée est relue au repos (les fiches arrivées restent gardées).
+        # (Déjà une relecture au repos, force : pas remise en file, pas de boucle sans fin.)
+        if cached is not None and _unpack(cached)[0] and not (isinstance(cached, dict) and cached.get('partial')):
+            if not force:
+                refresh_queue().set(key, {'path': path, 'anime': anime, 'time': int(time.time())})
+            return _unpack(cached)
+        store_.put(key, {'entries': entries, 'next': next_page, 'partial': True})
+        if not force:
+            refresh_queue().set(key, {'path': path, 'anime': anime, 'time': int(time.time())})
+    elif entries and not hosters:
         store_.put(key, {'entries': entries, 'next': next_page})
         refresh_queue().pop(key)
     elif cached is not None and not entries:

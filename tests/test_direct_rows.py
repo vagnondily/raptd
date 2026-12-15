@@ -186,3 +186,88 @@ def test_false_images_never_reach_kodi():
             'art': {'thumb': 'False'}, 'folder': True}
     out = catalog.convert(item)
     assert 'False' not in out['art'].values() and not out['art'].get('poster')
+
+
+def test_late_tmdb_details_flag_the_row_as_incomplete(monkeypatch):
+    # Une fiche TMDB qui n'arrive pas avant la limite : la liste est marquée incomplète (gardée peu
+    # de temps) et aucune nouvelle fiche n'est demandée après la limite.
+    trending = [{'movie': {'title': 'T%d' % n, 'ids': {'tmdb': 100 + n}}} for n in range(6)]
+    path = vstream.url(site='cTrakt', function='getTrakt', siteUrl='movies/trending', sCat='1')
+    clock = [1000.0]
+    monkeypatch.setattr(direct.time, 'time', lambda: clock[0])
+    asked = []
+
+    def get(url, headers=None):
+        if 'api.trakt.tv' in url:
+            return trending, {}
+        asked.append(url)
+        clock[0] += 30                       # chaque fiche met 30 s : la limite (25 s) est passée
+        return {'id': int(url.split('movie/')[1].split('?')[0]), 'title': 'X'}, {}
+    conf = direct.Config(api_key='KEY', trakt_key='TK', cache=_Cache(), get=get)
+    items, _ = direct.read(path, conf)
+    assert conf.incomplete and len(items) == 6
+    assert len(asked) <= direct.DETAILS_THREADS            # pas de nouvelle fiche après la limite
+
+
+def test_incomplete_row_never_replaces_a_complete_copy(monkeypatch):
+    from raketa import listing
+    stored = {}
+
+    class _Store(object):
+        def get_with_age(self, key):
+            return stored.get(key, (None, None))
+
+        def put(self, key, value):
+            stored[key] = (value, time.time())
+    queue = {}
+
+    class _Queue(object):
+        def set(self, key, value):
+            queue[key] = value
+
+        def pop(self, key):
+            return queue.pop(key, None)
+    monkeypatch.setattr(listing, 'cache', lambda: _Store())
+    monkeypatch.setattr(listing, 'refresh_queue', lambda: _Queue())
+    monkeypatch.setattr(listing, 'cache_seconds', lambda: 0)
+    monkeypatch.setattr(listing, '_epoch', lambda: 0)
+    path = vstream.url(site='cTrakt', function='getTrakt', siteUrl='movies/trending', sCat='1')
+    good = {'entries': [{'label': 'Complet', 'path': 'p1'}], 'next': None}
+    key = 'w:' + path
+    stored[key] = (good, time.time() - 10 ** 5)
+
+    class _Conf(object):
+        incomplete = True
+    monkeypatch.setattr(direct, 'kodi_config', lambda: _Conf())
+    monkeypatch.setattr(direct, 'read', lambda p, conf: ([{'label': 'Sans affiche', 'path': 'p2'}], None))
+    monkeypatch.setattr(catalog, 'convert', lambda item, widget=False, anime=False: {
+        'label': item['label'], 'path': item['path'], 'kind': 'movie'})
+    entries, _, _ = listing.fetch(path, True, force=True)
+    assert [e['label'] for e in entries] == ['Complet'] and stored[key][0] is good
+    assert key not in queue                                  # relecture au repos : pas remise en file
+    entries, _, _ = listing.fetch(path, True)
+    assert key in queue                                      # ouverte à la main : relue au repos
+    del stored[key]
+    entries, _, _ = listing.fetch(path, True)
+    assert [e['label'] for e in entries] == ['Sans affiche'] and stored[key][0].get('partial')
+
+
+def test_saga_is_filtered_for_the_kids_profile(monkeypatch):
+    from raketa import discover, listing, profiles
+    films = [{'kind': 'movie', 'title': 'A', 'mpaa': 'PG'}, {'kind': 'movie', 'title': 'B'}]
+    monkeypatch.setattr(listing, 'fetch', lambda path, widget, *a, **k: (films, [], None))
+    monkeypatch.setattr(profiles, 'is_kids', lambda: True)
+    monkeypatch.setattr(profiles, 'kid_friendly', lambda entry: entry['title'] == 'A')
+    assert [e['title'] for e in discover.saga_entries(1)] == ['A']
+    monkeypatch.setattr(profiles, 'is_kids', lambda: False)
+    assert len(discover.saga_entries(1)) == 2
+
+
+def test_title_page_rows_load_as_rows():
+    # Les saisons et épisodes de la page d'un titre se chargent comme une rangée (w=1) : sinon le
+    # dossier changeait la vue de la fenêtre restée derrière et proposait « Réessayer ».
+    text = open(os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i', 'Includes.xml'),
+                encoding='utf-8').read()
+    for name in ('InfoSeasonsPath', 'InfoEpisodesPath'):
+        block = text.split('<variable name="%s">' % name)[1].split('</variable>')[0]
+        assert '&amp;w=1</value>' in block

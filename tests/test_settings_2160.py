@@ -107,6 +107,15 @@ def test_opening_downloads_closes_the_add_on_settings_first(monkeypatch):
     assert 'dl_row' in gui.builtins[-1] and not gui.dialogs
 
 
+def test_settings_that_stay_open_never_hide_the_downloads_behind_them(monkeypatch):
+    gui = _Gui(monkeypatch, settings_open=True, entries=[{'key': 'a'}])
+    notes = []
+    monkeypatch.setattr(kodi, 'notify', lambda text, **k: notes.append(text))
+    monkeypatch.setattr(router.xbmc, 'executebuiltin', lambda text, *a: gui.builtins.append(text), raising=False)
+    router._open_downloads(wait=0.2)                 # la box ne ferme pas les réglages à temps
+    assert gui.builtins == ['SendClick(addonsettings,28)'] and notes == ['T33417']
+
+
 def test_no_downloads_says_how_to_download(monkeypatch):
     gui = _Gui(monkeypatch, entries=[])
     router._open_downloads(wait=0.1)

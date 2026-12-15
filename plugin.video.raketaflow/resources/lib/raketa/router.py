@@ -569,7 +569,7 @@ def skip_forward(seconds=85):
         player.intro_memory().remember(info['show_key'], position, position + seconds)
 
 
-def _open_downloads(wait=3.0):
+def _open_downloads(wait=8.0):
     """« Ouvrir mes téléchargements » (réglages de l'extension). Les réglages sont une fenêtre
     modale : la liste s'ouvrait derrière eux et rien ne semblait se passer. On les ferme d'abord
     (OK : les changements sont gardés), puis on montre la liste, ou on dit pourquoi elle est vide."""
@@ -581,6 +581,10 @@ def _open_downloads(wait=3.0):
         while kodi.settings_window_open() and time.time() < end:
             if watch.waitForAbort(0.1):
                 return
+        if kodi.settings_window_open():
+            # Box très occupée : la liste s'ouvrirait encore derrière les réglages.
+            kodi.notify(T(33417), ms=5000)
+            return
     if not kodi.setting_bool('dl_enabled', True):
         xbmcgui.Dialog().ok(T(33090), T(33414))
         return

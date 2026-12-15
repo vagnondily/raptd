@@ -211,7 +211,9 @@ def saga_of(tmdb):
 
 def saga_entries(saga_id):
     _, _, _, listing = _kodi()
-    return [e for e in listing.fetch(saga_path(saga_id), True)[0] if e.get('kind') == 'movie']
+    found = [e for e in listing.fetch(saga_path(saga_id), True)[0] if e.get('kind') == 'movie']
+    from . import profiles
+    return profiles.kid_filter(found) if profiles.is_kids() else found     # profil Enfants
 
 
 def open_saga(tmdb, title=''):

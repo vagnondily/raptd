@@ -3463,3 +3463,7 @@ msgstr ""
 msgctxt "#33416"
 msgid "Update Raketa Flow automatically (then offer to restart, never during a video)"
 msgstr ""
+
+msgctxt "#33417"
+msgid "Close the settings to see your downloads"
+msgstr ""

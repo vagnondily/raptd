@@ -202,10 +202,14 @@
 
   <!-- Page d'un titre : les saisons ne se chargent que pour une série (l'adresse d'un film lance
        sa lecture : chargée comme dossier, elle démarrerait la recherche des liens). -->
+  <!-- w=1 : chargées comme une rangée (une page, sans « Réessayer », sans changer la vue de la
+       fenêtre Vidéos restée derrière la page du titre). -->
   <variable name="InfoSeasonsPath">
+    <value condition="String.IsEqual(ListItem.DBType,tvshow) + !String.Contains(ListItem.FolderPath,a=play) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/?)">$INFO[ListItem.FolderPath]&amp;w=1</value>
     <value condition="String.IsEqual(ListItem.DBType,tvshow) + !String.Contains(ListItem.FolderPath,a=play)">$INFO[ListItem.FolderPath]</value>
   </variable>
   <variable name="InfoEpisodesPath">
+    <value condition="String.IsEqual(ListItem.DBType,tvshow) + Container(5010).ListItem.IsFolder + !String.Contains(Container(5010).ListItem.FolderPath,a=play) + String.StartsWith(Container(5010).ListItem.FolderPath,plugin://plugin.video.raketaflow/?)">$INFO[Container(5010).ListItem.FolderPath]&amp;w=1</value>
     <value condition="String.IsEqual(ListItem.DBType,tvshow) + Container(5010).ListItem.IsFolder + !String.Contains(Container(5010).ListItem.FolderPath,a=play)">$INFO[Container(5010).ListItem.FolderPath]</value>
   </variable>
   <variable name="FocusFanart">

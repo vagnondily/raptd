@@ -84,6 +84,7 @@ class Config(object):
         self.cache = cache
         self.get = get
         self.per_page = per_page
+        self.incomplete = False       # une fiche TMDB n'est pas arrivée à temps (titre sans affiche)
 
     def poster(self, path):
         return IMG + ('w342' if self.light else 'w500') + path if path else ''
@@ -406,11 +407,13 @@ def details_many(conf, pairs):
     todo = list(dict.fromkeys(pairs))
     lock = threading.Lock()
 
+    deadline = time.time() + 25
+
     def work():
         while True:
             with lock:
-                if not todo:
-                    return
+                if not todo or time.time() > deadline:
+                    return            # trop tard : plus de nouvelle fiche (la box a d'autres choses à faire)
                 kind, tmdb = todo.pop(0)
             info = details(conf, kind, tmdb)
             if info:
@@ -421,8 +424,9 @@ def details_many(conf, pairs):
     for worker in workers:
         worker.daemon = True
         worker.start()
-    deadline = time.time() + 25
     for worker in workers:
         worker.join(max(0.1, deadline - time.time()))
     with lock:
+        if todo or any(worker.is_alive() for worker in workers):
+            conf.incomplete = True    # des fiches pas arrivées à temps : liste relue au repos
         return dict(found)
