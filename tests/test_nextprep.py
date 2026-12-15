@@ -140,9 +140,9 @@ class _Flow(object):
                              'loading': self.home.getProperty('raketa.loading.title')})
         return True
 
-    def run(self, auto=False, sleep=None):
+    def run(self, auto=False, sleep=None, go=False):
         params = dict(player.parse_qsl(player.urlsplit(NEXT_URL).query))
-        player._play_behind(params, auto, player=self.video, sleep=sleep or (lambda s: False))
+        player._play_behind(params, auto, player=self.video, sleep=sleep or (lambda s: False), go=go)
 
 
 class _Card(object):
@@ -289,7 +289,7 @@ def test_automatic_gauge_does_not_count_as_next_pressed(monkeypatch):
     played = []
     monkeypatch.setattr(player, 'play_url', lambda url, **k: played.append(k))
     player.play_next()                           # « Suivant » pressé : il prend la main tout de suite
-    assert played == [{'behind': True, 'auto': False}] and flow.notes == []
+    assert played == [{'behind': True, 'auto': False, 'go': False}] and flow.notes == []
     gauge.close()
 
 
@@ -395,6 +395,15 @@ def test_next_ready_at_once_still_asks_before_cutting_the_episode(monkeypatch):
     _cards(monkeypatch, 'stay')
     flow.run()                                   # liens trouvés tout de suite
     assert len(_Card.made) == 1 and not flow.started
+
+
+def test_already_answered_play_now_is_not_asked_a_second_time(monkeypatch):
+    # « Lire maintenant » sur la carte du générique (ou « Tu regardes toujours ? » → oui) : avant,
+    # une seconde carte « La suite est prête » redemandait la même chose.
+    flow = _Flow(monkeypatch)
+    _cards(monkeypatch, 'stay')
+    flow.run(go=True)
+    assert _Card.made == [] and flow.started
 
 
 def test_next_that_took_a_while_asks_before_switching(monkeypatch):
@@ -598,7 +607,7 @@ def test_second_press_does_not_start_a_second_preparation(monkeypatch):
 def test_next_uses_the_quiet_mode_only_while_a_video_plays(monkeypatch):
     flow = _Flow(monkeypatch)
     calls = []
-    monkeypatch.setattr(player, 'play_behind', lambda params, auto=False: calls.append('behind'))
+    monkeypatch.setattr(player, 'play_behind', lambda params, auto=False, go=False: calls.append('behind'))
     monkeypatch.setattr(player, 'play_work', lambda handle, params, *a, **k: calls.append('screen'))
 
     class _Idle(object):

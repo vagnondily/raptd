@@ -1331,17 +1331,21 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_s
     return _play_torrents(handle, slim[:TORRENT_TRIES], work_info, resume_at, state)
 
 
-def find_torrents_quiet(work_info, should_stop=lambda: False, progress=lambda pct, text: None, wake=True):
+def find_torrents_quiet(work_info, should_stop=lambda: False, progress=lambda pct, text: None, wake=True,
+                        full=False):
     """Torrents classés d'un titre, cherchés sans écran (pendant une vidéo) : torrent qui a déjà
     joué ce titre, liste gardée, sinon recherche de Burst. Mêmes règles que try_elementum, puis le
     même genre de torrent que l'épisode précédent d'abord. None : Elementum absent, endormi ou
-    trop ancien pour donner une liste ; [] : rien de bon."""
+    trop ancien pour donner une liste ; [] : rien de bon.
+
+    full : « Changer de source » veut les autres torrents aussi, pas seulement celui qui joue déjà
+    (titre lancé depuis un torrent retenu ou partagé : la liste ne proposait que lui)."""
     key = work_info.get('key')
     pref = show_pref(work_info)
     known = _known_torrent(work_info)
     cached = (source_cache().get(torrent_cache_key(key), SOURCES_MAX_AGE) or {}).get('ranked') if key else None
     cached = without_bad(cached or [], key)
-    if cached or known:
+    if cached or (known and not full):
         rest = [e for e in cached if not known or source_id(e) != source_id(known)]
         return ([known] if known else []) + linkpref.same_kind_first(rest, pref, torrent=True)
     if not elementum_url(work_info) or not kodi.has_addon(ELEMENTUM_ID):
@@ -1376,7 +1380,10 @@ def find_torrents_quiet(work_info, should_stop=lambda: False, progress=lambda pc
     slim = [torrent_entry(cand, work_info) for cand in ranked[:20]]
     if slim and key:
         source_cache().put(torrent_cache_key(key), {'ranked': slim})
-    return linkpref.same_kind_first(slim, pref, torrent=True)
+    slim = linkpref.same_kind_first(slim, pref, torrent=True)
+    if known:
+        slim = [known] + [e for e in slim if source_id(e) != source_id(known)]
+    return slim
 
 
 def torrent_entry(cand, work_info):
@@ -1602,7 +1609,7 @@ def _wait_for_torrent(watcher, timeout=TORRENT_TIMEOUT):
     return False
 
 
-def play_url(url, behind=False, auto=False):
+def play_url(url, behind=False, auto=False, go=False):
     """Lance une adresse « a=play » depuis le lecteur (épisode suivant, liste des épisodes…).
 
     behind : si une vidéo joue, elle continue pendant que la suite se prépare (petite jauge)."""
@@ -1612,7 +1619,7 @@ def play_url(url, behind=False, auto=False):
             xbmc.executebuiltin('PlayMedia(%s)' % url)
         return
     if behind and kodi.setting_bool('autoplay', True) and xbmc.Player().isPlayingVideo():
-        play_behind(params, auto)
+        play_behind(params, auto, go)
         return
     play_work(-1, params)
 
@@ -1815,7 +1822,7 @@ def prepare_next(info, should_stop=lambda: False):
     return upcoming
 
 
-def play_next(auto=False):
+def play_next(auto=False, go=False):
     url = kodi.HOME.getProperty(NEXT_PREFIX + 'url')
     if not url:
         kodi.notify(T(32318))
@@ -1841,7 +1848,7 @@ def play_next(auto=False):
             return                                   # Retour à la question : rien ne se lance
         if try_elementum(-1, next_info, resume_at, asked=True):
             return
-    play_url(url, behind=True, auto=auto)
+    play_url(url, behind=True, auto=auto, go=go)
 
 
 # --- « Suivant » pendant une vidéo : la suite se prépare sans couper l'image ------------------
@@ -2065,16 +2072,18 @@ def _follow_service(params, gauge, current, cancelled, sleep):
     return ''
 
 
-def play_behind(params, auto=False):
+def play_behind(params, auto=False, go=False):
     """« Suivant » (ou un autre épisode) demandé pendant une vidéo : elle continue pendant que la
     suite se prépare (petite jauge ronde en haut à droite), puis la suite la remplace."""
     try:
-        _play_behind(params, auto)
+        _play_behind(params, auto, go=go)
     finally:
         clear_loading()
 
 
-def _play_behind(params, auto=False, player=None, sleep=None):
+def _play_behind(params, auto=False, player=None, sleep=None, go=False):
+    """go : l'utilisateur a déjà dit oui (« Lire maintenant » sur la carte, « Tu regardes
+    toujours ? ») : pas de seconde carte « La suite est prête »."""
     work, work_info = work_from_params(params)
     key = work_info['key']
     if preparing_next(key):
@@ -2165,7 +2174,7 @@ def _play_behind(params, auto=False, player=None, sleep=None):
             _mark_next(work_info, 'none')   # bouton grisé : pas de carte « À suivre » qui ne lance rien
             kodi.notify(T(33236) % _prep_label(work_info), ms=6000)
             return
-        if not auto and current.playing():
+        if not auto and not go and current.playing():
             # « Suivant » pendant l'épisode : la suite s'est préparée derrière lui. On ne le coupe
             # jamais sans demander, même quand le lien était déjà connu (« La suite est prête »).
             if not _ask_switch(gauge, work_info, current, cancelled, sleep):
@@ -2518,7 +2527,8 @@ def _sources_behind(work, work_info, info, player=None):
                                           cancelled, check=False)
             ranked = without_bad(ranked, key)
         if not cancelled() and elementum_url(work_info) and (elementum_file(info.get('source')) or not ranked):
-            torrent_list = find_torrents_quiet(work_info, cancelled, lambda pct, text: gauge.update(pct, text)) or []
+            torrent_list = find_torrents_quiet(work_info, cancelled, lambda pct, text: gauge.update(pct, text),
+                                               full=True) or []
         if cancelled():
             return None
         if ranked or torrent_list:

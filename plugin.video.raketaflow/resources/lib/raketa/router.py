@@ -729,7 +729,7 @@ def _run(argv, handle, params):
     elif action == 'job':
         player.run_job(params.get('do', ''), params.get('token', ''))
     elif action == 'next':
-        player.play_next(auto=params.get('auto') == '1')
+        player.play_next(auto=params.get('auto') == '1', go=params.get('go') == '1')
     elif action == 'episodes':
         player.show_episodes()
     elif action == 'source':

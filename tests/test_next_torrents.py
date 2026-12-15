@@ -96,6 +96,39 @@ def test_quick_torrent_list_starts_with_the_remembered_one(monkeypatch):
     assert [e['hash'] for e in found] == ['aaa', 'bbb'] and found[0]['mine']
 
 
+def test_change_source_on_a_remembered_torrent_still_searches_the_others(monkeypatch):
+    # Avant : titre lancé depuis un torrent retenu, « Changer de source » ne proposait que lui.
+    from raketa import perf, setup
+    other = dict(TORRENT, play='plugin://x/play?uri=b', hash='bbb', name='Overgeared S01E06 1080p-ToonsHub')
+    monkeypatch.setattr(player, 'show_pref', lambda info: {})
+    monkeypatch.setattr(player, '_known_torrent', lambda info, shared_too=True: dict(TORRENT, mine=True))
+    monkeypatch.setattr(player, 'without_bad', lambda cands, key: list(cands))
+
+    class _Cache(object):
+        def get(self, key, age):
+            return None
+
+        def put(self, key, value):
+            pass
+    monkeypatch.setattr(player, 'source_cache', lambda: _Cache())
+    monkeypatch.setattr(player, 'elementum_url', lambda info: 'plugin://plugin.video.elementum/x')
+    monkeypatch.setattr(player.kodi, 'has_addon', lambda addon_id: True)
+    monkeypatch.setattr(player.torrents, 'not_released', lambda info: False)
+    monkeypatch.setattr(perf, 'elementum_wake', lambda should_stop=None: True)
+    monkeypatch.setattr(player.torrents, 'has_list_mode', lambda version: True)
+    monkeypatch.setattr(player, '_elementum_version', lambda: '0.1.120')
+    monkeypatch.setattr(setup, 'apply_elementum_rules', lambda: False)
+    fetched = []
+    monkeypatch.setattr(player.torrents, 'fetch', lambda info, should_stop=None: fetched.append(1) or ['raw'])
+    monkeypatch.setattr(player.torrents, 'rank', lambda found, prefs, info: ([other], 0, 0))
+    monkeypatch.setattr(player, 'torrent_entry', lambda cand, info: cand)
+    monkeypatch.setattr(player, 'prefs_from_settings', lambda: {})
+    info = {'key': NEXT_KEY, 'title': 'Lanterns S01E06'}
+    assert [e['hash'] for e in player.find_torrents_quiet(info)] == ['aaa'] and fetched == []
+    found = player.find_torrents_quiet(info, full=True)
+    assert fetched == [1] and [e['hash'] for e in found] == ['aaa', 'bbb']
+
+
 # --- « Suivant » pendant un épisode en torrent : recherche derrière la vidéo, puis la question ----
 
 def _torrent_flow(monkeypatch, torrents=None, pref=None):
@@ -154,7 +187,7 @@ def test_next_pressed_during_a_torrent_episode_no_longer_opens_the_search_screen
     monkeypatch.setattr(player, 'play_url', lambda url, **k: calls.append(('behind', k)))
     monkeypatch.setattr(player.xbmc, 'Player', lambda: flow.video)
     player.play_next()
-    assert calls == [('behind', {'behind': True, 'auto': False})] and flow.elementum == []
+    assert calls == [('behind', {'behind': True, 'auto': False, 'go': False})] and flow.elementum == []
 
 
 # --- « Changer de source » : liste cherchée pendant la vidéo, choix retenu ------------------------
@@ -169,7 +202,7 @@ def test_change_source_searches_while_the_video_plays(monkeypatch):
     monkeypatch.setattr(player, 'elementum_url', lambda work_info: 'plugin://plugin.video.elementum/x')
     seen = {}
 
-    def quiet(work_info, should_stop, progress, wake=True):
+    def quiet(work_info, should_stop, progress, wake=True, full=False):
         seen['video_on'] = flow.video.on
         seen['gauge'] = player.kodi.HOME.getProperty(player.PREP)
         return [dict(TORRENT)]

@@ -706,7 +706,7 @@ class Service(object):
                 self.upnext_dialog = None
                 if dialog.result == 'play':
                     self.auto_chain = 0
-                    self._play_next(auto=False)
+                    self._play_next(auto=False, go=True)     # déjà « Lire maintenant » : pas de 2e carte
                 return
             if player.preparing_next():
                 # « Suivant » pressé pendant le compte à rebours : sa jauge suit la suite, la carte part.
@@ -756,15 +756,16 @@ class Service(object):
             if xbmcgui.Dialog().yesno(kodi.NAME, T(32334), nolabel=T(32335), yeslabel=T(32336),
                                       autoclose=60000):
                 self.auto_chain = 0
-                self._play_next(auto=False)
+                self._play_next(auto=False, go=True)
         threading.Thread(target=ask).start()
 
-    def _play_next(self, auto):
+    def _play_next(self, auto, go=False):
         if kodi.HOME.getProperty(player.NEXT_PREFIX + 'url'):
             session = self.session
             if session:
                 session.advanced = True
-            xbmc.executebuiltin('RunPlugin(plugin://%s/?a=next%s)' % (kodi.ADDON_ID, '&auto=1' if auto else ''))
+            xbmc.executebuiltin('RunPlugin(plugin://%s/?a=next%s%s)' % (kodi.ADDON_ID, '&auto=1' if auto else '',
+                                                                           '&go=1' if go else ''))
 
     def _seek(self, position):
         try:
