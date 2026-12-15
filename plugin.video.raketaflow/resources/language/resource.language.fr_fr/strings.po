@@ -3527,3 +3527,23 @@ msgstr "Depuis l'épisode 1"
 msgctxt "#33432"
 msgid ", checked on %s at %s"
 msgstr ", vérifiée le %s à %s"
+
+msgctxt "#33433"
+msgid "Black screen: Raketa Flow's skin had been missing for %d s (Kodi was updating it, or the update failed)."
+msgstr "Écran noir : l'apparence de Raketa Flow manquait depuis %d s (Kodi la mettait à jour, ou la mise à jour a raté)."
+
+msgctxt "#33434"
+msgid "Black screen fixed: Raketa Flow put its skin back."
+msgstr "Écran noir réparé : Raketa Flow a remis son apparence."
+
+msgctxt "#33435"
+msgid "Raketa Flow is up to date: %s → %s.[CR]Everything is already applied, nothing to do."
+msgstr "Raketa Flow est à jour : %s → %s.[CR]Tout est déjà appliqué, rien à faire."
+
+msgctxt "#33436"
+msgid "Raketa Flow is up to date: %s.[CR]Everything is already applied, nothing to do."
+msgstr "Raketa Flow est à jour : %s.[CR]Tout est déjà appliqué, rien à faire."
+
+msgctxt "#33437"
+msgid "OK"
+msgstr "OK"

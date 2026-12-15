@@ -28,6 +28,15 @@ VSTREAM_CACHE = 'special://home/userdata/addon_data/plugin.video.vstream/video_c
 PROBE_EVERY = 5                    # s entre deux questions à Kodi (« réponds-tu ? »)
 FREEZE_NOTE = 20                   # s sans réponse : noté pour le rapport
 FREEZE_QUIT = 180                  # s sans réponse : Kodi est fermé (réglage « freeze_quit »)
+NAP = 0.2                          # s : pas des attentes des fils (arrêt de Kodi vu tout de suite)
+# Écran noir sans apparence : Kodi retire l'apparence pendant qu'il la met à jour (UnloadSkin) et ne
+# la remet qu'à la fin de l'installation. Si l'installation n'aboutit pas, l'écran reste noir.
+SKIN_BEAT = 'raketa.skin.beat'     # Window(Home) : remis à 1 par l'apparence dès qu'on l'efface
+SKIN_CHECK = 10                    # s entre deux regards
+BLACK_AFTER = 20                   # s sans apparence avant de la recharger
+BLACK_IDLE = 30                    # … seulement si la télécommande a servi depuis (quelqu'un regarde)
+BLACK_RETRY = 120                  # s entre deux essais
+INSTALL_QUIET = 45                 # s sans fichier d'installation récent (Kodi a fini d'installer)
 BIG_JSON = 30 * 1048576            # gros fichiers (liste de chaînes) : pas relus après un plantage
 
 
@@ -276,6 +285,15 @@ class FreezeWatch(object):
     def _done(self):
         return self.stopped or self.aborting()
 
+    def _nap(self, seconds):
+        """Attente par petits pas : Kodi qui s'arrête (ou met Raketa Flow à jour) n'attend pas.
+        Kodi attend la fin de chaque fil de l'extension et tue le service au bout de 5 s."""
+        left = seconds
+        while left > 0 and not self._done():
+            step = min(NAP, left)
+            self.sleep(step)
+            left -= step
+
     def ask(self):
         self.calling = self.clock()
         try:
@@ -286,7 +304,7 @@ class FreezeWatch(object):
     def _probe_loop(self):
         while not self._done():
             self.ask()
-            self.sleep(PROBE_EVERY)
+            self._nap(PROBE_EVERY)
 
     def frozen_for(self, now=None):
         if not self.calling:
@@ -315,11 +333,57 @@ class FreezeWatch(object):
 
     def _watch_loop(self):
         while not self._done():
-            self.sleep(2)
+            self._nap(2)
             try:
                 self.check()
             except Exception as error:       # le guet ne doit jamais tomber
                 kodi.log('Guet de Kodi figé : %s' % error)
+
+
+def skin_rescue(lost_since, now, idle, playing, installing, last_try):
+    """Apparence absente depuis `lost_since` (0 : présente) : 'reload' quand il faut la recharger.
+    Seulement si quelqu'un appuie sur la télécommande devant l'écran noir (`idle` court), rien ne
+    joue, Kodi n'installe plus rien et le dernier essai est assez loin."""
+    if not lost_since or now - lost_since < BLACK_AFTER:
+        return ''
+    if playing or installing or idle > BLACK_IDLE:
+        return ''
+    if last_try and now - last_try < BLACK_RETRY:
+        return ''
+    return 'reload'
+
+
+def installing_addons(now=None, folders=None):
+    """Kodi télécharge ou installe une extension : fichier récent dans addons/packages ou temp."""
+    now = now or time.time()
+    if folders is None:
+        import xbmcvfs
+        folders = [xbmcvfs.translatePath('special://home/addons/%s' % name) for name in ('packages', 'temp')]
+    for folder in folders:
+        try:
+            names = os.listdir(folder)
+        except OSError:
+            continue
+        for name in [''] + names:
+            try:
+                if now - os.path.getmtime(os.path.join(folder, name)) < INSTALL_QUIET:
+                    return True
+            except OSError:
+                continue
+    return False
+
+
+def note_black(seconds):
+    """Écran noir (apparence absente) depuis `seconds` s, pour le rapport du démarrage suivant."""
+    from . import crashwatch
+    data = crashwatch.read_flag()
+    if not data.get('running'):
+        return
+    if seconds:
+        data['black'] = int(seconds)
+    else:
+        data.pop('black', None)
+    crashwatch.write_flag(data)
 
 
 def _note_frozen(seconds, closing):

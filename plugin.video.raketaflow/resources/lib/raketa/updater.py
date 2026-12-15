@@ -375,19 +375,23 @@ def news_text():
     return re.sub(r'\s+(?=\d+\.\d+\.\d+ : )', '[CR][CR]', text)
 
 
-def restart_soft():
-    """Redémarre Raketa Flow sans quitter Kodi : le service tourne déjà avec la nouvelle version
-    (Kodi l'a relancé) et l'extension est relue à chaque ouverture ; il reste à recharger le skin."""
-    kodi.log('Redémarrage de Raketa Flow après la mise à jour')
-    kodi.notify(T(33220), ms=2500)
-    xbmc.executebuiltin('Dialog.Close(all,true)')
+def restart_soft(reload_skin=False):
+    """Après une mise à jour. Kodi a déjà relancé le service avec la nouvelle version, et il
+    recharge lui-même l'apparence quand il la met à jour : la recharger une seconde fois, pendant
+    que l'ancien service s'arrête et que le nouveau prépare l'accueil, pouvait faire planter une
+    petite box (écran noir). L'apparence n'est rechargée ici que si Raketa Flow a posé lui-même ses
+    fichiers (`reload_skin`, installation de secours sans Kodi)."""
+    kodi.log('Mise à jour appliquée%s' % (' : apparence rechargée' if reload_skin else ''))
     xbmc.executebuiltin('Action(reloadkeymaps)')
-    if xbmc.getSkinDir() == 'skin.raketaflow':
+    if reload_skin and xbmc.getSkinDir() == 'skin.raketaflow':
+        kodi.notify(T(33220), ms=2500)
+        xbmc.executebuiltin('Dialog.Close(all,true)')
         xbmc.executebuiltin('ReloadSkin()')
 
 
-def ask_restart(after=None, before=None):
-    """« Raketa Flow a été mis à jour » : Redémarrer / Plus tard (/ Nouveautés). Une seule fois."""
+def ask_restart(after=None, before=None, reload_skin=False):
+    """« Raketa Flow est à jour » (OK / Nouveautés), une seule fois. Avec `reload_skin`
+    (fichiers posés par Raketa Flow), l'ancienne question : Redémarrer / Plus tard (/ Nouveautés)."""
     after = after or kodi.HOME.getProperty(PENDING)
     if before is None:
         before = kodi.HOME.getProperty(PENDING_FROM)
@@ -396,12 +400,24 @@ def ask_restart(after=None, before=None):
     if not after or kodi.HOME.getProperty(ASKED) == after:
         return False                  # déjà demandé (installation lancée depuis Réglages, puis le service)
     kodi.HOME.setProperty(ASKED, after)
-    message = T(33216) % (before, after) if before and before != after else T(33217) % after
     news = news_text()
     dialog = xbmcgui.Dialog()
+    yes = getattr(xbmcgui, 'DLG_YESNO_YES_BTN', 11)
+    if not reload_skin:
+        # Tout est déjà appliqué par Kodi : on l'annonce, sans rien recharger.
+        message = T(33435) % (before, after) if before and before != after else T(33436) % after
+        while news:
+            if dialog.yesno(kodi.NAME, message, nolabel=T(33219), yeslabel=T(33437),
+                            defaultbutton=yes):
+                break
+            dialog.textviewer(T(33219) + ' — ' + kodi.NAME + ' ' + after, news)
+        if not news:
+            dialog.ok(kodi.NAME, message)
+        restart_soft(False)
+        return True
+    message = T(33216) % (before, after) if before and before != after else T(33217) % after
     while True:
         # « Redémarrer » sélectionné d'office : OK suffit (quelques secondes, sans quitter Kodi).
-        yes = getattr(xbmcgui, 'DLG_YESNO_YES_BTN', 11)
         if news:
             choice = dialog.yesnocustom(kodi.NAME, message, T(33219), nolabel=T(32985), yeslabel=T(33218),
                                         defaultbutton=yes)
@@ -421,7 +437,7 @@ def ask_restart(after=None, before=None):
             kodi.HOME.clearProperty(ASKED)
             kodi.log('Redémarrage après la mise à jour : reporté (une vidéo joue)')
             return False
-        restart_soft()
+        restart_soft(True)
         return True
     kodi.log('Redémarrage après la mise à jour : plus tard')
     return False
@@ -511,6 +527,7 @@ def install():
             kodi.log('Mise à jour : dépôt non installé (%s)' % error, xbmc.LOGWARNING)
     xbmc.executebuiltin('UpdateAddonRepos')
     done = _wait_for(todo, 30, dialog, 5, 45)
+    placed = False
     # 2. Sinon, Raketa Flow pose les fichiers lui-même.
     if not done:
         temp = xbmcvfs.translatePath('special://temp/')
@@ -522,6 +539,7 @@ def install():
             dialog.update(50 + 20 * number, T(32981) % (name, offer))
             try:
                 place_zip(_download(_package_url(addon_id, offer)), addon_id, _addons_dir(), temp)
+                placed = placed or addon_id.startswith('skin.')
             except Exception as error:
                 dialog.close()
                 kodi.log('Mise à jour de %s impossible : %s' % (addon_id, error), xbmc.LOGWARNING)
@@ -541,5 +559,5 @@ def install():
     before = (installed or {}).get('plugin.video.raketaflow') or ''
     note_update(False)
     kodi.HOME.clearProperty('raketa.updated.tell')
-    ask_restart(version, before)
+    ask_restart(version, before, reload_skin=placed)   # Kodi recharge lui-même ce qu'il installe
     return done

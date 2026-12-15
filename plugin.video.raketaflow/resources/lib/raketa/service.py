@@ -119,6 +119,11 @@ class Service(object):
         self.intro_offer = ('', '')     # bouton « Passer l'intro » des commandes du lecteur
         self.auto_chain = 0            # épisodes enchaînés sans toucher la télécommande
         self.freeze = stall.FreezeWatch()      # vidéo figée (réseau lent ou coupé)
+        self.restarted = False                 # relancé par Kodi (mise à jour) : travail lourd plus tard
+        self.skin_seen = False                 # l'apparence répond (minuteur raketa_skin_beat)
+        self.skin_lost = 0.0                   # heure où elle a cessé de répondre (écran noir)
+        self.skin_checked = 0.0
+        self.skin_tried = 0.0                  # dernier rechargement tenté
         self.freeze_shown = ''
         self.playing_file = ''                 # adresse lue par Kodi (pour savoir si son serveur répond)
         self.tv_channel = None                 # chaîne TV en cours (relancée après une coupure)
@@ -1040,6 +1045,7 @@ class Service(object):
         # pleine vidéo : pas de nouvel écran d'ouverture ni de « Qui regarde ? », et la lecture en
         # cours reste suivie (reprise, épisode suivant).
         restarted = bool(kodi.HOME.getProperty(BOOT_DONE))     # posé à la fin du démarrage de Kodi
+        self.restarted = restarted
         kodi.log('Service relancé par Kodi (Kodi tournait déjà)' if restarted else 'Service démarré')
         try:
             from . import sync
@@ -1069,6 +1075,10 @@ class Service(object):
         except Exception as error:
             self.freeze_watch = None
             kodi.log('Guet de Kodi figé : %s' % error, xbmc.LOGWARNING)
+        if restarted:
+            # Mise à jour : Kodi retire l'apparence le temps de l'installer. Rien n'est ouvert ni
+            # relancé (TV) avant qu'elle soit revenue.
+            self._wait_for_skin(SKIN_WAIT)
         try:
             from . import iptvkodi
             iptvkodi.resume_pvr()            # Kodi coupé pendant une relance de la TV : rallumée
@@ -1195,14 +1205,18 @@ class Service(object):
             threading.Thread(target=ctxmenu.watch, args=(self.monitor.abortRequested,)).start()
         except Exception as error:
             kodi.log('Menu des chaînes : %s' % error, xbmc.LOGWARNING)
-        next_scan = 90.0          # analyse TV : vérifiée toutes les heures (Kodi peut tourner des jours)
+        # Relancé par une mise à jour : Kodi recharge l'apparence et l'accueil. Le travail lourd
+        # (analyse TV, ménage, partage, comptes) attend 2 min pour ne pas tout faire en même temps.
+        calm = UPDATE_CALM if self.restarted else 0.0
+        work_started = False
+        next_scan = 90.0 + calm   # analyse TV : vérifiée toutes les heures (Kodi peut tourner des jours)
         try:
             from . import iptvkodi
             tv_resume = iptvkodi.scan_pending()  # analyse coupée (télé éteinte, Quitter) : reprise tôt
         except Exception:
             tv_resume = False
         if tv_resume:
-            next_scan = 40.0
+            next_scan = 40.0 + calm
         try:
             from . import recover
             if recover.safe_mode():
@@ -1210,10 +1224,10 @@ class Service(object):
         except Exception:
             pass
         next_trakt = 300.0
-        next_debrid = 20.0
+        next_debrid = 20.0 + calm
         next_beat = 60.0
-        next_sync = 25.0           # partage entre box : regardé toutes les 10 s (petit fichier)
-        next_pvr = 45.0            # extension TV étrangère qui échoue sans fin : vue toutes les 5 min
+        next_sync = 25.0 + calm    # partage entre box : regardé toutes les 10 s (petit fichier)
+        next_pvr = 45.0 + calm     # extension TV étrangère qui échoue sans fin : vue toutes les 5 min
         try:
             from . import iptvkodi
             iptvkodi.publish_status()          # « Chaînes mises à jour le … » sur la page TV
@@ -1226,10 +1240,12 @@ class Service(object):
             except Exception as error:
                 kodi.log('Bande-annonce : %s' % error, xbmc.LOGWARNING)
             self._watch_freeze()
+            self._watch_skin()
             self.tick()
             if waited == 6.0:
                 kodi.set_activity('')
-            if waited == 15.0:
+            if not work_started and waited >= 15.0 + calm:
+                work_started = True
                 from . import setup
                 setup.first_run_check()
                 worker = threading.Thread(target=self._housekeeping)
@@ -1311,6 +1327,89 @@ class Service(object):
             crashwatch.stop()              # arrêt normal : rien à signaler au prochain démarrage
         except Exception as error:
             kodi.log('Suivi des arrêts : %s' % error, xbmc.LOGWARNING)
+        _join_threads(STOP_BUDGET)
+
+    def _wait_for_skin(self, seconds):
+        """Attend que l'apparence réponde (ou `seconds` s) : relancé par une mise à jour pendant
+        que Kodi installe l'apparence, le service n'ouvre rien sur un écran sans apparence."""
+        from . import recover
+        kodi.HOME.clearProperty(recover.SKIN_BEAT)        # l'apparence la remet tout de suite
+        waited = 0.0
+        while waited < seconds:
+            if self.monitor.waitForAbort(0.5):
+                return False
+            waited += 0.5
+            if kodi.HOME.getProperty(recover.SKIN_BEAT):
+                self.skin_seen = True
+                if waited > 1:
+                    kodi.log('Apparence revenue après %.0f s' % waited)
+                return True
+        return False
+
+    def _watch_skin(self, now=None):
+        """Écran noir : Kodi retire l'apparence pour la mettre à jour et ne la remet qu'à la fin de
+        l'installation ; si celle-ci n'aboutit pas, l'écran reste noir et la télécommande ne fait
+        plus rien. L'apparence remet raketa.skin.beat dès qu'on l'efface : plus de réponse depuis
+        20 s alors qu'on appuie sur la télécommande, rien ne joue et rien ne s'installe -> elle
+        est rechargée."""
+        from . import recover
+        now = now or time.time()
+        if now - self.skin_checked < recover.SKIN_CHECK:
+            return
+        self.skin_checked = now
+        try:
+            beat = kodi.HOME.getProperty(recover.SKIN_BEAT)
+            kodi.HOME.clearProperty(recover.SKIN_BEAT)
+            if beat:
+                if self.skin_lost:
+                    kodi.log('Apparence revenue (absente %d s)' % int(now - self.skin_lost))
+                    recover.note_black(0)
+                self.skin_seen, self.skin_lost = True, 0.0
+                return
+            # Apparence d'avant 2.17.2 (sans le minuteur) ou une autre apparence : rien à juger.
+            if not self.skin_seen or xbmc.getSkinDir() != 'skin.raketaflow':
+                return
+            if not self.skin_lost:
+                self.skin_lost = now
+                kodi.log('Apparence absente (écran noir) : Kodi l’installe peut-être', xbmc.LOGWARNING)
+                return
+            recover.note_black(now - self.skin_lost)
+            action = recover.skin_rescue(self.skin_lost, now, xbmc.getGlobalIdleTime(), kodi.playing(),
+                                         recover.installing_addons(now), self.skin_tried)
+            if action == 'reload':
+                self.skin_tried = now
+                kodi.log('Écran noir depuis %d s (apparence absente) : apparence rechargée'
+                         % int(now - self.skin_lost), xbmc.LOGWARNING)
+                xbmc.executebuiltin('ReloadSkin()')
+                kodi.notify(T(33434), ms=5000)
+        except Exception as error:
+            kodi.log('Écran noir : %s' % error, xbmc.LOGWARNING)
+
+
+SKIN_WAIT = 20                       # s : relancé par une mise à jour, attente de l'apparence
+UPDATE_CALM = 120                    # s : relancé par une mise à jour, travail lourd décalé d'autant
+STOP_BUDGET = 3.0                    # s : fils attendus à l'arrêt (Kodi tue le service à 5 s)
+
+
+def _join_threads(budget, threads=None, clock=time.time):
+    """Kodi attend la fin de chaque fil de l'extension avant de la fermer (arrêt ou mise à jour),
+    et la tue au bout de 5 s. Les fils sont attendus `budget` s en tout ; ceux qui tournent encore
+    sont notés dans le journal (pour trouver ce qui retarde l'arrêt de Kodi)."""
+    current = threading.current_thread()
+    if threads is None:
+        threads = [thread for thread in threading.enumerate()
+                   if thread is not current and thread is not threading.main_thread()
+                   and not isinstance(thread, threading._DummyThread)]
+    end = clock() + budget
+    for thread in threads:
+        left = end - clock()
+        if left <= 0:
+            break
+        thread.join(left)
+    late = [thread.name for thread in threads if thread.is_alive()]
+    if late:
+        kodi.log('Arrêt : fils encore actifs (%s)' % ', '.join(late), xbmc.LOGWARNING)
+    return late
 
 
 _TV_LOCK = threading.Lock()          # échecs des chaînes comptés depuis plusieurs fils

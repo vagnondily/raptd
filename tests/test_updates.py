@@ -124,8 +124,9 @@ def _ask(monkeypatch, home, answers, news='2.9.0 : bande-annonce.'):
     monkeypatch.setattr(updater.xbmcgui, 'Dialog', lambda: dialog)
     monkeypatch.setattr(updater, 'news_text', lambda: news)
     restarted = []
-    monkeypatch.setattr(updater, 'restart_soft', lambda: restarted.append(True))
-    monkeypatch.setattr(updater, 'T', lambda n: '<%d>' % n + (' %s → %s' if n == 33216 else ' %s' if n == 33217 else ''))
+    monkeypatch.setattr(updater, 'restart_soft', lambda reload_skin=False: restarted.append(reload_skin))
+    monkeypatch.setattr(updater, 'T', lambda n: '<%d>' % n + (' %s → %s' if n in (33216, 33435)
+                                                              else ' %s' if n in (33217, 33436) else ''))
     return dialog, restarted
 
 
@@ -133,7 +134,8 @@ def test_restart_answer_restarts_and_news_can_be_read_first(tmp_path, monkeypatc
     home = _setup(tmp_path, monkeypatch, {})
     home.props.update({updater.PENDING: '2.9.0', updater.PENDING_FROM: '2.8.0'})
     dialog, restarted = _ask(monkeypatch, home, [2, 1])        # « Nouveautés » puis « Redémarrer »
-    assert updater.ask_restart() is True and restarted == [True]
+    # Fichiers posés par Raketa Flow lui-même : l'apparence est à recharger (ancienne question).
+    assert updater.ask_restart(reload_skin=True) is True and restarted == [True]
     assert dialog.shown == ['2.9.0 : bande-annonce.'] and len(dialog.asked) == 2
     assert dialog.asked[0] == '<33216> 2.8.0 → 2.9.0'
     assert updater.PENDING not in home.props
@@ -143,10 +145,10 @@ def test_later_answer_does_nothing_and_is_not_asked_again(tmp_path, monkeypatch)
     home = _setup(tmp_path, monkeypatch, {})
     home.props[updater.PENDING] = '2.9.0'
     dialog, restarted = _ask(monkeypatch, home, [0])
-    assert updater.ask_restart() is False and restarted == []
+    assert updater.ask_restart(reload_skin=True) is False and restarted == []
     assert dialog.asked == ['<33217> 2.9.0']
     home.props[updater.PENDING] = '2.9.0'                      # le service relancé la note à nouveau
-    assert updater.ask_restart() is False and len(dialog.asked) == 1
+    assert updater.ask_restart(reload_skin=True) is False and len(dialog.asked) == 1
 
 
 def test_news_text_puts_each_version_on_its_own_paragraph(tmp_path, monkeypatch):

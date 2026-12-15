@@ -2,6 +2,13 @@
 <!-- Fichier généré par tools/gen_sections.py : modifier le script, pas ce fichier. -->
 <timers>
   <timer>
+    <name>raketa_skin_beat</name>
+    <description>Signe de vie de l'apparence (écran noir après une mise à jour)</description>
+    <start>String.IsEmpty(Window(Home).Property(raketa.skin.beat))</start>
+    <stop>!String.IsEmpty(Window(Home).Property(raketa.skin.beat))</stop>
+    <onstart>SetProperty(raketa.skin.beat,1,home)</onstart>
+  </timer>
+  <timer>
     <name>raketa_home_focus</name>
     <description>Focus sur la première rangée de l'accueil</description>
     <start reset="true">Window.IsActive(Home) + [String.IsEmpty(System.CurrentControlId) | [Control.HasFocus(7000) + System.HasAddon(plugin.video.vstream)]] + !Window.IsActive(DialogBusy.xml)</start>

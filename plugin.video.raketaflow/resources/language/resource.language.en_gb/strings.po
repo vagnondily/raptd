@@ -3527,3 +3527,23 @@ msgstr ""
 msgctxt "#33432"
 msgid ", checked on %s at %s"
 msgstr ""
+
+msgctxt "#33433"
+msgid "Black screen: Raketa Flow's skin had been missing for %d s (Kodi was updating it, or the update failed)."
+msgstr ""
+
+msgctxt "#33434"
+msgid "Black screen fixed: Raketa Flow put its skin back."
+msgstr ""
+
+msgctxt "#33435"
+msgid "Raketa Flow is up to date: %s → %s.[CR]Everything is already applied, nothing to do."
+msgstr ""
+
+msgctxt "#33436"
+msgid "Raketa Flow is up to date: %s.[CR]Everything is already applied, nothing to do."
+msgstr ""
+
+msgctxt "#33437"
+msgid "OK"
+msgstr ""

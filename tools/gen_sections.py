@@ -520,6 +520,16 @@ def timers():
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<!-- Fichier généré par tools/gen_sections.py : modifier le script, pas ce fichier. -->',
            '<timers>',
+           # Signe de vie de l'apparence pour le service : il efface raketa.skin.beat, l'apparence le
+           # remet aussitôt. Plus de signe de vie = plus d'apparence (Kodi l'a retirée pour la mettre
+           # à jour) : écran noir, que le service répare (service.py, _watch_skin).
+           '  <timer>',
+           '    <name>raketa_skin_beat</name>',
+           '    <description>Signe de vie de l\'apparence (écran noir après une mise à jour)</description>',
+           '    <start>String.IsEmpty(Window(Home).Property(raketa.skin.beat))</start>',
+           '    <stop>!String.IsEmpty(Window(Home).Property(raketa.skin.beat))</stop>',
+           '    <onstart>SetProperty(raketa.skin.beat,1,home)</onstart>',
+           '  </timer>',
            # Les rangées se chargent après l'ouverture de l'accueil : focus dès que la première est prête.
            '  <timer>',
            '    <name>raketa_home_focus</name>',

@@ -121,6 +121,9 @@ def analyse(lines, flag):
     if flag.get('frozen'):
         # Kodi ne répondait plus (écran figé, souvent noir), vu par le guet de recover.py.
         report.append((T(33374) if flag.get('frozen_quit') else T(33373)) % int(flag['frozen']))
+    if flag.get('black'):
+        # Apparence absente (Kodi l'avait retirée pour la mettre à jour) : écran noir.
+        report.append(T(33433) % int(flag['black']))
     if flag.get('doing'):
         report.append(T(33172) % flag['doing'])
     if flag.get('free_mb'):

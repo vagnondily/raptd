@@ -880,3 +880,8 @@
 33430	Continue  S%d · E%d	Continuer  S%d · É%d
 33431	From episode 1	Depuis l'épisode 1
 33432	, checked on %s at %s	, vérifiée le %s à %s
+33433	Black screen: Raketa Flow's skin had been missing for %d s (Kodi was updating it, or the update failed).	Écran noir : l'apparence de Raketa Flow manquait depuis %d s (Kodi la mettait à jour, ou la mise à jour a raté).
+33434	Black screen fixed: Raketa Flow put its skin back.	Écran noir réparé : Raketa Flow a remis son apparence.
+33435	Raketa Flow is up to date: %s → %s.[CR]Everything is already applied, nothing to do.	Raketa Flow est à jour : %s → %s.[CR]Tout est déjà appliqué, rien à faire.
+33436	Raketa Flow is up to date: %s.[CR]Everything is already applied, nothing to do.	Raketa Flow est à jour : %s.[CR]Tout est déjà appliqué, rien à faire.
+33437	OK	OK

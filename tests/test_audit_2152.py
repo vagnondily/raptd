@@ -396,7 +396,7 @@ def test_slot_of_a_previous_kodi_is_freed_at_once(tmp_path):
 def test_restart_waits_when_a_video_started_under_the_question(home, monkeypatch):
     from raketa import updater
     restarted = []
-    monkeypatch.setattr(updater, 'restart_soft', lambda: restarted.append(1))
+    monkeypatch.setattr(updater, 'restart_soft', lambda reload_skin=False: restarted.append(1))
     monkeypatch.setattr(updater, 'news_text', lambda: '')
     monkeypatch.setattr(updater, 'T', lambda number: {33216: '%s → %s', 33217: '%s'}.get(number, ''))
     monkeypatch.setattr(kodi, 'playing', lambda: True)
@@ -405,7 +405,7 @@ def test_restart_waits_when_a_video_started_under_the_question(home, monkeypatch
         def yesno(self, *a, **k):
             return True
     monkeypatch.setattr(updater.xbmcgui, 'Dialog', _Dialog, raising=False)
-    assert updater.ask_restart('2.15.2', '2.15.1') is False
+    assert updater.ask_restart('2.15.2', '2.15.1', reload_skin=True) is False
     assert restarted == [] and home.getProperty(updater.PENDING) == '2.15.2'
 
 
