@@ -93,7 +93,10 @@ def _nav(control, tag):
 def test_rows_chain_up_and_down_and_close_the_page_on_click():
     controls = {c.get('id'): c for c in _dialog().iter('control') if c.get('id')}
     # Boutons de lecture → saisons (série) ou saga (film) ou suggestions.
-    assert _nav(controls['100'], 'ondown')[0] == ('Control.IsVisible(61)', '5010')
+    downs = _nav(controls['100'], 'ondown')
+    assert ('Control.IsVisible(61)', '5010') in downs
+    # Descendre des boutons note que la page a été parcourue : le minuteur ne recale plus les colonnes.
+    assert downs[0] == (None, 'SetProperty(raketa.infobrowsed,$INFO[ListItem.Property(raketa.q)],home)')
     # Série : saisons à gauche, épisodes à droite ; les deux remontent aux boutons, descendent aux suggestions.
     assert _nav(controls['5010'], 'onright') == [(None, '5020')]
     assert _nav(controls['5020'], 'onleft') == [(None, '5010')]

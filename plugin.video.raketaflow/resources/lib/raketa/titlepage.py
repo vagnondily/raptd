@@ -55,11 +55,21 @@ def page_query(entry):
 
 
 def seasons_path(entry):
-    """Adresse Raketa des saisons d'une série (celle de son élément), sinon ''."""
+    """Adresse Raketa des saisons d'une série : celle de son élément, sinon faite d'après TMDB
+    (série de la file « À suivre », d'une liste…). Sans elle, la page garderait les saisons de la
+    série ouverte avant. '' pour un film."""
+    if entry.get('kind') != 'show':
+        return ''
     path = entry.get('path') or ''
-    if entry.get('kind') == 'show' and _params(path).get('a') == 'browse':
+    if _params(path).get('a') == 'browse':
         return path
-    return ''
+    tmdb = str(entry.get('tmdb') or '')
+    title = entry.get('title') or entry.get('label') or ''
+    if not tmdb.isdigit() or not title:
+        return ''
+    from . import episodes
+    anime = '1' if _params(path).get('an') == '1' or entry.get('anime') else ''
+    return plugin_url(a='browse', u=episodes.seasons_path(tmdb, title), n=title, an=anime)
 
 
 def page_path(entry):
@@ -101,12 +111,12 @@ def show_progress(tmdb, saved):
 def movie_progress(tmdb, saved):
     """{'position', 'total', 'watched'} d'un film (quelle que soit l'année retenue), ou None."""
     prefix = 'movie:tmdb%s:' % tmdb
-    entries = [e for k, e in (saved or {}).items() if k.startswith(prefix) and isinstance(e, dict)]
+    entries = [(k, e) for k, e in (saved or {}).items() if k.startswith(prefix) and isinstance(e, dict)]
     if not entries:
         return None
-    entry = max(entries, key=lambda e: e.get('updated') or 0)
+    key, entry = max(entries, key=lambda item: item[1].get('updated') or 0)
     return {'position': int(entry.get('position') or 0), 'total': int(entry.get('total') or 0),
-            'watched': bool(entry.get('watched'))}
+            'watched': bool(entry.get('watched')), 'year': key[len(prefix):]}
 
 
 def minutes_left(position, total):
@@ -128,6 +138,9 @@ def play_buttons(params, saved, next_for=None):
         common = dict(a='play', k='movie', id=tmdb, t=title, y=params.get('y') or '', an=anime)
         state = movie_progress(tmdb, saved)
         if state and state['position'] and not state['watched']:
+            # Film lancé ailleurs avec une autre année (liste Trakt, tuile sans année) : la reprise et
+            # le lien retenu sont rangés sous cette année-là.
+            common['y'] = state.get('year') or common['y']
             return [{'role': 'resume', 'url': plugin_url(st='resume', **common),
                      'left': minutes_left(state['position'], state['total'])},
                     {'role': 'restart', 'url': plugin_url(st='0', **common)}]
@@ -162,10 +175,29 @@ def play_buttons(params, saved, next_for=None):
     return [main, restart]
 
 
-def open_at(buttons):
+def _known_listing(path, anime=False):
+    """Éléments d'une liste déjà chargée sur la box (colonnes de la page, dossier parcouru), ou None.
+    Rien n'est téléchargé : la page doit s'ouvrir tout de suite."""
+    if not path:
+        return None
+    try:
+        from . import listing
+        store_ = listing.cache()
+        for kind in ('w:', 'b:'):
+            cached = store_.get_with_age(kind + ('an:' if anime else '') + path)[0]
+            if cached is not None:
+                return listing._unpack(cached)[0]
+    except Exception:      # cache illisible : la page s'ouvre quand même, sur la position par défaut
+        return None
+    return None
+
+
+def open_at(buttons, seasons=None, anime=False):
     """Où ouvrir les colonnes d'une série : la saison et l'épisode du premier bouton (celui
-    à reprendre, ou S1 · É1). Les saisons sont rangées 1, 2, 3… puis 0 (spéciaux) à la fin :
-    la saison N est à la place N-1. Pour les spéciaux, on laisse la saison 1."""
+    à reprendre, ou S1 · É1). Les saisons sont rangées 1, 2, 3… puis 0 (spéciaux) à la fin.
+    seasons : adresse Raketa des saisons ; si la box les a déjà, leur vraie place est prise (saisons
+    manquantes, épisodes numérotés 62 à 77 dans la saison 2 d'un animé). Sinon, la saison N est à la
+    place N-1 et l'épisode E à la place E-1. Pour les spéciaux, on laisse la saison 1."""
     first = buttons[0] if buttons else {}
     try:
         season, episode = int(first.get('season') or 0), int(first.get('episode') or 0)
@@ -173,7 +205,19 @@ def open_at(buttons):
         season, episode = 0, 0
     if season < 1:
         season, episode = 1, 1
-    return {'season': season, 'seasonpos': season - 1, 'epos': max(episode - 1, 0)}
+    where = {'season': season, 'seasonpos': season - 1, 'epos': max(episode - 1, 0)}
+    from .catalog import order_seasons
+    known = _known_listing(_params(seasons).get('u'), anime) if seasons else None
+    for pos, entry in enumerate(order_seasons(list(known or []))):
+        if entry.get('kind') == 'season' and str(entry.get('season')) == str(season):
+            where['seasonpos'] = pos
+            episodes = _known_listing(_params(entry.get('path')).get('u'), anime)
+            for index, item in enumerate(episodes or []):
+                if item.get('kind') == 'episode' and str(item.get('episode')) == str(episode):
+                    where['epos'] = index
+                    break
+            break
+    return where
 
 
 def page_entry(params, details=None):

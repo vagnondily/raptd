@@ -1057,20 +1057,20 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
     candidates += [c for c in ranked if c['path'] != tried]
     kodi.log('%s : %d résultats, %d sources, %d écartées' % (work.title, len(results), len(ranked), dropped))
     if bg['on']:
-        if not candidates:
-            if not try_elementum(-1, work_info, resume_at):
-                kodi.notify(T(32447) % work_info['title'], ms=5000)
-                _play_queue_head()
-            return
         try:
             asked_since = float(kodi.HOME.getProperty(LAST_REQUEST) or 0) > bg['since']
         except ValueError:
             asked_since = False
         if asked_since or xbmc.Player().isPlayingVideo():
-            # Un autre titre a été demandé (ou joue) entre-temps : pas deux lectures à la fois,
-            # celui-ci passe en tête de la file « À suivre ».
+            # Un autre titre a été demandé (ou une vidéo, une chaîne joue) entre-temps : pas deux
+            # lectures à la fois, ni Elementum par-dessus. Celui-ci passe en tête de la file « À suivre ».
             _queue_work(work_info, front=True)
             kodi.notify(T(32446) % work_info['title'], ms=5000)
+            return
+        if not candidates:
+            if not try_elementum(-1, work_info, resume_at):
+                kodi.notify(T(32447) % work_info['title'], ms=5000)
+                _play_queue_head()
             return
         kodi.notify(T(32445) % work_info['title'])
         set_loading(work_info, T(32301))
@@ -1123,7 +1123,7 @@ def _all_failed(work, ranked, work_info, resume_at):
     elif choice == 1:
         _open_vstream_search(work)
     elif torrent and choice == 2:
-        try_elementum(-1, work_info, resume_at, asked=True)
+        try_elementum(-1, work_info, resume_at, asked=True, state={})   # Retour : le torrent reste
 
 
 # --- Elementum quand vStream ne trouve rien ----------------------------------------------------
@@ -1896,8 +1896,12 @@ def play_next(auto=False, go=False):
         resume_at = _resume_position(next_info.get('key'), next_info)   # déjà commencé : reprendre ?
         if resume_at is None:
             return                                   # Retour à la question : rien ne se lance
-        if try_elementum(-1, next_info, resume_at, asked=True):
-            return
+        state = {}
+        if try_elementum(-1, next_info, resume_at, asked=True, state=state) or state.get('told'):
+            return                                   # (Retour pendant le chargement : on s'arrête là)
+        # Aucun torrent n'a démarré : une recherche vStream, sans reposer « Reprendre ? ».
+        play_work(-1, dict(parse_qsl(urlsplit(url).query)), resume_at=resume_at)
+        return
     play_url(url, behind=True, auto=auto, go=go)
 
 

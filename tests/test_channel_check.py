@@ -203,10 +203,38 @@ def test_kodi_closed_long_after_its_last_use_is_not_a_crash(tmp_path, monkeypatc
     _quiet_texts(monkeypatch)
     from raketa import recover
     monkeypatch.setattr(recover, 'after_crash', lambda flag, now=None: (_ for _ in ()).throw(AssertionError))
+    monkeypatch.setattr(crashwatch.xbmc, 'getGlobalIdleTime', lambda: 20 * 60, raising=False)
     crashwatch.start(now=100)
     crashwatch.beat(now=160)                                  # puis Android ferme Kodi en arrière-plan
     assert crashwatch.start(now=160 + 4 * 3600) is False and told == []     # ni alerte ni cache vidé
     assert crashwatch.last_report().startswith('<33425>') and crashwatch.last_stop_was_quiet()
+
+
+def test_kodi_killed_while_in_use_is_reported_even_the_next_day(tmp_path, monkeypatch):
+    # Android le tue faute de mémoire pendant qu'on navigue (touche il y a 20 s), relancé le lendemain :
+    # c'est un arrêt brusque, le cache est vérifié.
+    test_tv_start._watch_files(tmp_path, monkeypatch, test_tv_start.LOG_SILENT)
+    _quiet_texts(monkeypatch)
+    from raketa import recover
+    cleaned = []
+    monkeypatch.setattr(recover, 'after_crash', lambda flag, now=None: cleaned.append(1) or [])
+    monkeypatch.setattr(crashwatch.xbmc, 'getGlobalIdleTime', lambda: 20, raising=False)
+    crashwatch.start(now=100)
+    crashwatch.beat(now=160)
+    assert crashwatch.start(now=160 + 12 * 3600) is True and cleaned == [1]
+    assert not crashwatch.last_stop_was_quiet()
+
+
+def test_kodi_closed_soon_after_being_left_aside_is_not_a_crash(tmp_path, monkeypatch):
+    # Laissé en arrière-plan 10 min puis fermé par Android, relancé tout de suite : pas une alerte.
+    told = test_tv_start._watch_files(tmp_path, monkeypatch, test_tv_start.LOG_SILENT)
+    _quiet_texts(monkeypatch)
+    from raketa import recover
+    monkeypatch.setattr(recover, 'after_crash', lambda flag, now=None: (_ for _ in ()).throw(AssertionError))
+    monkeypatch.setattr(crashwatch.xbmc, 'getGlobalIdleTime', lambda: 10 * 60, raising=False)
+    crashwatch.start(now=100)
+    crashwatch.beat(now=160)
+    assert crashwatch.start(now=220) is False and told == []
 
 
 def test_a_stop_with_errors_or_during_a_video_is_still_reported(tmp_path, monkeypatch):

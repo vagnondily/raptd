@@ -3523,3 +3523,7 @@ msgstr "Continuer  S%d · É%d"
 msgctxt "#33431"
 msgid "From episode 1"
 msgstr "Depuis l'épisode 1"
+
+msgctxt "#33432"
+msgid ", checked on %s at %s"
+msgstr ", vérifiée le %s à %s"

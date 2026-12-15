@@ -32,7 +32,10 @@ TOUCH_MENU_ID = 1181
 # focus échouerait et Retour (le geste du téléphone) serait avalé. Retour ramène alors à
 # l'Accueil depuis une autre rubrique (focus sur 9099, qui recharge l'accueil : SendClick
 # n'exécute pas les actions d'un bouton du skin), sinon Kodi le traite.
-ROW_NAV = ['        <onleft>9000</onleft>', '        <onback>9000</onback>']
+# Retour remet la sélection du menu sur la rubrique affichée (une rubrique ouverte par une tuile
+# « Explorer » ou par la recherche n'y laissait pas sa marque : le menu montrait l'ancienne).
+MENU_BACK = '        <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>'
+ROW_NAV = ['        <onleft>9000</onleft>', MENU_BACK]
 # Accueil tactile (touch_home) : pastilles des catalogues et grille du catalogue choisi.
 PILLS, GRID = 5900, 5950
 PILL_ROW = 'Container(%d).ListItem.Property(row)' % PILLS
@@ -633,9 +636,14 @@ def timers():
     # déplace jamais ce que l'on parcourt. raketa_info_open compte le temps depuis l'ouverture.
     page_q = 'ListItem.Property(raketa.q)'
     buttons = 'Container(5005).ListItemAbsolute(0)'
+    # infobrowsed : on est descendu dans les colonnes (puis revenu au bouton) : on n'y touche plus.
+    # IsUpdating : Kodi garde les éléments de la page d'avant pendant le chargement (une place
+    # demandée sur l'ancienne liste serait ramenée à sa taille, et gardée).
     fresh = ('Window.IsActive(movieinformation) + Control.HasFocus(21)'
              ' + !Integer.IsGreater(Skin.TimerElapsedSecs(raketa_info_open),12)'
-             ' + String.IsEqual(%s.Property(raketa.for),%s)' % (buttons, page_q))
+             ' + String.IsEqual(%s.Property(raketa.for),%s)'
+             ' + !String.IsEqual(Window(Home).Property(raketa.infobrowsed),%s)'
+             ' + !Container(5010).IsUpdating' % (buttons, page_q, page_q))
     out += ['  <timer>',
             '    <name>raketa_info_open</name>',
             '    <description>Page d\'un titre : temps depuis son ouverture</description>',
@@ -658,7 +666,7 @@ def timers():
             '    <description>Page d\'une série : place la colonne sur l\'épisode à reprendre</description>',
             '    <start reset="true">%s + String.IsEqual(Window(Home).Property(raketa.infoseason),%s)'
             ' + !String.IsEqual(Window(Home).Property(raketa.infoep),%s)'
-            ' + Integer.IsGreater(Container(5020).NumItems,0)'
+            ' + Integer.IsGreater(Container(5020).NumItems,0) + !Container(5020).IsUpdating'
             ' + String.IsEqual(Container(5020).ListItemAbsolute(0).Season,%s.Property(raketa.season))</start>'
             % (fresh, page_q, page_q, buttons),
             '    <stop>!Window.IsActive(movieinformation) | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_info_episode),0)</stop>',
@@ -871,7 +879,19 @@ def sidebar_item(key, label, icon, actions, visible=None):
     return lines
 
 
-def sidebar(name, onright):
+def menu_pos():
+    """Place, dans le menu de gauche, de la rubrique affichée sur l'accueil (Retour y mène)."""
+    index = sidebar_index()
+    out = ['  <variable name="RaketaMenuPos">']
+    for key in sorted(index):
+        if index[key] != index['home']:
+            out.append('    <value condition="String.IsEqual(%s,%s)">%d</value>' % (prop('section'), key, index[key]))
+    out += ['    <value>%d</value>' % index['home'],
+            '  </variable>']
+    return out
+
+
+def sidebar(name, onright, onback=()):
     out = ['  <include name="%s">' % name,
            '    <control type="group">',
            '      <include>SidebarBackdrop</include>',
@@ -882,6 +902,7 @@ def sidebar(name, onright):
            '        <orientation>vertical</orientation>',
            '        <scrolltime>120</scrolltime>']
     out += ['        <onright%s>%s</onright>' % (' condition="%s"' % escape(c) if c else '', a) for c, a in onright]
+    out += ['        <onback%s>%s</onback>' % (' condition="%s"' % escape(c) if c else '', a) for c, a in onback]
     out += ['        <include>SidebarItemLayout</include>',
             '        <content>']
     fixed = {'profile': PROFILE, 'search': SEARCH, 'livetv': LIVETV + (NOT_KIDS,),
@@ -1202,10 +1223,14 @@ def main():
     out += default_section()
     out += section_includes()
     out += sidebar_select()
+    out += menu_pos()
     out += row_content_vars()
     out += home_rows()
     out += touch_home()
-    out += sidebar('SidebarHome', [(None, '5000')])
+    # Retour sur le menu, depuis une autre rubrique : l'Accueil (9099 le recharge), comme sur les
+    # grandes plateformes. Sur l'Accueil, Kodi ne fait rien.
+    out += sidebar('SidebarHome', [(None, '5000')],
+                   [('!String.IsEqual(%s,home)' % prop('section'), 'SetFocus(9099)')])
     out += sidebar('SidebarVideos', [('Control.IsVisible(50)', '50'), ('Control.IsVisible(51)', '51'),
                                      ('Control.IsVisible(52)', '52')])
     out += sidebar('SidebarTV', [(None, '50')])

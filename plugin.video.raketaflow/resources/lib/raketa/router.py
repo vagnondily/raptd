@@ -416,7 +416,11 @@ def list_info_play(handle, params, page_q=''):
     from . import episodes
     buttons = titlepage.play_buttons(params, player.resume_store().all(), episodes.next_for)
     show = params.get('k') in ('show', 'tvshow')
-    where = titlepage.open_at(buttons) if show else None
+    where = None
+    if show:
+        seasons = titlepage.seasons_path({'kind': 'show', 'tmdb': params.get('id'), 'title': params.get('t'),
+                                          'anime': params.get('an') == '1'})
+        where = titlepage.open_at(buttons, seasons, params.get('an') == '1')
     for button in buttons:
         role, left = button['role'], button.get('left') or 0
         if role == 'restart':
@@ -474,7 +478,8 @@ def list_list(handle, name, widget):
     from . import marks
     items = lists.lists().items(name)
     known = marks.current() if items else {}
-    pages = not widget and _opens_page()
+    queue = name == lists.QUEUE              # « À suivre » : l'épisode retenu se lance, sans page
+    pages = not widget and not queue and _opens_page()
     if items and name != lists.QUEUE:
         play_all = xbmcgui.ListItem(T(32440))        # tuile sans image : le texte s'affiche en grand
         xbmcplugin.addDirectoryItem(handle, plugin_url(a='list_play', n=name), play_all, False)
@@ -485,7 +490,7 @@ def list_list(handle, name, widget):
                  'mediatype': {'show': 'tvshow', 'episode': 'episode'}.get(saved.get('kind'), 'movie')}
         mark = dict(marks.lookup(known, entry) or {}, saved=False)     # déjà dans cette liste
         entry['folder'] = bool(saved.get('folder'))
-        _add_item(handle, entry, _listitem(entry, list_name=name, mark=mark), pages)
+        _add_item(handle, entry, _listitem(entry, list_name=name, mark=mark, page=not queue), pages)
     _end(handle, 'movies' if not widget else 'videos', widget)
 
 
@@ -747,7 +752,10 @@ def _run(argv, handle, params):
         raw = argv[2][1:] if len(argv) > 2 else ''
         list_info_play(handle, params, raw.split('&', 1)[1] if raw.startswith('a=info_play&') else '')
     elif action == 'page':
-        open_page(params)
+        if handle >= 0 and widget:
+            _end(handle, 'videos', True, succeeded=False)   # lu comme une liste : rien à ouvrir
+        else:
+            open_page(params)
     elif action == 'tv':
         play_channel(params.get('id', ''))
     elif action == 'tv_row':

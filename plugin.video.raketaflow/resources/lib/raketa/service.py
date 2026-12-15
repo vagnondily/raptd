@@ -170,6 +170,13 @@ class Service(object):
             return
         if not result or result.get('ok') or not self._still_opening(channel, token):
             return
+        from . import iptv
+        if iptv.network_failure(result) and (found is None or iptvkodi.protected_channel(found)):
+            # Serveur lent (ou réseau) pour une chaîne principale ★ ou du pays : Kodi garde ses 30 s,
+            # elle peut encore démarrer. Elle n'est de toute façon jamais retirée.
+            kodi.log('Chaîne %s : flux lent à répondre (%s), Kodi continue d\'essayer'
+                     % (name, result.get('error') or '?'))
+            return
         self.opening_channel = None
         self.channel_handled = time.time()
         kodi.log('Chaîne %s : pas de réponse du flux depuis la box (%s), arrêtée sans attendre Kodi'
@@ -287,6 +294,8 @@ class Service(object):
         failed_channel, self.opening_channel = self.opening_channel, None
         opened_for = time.time() - self.media_since if self.media_since else 0
         handled = time.time() - self.channel_handled < 15   # chaîne déjà arrêtée et expliquée
+        if handled:
+            self.channel_handled = 0    # servi une fois : l'échec de la chaîne suivante compte
         if error and not failed_channel and not self.session and not self.tv_channel and not handled:
             # Flux mort : Kodi échoue avant même d'annoncer le début de la lecture. La chaîne est
             # celle choisie sur la page TV (ou le Guide).
@@ -376,24 +385,33 @@ class Service(object):
 
         checked : (chaîne, résultat du test) déjà fait pendant l'ouverture (chaîne arrêtée tôt)."""
         from . import iptvkodi
-        now = time.time()
         name = _channel_name(channel)     # numéro (lecture) ou nom (page TV) : toujours le nom
         restart, distinct, count = False, set(), 0
-        if checked is None:
-            with _TV_LOCK:
-                self.tv_failures = ([(t, c) for t, c in list(self.tv_failures) if now - t < 600]
-                                    + [(now, name)])
-                count = len(self.tv_failures)
-                distinct = set(c for _, c in self.tv_failures)
-                restart = len(distinct) >= 3 and now - self.tv_restarted > 1800
-                if restart:
-                    self.tv_restarted = now
-                    self.tv_failures = []
-        kodi.log('Chaîne %s : pas d\'image (échec %d en 10 min)' % (name, count or 1))
         try:
             if iptvkodi.repair_modules():
                 kodi.notify(T(33411), ms=7000)
                 return
+            early = checked is not None
+            shown = False
+            if not early:
+                kodi.notify(T(33413), ms=6000)      # tout de suite ; le test de la box suit
+                checked = iptvkodi.check_channel(name)
+                shown = True
+            result = (checked or (None, None))[1]
+            # Seule une chaîne dont le flux répond (ou ne se teste pas) dit que la TV est abîmée : trois
+            # chaînes mortes (Madagascar ★ comprises) d'affilée ne relancent pas la TV.
+            if not early and not (result and not result.get('ok')):
+                now = time.time()
+                with _TV_LOCK:
+                    self.tv_failures = ([(t, c) for t, c in list(self.tv_failures) if now - t < 600]
+                                        + [(now, name)])
+                    count = len(self.tv_failures)
+                    distinct = set(c for _, c in self.tv_failures)
+                    restart = len(distinct) >= 3 and now - self.tv_restarted > 1800
+                    if restart:
+                        self.tv_restarted = now
+                        self.tv_failures = []
+            kodi.log('Chaîne %s : pas d\'image (échec %d en 10 min)' % (name, count or 1))
             if restart:
                 if xbmc.getCondVisibility('Player.HasMedia'):
                     # Une autre chaîne ou une vidéo a démarré entre-temps : on ne la coupe pas, la TV
@@ -402,19 +420,13 @@ class Service(object):
                 elif iptvkodi.restart_tv('%d chaînes sans image' % len(distinct)):
                     kodi.notify(T(33412), ms=8000)
                     return
-            if checked is None:
-                kodi.notify(T(33413), ms=6000)      # tout de suite ; le test de la box suit
-                checked = iptvkodi.check_channel(name)
-                shown = True
-            else:
-                shown = False
             self._tell_channel_result(name, checked, shown)
         except Exception as error:
             kodi.log('Chaîne sans image : %s' % error, xbmc.LOGWARNING)
 
     def _tell_channel_result(self, name, checked, shown):
         """Après le test du flux par la box : chaîne retirée, internet coupé, ou flux en panne."""
-        from . import iptv, iptvkodi
+        from . import iptvkodi
         channel, result = checked or (None, None)
         if not result:
             if not shown:
@@ -424,7 +436,9 @@ class Service(object):
             kodi.log('Chaîne %s : le flux répond à la box, Kodi n\'a pas pu le lire' % name)
             kodi.notify(T(33423), ms=6000)
             return
-        if iptv.network_failure(result) and not _internet_ok():
+        # Internet vérifié quelle que soit l'erreur : un forfait épuisé renvoie souvent une page de
+        # l'opérateur (« pas une vidéo ») pour chaque chaîne, qui ne doivent pas toutes disparaître.
+        if not _internet_ok():
             kodi.log('Chaîne %s : pas de réponse, internet ne répond pas non plus' % name)
             kodi.notify(T(33422), ms=7000)
             return

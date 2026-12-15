@@ -1,6 +1,7 @@
 """TV allumée mais vide : instance éteinte, module de lecture éteint, chaînes sans image."""
 
 import os
+import time
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -162,10 +163,68 @@ def test_three_channels_without_picture_restart_the_tv_once(monkeypatch):
     svc, notes, restarts = _service(monkeypatch)
     for channel in (1, 2, 2, 3):
         svc._tv_failed(channel)
-    assert notes == [33413, 33413, 33413, 33412] and len(restarts) == 1
+    # « la chaîne ne répond pas, test… » d'abord, puis la TV relancée au 3e nom différent
+    assert notes == [33413, 33413, 33413, 33413, 33412] and len(restarts) == 1
     for channel in (4, 5, 6):
         svc._tv_failed(channel)                     # relancée il y a moins de 30 min : pas en boucle
     assert len(restarts) == 1 and notes[-1] == 33413
+
+
+def test_dead_streams_do_not_restart_the_tv(monkeypatch):
+    # Trois chaînes ★ / Madagascar mortes à la source d'affilée : leur flux ne répond pas, la TV
+    # n'est pas en cause, elle n'est pas relancée (et elles restent dans la liste).
+    from raketa import service
+    svc, notes, restarts = _service(monkeypatch)
+    dead = {'ok': False, 'error': '404'}
+    monkeypatch.setattr(iptvkodi, 'check_channel', lambda name: ({'name': name, 'url': 'http://x/%s' % name}, dead))
+    monkeypatch.setattr(iptvkodi, 'note_dead_here', lambda channel: False)
+    monkeypatch.setattr(service, '_internet_ok', lambda timeout=6: True)
+    monkeypatch.setattr(service, 'T', lambda n: '<%d>%%s' % n if n in (33421, 33424) else n)
+    for channel in ('A', 'B', 'C'):
+        svc._tv_failed(channel)
+    assert restarts == [] and notes[-1] == '<33424>C'
+
+
+def test_a_captive_portal_does_not_hide_every_channel(monkeypatch):
+    # Forfait épuisé : l'opérateur renvoie sa page pour chaque adresse (« pas une vidéo »). Internet
+    # est vérifié quelle que soit l'erreur : rien n'est retiré.
+    from raketa import service
+    svc, notes, restarts = _service(monkeypatch)
+    hidden = []
+    monkeypatch.setattr(iptvkodi, 'check_channel',
+                        lambda name: ({'name': name, 'url': 'http://x'}, {'ok': False, 'error': 'pas une vidéo'}))
+    monkeypatch.setattr(iptvkodi, 'note_dead_here', lambda channel: hidden.append(channel) or True)
+    monkeypatch.setattr(service, '_internet_ok', lambda timeout=6: False)
+    svc._tv_failed('RTL9')
+    assert hidden == [] and notes[-1] == 33422
+
+
+def test_the_channel_stopped_by_the_box_does_not_hide_the_next_failure(monkeypatch):
+    from raketa import service
+    svc = service.Service.__new__(service.Service)
+    svc.opening_channel, svc.media_since, svc.session, svc.tv_channel = None, 0.0, None, None
+    svc.channel_handled = time.time()        # chaîne A arrêtée par la box
+    started = []
+    monkeypatch.setattr(service.threading, 'Thread', lambda target=None, args=(), **k: started.append(args) or _NoThread())
+    monkeypatch.setattr(service, '_focused_channel', lambda: 'B')
+    try:
+        svc.ended(False, error=True)         # l'arrêt de A : déjà expliqué
+    except AttributeError:
+        pass                                 # (la suite de ended() n'est pas montée ici)
+    assert started == [] and svc.channel_handled == 0
+    svc.opening_channel = 'B'
+    try:
+        svc.ended(False, error=True)         # B échoue juste après : il compte
+    except AttributeError:
+        pass
+    assert started and started[0][0] == 'B'
+
+
+class _NoThread(object):
+    daemon = False
+
+    def start(self):
+        pass
 
 
 def test_channel_stopping_before_its_picture_counts_as_failed(monkeypatch):

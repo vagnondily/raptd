@@ -179,7 +179,7 @@
   <timer>
     <name>raketa_info_season</name>
     <description>Page d'une série : ouvre la saison à reprendre</description>
-    <start reset="true">Window.IsActive(movieinformation) + Control.HasFocus(21) + !Integer.IsGreater(Skin.TimerElapsedSecs(raketa_info_open),12) + String.IsEqual(Container(5005).ListItemAbsolute(0).Property(raketa.for),ListItem.Property(raketa.q)) + Integer.IsGreater(Container(5010).NumItems,0) + !String.IsEmpty(Container(5005).ListItemAbsolute(0).Property(raketa.seasonpos)) + !String.IsEqual(Window(Home).Property(raketa.infoseason),ListItem.Property(raketa.q))</start>
+    <start reset="true">Window.IsActive(movieinformation) + Control.HasFocus(21) + !Integer.IsGreater(Skin.TimerElapsedSecs(raketa_info_open),12) + String.IsEqual(Container(5005).ListItemAbsolute(0).Property(raketa.for),ListItem.Property(raketa.q)) + !String.IsEqual(Window(Home).Property(raketa.infobrowsed),ListItem.Property(raketa.q)) + !Container(5010).IsUpdating + Integer.IsGreater(Container(5010).NumItems,0) + !String.IsEmpty(Container(5005).ListItemAbsolute(0).Property(raketa.seasonpos)) + !String.IsEqual(Window(Home).Property(raketa.infoseason),ListItem.Property(raketa.q))</start>
     <stop>!Window.IsActive(movieinformation) | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_info_season),0)</stop>
     <onstart>SetProperty(raketa.infoseason,$INFO[ListItem.Property(raketa.q)],home)</onstart>
     <onstart>SetFocus(5010,$INFO[Container(5005).ListItemAbsolute(0).Property(raketa.seasonpos)],absolute)</onstart>
@@ -188,7 +188,7 @@
   <timer>
     <name>raketa_info_episode</name>
     <description>Page d'une série : place la colonne sur l'épisode à reprendre</description>
-    <start reset="true">Window.IsActive(movieinformation) + Control.HasFocus(21) + !Integer.IsGreater(Skin.TimerElapsedSecs(raketa_info_open),12) + String.IsEqual(Container(5005).ListItemAbsolute(0).Property(raketa.for),ListItem.Property(raketa.q)) + String.IsEqual(Window(Home).Property(raketa.infoseason),ListItem.Property(raketa.q)) + !String.IsEqual(Window(Home).Property(raketa.infoep),ListItem.Property(raketa.q)) + Integer.IsGreater(Container(5020).NumItems,0) + String.IsEqual(Container(5020).ListItemAbsolute(0).Season,Container(5005).ListItemAbsolute(0).Property(raketa.season))</start>
+    <start reset="true">Window.IsActive(movieinformation) + Control.HasFocus(21) + !Integer.IsGreater(Skin.TimerElapsedSecs(raketa_info_open),12) + String.IsEqual(Container(5005).ListItemAbsolute(0).Property(raketa.for),ListItem.Property(raketa.q)) + !String.IsEqual(Window(Home).Property(raketa.infobrowsed),ListItem.Property(raketa.q)) + !Container(5010).IsUpdating + String.IsEqual(Window(Home).Property(raketa.infoseason),ListItem.Property(raketa.q)) + !String.IsEqual(Window(Home).Property(raketa.infoep),ListItem.Property(raketa.q)) + Integer.IsGreater(Container(5020).NumItems,0) + !Container(5020).IsUpdating + String.IsEqual(Container(5020).ListItemAbsolute(0).Season,Container(5005).ListItemAbsolute(0).Property(raketa.season))</start>
     <stop>!Window.IsActive(movieinformation) | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_info_episode),0)</stop>
     <onstart>SetProperty(raketa.infoep,$INFO[ListItem.Property(raketa.q)],home)</onstart>
     <onstart>SetFocus(5020,$INFO[Container(5005).ListItemAbsolute(0).Property(raketa.epos)],absolute)</onstart>

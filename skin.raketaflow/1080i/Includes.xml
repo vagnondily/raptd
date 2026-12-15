@@ -205,8 +205,11 @@
   <!-- w=1 : chargées comme une rangée (une page, sans « Réessayer », sans changer la vue de la
        fenêtre Vidéos restée derrière la page du titre). -->
   <!-- Page d'un titre : « Lecture » tant que ses boutons chargent, puis « Continuer S2 · É5 »… -->
+  <!-- Boutons de la page prêts : la liste 5005 est celle de CETTE page (Kodi garde la liste de la
+       page d'avant tant que la nouvelle se charge, avec ses boutons et son « Il reste »). -->
+  <expression name="RaketaPageReady">!String.IsEmpty(ListItem.Property(raketa.q)) + String.IsEqual(Container(5005).ListItemAbsolute(0).Property(raketa.for),ListItem.Property(raketa.q))</expression>
   <variable name="InfoPlayLabel">
-    <value condition="Integer.IsGreater(Container(5005).NumItems,0)">$INFO[Container(5005).ListItemAbsolute(0).Label]</value>
+    <value condition="$EXP[RaketaPageReady]">$INFO[Container(5005).ListItemAbsolute(0).Label]</value>
     <value>$LOCALIZE[31010]</value>
   </variable>
   <!-- Nom d'un épisode sans « S1 E2 » (posé par l'extension), sinon son titre. -->
@@ -416,7 +419,7 @@
       <itemgap>0</itemgap>
       <scrolltime tween="cubic" easing="out">260</scrolltime>
       <onleft>9000</onleft>
-      <onback>9000</onback>
+      <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
       <include>HomeRows</include>
     </control>
   </include>

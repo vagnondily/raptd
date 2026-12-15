@@ -16,6 +16,7 @@
   <!-- Saison et épisode à reprendre : voir les minuteurs raketa_info_season / raketa_info_episode. -->
   <onunload>ClearProperty(raketa.infoseason,home)</onunload>
   <onunload>ClearProperty(raketa.infoep,home)</onunload>
+  <onunload>ClearProperty(raketa.infobrowsed,home)</onunload>
   <controls>
     <include>Background</include>
     <include content="FanartBackdrop"><param name="art" value="$VAR[FocusFanart]" /></include>
@@ -76,12 +77,15 @@
           <left>450</left><top>486</top><width>1340</width><height>40</height>
           <font>font12</font><textcolor>mute</textcolor>
           <label>$INFO[Container(5005).ListItemAbsolute(0).Label2]</label>
+          <visible>$EXP[RaketaPageReady]</visible>
         </control>
         <control type="grouplist" id="100">
           <left>450</left><top>396</top><width>1400</width><height>84</height>
           <orientation>horizontal</orientation><itemgap>16</itemgap>
           <!-- Chaque page s'ouvre sur Lecture / Continuer, jamais sur le bouton choisi la fois d'avant. -->
           <defaultcontrol always="true">21</defaultcontrol>
+          <!-- On descend parcourir les saisons : les colonnes ne seront plus déplacées pour nous. -->
+          <ondown>SetProperty(raketa.infobrowsed,$INFO[ListItem.Property(raketa.q)],home)</ondown>
           <ondown condition="Control.IsVisible(61)">5010</ondown>
           <ondown condition="!Control.IsVisible(61) + Control.IsVisible(63)">5030</ondown>
           <ondown condition="!Control.IsVisible(61) + !Control.IsVisible(63)">5040</ondown>
@@ -90,16 +94,18 @@
             <width>420</width><height>80</height>
             <label>$VAR[InfoPlayLabel]</label><align>center</align><textoffsetx>16</textoffsetx>
             <!-- Lecture d'abord : une fois la page fermée, Kodi ne peut plus lire l'adresse du bouton. -->
-            <onclick condition="Integer.IsGreater(Container(5005).NumItems,0)">PlayMedia($ESCINFO[Container(5005).ListItemAbsolute(0).FolderPath])</onclick>
-            <onclick>Dialog.Close(movieinformation)</onclick>
+            <!-- Boutons pas encore chargés (un instant) : OK n'a pas d'effet, plutôt que de lancer
+                 la page d'avant ou de fermer sans rien lancer. -->
+            <onclick condition="$EXP[RaketaPageReady]">PlayMedia($ESCINFO[Container(5005).ListItemAbsolute(0).FolderPath])</onclick>
+            <onclick condition="$EXP[RaketaPageReady]">Dialog.Close(movieinformation)</onclick>
             <visible>!String.IsEmpty(ListItem.Property(raketa.q))</visible>
           </control>
           <control type="button" id="22">
             <width>320</width><height>80</height>
             <label>$INFO[Container(5005).ListItemAbsolute(1).Label]</label><align>center</align><textoffsetx>16</textoffsetx>
-            <onclick>PlayMedia($ESCINFO[Container(5005).ListItemAbsolute(1).FolderPath])</onclick>
-            <onclick>Dialog.Close(movieinformation)</onclick>
-            <visible>!String.IsEmpty(ListItem.Property(raketa.q)) + Integer.IsGreater(Container(5005).NumItems,1)</visible>
+            <onclick condition="$EXP[RaketaPageReady]">PlayMedia($ESCINFO[Container(5005).ListItemAbsolute(1).FolderPath])</onclick>
+            <onclick condition="$EXP[RaketaPageReady]">Dialog.Close(movieinformation)</onclick>
+            <visible>$EXP[RaketaPageReady] + Integer.IsGreater(Container(5005).NumItems,1)</visible>
           </control>
           <!-- Titres venus d'ailleurs (sans « raketa.q ») : les boutons de Kodi. -->
           <control type="button" id="8">

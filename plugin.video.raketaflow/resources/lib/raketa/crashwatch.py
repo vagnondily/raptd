@@ -17,6 +17,7 @@ BEAT_EVERY = 60            # s : l'état de la session est noté une fois par mi
 LOW_MEMORY_MB = 90         # en dessous, les travaux de fond attendent (la box est à bout)
 RECENT_ERRORS = 120        # s : seules les erreurs des 2 dernières minutes avant l'arrêt comptent
 UNUSED_GAP = 30 * 60       # s : relancé si longtemps après son dernier signe de vie, Kodi ne servait plus
+UNUSED_IDLE = 5 * 60       # s sans touche au dernier signe de vie : Kodi était laissé de côté
 STAMP = re.compile(r'(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)')
 CLEAN_MARKS = ('Exiting the application', 'application stopped', 'Application stopped')
 ERROR_LINE = re.compile(r'\b(error|fatal|critical)\s*<|Traceback|Segmentation|SIGSEGV|SIGABRT|'
@@ -44,7 +45,18 @@ def closed_unused(report, flag, now):
         return False
     when = flag.get('beat') or flag.get('started') or 0
     doing = flag.get('doing') or ''
-    if not when or now - when < UNUSED_GAP or T(33177) in doing or T(33178) in doing:
+    if not when or T(33177) in doing or T(33178) in doing:
+        return False
+    if 'idle' in flag:
+        # Inactivité au dernier signe de vie (Kodi en arrière-plan, ou laissé sur l'accueil) : un arrêt
+        # pendant qu'on s'en servait reste signalé, même relancé le lendemain.
+        try:
+            unused = float(flag['idle']) >= UNUSED_IDLE
+        except (TypeError, ValueError):
+            unused = False
+    else:
+        unused = now - when >= UNUSED_GAP      # signe de vie d'une ancienne version
+    if not unused:
         return False
     return T(33175) not in report         # aucune erreur dans la fin du journal de Kodi
 
@@ -205,7 +217,11 @@ def beat(now=None):
     data = read_flag()
     if not data.get('running'):
         return
-    data.update(beat=now or time.time(), free_mb=free_mb(), doing=doing_now())
+    try:
+        idle = int(xbmc.getGlobalIdleTime())
+    except Exception:
+        idle = 0
+    data.update(beat=now or time.time(), free_mb=free_mb(), doing=doing_now(), idle=idle)
     write_flag(data)
 
 

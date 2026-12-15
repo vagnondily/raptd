@@ -462,7 +462,9 @@ def elementum_library_if_needed(lines=None):
     kodi.set_setting('elementum_library', 'true')
     kodi.log('Elementum : son programme ne peut pas tourner sur cet appareil (Android 10 ou plus), '
              'il démarrera directement en mode bibliothèque')
-    apply_elementum_rules()        # écrit tout de suite si Elementum est éveillé, sinon à son réveil
+    if not kodi.playing():
+        apply_elementum_rules()    # écrit tout de suite si Elementum est éveillé, sinon à son réveil
+    # (pendant une lecture, souvent un torrent : l'entretien l'écrira une fois la vidéo finie)
     return True
 
 

@@ -1025,7 +1025,12 @@ def status_text(report=None):
         text += '  ·  ' + T(33228) % _day(report['raketa_date'])
         checked = int(report.get('github_checked') or 0)
         if checked and time.time() - checked < 86400:
-            text += T(33419) % time.strftime('%H:%M', time.localtime(checked))
+            hour = time.strftime('%H:%M', time.localtime(checked))
+            day = time.strftime('%d/%m', time.localtime(checked))
+            if day == time.strftime('%d/%m', time.localtime()):
+                text += T(33419) % hour
+            else:
+                text += T(33432) % (day, hour)      # hier soir : « vérifiée le 14/12 à 23:30 »
     return text
 
 
@@ -1131,15 +1136,20 @@ def save_dead(channels, previous, now=None):
     if len(tested) >= 20 and len(failed) > 0.9 * len(tested):
         kodi.log('Analyse TV : presque tout a échoué, les chaînes mortes ne sont pas notées')
         return len(previous)
-    dead = dict(previous)
-    for channel in tested:
-        key = iptv.url_key(channel['url'])
-        if channel['probe'].get('ok'):
-            dead.pop(key, None)
-        else:
-            dead[key] = now
-    from .store import _write
-    _write(_dead_path(), {'time': int(now), 'dead': dead})
+    from .store import _write, locked
+    with locked(_dead_path()):
+        dead = dict(previous)
+        # Chaînes notées mortes pendant l'analyse (chaîne ouverte et arrêtée par la box) : gardées.
+        for key, stamp in load_dead(now).items():
+            if stamp > dead.get(key, 0):
+                dead[key] = stamp
+        for channel in tested:
+            key = iptv.url_key(channel['url'])
+            if channel['probe'].get('ok'):
+                dead.pop(key, None)
+            else:
+                dead[key] = now
+        _write(_dead_path(), {'time': int(now), 'dead': dead})
     return len(dead)
 
 
@@ -1155,11 +1165,22 @@ def channel_by_name(name, text=None):
     if not wanted:
         return None
     text = _read_text(_paths()[0]) if text is None else text
+    def bare(label):
+        return (label or '').lstrip(u'\u2605 ').strip()      # « ★ TVM » de la TV = « TVM » de la liste
+    exact, close = [], []
     for block in tvtools.parse_blocks(text or '')[1]:
-        if tvfav.key(iptv.split_extinf(block[0])[1]) == wanted:
-            found = iptv.parse_m3u('#EXTM3U\n' + '\n'.join(block))
-            return found[0] if found else None
-    return None
+        label = iptv.split_extinf(block[0])[1]
+        if bare(label) == bare(name):
+            exact.append(block)
+        elif tvfav.key(label) == wanted:
+            close.append(block)
+    # Même nom simplifié pour deux chaînes (TVM de Madagascar et de Malte, 720p et 1080p) : sans le
+    # nom exact, on ne devine pas, la mauvaise adresse serait testée (et peut-être retirée).
+    blocks = exact if len(exact) == 1 else (close if not exact and len(close) == 1 else [])
+    if not blocks:
+        return None
+    found = iptv.parse_m3u('#EXTM3U\n' + '\n'.join(blocks[0]))
+    return found[0] if found else None
 
 
 def check_channel(name, timeout=OPEN_PROBE_TIMEOUT):
@@ -1194,10 +1215,11 @@ def note_dead_here(channel, now=None):
     if protected_channel(channel):
         return False
     now = now or time.time()
-    dead = load_dead(now)
-    dead[iptv.url_key(channel['url'])] = now
-    from .store import _write
-    _write(_dead_path(), {'time': int(now), 'dead': dead})
+    from .store import _write, locked
+    with locked(_dead_path()):
+        dead = load_dead(now)
+        dead[iptv.url_key(channel['url'])] = now
+        _write(_dead_path(), {'time': int(now), 'dead': dead})
     report = _read_report()
     if report and report.get('raketa_version'):
         report['raketa_version'] = ''       # la liste GitHub sera reprise (sans cette adresse) au repos
@@ -1229,7 +1251,14 @@ def skip_known(channels, tested, dead, favourites=(), starred=()):
 
     def local(channel):
         return mine(channel) or iptvorg.country_of(channel) in countries
+    # Chaînes de la liste Raketa Flow : déjà jugées par GitHub, mais mortes depuis cette box (bloquées
+    # ici) : écartées avant le choix entre adresses, pour qu'une autre adresse de la chaîne soit prise.
+    before = len(channels)
+    channels = [c for c in channels if not ((c.get('probe') or {}).get('checked')
+                                            and iptv.url_key(c.get('url')) in dead and not local(c))]
+    own_checked = before - len(channels)
     channels, own = iptv.known_results(channels, dead=dead, protect=mine)
+    own += own_checked
     github = 0
     if tested:
         channels, github = iptv.known_results(channels, tested.get('dead') or (), tested.get('alive'),
