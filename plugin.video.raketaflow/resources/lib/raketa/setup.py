@@ -473,6 +473,17 @@ def apply_elementum_rules():
     return changed
 
 
+def follow_burst_option():
+    """« Sources torrent de Burst » changé : appliqué sans attendre le bouton « Appliquer »."""
+    wanted = str(kodi.setting_int('burst_sources', 0))
+    if kodi.setting('burst_applied') == wanted or not kodi.has_addon(partners.BURST) \
+            or not kodi.addon_enabled(partners.BURST):
+        return False
+    partners.burst_enable_all(int(wanted))
+    kodi.set_setting('burst_applied', wanted)
+    return True
+
+
 def elementum_apply(quiet=False):
     """Lecture automatique de la meilleure source torrent, mêmes règles que pour vStream."""
     if not kodi.has_addon(ELEMENTUM):
@@ -484,6 +495,7 @@ def elementum_apply(quiet=False):
         kodi.HOME.setProperty('raketa.elementum.used', str(int(time.time())))
     apply_elementum_rules()
     count = partners.burst_enable_all(kodi.setting_int('burst_sources', 0))
+    kodi.set_setting('burst_applied', str(kodi.setting_int('burst_sources', 0)))
     partners.tmdbhelper_players()
     if not quiet:
         kodi.notify(T(32529) % count)

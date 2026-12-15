@@ -797,10 +797,17 @@ def _run(argv, handle, params):
         from . import perf
         if perf.elementum_wake():
             perf.reload_elementum_rows()
-    elif action == 'trakt_auth':
+    elif action in ('trakt_auth', 'elementum_settings'):
+        # Elementum peut dormir (petite box) : réveillé d'abord, sinon ses réglages et la
+        # connexion Trakt ne répondaient pas depuis « Apparence Raketa ».
         from . import perf
-        if perf.elementum_wake():
-            xbmc.executebuiltin('RunPlugin(%strakt/authorize)' % ELEMENTUM)
+        if not kodi.has_addon('plugin.video.elementum'):
+            kodi.notify(T(32528))
+        elif perf.elementum_wake():
+            if action == 'trakt_auth':
+                xbmc.executebuiltin('RunPlugin(%strakt/authorize)' % ELEMENTUM)
+            else:
+                xbmc.executebuiltin('Addon.OpenSettings(plugin.video.elementum)')
     elif action == 'torrent':
         play_torrent(handle, params)
     elif action == 'clean':

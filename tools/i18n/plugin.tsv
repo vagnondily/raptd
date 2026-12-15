@@ -501,7 +501,7 @@
 32455	Up next	À suivre
 32456	First channels ready: %d (the scan goes on)	Premières chaînes prêtes : %d (l'analyse continue)
 32457	A channel scan is already running	Une analyse des chaînes est déjà en cours
-32458	Channels tested at most (big lists, favourite countries first)	Chaînes testées au maximum (grandes listes, pays favoris d'abord)
+32458	Channels tested at most (800 at most in saving mode, favourite countries first)	Chaînes testées au maximum (800 au plus en mode économe, pays favoris d’abord)
 32459	★ Favourites	★ Favoris
 32460	Added to TV favourites: %s	Ajoutée aux favoris TV : %s
 32461	Removed from TV favourites: %s	Retirée des favoris TV : %s
@@ -545,7 +545,7 @@
 33040	Preparing “%s”	Préparation de « %s »
 33041	Instant playback	Lecture instantanée
 33042	Prepare “Continue watching” titles in advance	Préparer à l’avance les titres de « Continuer »
-33043	Titles prepared	Titres préparés
+33043	Titles prepared (2 at most in saving mode)	Titres préparés (2 au plus en mode économe)
 33050	Premium	Premium
 33060	Download	Télécharger
 33061	“%s” added to downloads	« %s » ajouté aux téléchargements
@@ -582,7 +582,7 @@
 33092	Premium picture and sound	Image et son premium
 33093	Prefer HDR / Dolby Vision (HDR TV only)	Préférer HDR / Dolby Vision (TV HDR seulement)
 33094	Prefer 5.1 / Atmos sound (sound bar, amplifier)	Préférer le son 5.1 / Atmos (barre de son, ampli)
-33095	Premium accounts (Real-Debrid, AllDebrid…): links first	Comptes premium (Real-Debrid, AllDebrid…) : leurs liens d’abord
+33095	Connect a premium account (Real-Debrid, AllDebrid…): its links come first	Connecter un compte premium (Real-Debrid, AllDebrid…) : ses liens passent en premier
 33096	%s first	%s d’abord
 33100	Me	Moi
 33101	Profiles	Profils
@@ -677,7 +677,7 @@
 33201	No channel found for “%s”.	Aucune chaîne trouvée pour « %s ».
 33212	Off	Désactivée
 33210	Touch mode on: navigation bar on the left, tap a poster to play it. You can change it in Settings.	Mode tactile activé : barre de navigation à gauche, touchez une affiche pour la lancer. Modifiable dans Réglages.
-33213	Trailer while the links are searched (powerful box)	Bande-annonce pendant la recherche des liens (box puissante)
+33213	Trailer while the links are searched	Bande-annonce pendant la recherche des liens
 33214	With sound	Avec le son
 33215	Muted	Sans le son
 33216	Raketa Flow has been updated: %s → %s.[CR]Restart it to apply everything (a few seconds, without leaving Kodi).	Raketa Flow a été mis à jour : %s → %s.[CR]Redémarre-le pour tout appliquer (quelques secondes, sans quitter Kodi).
@@ -826,7 +826,7 @@
 33375	Kodi was frozen: Raketa Flow closed it and cleared the cache. Details: Settings → Raketa Flow log	Kodi était figé : Raketa Flow l’a fermé et a vidé le cache. Détails : Réglages → Journal de Raketa Flow
 33376	Kodi stopped suddenly last time: cache cleared, all is ready. Details: Settings → Raketa Flow log	Kodi s’était arrêté brusquement : cache vidé, tout est prêt. Détails : Réglages → Journal de Raketa Flow
 33377	Clear the cache after a crash	Vider le cache après un plantage
-33378	Close Kodi if it stays frozen for 2 min (black screen)	Fermer Kodi s’il reste figé 2 min (écran noir)
+33378	Close Kodi if it stays frozen for 3 min (black screen)	Fermer Kodi s’il reste figé 3 min (écran noir)
 33380	%s, line %d	%s, ligne %d
 33381	the home screen	l'accueil
 33382	Problem with "%s". Details: Settings › Box and performance › Raketa Flow log	Souci avec « %s ». Détails : Réglages › Box et performances › Journal de Raketa Flow

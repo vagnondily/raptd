@@ -157,3 +157,11 @@ def test_back_while_a_channel_opens_is_not_a_failure(monkeypatch):
     monkeypatch.setattr(kodi, 'monitor', lambda: _Monitor())
     svc._tv_check_failed('Chaîne 3', False)          # aucun message de Kodi : c'était Retour
     assert failed == []
+
+
+def test_an_emptied_favourite_countries_field_means_no_favourite(monkeypatch):
+    # Le champ vidé était lu comme « mg » : impossible de n'avoir aucun pays en premier.
+    monkeypatch.setattr(iptvkodi.kodi, 'setting', lambda key, default='': '' if key == 'iptv_favourite' else 'x')
+    assert iptvkodi.favourite_countries() == []
+    monkeypatch.setattr(iptvkodi.kodi, 'setting', lambda key, default='': ' MG; fr ,re' if key == 'iptv_favourite' else '')
+    assert iptvkodi.favourite_countries() == ['mg', 'fr', 're']

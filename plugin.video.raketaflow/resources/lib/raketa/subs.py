@@ -147,6 +147,26 @@ def ui_lang():
     return 'en' if (kodi.get_setting('ui_language') or 'fr') == 'en' else 'fr'
 
 
+def _digest(value):
+    """Empreinte courte : sait si a4kSubtitles a encore notre valeur, sans en garder une copie."""
+    import hashlib
+    return hashlib.sha256(value.encode('utf-8')).hexdigest()[:16] if value else ''
+
+
+def accounts_fingerprint():
+    _xbmc, kodi = _kodi()
+    return _digest('\n'.join(kodi.get_setting(ours).strip() for ours, _theirs in A4K_ACCOUNTS))
+
+
+def follow_accounts():
+    """Comptes de sous-titres changés dans les réglages : recopiés tout de suite (appelé toutes les
+    15 s par le service ; avant, seulement au démarrage suivant de Kodi)."""
+    _xbmc, kodi = _kodi()
+    if kodi.setting('a4k_accounts_seen') == accounts_fingerprint():
+        return False
+    return configure_a4k()
+
+
 def configure_a4k():
     """Tous les fournisseurs actifs, comptes recopiés, recherche pilotée par Raketa Flow."""
     xbmc, kodi = _kodi()
@@ -164,10 +184,29 @@ def configure_a4k():
     fresh = [name for name in A4K_PROVIDERS if name not in done]
     for name in fresh:
         wanted['%s.enabled' % name] = 'true'
+    import json
+    try:
+        pushed = json.loads(kodi.setting('a4k_pushed') or '{}')
+    except ValueError:
+        pushed = {}
+    before = dict(pushed)
     for ours, theirs in A4K_ACCOUNTS:
         value = kodi.get_setting(ours).strip()
         if value:
             wanted[theirs] = value
+            pushed[theirs] = _digest(value)
+        elif pushed.get(theirs):
+            # Effacé dans Raketa Flow : effacé aussi dans a4kSubtitles, seulement si c'est encore la
+            # valeur que Raketa Flow y avait mise (un compte saisi dans a4kSubtitles est gardé).
+            try:
+                if _digest(addon.getSetting(theirs).strip()) == pushed[theirs]:
+                    wanted[theirs] = ''
+            except RuntimeError:
+                pass
+            pushed.pop(theirs)
+    if pushed != before:
+        kodi.set_setting('a4k_pushed', json.dumps(pushed, sort_keys=True))
+    kodi.set_setting('a4k_accounts_seen', accounts_fingerprint())
     changed = 0
     for key, value in wanted.items():
         try:

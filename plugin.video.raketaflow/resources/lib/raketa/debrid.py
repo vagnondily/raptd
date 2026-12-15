@@ -456,8 +456,11 @@ def _log(message):
 def push_to_vstream(vstream_settings=None):
     """Real-Debrid, AllDebrid et Debrid-Link connectés ici le sont aussi dans vStream."""
     from . import kodi
+    share = kodi.setting_bool('debrid_vstream', True)
     if vstream_settings is None:
-        if not kodi.setting_bool('debrid_vstream', True) or not kodi.has_addon('plugin.video.vstream'):
+        if not kodi.has_addon('plugin.video.vstream'):
+            return 0
+        if not share and not any(settings.get(item.key + '_pushed') == 'true' for item in PROVIDERS):
             return 0
         import xbmcaddon
         vstream_settings = xbmcaddon.Addon('plugin.video.vstream')
@@ -466,15 +469,30 @@ def push_to_vstream(vstream_settings=None):
         if not item.vstream:
             continue
         premium, token = item.vstream
-        if item.connected():
+        give = share and item.connected()
+        if give:
             vstream_settings.setSetting(premium, 'true')
             vstream_settings.setSetting(token, item.secret())
             count += 1
         elif settings.get(item.key + '_pushed') == 'true':
-            vstream_settings.setSetting(premium, 'false')     # compte retiré ici : retiré aussi là-bas
+            # Compte retiré ici, ou partage avec vStream coupé : retiré aussi là-bas (avant, couper
+            # le partage laissait la clé dans vStream).
+            vstream_settings.setSetting(premium, 'false')
             vstream_settings.setSetting(token, '')
-        settings.put(item.key + '_pushed', 'true' if item.connected() else '')
+        settings.put(item.key + '_pushed', 'true' if give else '')
     return count
+
+
+def follow_vstream_option():
+    """« Transmettre les comptes à vStream » changé : appliqué tout de suite (appelé par le service
+    toutes les 15 s, ne coûte qu'une lecture de réglage quand rien n'a changé)."""
+    from . import kodi
+    wanted = 'true' if kodi.setting_bool('debrid_vstream', True) else 'false'
+    if settings.get('vstream_share_applied') == wanted:
+        return False
+    settings.put('vstream_share_applied', wanted)
+    push_to_vstream()
+    return True
 
 
 REFRESH_MARGIN = 4 * 3600      # plus que l'intervalle d'entretien du service (3 h)

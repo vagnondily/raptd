@@ -378,3 +378,27 @@ def test_offset_is_retried_while_the_player_is_not_ready(monkeypatch):
     _use(monkeypatch, fake)
     assert audiosync.apply_to_player(wait=lambda: None)
     assert abs(fake.delay - 0.15) < 1e-9
+
+
+def test_turning_audio_keepalive_off_gives_kodi_its_value_back(monkeypatch):
+    # Avant : posé une seule fois, le couper ne changeait plus rien.
+    fake = _FakeKodi(kodi_settings={'audiooutput.streamsilence': 2, 'audiooutput.processquality': 20,
+                                    'lookandfeel.soundskin': ''})
+    _use(monkeypatch, fake)
+    audiosync.tune_output()
+    assert fake.kodi['audiooutput.streamsilence'] == 153722867
+    fake.ours['audio_keepalive'] = 'false'
+    assert audiosync.apply_keepalive() == ['sortie audio rendue à Kodi']
+    assert fake.kodi['audiooutput.streamsilence'] == 2                # sa valeur d'avant
+    assert audiosync.apply_keepalive() == []                          # une seule fois
+    fake.ours['audio_keepalive'] = 'true'
+    audiosync.apply_keepalive()
+    assert fake.kodi['audiooutput.streamsilence'] == 153722867
+
+
+def test_boxes_tuned_by_an_older_version_are_not_changed_again(monkeypatch):
+    fake = _FakeKodi(ours={'audio_tuned': audiosync.TUNE_VERSION},
+                     kodi_settings={'audiooutput.streamsilence': 1})
+    _use(monkeypatch, fake)
+    assert audiosync.apply_keepalive() == []                          # choix fait depuis dans Kodi gardé
+    assert fake.kodi['audiooutput.streamsilence'] == 1

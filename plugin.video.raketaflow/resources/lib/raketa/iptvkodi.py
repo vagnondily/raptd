@@ -760,10 +760,17 @@ def _group_counts(channels):
     return [(g, counts[g]) for g in order]
 
 
+def favourite_countries():
+    """Pays en premier : la valeur du réglage, telle quelle. Vidé, il n'y a plus de pays favori (le
+    champ vide était lu comme « mg »). Madagascar n'est que la valeur de départ du réglage."""
+    text = (kodi.setting('iptv_favourite') or '').replace(';', ',')
+    return [c.strip().lower() for c in text.split(',') if c.strip()]
+
+
 def arrange(channels):
     """Bouquet rangé : pays favoris en tête (Madagascar), puis catégories, pays ou listes."""
     mode = ORGANIZE[min(2, max(0, kodi.setting_int('iptv_organize', 0)))]
-    favourites = [c for c in kodi.setting('iptv_favourite', 'mg').replace(';', ',').split(',') if c.strip()]
+    favourites = favourite_countries()
     lang = 'fr' if xbmc.getLanguage(xbmc.ISO_639_1) == 'fr' else 'en'
     return iptvorg.organize(channels, mode, favourites, lang)
 
@@ -783,7 +790,7 @@ RELOAD_IDLE = 30                      # secondes sans toucher la télécommande 
 
 def _order_prefs():
     """(pays favoris, langue, chaînes principales ★) : l'ordre des chaînes à garder."""
-    favourites = [c for c in (kodi.setting('iptv_favourite') or 'mg').replace(';', ',').split(',') if c.strip()]
+    favourites = favourite_countries()
     lang = 'fr' if (xbmc.getLanguage(xbmc.ISO_639_1) or 'fr') == 'fr' else 'en'
     try:
         from . import tvfav

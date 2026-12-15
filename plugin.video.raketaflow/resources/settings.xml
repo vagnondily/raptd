@@ -28,9 +28,9 @@
     <setting type="lsep" label="32711" />
     <setting id="prepare_next" type="bool" label="32712" default="true" />
     <setting id="autoplay_next" type="bool" label="32713" default="true" />
-    <setting id="upnext_seconds" type="slider" option="int" range="10,5,120" label="32714" default="40" />
-    <setting id="upnext_countdown" type="slider" option="int" range="5,1,30" label="32715" default="10" />
-    <setting id="still_after" type="slider" option="int" range="1,1,10" label="32716" default="3" />
+    <setting id="upnext_seconds" type="slider" option="int" range="10,5,120" label="32714" default="40" visible="eq(-1,true)" />
+    <setting id="upnext_countdown" type="slider" option="int" range="5,1,30" label="32715" default="10" visible="eq(-2,true)" />
+    <setting id="still_after" type="slider" option="int" range="1,1,10" label="32716" default="3" visible="eq(-3,true)" />
     <setting type="lsep" label="32717" />
     <setting id="skip_button" type="bool" label="32718" default="true" />
     <setting id="skip_auto" type="bool" label="32719" default="false" />
@@ -56,6 +56,8 @@
     <setting id="audio_tuned" type="text" label="" default="" visible="false" />
     <setting id="nav_sounds_applied" type="text" label="" default="" visible="false" />
     <setting id="nav_soundskin" type="text" label="" default="" visible="false" />
+    <setting id="keepalive_applied" type="text" label="" default="" visible="false" />
+    <setting id="keepalive_prev" type="text" label="" default="" visible="false" />
   </category>
   <category label="32030">
     <setting id="resume_mode" type="enum" label="32031" lvalues="32032|32033|32034" default="1" />
@@ -124,6 +126,7 @@
   </category>
   <category label="32090">
     <setting id="burst_sources" type="enum" label="32750" lvalues="32751|32752|32753" default="0" />
+    <setting id="burst_applied" type="text" label="" default="" visible="false" />
     <setting id="torrent_folder" type="folder" source="auto" option="writeable" label="32091" default="" />
     <setting type="action" label="32092" action="RunPlugin(plugin://plugin.video.raketaflow/?a=elementum_apply)" />
     <setting type="action" label="32093" action="RunPlugin(plugin://plugin.video.raketaflow/?a=trakt_auth)" />
@@ -184,6 +187,8 @@
     <setting id="vstream_seen" type="text" label="32950" default="" visible="false" />
     <setting id="cache_epoch" type="text" label="32950" default="" visible="false" />
     <setting id="a4k_done" type="text" label="32950" default="" visible="false" />
+    <setting id="a4k_pushed" type="text" label="32950" default="" visible="false" />
+    <setting id="a4k_accounts_seen" type="text" label="32950" default="" visible="false" />
     <setting id="update_told" type="text" default="" visible="false" />
     <setting id="last_clean" type="text" label="32950" default="" visible="false" />
   </category>

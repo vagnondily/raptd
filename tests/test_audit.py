@@ -252,6 +252,54 @@ def test_real_debrid_token_is_renewed_before_the_next_maintenance(monkeypatch):
     assert memory.get('rd_token') == 'NEW' and pushed == ['NEW']
 
 
+class _VSettings(object):
+    def __init__(self):
+        self.values = {}
+
+    def setSetting(self, key, value):
+        self.values[key] = value
+
+
+def _kodi_module():
+    from test_player_features import _fake_kodi_modules
+    _fake_kodi_modules()
+    from raketa import kodi as module
+    return module
+
+
+def test_turning_vstream_sharing_off_takes_the_premium_key_back(monkeypatch):
+    # Avant : couper « Transmettre les comptes à vStream » laissait la clé dans vStream.
+    _kodi = _kodi_module()
+    memory = _Memory(rd_token='TOKEN')
+    monkeypatch.setattr(debrid, 'settings', memory)
+    share = ['true']
+    monkeypatch.setattr(_kodi, 'setting_bool', lambda key, default=False: share[0] == 'true' if key == 'debrid_vstream' else default)
+    rd = debrid.PROVIDERS[0]
+    monkeypatch.setattr(type(rd), 'connected', lambda self: True)
+    monkeypatch.setattr(type(rd), 'secret', lambda self: 'TOKEN')
+    vstream = _VSettings()
+    debrid.push_to_vstream(vstream)
+    premium, token = rd.vstream
+    assert vstream.values[token] == 'TOKEN' and vstream.values[premium] == 'true'
+    share[0] = 'false'
+    debrid.push_to_vstream(vstream)
+    assert vstream.values[token] == '' and vstream.values[premium] == 'false'
+    assert memory.get(rd.key + '_pushed') == ''
+
+
+def test_the_vstream_sharing_option_is_applied_once_when_changed(monkeypatch):
+    memory = _Memory()
+    monkeypatch.setattr(debrid, 'settings', memory)
+    _kodi = _kodi_module()
+    share = [True]
+    monkeypatch.setattr(_kodi, 'setting_bool', lambda key, default=False: share[0] if key == 'debrid_vstream' else default)
+    calls = []
+    monkeypatch.setattr(debrid, 'push_to_vstream', lambda *a: calls.append(1))
+    assert debrid.follow_vstream_option() and not debrid.follow_vstream_option()
+    share[0] = False
+    assert debrid.follow_vstream_option() and len(calls) == 2
+
+
 # --- Service -------------------------------------------------------------------------------------
 
 from raketa import gate  # noqa: E402

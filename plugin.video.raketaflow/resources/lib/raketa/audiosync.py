@@ -130,12 +130,11 @@ def tune_output(light=False, force=False):
 
     Posé une fois (ou à la demande) : un choix fait ensuite dans les réglages de Kodi est gardé."""
     changes = []
-    if force or kodi.setting('audio_tuned') != TUNE_VERSION:
-        if kodi.setting_bool('audio_keepalive', True):
-            always = _always_value()
-            if always is not None and _get('audiooutput.streamsilence') != always:
-                _put('audiooutput.streamsilence', always)
-                changes.append('sortie audio toujours prête')
+    fresh = force or kodi.setting('audio_tuned') != TUNE_VERSION
+    if fresh:
+        kodi.set_setting('keepalive_applied', '')
+    changes += apply_keepalive(fresh=fresh)
+    if fresh:
         if light and _get('audiooutput.processquality') == 30:
             _put('audiooutput.processquality', 20)
             changes.append('rééchantillonnage rapide')
@@ -144,6 +143,39 @@ def tune_output(light=False, force=False):
     if changes:
         kodi.log('Son : %s' % ', '.join(changes))
     return changes
+
+
+KODI_STREAMSILENCE = 1            # valeur de Kodi : sortie gardée active 1 minute
+
+
+def apply_keepalive(fresh=False):
+    """« Garder la sortie audio prête » : posé quand on l'active, et l'ancienne valeur de Kodi
+    remise quand on le coupe (avant, le couper ne changeait plus rien). Seul un changement de ce
+    réglage agit : un choix fait ensuite dans les réglages de Kodi est gardé."""
+    wanted = kodi.setting_bool('audio_keepalive', True)
+    flag = 'true' if wanted else 'false'
+    applied = kodi.setting('keepalive_applied')
+    if applied == flag:
+        return []
+    if not applied and wanted and not fresh and kodi.setting('audio_tuned') == TUNE_VERSION:
+        kodi.set_setting('keepalive_applied', flag)    # déjà posé par une version précédente
+        return []
+    current = _get('audiooutput.streamsilence')
+    always = _always_value()
+    if current is None or always is None:
+        return []
+    kodi.set_setting('keepalive_applied', flag)
+    if wanted and current != always:
+        kodi.set_setting('keepalive_prev', str(current))
+        _put('audiooutput.streamsilence', always)
+        return ['sortie audio toujours prête']
+    if not wanted and current == always:
+        previous = kodi.setting('keepalive_prev')
+        value = int(previous) if previous.lstrip('-').isdigit() and int(previous) != always \
+            else KODI_STREAMSILENCE
+        _put('audiooutput.streamsilence', value)
+        return ['sortie audio rendue à Kodi']
+    return []
 
 
 def apply_nav_sounds():

@@ -315,3 +315,16 @@ def test_bottom_row_labels_fit_their_button_in_english_and_french():
     for anim in row.findall('animation'):
         count = int(re.search(r'NumItems,(\d+)\)', anim.get('condition')).group(1))
         assert anim.get('end') == '%d,0' % ((1680 - count * width) // 2)
+
+
+def test_automatic_intro_skip_works_with_the_button_hidden(monkeypatch):
+    # « Passer les intros automatiquement » ne faisait rien quand le bouton était masqué.
+    home, shown = _tracker_setup(monkeypatch, [False])
+    monkeypatch.setattr(kodi, 'setting_bool', lambda key, default=False: {'skip_button': False,
+                                                                          'skip_auto': True}.get(key, False))
+    monkeypatch.setattr(kodi, 'notify', lambda text, ms=0: None)
+    seeks = []
+    tracker = _Tracker()
+    tracker._seek = seeks.append
+    tracker._skip(_Session(70, [{'type': nextup.INTRO, 'start': 60, 'end': 150}]))
+    assert seeks == [150] and shown == []

@@ -246,6 +246,16 @@ def elementum_sleep_if_idle(force=False):
     return True
 
 
+def elementum_keep_awake():
+    """« Elementum : toujours actif » (ou box puissante en automatique) : réveillé s'il dort encore
+    depuis l'ancien réglage « à la demande » (avant, il restait endormi)."""
+    if elementum_on_demand() or not kodi.has_addon(ELEMENTUM) or kodi.addon_enabled(ELEMENTUM):
+        return False
+    kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': ELEMENTUM, 'enabled': True})
+    kodi.log('Elementum réveillé (réglage « toujours actif »)')
+    return True
+
+
 def reload_elementum_rows():
     """Rangées Trakt (servies par Elementum) rechargées une fois Elementum réveillé."""
     stamp = str(int(time.time()))

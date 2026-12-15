@@ -150,3 +150,20 @@ def test_rows_of_raketa_are_restamped_and_others_left_alone(monkeypatch):
     assert props['raketa.r2.path'].count('raketa_opt=') == 1
     assert props['raketa.r3.path'] == 'plugin://plugin.video.vstream/?function=x'
     assert props['raketa.queue.path'] == ''
+
+
+def test_skin_settings_reach_elementum_through_raketa():
+    # Elementum endormi (petite box) : ses réglages et la connexion Trakt ne répondaient pas.
+    path = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i', 'SkinSettings.xml')
+    text = open(path, encoding='utf-8').read()
+    assert 'plugin://plugin.video.elementum/' not in text
+    assert 'Addon.OpenSettings(plugin.video.elementum)' not in text
+    assert '?a=trakt_auth' in text and '?a=elementum_settings' in text
+
+
+def test_next_episode_sliders_show_only_when_the_card_is_on():
+    path = os.path.join(os.path.dirname(__file__), '..', 'plugin.video.raketaflow', 'resources', 'settings.xml')
+    text = open(path, encoding='utf-8').read()
+    for key, offset in (('upnext_seconds', 1), ('upnext_countdown', 2), ('still_after', 3)):
+        line = [l for l in text.splitlines() if ('id="%s"' % key) in l][0]
+        assert 'visible="eq(-%d,true)"' % offset in line

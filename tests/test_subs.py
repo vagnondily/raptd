@@ -148,6 +148,44 @@ def test_back_saves_addon_settings():
     assert controls['29'].findtext('onback') is None if '29' in controls else True
 
 
+def _a4k_env(monkeypatch, ours, theirs):
+    import sys
+    import types
+
+    class FakeAddon(object):
+        def __init__(self, store):
+            self.store = store
+
+        def getSetting(self, key):
+            return self.store.get(key, '')
+
+        def setSetting(self, key, value):
+            self.store[key] = value
+
+    fake_kodi = types.SimpleNamespace(
+        has_addon=lambda addon_id: True,
+        setting=lambda key, default='': ours.get(key) or default,
+        get_setting=lambda key: ours.get(key, ""),
+        set_setting=lambda key, value: ours.__setitem__(key, value),
+        ADDON=FakeAddon(ours), log=lambda *a: None)
+    monkeypatch.setattr(subs, '_kodi', lambda: (None, fake_kodi))
+    monkeypatch.setitem(sys.modules, 'xbmcaddon', types.SimpleNamespace(Addon=lambda addon_id: FakeAddon(theirs)))
+
+
+def test_a_cleared_subtitle_account_is_cleared_in_a4k_too(monkeypatch):
+    # Avant : effacer la clé dans Raketa Flow la laissait dans a4kSubtitles.
+    ours, theirs = {'subs_subdl_key': 'KEY1'}, {'subsource.apikey': 'THEIRS'}
+    _a4k_env(monkeypatch, ours, theirs)
+    assert subs.follow_accounts()
+    assert theirs['subdl.apikey'] == 'KEY1'
+    assert not subs.follow_accounts()                   # rien de changé : rien de refait
+    ours['subs_subdl_key'] = ''
+    assert subs.follow_accounts()
+    assert theirs['subdl.apikey'] == ''
+    assert theirs['subsource.apikey'] == 'THEIRS'        # saisi dans a4kSubtitles : gardé
+    assert 'KEY1' not in ours.get('a4k_pushed', '')      # pas de copie de la clé, une empreinte
+
+
 def test_subtitle_providers_are_turned_on_once_only(monkeypatch):
     import sys
     import types

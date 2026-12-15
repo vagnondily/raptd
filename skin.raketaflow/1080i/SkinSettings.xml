@@ -189,7 +189,7 @@
       <control type="button" id="106">
         <width>780</width><height>84</height>
         <label>$LOCALIZE[31036]</label><label2>$LOCALIZE[31153]</label2>
-        <onclick>RunPlugin(plugin://plugin.video.elementum/trakt/authorize)</onclick>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=trakt_auth)</onclick>
         <visible>String.IsEqual(Container(9100).ListItem.Property(cat),sources) + [System.HasAddon(plugin.video.elementum)]</visible>
       </control>
       <control type="button" id="107">
@@ -201,7 +201,7 @@
       <control type="button" id="108">
         <width>780</width><height>84</height>
         <label>$LOCALIZE[31038]</label>
-        <onclick>Addon.OpenSettings(plugin.video.elementum)</onclick>
+        <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=elementum_settings)</onclick>
         <visible>String.IsEqual(Container(9100).ListItem.Property(cat),sources) + [System.HasAddon(plugin.video.elementum)]</visible>
       </control>
       <control type="button" id="109">

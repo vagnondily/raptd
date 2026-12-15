@@ -849,7 +849,7 @@ msgid "A channel scan is already running"
 msgstr ""
 
 msgctxt "#32458"
-msgid "Channels tested at most (big lists, favourite countries first)"
+msgid "Channels tested at most (800 at most in saving mode, favourite countries first)"
 msgstr ""
 
 msgctxt "#32459"
@@ -2193,7 +2193,7 @@ msgid "Prepare “Continue watching” titles in advance"
 msgstr ""
 
 msgctxt "#33043"
-msgid "Titles prepared"
+msgid "Titles prepared (2 at most in saving mode)"
 msgstr ""
 
 msgctxt "#33050"
@@ -2341,7 +2341,7 @@ msgid "Prefer 5.1 / Atmos sound (sound bar, amplifier)"
 msgstr ""
 
 msgctxt "#33095"
-msgid "Premium accounts (Real-Debrid, AllDebrid…): links first"
+msgid "Connect a premium account (Real-Debrid, AllDebrid…): its links come first"
 msgstr ""
 
 msgctxt "#33096"
@@ -2717,7 +2717,7 @@ msgid "Off"
 msgstr ""
 
 msgctxt "#33213"
-msgid "Trailer while the links are searched (powerful box)"
+msgid "Trailer while the links are searched"
 msgstr ""
 
 msgctxt "#33214"
@@ -3313,7 +3313,7 @@ msgid "Clear the cache after a crash"
 msgstr ""
 
 msgctxt "#33378"
-msgid "Close Kodi if it stays frozen for 2 min (black screen)"
+msgid "Close Kodi if it stays frozen for 3 min (black screen)"
 msgstr ""
 
 msgctxt "#33380"

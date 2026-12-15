@@ -678,13 +678,15 @@ class Service(object):
             # Box) ; pas de seconde fenêtre « Passer l'intro » entre-temps.
             session.handled.add(id(segment))
             return
-        if not kodi.setting_bool('skip_button', True):
-            session.handled.add(id(segment))
-            return
         if kodi.setting_bool('skip_auto', False) and not segment.get('learned'):
+            # « Passer les intros automatiquement » marche aussi bouton masqué : il ne servait
+            # à rien quand « Afficher le bouton » était coupé.
             session.handled.add(id(segment))
             self._seek(segment['end'])
             kodi.notify(T(32330) if segment['type'] == nextup.INTRO else T(32331), ms=2000)
+            return
+        if not kodi.setting_bool('skip_button', True):
+            session.handled.add(id(segment))
             return
         if busy or xbmc.getCondVisibility('Window.IsActive(seekbar)'):
             return      # commandes, réglages ou barre de progression : le bouton attend leur fermeture
@@ -873,8 +875,15 @@ class Service(object):
                 to_reload = perf.reload_rows(to_reload)
             try:
                 audiosync.apply_nav_sounds()         # réglage « Sons de navigation » changé
+                audiosync.apply_keepalive()          # « Garder la sortie audio prête » changé
             except Exception as error:
                 kodi.log('Sons de navigation : %s' % error, xbmc.LOGWARNING)
+            try:
+                from . import debrid
+                debrid.follow_vstream_option()       # comptes premium donnés ou repris à vStream
+                subs.follow_accounts()               # comptes de sous-titres changés
+            except Exception as error:
+                kodi.log('Comptes premium et vStream : %s' % error, xbmc.LOGWARNING)
             from . import setup
             if busy() or not kodi.setting_bool('setup_done', False) or setup.installing():
                 continue
@@ -901,6 +910,7 @@ class Service(object):
                 if time.time() >= rules_next:        # Elementum installé ou réglages changés
                     rules_next = time.time() + 600
                     setup.apply_elementum_rules()
+                    setup.follow_burst_option()      # « Sources torrent de Burst » changé
                 if time.time() >= guide_next:        # guide TV allégé refait chaque jour
                     guide_next = time.time() + 3600
                     from . import iptvkodi
@@ -919,6 +929,8 @@ class Service(object):
                 from . import instant
                 instant.warm(busy)                   # lecture instantanée : liens préparés
                 perf.elementum_sleep_if_idle()
+                if perf.elementum_keep_awake():
+                    perf.reload_elementum_rows()
             except Exception as error:
                 kodi.log('Travail de fond : %s' % error, xbmc.LOGWARNING)
                 kodi.set_activity('')

@@ -311,6 +311,11 @@ def burst_enable_all(mode):
     names = burst_providers(include_private=mode == 1)
     for name in names:
         burst.setSetting('use_' + name, 'true')
+    if mode == 0:
+        # Retour à « sources publiques » : les privées allumées avant (mode 1) sont éteintes, sinon
+        # le réglage ne changeait rien.
+        for name in set(burst_providers(include_private=True)) - set(names):
+            burst.setSetting('use_' + name, 'false')
     return len(names)
 
 
