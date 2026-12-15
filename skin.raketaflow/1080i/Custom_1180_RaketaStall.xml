@@ -11,9 +11,15 @@
   <animation effect="fade" start="0" end="100" delay="1000" time="250">WindowOpen</animation>
   <animation effect="fade" time="250">WindowClose</animation>
   <controls>
+    <!-- 2.16.4 : halo rond sans bords au lieu d'un cadre (même fond que la fenêtre « Patiente »),
+         en deux couches : sur une vidéo claire, le texte doit rester lisible. -->
     <control type="image">
-      <left>560</left><top>440</top><width>800</width><height>200</height>
-      <texture border="16">rounded.png</texture><colordiffuse>F0101016</colordiffuse>
+      <left>360</left><top>290</top><width>1200</width><height>500</height>
+      <texture>loader/halo.png</texture>
+    </control>
+    <control type="image">
+      <left>460</left><top>340</top><width>1000</width><height>400</height>
+      <texture>loader/halo.png</texture>
     </control>
     <control type="group">
       <visible>!String.IsEqual(Window(Home).Property(raketa.stall),lost)</visible>
@@ -24,25 +30,25 @@
     </control>
     <control type="image">
       <left>612</left><top>516</top><width>48</width><height>48</height>
-      <texture>white.png</texture><colordiffuse>live</colordiffuse>
+      <texture>pill.png</texture><colordiffuse>live</colordiffuse>
       <animation effect="fade" start="100" end="35" time="900" pulse="true" condition="true">Conditional</animation>
       <visible>String.IsEqual(Window(Home).Property(raketa.stall),lost)</visible>
     </control>
     <control type="label">
       <left>700</left><top>470</top><width>620</width><height>140</height>
-      <aligny>center</aligny><font>font14_bold</font><textcolor>text</textcolor>
+      <aligny>center</aligny><font>font14_bold</font><textcolor>text</textcolor><shadowcolor>CC000000</shadowcolor>
       <label>$LOCALIZE[31281]</label>
       <visible>!String.IsEqual(Window(Home).Property(raketa.stall),lost)</visible>
     </control>
     <control type="label">
       <left>700</left><top>462</top><width>620</width><height>60</height>
-      <aligny>center</aligny><font>font14_bold</font><textcolor>text</textcolor>
+      <aligny>center</aligny><font>font14_bold</font><textcolor>text</textcolor><shadowcolor>CC000000</shadowcolor>
       <label>$LOCALIZE[31282]</label>
       <visible>String.IsEqual(Window(Home).Property(raketa.stall),lost)</visible>
     </control>
     <control type="textbox">
       <left>700</left><top>522</top><width>620</width><height>100</height>
-      <font>font12</font><textcolor>dim</textcolor>
+      <font>font12</font><textcolor>dim</textcolor><shadowcolor>CC000000</shadowcolor>
       <label>$LOCALIZE[31283]</label>
       <visible>String.IsEqual(Window(Home).Property(raketa.stall),lost)</visible>
     </control>

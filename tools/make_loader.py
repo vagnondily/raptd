@@ -5,6 +5,7 @@ dans des sens différents (animation « rotate » de Kodi) : aucune image animé
 rien à faire pour une petite box comme la Mi Box 2.
 
     python3 tools/make_loader.py   → skin.raketaflow/media/loader/*.png
+    (halo.png : le fond sans bords sous le chargement, 2.16.4)
 """
 import math
 import os
@@ -88,7 +89,25 @@ def track():
     _save(_glow(image, blur=3, strength=1.0), 'track.png')
 
 
+def halo(size=256, inner=0.25, strength=0.62):
+    """Fond sous le chargement (2.16.4) : une tache sombre ronde dont le bord s'efface tout à fait,
+    au lieu d'un carré. Le skin l'étire en ovale ; les textes restent lisibles sur une affiche
+    claire ou une vidéo, sans cadre visible."""
+    image = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    pixels = image.load()
+    c = (size - 1) / 2.0
+    for y in range(size):
+        for x in range(size):
+            r = math.hypot(x - c, y - c) / c
+            t = min(1.0, max(0.0, (r - inner) / (1.0 - inner)))
+            alpha = strength * (1.0 - (3 * t * t - 2 * t * t * t))
+            pixels[x, y] = (8, 11, 22, int(round(255 * alpha)))
+    os.makedirs(OUT, exist_ok=True)
+    image.save(os.path.join(OUT, 'halo.png'), optimize=True)
+
+
 def main():
+    halo()
     track()
     orbit('cyan.png', 166, 210, 4.5, CYAN, 7)
     orbit('violet.png', 138, 150, 4.0, VIOLET, 5,
