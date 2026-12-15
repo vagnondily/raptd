@@ -4,16 +4,13 @@
   <depth>0.60</depth>
   <controls>
     <control type="group">
-      <!-- 2.16.4 : plus de carré sombre (« a-t-il besoin de ce fond noir en carré ? ») ; les
-           anneaux flottent sur un halo rond dont le bord s'efface, le texte dessous. -->
+      <!-- 2.16.4 : plus de carré sombre (« a-t-il besoin de ce fond noir en carré ? »).
+           2.16.5 : plus de halo non plus (« trop visible ») : les anneaux néon flottent seuls,
+           le texte dessous garde une ombre pour rester lisible sur une affiche claire. -->
       <left>0</left><top>0</top>
       <!-- Pas par-dessus l'écran de recherche des liens (il montre déjà ce qui se passe, et
            l'extension YouTube y prépare la bande-annonce). -->
       <visible>!$EXP[RaketaLoadingScreen]</visible>
-      <control type="image">
-        <left>700</left><top>350</top><width>520</width><height>380</height>
-        <texture>loader/halo.png</texture>
-      </control>
       <include content="RaketaOrbit">
         <param name="left">885</param><param name="top">420</param><param name="size">150</param>
         <param name="logo_size">60</param><param name="logo_left">45</param>
@@ -21,7 +18,7 @@
       <control type="label">
         <left>660</left><top>582</top><width>600</width><height>44</height>
         <align>center</align><aligny>center</aligny><font>font12</font>
-        <label>$LOCALIZE[31001]</label><textcolor>text</textcolor><shadowcolor>CC000000</shadowcolor>
+        <label>$LOCALIZE[31001]</label><textcolor>text</textcolor><shadowcolor>FF000000</shadowcolor>
       </control>
     </control>
   </controls>
