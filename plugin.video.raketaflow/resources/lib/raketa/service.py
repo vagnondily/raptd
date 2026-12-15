@@ -1264,8 +1264,8 @@ def _publish_trakt():
     sinon chaque rangée ouvrirait la fenêtre d'autorisation d'Elementum."""
     linked = False
     try:
-        if xbmc.getCondVisibility('System.HasAddon(plugin.video.elementum)'):
-            import xbmcaddon
+        if xbmc.getCondVisibility('System.AddonIsEnabled(plugin.video.elementum)'):
+            import xbmcaddon       # (éteint : Kodi refuse de l'ouvrir et l'écrit en erreur dans son journal)
             linked = bool(xbmcaddon.Addon('plugin.video.elementum').getSetting('trakt_token'))
         else:                               # installé mais éteint (Elementum à la demande)
             import xbmcvfs
