@@ -160,10 +160,12 @@ def refresh_one():
     return bool(queue.all())
 
 
-def fetch_pages(path, pages, widget=False, anime=False, still_wanted=lambda: True):
+def fetch_pages(path, pages, widget=False, anime=False, still_wanted=lambda: True, missed=None):
     """Pages 1 à `pages` d'une liste vStream mises bout à bout (défilement continu).
 
-    Renvoie (éléments, liens d'hébergeurs de la 1re page, adresse de la page suivante)."""
+    Renvoie (éléments, liens d'hébergeurs de la 1re page, adresse de la page suivante).
+    missed (liste) : reçoit l'adresse d'une page qui n'est pas arrivée (site lent, box occupée).
+    Elle reste « page suivante », proposée à la main plutôt que rechargée en boucle."""
     entries, hosters, next_page = fetch(path, widget, anime, still_wanted=still_wanted)
     entries = list(entries)        # copie : ne pas modifier la liste mise en cache
     seen = set(e.get('path') for e in entries)
@@ -173,6 +175,10 @@ def fetch_pages(path, pages, widget=False, anime=False, still_wanted=lambda: Tru
             break
         more, _, following = fetch(next_page, widget, anime, still_wanted=still_wanted)
         count += 1
+        if not more:
+            if missed is not None:
+                missed.append(next_page)
+            break      # page pas reçue : la suite reste proposée (pas la fin de la liste)
         fresh = [e for e in more if e.get('path') not in seen]
         if not fresh:
             next_page = None

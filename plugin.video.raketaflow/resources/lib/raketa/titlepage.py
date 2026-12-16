@@ -72,6 +72,25 @@ def seasons_path(entry):
     return plugin_url(a='browse', u=episodes.seasons_path(tmdb, title), n=title, an=anime)
 
 
+def page_seasons_paths(params):
+    """Adresses possibles des saisons d'une série ouverte par son adresse (« a=info_play ») : celle
+    des rangées TMDB / Trakt (avec le fond, sFanart), puis celle faite d'après TMDB seule. La page
+    charge ses saisons à l'adresse de son élément : il faut la même pour les retrouver dans le cache."""
+    tmdb, title = str(params.get('id') or ''), params.get('t') or ''
+    if params.get('k') not in ('show', 'tvshow') or not tmdb.isdigit() or not title:
+        return []
+    from . import episodes, vstream
+    anime = '1' if params.get('an') == '1' else ''
+    out = []
+    fanart = params.get('f') or ''
+    if fanart.startswith('http'):
+        rows = vstream.tmdb_url('showSeriesSaison', siteUrl='tv/%s' % tmdb, sMovieTitle=title,
+                                sTmdbId=tmdb, sId=tmdb, sFanart=fanart)
+        out.append(plugin_url(a='browse', u=rows, n=title, an=anime))
+    out.append(plugin_url(a='browse', u=episodes.seasons_path(tmdb, title), n=title, an=anime))
+    return out
+
+
 def page_path(entry):
     """Adresse qui ouvre la page du titre (dossiers de la fenêtre Vidéos)."""
     query = page_query(entry)
@@ -195,7 +214,7 @@ def _known_listing(path, anime=False):
 def open_at(buttons, seasons=None, anime=False):
     """Où ouvrir les colonnes d'une série : la saison et l'épisode du premier bouton (celui
     à reprendre, ou S1 · É1). Les saisons sont rangées 1, 2, 3… puis 0 (spéciaux) à la fin.
-    seasons : adresse Raketa des saisons ; si la box les a déjà, leur vraie place est prise (saisons
+    seasons : adresse Raketa des saisons (ou liste d'adresses possibles) ; si la box les a déjà, leur vraie place est prise (saisons
     manquantes, épisodes numérotés 62 à 77 dans la saison 2 d'un animé). Sinon, la saison N est à la
     place N-1 et l'épisode E à la place E-1. Pour les spéciaux, on laisse la saison 1."""
     first = buttons[0] if buttons else {}
@@ -207,7 +226,11 @@ def open_at(buttons, seasons=None, anime=False):
         season, episode = 1, 1
     where = {'season': season, 'seasonpos': season - 1, 'epos': max(episode - 1, 0)}
     from .catalog import order_seasons
-    known = _known_listing(_params(seasons).get('u'), anime) if seasons else None
+    known = None
+    for path in ([seasons] if isinstance(seasons, str) else list(seasons or [])):
+        known = _known_listing(_params(path).get('u'), anime) if path else None
+        if known:
+            break
     for pos, entry in enumerate(order_seasons(list(known or []))):
         if entry.get('kind') == 'season' and str(entry.get('season')) == str(season):
             where['seasonpos'] = pos

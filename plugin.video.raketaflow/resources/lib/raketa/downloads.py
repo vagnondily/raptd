@@ -273,6 +273,7 @@ class Fetcher(object):
         self.on_progress = on_progress or (lambda entry: None)
         self.saved_at = 0.0
         self.received = 0           # octets reçus pendant cet essai (coupure après un vrai progrès ?)
+        self.restarted = False      # le serveur a refusé de reprendre : l'essai est reparti de zéro
 
     def _progress(self, force=False, **fields):
         now = time.time()
@@ -296,6 +297,7 @@ class Fetcher(object):
         Lève Unsupported, DiskFull, IOError ou InterruptedError."""
         if source is not None:
             self.claim(folder, name, source)
+        self.restarted = False
         address, headers = split_kodi_url(url)
         response = _open(address, headers)
         content_type = response.headers.get('Content-Type', '')
@@ -318,6 +320,7 @@ class Fetcher(object):
         status = getattr(response, 'status', None) or response.getcode()
         if got and status != 206:
             got = 0                                # le serveur ne sait pas reprendre : on repart à zéro
+            self.restarted = True                  # (ce qui arrive ensuite n'avance pas vraiment)
         length = int(response.headers.get('Content-Length') or 0)
         total = got + length if length else 0
         free = free_space(os.path.dirname(path))
@@ -741,9 +744,11 @@ class Worker(object):
             except (IOError, OSError, HTTPError, HTTPException) as error:
                 last_error = str(error)
                 kodi.log('Téléchargement %s : %s' % (job.get('title'), error), xbmc.LOGWARNING)
-                if fetcher.received >= 1024 * 1024:
+                if fetcher.received >= 1024 * 1024 and not getattr(fetcher, 'restarted', False):
                     # Coupure après un vrai progrès : on garde le morceau et on reprendra avec
                     # cette même source au prochain tour (compteur remis à zéro : ça avance).
+                    # Un serveur qui ne sait pas reprendre repart de zéro à chaque fois : ces
+                    # essais-là comptent (keep_part), sinon le téléchargement tournerait sans fin.
                     store().update(key, state=QUEUED, retries=0, error='')
                     return
                 if keep_part(cand):

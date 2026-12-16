@@ -150,7 +150,9 @@ def list_path(handle, path, widget, params=None):
     anime = params.get('an') == '1'
     pages = int(params.get('pages') or (1 if widget else FIRST_PAGES))
     still_wanted = params.get('_wanted') or (lambda: True)
-    entries, hosters, next_page = listing.fetch_pages(path, pages, widget, anime, still_wanted=still_wanted)
+    missed = []
+    entries, hosters, next_page = listing.fetch_pages(path, pages, widget, anime, still_wanted=still_wanted,
+                                                      missed=missed)
     if str(params.get('max') or '').isdigit():
         entries, next_page = entries[:int(params['max'])], ''        # Top 10
     entries = catalog.order_seasons(entries, T(33320))
@@ -162,7 +164,7 @@ def list_path(handle, path, widget, params=None):
             kodi.notify(T(32343), ms=4000)
             xbmc.executebuiltin('ActivateWindow(Videos,"%s",return)' % path)
         return
-    more = (bool(next_page) and not widget and pages < listing.MAX_PAGES
+    more = (bool(next_page) and not widget and pages < listing.MAX_PAGES and not missed
             and kodi.setting_bool('endless_scroll', True))
     if more:
         # Le skin recharge cette adresse (pages + 2) quand on approche de la fin, et garde la position.
@@ -418,9 +420,8 @@ def list_info_play(handle, params, page_q=''):
     show = params.get('k') in ('show', 'tvshow')
     where = None
     if show:
-        seasons = titlepage.seasons_path({'kind': 'show', 'tmdb': params.get('id'), 'title': params.get('t'),
-                                          'anime': params.get('an') == '1'})
-        where = titlepage.open_at(buttons, seasons, params.get('an') == '1')
+        # Les saisons d'une rangée ont leur propre adresse (avec le fond) : on essaie celle-ci d'abord.
+        where = titlepage.open_at(buttons, titlepage.page_seasons_paths(params), params.get('an') == '1')
     for button in buttons:
         role, left = button['role'], button.get('left') or 0
         if role == 'restart':

@@ -339,8 +339,9 @@ class DebridLink(Provider):
 
     def account(self):
         status, data = http('GET', DL_API + 'account/infos', headers=self.headers())
+        _reachable(status, data)        # panne passagère : la clé est gardée (pas « clé refusée »)
         user = data.get('value') if isinstance(data, dict) else None
-        if not data.get('success') or not user:
+        if not isinstance(data, dict) or not data.get('success') or not user:
             return None
         left = int(user.get('premiumLeft') or 0)
         return {'user': user.get('pseudo', ''), 'premium': int(user.get('accountType') or 0) > 0,
