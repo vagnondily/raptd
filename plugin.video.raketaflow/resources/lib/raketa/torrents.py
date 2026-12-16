@@ -184,12 +184,38 @@ def is_video_path(path):
     return tail.rsplit('.', 1)[-1] not in BAD_EXT
 
 
-def _wrong_episode(flat, season, episode):
+# Numérotation des animés : « [SubsPlease] Titre - 07 (1080p) », « Titre - 01 ~ 12 » (lot).
+_DASH_NUMBER = re.compile(r'\s-\s(\d{1,4})(?:v\d)?(?:\s*[~-]\s*(\d{1,4})(?:v\d)?)?(?=[\s\[\(.]|$)')
+
+
+def _anime_numbers(name):
+    """(premier, dernier) épisode d'un nom « Titre - 07 », ou None (pas ce genre de nom, ou une année)."""
+    found = _DASH_NUMBER.search(name or '')
+    if not found:
+        return None
+    low = int(found.group(1))
+    high = int(found.group(2)) if found.group(2) else low
+    if 1900 <= low <= 2099 or high < low:
+        return None
+    return low, high
+
+
+def _wrong_episode(flat, season, episode, name=''):
     episodes = [(int(a or c), int(b or d)) for a, b, c, d in _SXE.findall(flat)]
     if episodes:
         return (season, episode) not in episodes
     seasons = [int(a or b) for a, b in _SEASON.findall(flat)]
-    return bool(seasons) and season not in seasons
+    if seasons:
+        return season not in seasons
+    numbers = _anime_numbers(name)
+    if numbers is None or episode is None:
+        return False
+    low, high = numbers
+    if low <= episode <= high:
+        return False
+    # Saison 1 : le numéro est celui de l'épisode. Plus loin, il peut compter depuis le début de la
+    # série (« Titre - 19 » pour S2E7), jamais moins que le numéro dans la saison.
+    return season == 1 or high < episode
 
 
 def _wrong_year(flat, year):
@@ -213,7 +239,7 @@ def analyse(torrent, work_info):
         reason = 'fake'
     elif work_info.get('kind') == 'episode':
         season, episode = _episode_numbers(work_info)
-        if season is not None and _wrong_episode(flat, season, episode):
+        if season is not None and _wrong_episode(flat, season, episode, name):
             reason = 'episode'
     elif _wrong_year(flat, work_info.get('year')):
         reason = 'year'

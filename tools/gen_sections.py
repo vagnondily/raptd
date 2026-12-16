@@ -6,7 +6,7 @@ Pour changer une rangée (titre, source, style), modifier SECTIONS ci-dessous pu
 """
 import os
 from xml.sax.saxutils import escape
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'skin.raketaflow', '1080i', 'Includes_Sections.xml')
@@ -278,7 +278,7 @@ def section_actions(key, title, rows, go_home=True):
         actions.append('ClearProperty(raketa.touchmax,home)')
     else:
         actions.append('SetProperty(raketa.touchmax,%d,home)' % (leading_personal(rows) + TOUCH_CATALOG))
-    if any(r[1].startswith(E) for r in rows):
+    if any(E in unquote(r[1]) for r in rows):     # liste d'Elementum, directe ou lue par Raketa (trakt())
         # Elementum dort sur une petite box : on le réveille, ses rangées se rechargent ensuite.
         actions.append('RunPlugin(%sa=elementum_wake)' % P)
     for n in range(1, ROWS + 1):
@@ -904,7 +904,7 @@ def menu_pos():
     return out
 
 
-def sidebar(name, onright, onback=()):
+def sidebar(name, onright, onback=(), touch_right=None):
     out = ['  <include name="%s">' % name,
            '    <control type="group">',
            '      <include>SidebarBackdrop</include>',
@@ -929,7 +929,7 @@ def sidebar(name, onright, onback=()):
             out += sidebar_item(key, title, icon, section_include(key), NOT_KIDS if key in ADULT_ONLY else None)
     out += ['        </content>',
             '      </control>']
-    out += touch_rail(onright)
+    out += touch_rail(onright, touch_right)
     out += ['    </control>',
             '  </include>']
     return out
@@ -943,16 +943,28 @@ def sidebar(name, onright, onback=()):
 RAIL_LEFT, RAIL_W, RAIL_H, RAIL_ICON = 10, 130, 120, 52
 
 
-def rail_button(bid, top, icon, label, actions, visible=None, current=None):
+def _nav(tag, moves):
+    """Lignes <onup>… d'un bouton : moves = [(condition ou None, cible)] ; aucune : noop."""
+    if not moves:
+        return ['          <%s>noop</%s>' % (tag, tag)]
+    return ['          <%s%s>%s</%s>' % (tag, ' condition="%s"' % escape(c) if c else '', a, tag)
+            for c, a in moves]
+
+
+def rail_button(bid, top, icon, label, actions, visible=None, current=None, nav=None):
     """Bouton du rail tactile : icône et nom dessous. actions : textes, (condition, texte) ou
-    nom d'include ; current : condition « ce bouton mène à ce qui est affiché »."""
+    nom d'include ; current : condition « ce bouton mène à ce qui est affiché » ; nav : flèches
+    {'up': [(condition, cible)], 'down': …, 'right': …} pour une télécommande ou un clavier."""
+    nav = nav or {}
     lines = ['        <control type="button" id="%d">' % bid,
              '          <left>%d</left><top>%d</top><width>%d</width><height>%d</height>'
              % (RAIL_LEFT, top, RAIL_W, RAIL_H),
              '          <label />',
              '          <texturenofocus />',
              '          <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>',
-             '          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>']
+             '          <onleft>noop</onleft>']
+    for tag in ('up', 'down', 'right'):
+        lines += _nav('on' + tag, nav.get(tag))
     if isinstance(actions, str):
         lines.append('          <include>%s</include>' % actions)
     else:
@@ -986,22 +998,32 @@ def rail_button(bid, top, icon, label, actions, visible=None, current=None):
     return lines
 
 
-def touch_rail(onright):
+def touch_rail(onright, content=None):
     """Rail tactile d'une fenêtre. Avant d'ouvrir le menu, le focus revient au contenu : à la
-    fermeture du menu, la fenêtre retrouve sa sélection (et l'accueil, son grand visuel)."""
+    fermeture du menu, la fenêtre retrouve sa sélection (et l'accueil, son grand visuel).
+    content : où mène → depuis le rail (par défaut, comme le menu de gauche) : un téléphone
+    avec un clavier, ou une box en mode tactile, ne reste jamais coincé sur le rail."""
     focus_content = [(c, 'SetFocus(%s)' % a) if c else 'SetFocus(%s)' % a for c, a in onright]
     on_home_section = 'Window.IsActive(home) + String.IsEqual(%s,home)' % prop('section')
+    back_other = '!Window.IsActive(home)'
+    back_home = 'Window.IsActive(home) + !String.IsEqual(%s,home)' % prop('section')
+    right = content or onright
     out = ['      <control type="group">',
            '        <visible>%s</visible>' % TOUCH]
     # 1. Retour : dossier ou fenêtre précédente ; sur l'accueil, retour à la rubrique « Accueil »
     #    (sur la rubrique Accueil, le logo est à sa place).
-    out += rail_button(9096, 24, 'back', L(31331), ['Back'], '!Window.IsActive(home)')
-    out += rail_button(9090, 24, 'back', L(31331), section_include('home'),
-                       'Window.IsActive(home) + !String.IsEqual(%s,home)' % prop('section'))
+    out += rail_button(9096, 24, 'back', L(31331), ['Back'], back_other,
+                       nav={'down': [(None, '9093')], 'right': right})
+    out += rail_button(9090, 24, 'back', L(31331), section_include('home'), back_home,
+                       nav={'down': [(None, '9093')], 'right': right})
     # 2. Accueil (en couleur quand on y est), 3. Rechercher, 4. Menu : toutes les rubriques.
-    out += rail_button(9093, 330, 'home', L(31100), section_include('home'), current=on_home_section)
-    out += rail_button(9094, 470, 'search', SEARCH[1], SEARCH[3])
-    out += rail_button(9095, 610, 'menu', L(31341), focus_content + ['ActivateWindow(%d)' % TOUCH_MENU_ID])
+    out += rail_button(9093, 330, 'home', L(31100), section_include('home'), current=on_home_section,
+                       nav={'up': [(back_other, '9096'), (back_home, '9090')], 'down': [(None, '9094')],
+                            'right': right})
+    out += rail_button(9094, 470, 'search', SEARCH[1], SEARCH[3],
+                       nav={'up': [(None, '9093')], 'down': [(None, '9095')], 'right': right})
+    out += rail_button(9095, 610, 'menu', L(31341), focus_content + ['ActivateWindow(%d)' % TOUCH_MENU_ID],
+                       nav={'up': [(None, '9094')], 'right': right})
     out.append('      </control>')
     return out
 
@@ -1243,7 +1265,8 @@ def main():
     # Retour sur le menu, depuis une autre rubrique : l'Accueil (9099 le recharge), comme sur les
     # grandes plateformes. Sur l'Accueil, Kodi ne fait rien.
     out += sidebar('SidebarHome', [(None, '5000')],
-                   [('!String.IsEqual(%s,home)' % prop('section'), 'SetFocus(9099)')])
+                   [('!String.IsEqual(%s,home)' % prop('section'), 'SetFocus(9099)')],
+                   touch_right=[(None, str(GRID))])          # mode tactile : la grille d'affiches
     out += sidebar('SidebarVideos', [('Control.IsVisible(50)', '50'), ('Control.IsVisible(51)', '51'),
                                      ('Control.IsVisible(52)', '52')])
     out += sidebar('SidebarTV', [(None, '50')])

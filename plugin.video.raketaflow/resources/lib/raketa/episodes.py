@@ -45,6 +45,10 @@ def next_for(info):
         return None
     show, tmdb, anime = info.get('show') or info.get('title'), info['tmdb'], bool(info.get('anime'))
     items = season_items(tmdb, show, info.get('season'), anime)
+    if not items:
+        # Liste de la saison illisible (TMDB et vStream injoignables) : on ne sait pas si un autre
+        # épisode suit dans cette saison. Pas de saut à la saison suivante (il sautait la fin).
+        return None
     found = nextup.next_episode(items, info.get('season'), info.get('episode'))
     if not found and str(info.get('season')) in ('0', ''):
         return None      # épisode spécial : la suite n'est pas le premier épisode de la série

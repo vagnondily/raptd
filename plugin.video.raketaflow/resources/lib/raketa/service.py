@@ -212,7 +212,7 @@ class Service(object):
         except Exception as error:
             kodi.log('Calage du son : %s' % error, xbmc.LOGWARNING)
         self.reconnect_cancel.set()                  # une autre lecture démarre : plus rien à relancer
-        self.freeze.reset()
+        self.freeze.new_playback()                   # (coupure de la vidéo d'avant oubliée)
         self._show_freeze('')
         try:
             self.playing_file = self.player.getPlayingFile()
@@ -510,8 +510,16 @@ class Service(object):
         """Une vidéo ou une chaîne joue : on la regarde chaque seconde."""
         return self.player.isPlayingVideo() and not trailer.playing()
 
+    @staticmethod
+    def _guarded(step):
+        try:
+            step()
+        except Exception as error:
+            kodi.log('Service : %s' % error, xbmc.LOGWARNING)
+
     def _watch_freeze(self):
-        playing = self.player.isPlayingVideo()
+        # (une bande-annonce qui charge mal n'est pas une coupure de la vraie vidéo qui suit)
+        playing = self.player.isPlayingVideo() and not trailer.playing()
         position = None
         if playing:
             try:
@@ -567,7 +575,7 @@ class Service(object):
             while not self.monitor.abortRequested() and not cancel.is_set() and time.time() < deadline:
                 if self.player.isPlaying():
                     return                               # on regarde déjà autre chose
-                if not stall.online(hosts):
+                if not stall.online(hosts, should_stop=lambda: cancel.is_set() or self.monitor.abortRequested()):
                     self.monitor.waitForAbort(4)
                     continue
                 tries += 1
@@ -1255,11 +1263,14 @@ class Service(object):
         while not self.monitor.abortRequested():
             try:
                 trailer.cleanup_stale()       # bande-annonce laissée par une recherche coupée net
+                trailer.expire_unmuting()     # (barre de volume de Kodi jamais cachée pour de bon)
             except Exception as error:
                 kodi.log('Bande-annonce : %s' % error, xbmc.LOGWARNING)
-            self._watch_freeze()
-            self._watch_skin()
-            self.tick()
+            # (une erreur passagère, « can't start new thread » sur une box à court de mémoire,
+            # n'arrête plus le service pour le reste de la session)
+            self._guarded(self._watch_freeze)
+            self._guarded(self._watch_skin)
+            self._guarded(self.tick)
             if waited == 6.0:
                 kodi.set_activity('')
             if not work_started and waited >= 15.0 + calm:
@@ -1332,8 +1343,8 @@ class Service(object):
                     kodi.log('Réglages remis après une fenêtre des réglages annulée')
             except Exception as error:
                 kodi.log('Réglages en attente : %s' % error, xbmc.LOGWARNING)
-            if waited >= 10 and self._update_waiting():
-                self._ask_update()
+            if waited >= 10:
+                self._guarded(lambda: self._update_waiting() and self._ask_update())
             step = 1.0 if self.session or waited < 15 or self.freeze_watching() else 5.0
             if self.monitor.waitForAbort(step):
                 break

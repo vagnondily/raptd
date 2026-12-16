@@ -52,6 +52,12 @@ class FreezeWatch(object):
             self.last_stall = now
         return self.state
 
+    def new_playback(self):
+        """Une nouvelle vidéo démarre : une coupure vue pendant la précédente (ou la bande-annonce
+        de la recherche) ne compte pas pour elle."""
+        self.reset()
+        self.last_stall = None
+
     def stalled_recently(self, now, within=RECENT):
         return self.last_stall is not None and now - self.last_stall <= within
 
@@ -73,6 +79,13 @@ def interrupted(finished, error, position, total, stalled):
 REFERENCE_HOSTS = (('raw.githubusercontent.com', 443), ('www.google.com', 443))
 
 
+def _local(host):
+    """Serveur de la box elle-même (Elementum sert ses torrents sur 127.0.0.1) : il répond même
+    sans Internet, il ne dit donc pas que le réseau est revenu."""
+    host = (host or '').lower()
+    return host in ('localhost', '::1', '0.0.0.0') or host.startswith('127.')
+
+
 def hosts_of(urls):
     """Serveurs (nom, port) des adresses http(s) données, sans doublon."""
     from urllib.parse import urlparse
@@ -82,19 +95,22 @@ def hosts_of(urls):
             parts = urlparse(url or '')
         except ValueError:
             continue
-        if parts.scheme in ('http', 'https') and parts.hostname:
+        if parts.scheme in ('http', 'https') and parts.hostname and not _local(parts.hostname):
             target = (parts.hostname, parts.port or (443 if parts.scheme == 'https' else 80))
             if target not in hosts:
                 hosts.append(target)
     return hosts
 
 
-def online(hosts=(), timeout=4, connect=None):
-    """True si la box joint le serveur de la vidéo ou un serveur de référence (sans rien télécharger)."""
+def online(hosts=(), timeout=4, connect=None, should_stop=lambda: False):
+    """True si la box joint le serveur de la vidéo ou un serveur de référence (sans rien télécharger).
+    should_stop() : Kodi s'arrête (ou la reprise est annulée) : on n'essaie pas le serveur suivant."""
     if connect is None:
         import socket
         connect = socket.create_connection
-    for host, port in list(hosts)[:3] + list(REFERENCE_HOSTS):
+    for host, port in list(hosts)[:2] + list(REFERENCE_HOSTS):
+        if should_stop():
+            return False
         try:
             connect((host, port), timeout).close()
             return True

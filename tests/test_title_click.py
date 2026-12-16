@@ -274,13 +274,15 @@ class _Monitor(object):
         return False
 
 
-def _page_trailer(monkeypatch, address, played=True):
+def _page_trailer(monkeypatch, address, played=True, has_media=False):
     events = []
+    monkeypatch.setattr(router.player, '_stop_current', lambda settle=False: events.append(('stop', settle)))
     monkeypatch.setattr(router, 'T', _french)
     monkeypatch.setattr(router.trailer, 'for_page', lambda kind, tmdb: address)
     monkeypatch.setattr(router.trailer, 'play_full', lambda url: events.append(('play', url)) or played)
     monkeypatch.setattr(router.xbmc, 'executebuiltin', lambda cmd, *a: events.append(('cmd', cmd)))
-    monkeypatch.setattr(router.xbmc, 'getCondVisibility', lambda cond: False, raising=False)
+    monkeypatch.setattr(router.xbmc, 'getCondVisibility', lambda cond: has_media and cond == 'Player.HasMedia',
+                        raising=False)
     monkeypatch.setattr(router.kodi, 'notify', lambda text, *a, **k: events.append(('notify', text)))
     monkeypatch.setattr(router.kodi, 'log', lambda *a, **k: None)
     monkeypatch.setattr(router.kodi, 'monitor', lambda: _Monitor())
@@ -297,6 +299,10 @@ def test_the_trailer_button_closes_the_page_plays_then_brings_it_back(monkeypatc
     assert events[-2:] == [('notify', 'Pas de bande-annonce pour ce titre pour le moment'), ('page', '603')]
     events = _page_trailer(monkeypatch, '')                          # plus de bande-annonce : la page reste
     assert events == [('notify', 'Pas de bande-annonce pour ce titre pour le moment')]
+    # 2.18.4 : une vidéo continue derrière (« Retour garde la lecture ») : arrêtée normalement d'abord
+    # (sa position gardée par le service), au lieu d'être remplacée par la bande-annonce.
+    events = _page_trailer(monkeypatch, url, has_media=True)
+    assert events == [('cmd', 'Dialog.Close(movieinformation,true)'), ('stop', True), ('play', url), ('page', '603')]
 
 
 def test_the_skin_shows_the_trailer_button_only_for_this_page():

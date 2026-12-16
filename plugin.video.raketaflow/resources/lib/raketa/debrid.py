@@ -42,6 +42,9 @@ ALIASES = {'onefichier': '1fichier', 'uptostream': 'uptobox', 'ddownload': 'ddow
 
 def _request(method, url, data=None, headers=None, timeout=12):
     """(code HTTP, JSON) ; les réponses d'erreur des API sont aussi du JSON."""
+    from . import kodi
+    if kodi.stopping():
+        raise IOError('Kodi s\'arrête : compte premium vu plus tard')   # (pas 12 s de plus)
     body = urlencode(data).encode('utf-8') if data is not None else None
     request = Request(url, data=body, headers=dict({'User-Agent': USER_AGENT, 'Accept': 'application/json'},
                                                    **(headers or {})))
@@ -409,8 +412,8 @@ def supported_names(refresh=False, now=None):
             names.setdefault(name, []).append(item.key)
     if changed:
         try:
-            with open(_hosts_path(), 'w') as handle:
-                json.dump(cache, handle)
+            from .store import _write
+            _write(_hosts_path(), cache)     # (fichier temporaire puis remplacé : jamais lu à moitié)
         except (IOError, OSError):
             pass
     return names

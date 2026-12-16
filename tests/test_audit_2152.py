@@ -436,11 +436,14 @@ def test_a_cut_in_the_middle_of_a_read_is_retried():
     calls = []
 
     class _Response(object):
-        def read(self):
+        def __init__(self):
+            self.left = [b'data', b'']
+
+        def read(self, size=-1):
             calls.append(1)
             if len(calls) == 1:
                 raise http.client.IncompleteRead(b'abc', 100)
-            return b'data'
+            return self.left.pop(0)
 
         def close(self):
             pass

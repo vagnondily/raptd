@@ -200,7 +200,7 @@ def _reconnect_service(monkeypatch, online_after, playing=False):
     svc.monitor = _Monitor()
     svc.player = _Player(playing)
     answers = iter([False] * online_after + [True] * 10)
-    monkeypatch.setattr(service.stall, 'online', lambda hosts: next(answers))
+    monkeypatch.setattr(service.stall, 'online', lambda hosts, **k: next(answers))
     svc.told = []
     monkeypatch.setattr(service.kodi, 'notify', lambda text, **k: svc.told.append(text) if text != '33164' else None)
     monkeypatch.setattr(service.kodi, 'set_activity', lambda text='': None)

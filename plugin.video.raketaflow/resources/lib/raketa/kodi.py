@@ -208,6 +208,15 @@ def monitor():
     return _Sleeper()
 
 
+def stopping():
+    """Kodi s'arrête (ou remplace l'extension par sa mise à jour) : plus de nouvelle requête
+    réseau, Kodi coupe tout fil encore actif 5 s après."""
+    try:
+        return bool(monitor().abortRequested())
+    except Exception:
+        return False
+
+
 KODI_WAITING = 'Window.IsActive(busydialog) | Window.IsActive(busydialognocancel)'
 
 

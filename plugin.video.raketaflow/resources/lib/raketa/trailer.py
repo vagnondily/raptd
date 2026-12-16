@@ -144,10 +144,31 @@ def restore_sound():
     """Rend le son si c'est la bande-annonce qui l'avait coupé (sans faire voir la barre de volume
     de Kodi : MUTED n'est effacé qu'une fois le son rendu, UNMUTING couvre la seconde qui suit)."""
     if kodi.HOME.getProperty(MUTED):
-        kodi.HOME.setProperty(UNMUTING, '1')
-        _set_mute(False)
+        # (son déjà rendu à la main : pas de barre de volume à venir, donc pas d'UNMUTING, qui
+        # resterait posé et cacherait la barre de volume pour de bon)
+        if xbmc.getCondVisibility('Player.Muted'):
+            kodi.HOME.setProperty(UNMUTING, '%.3f' % time.time())
+            _set_mute(False)
         kodi.HOME.clearProperty(MUTED)
         _note_muted(False)
+
+
+UNMUTING_FOR = 5                    # s : la barre de volume de Kodi a eu le temps de passer
+
+
+def expire_unmuting(now=None):
+    """Le service efface UNMUTING au bout de quelques secondes, même si la barre de volume de
+    Kodi ne s'est jamais ouverte (sinon elle resterait cachée). True s'il a été effacé."""
+    value = kodi.HOME.getProperty(UNMUTING)
+    if not value:
+        return False
+    try:
+        old = (now or time.time()) - float(value) >= UNMUTING_FOR
+    except ValueError:
+        old = True                     # ancienne valeur ('1') : effacée
+    if old:
+        kodi.HOME.clearProperty(UNMUTING)
+    return old
 
 
 def restore_after_crash():
@@ -158,7 +179,7 @@ def restore_after_crash():
     _note_muted(False)
     if not xbmc.getCondVisibility('Player.Muted'):
         return False
-    kodi.HOME.setProperty(UNMUTING, '1')
+    kodi.HOME.setProperty(UNMUTING, '%.3f' % time.time())
     _set_mute(False)
     kodi.log('Son rendu : Kodi s\'était arrêté pendant une bande-annonce sans le son')
     return True
@@ -382,31 +403,84 @@ def for_page(kind, tmdb, has_youtube=None):
     return address(_from_tmdb({'kind': kind, 'tmdb': str(tmdb)}), has_youtube)
 
 
-def play_full(url, player=None, monitor=None, clock=time.time, start_wait=START_WAIT, limit=1800):
+START_CAP = 60          # s : au-delà, même si Kodi attend encore YouTube, on abandonne
+LATE_WAIT = 15         # s : après l'abandon, une bande-annonce qui part en retard est arrêtée
+
+
+def _playing_file(player):
+    try:
+        return player.getPlayingFile() or ''
+    except (RuntimeError, AttributeError):
+        return ''
+
+
+def play_full(url, player=None, monitor=None, clock=time.time, start_wait=START_WAIT, limit=1800,
+              waiting=None, fullscreen=None):
     """Joue la bande-annonce en plein écran et attend qu'elle finisse (ou Retour). True si elle a
-    vraiment démarré. Dans l'appel de Kodi (RunPlugin), jamais dans un fil à part."""
+    vraiment démarré. Dans l'appel de Kodi (RunPlugin), jamais dans un fil à part.
+    waiting() : Kodi attend encore YouTube (ce temps-là ne compte pas dans start_wait).
+    fullscreen() : la vidéo est en plein écran. En la quittant (Retour, même avec « Retour garde la
+    lecture »), la bande-annonce s'arrête ; une autre vidéo lancée à sa place n'est plus suivie
+    (sinon le service la prendrait pour la bande-annonce : ni reprise ni épisode suivant)."""
     player = player or xbmc.Player()
     monitor = monitor or kodi.monitor()
+    waiting = waiting or (lambda: xbmc.getCondVisibility(kodi.KODI_WAITING))
+    fullscreen = fullscreen or (lambda: xbmc.getCondVisibility('Window.IsActive(fullscreenvideo)'))
     kodi.HOME.setProperty(PAGE_BEAT, str(time.time()))
     kodi.HOME.setProperty(PAGE, url)
+    started = gave_up = False
     try:
         player.play(url, xbmcgui.ListItem(path=url))
-        begin = clock()
-        started = False
+        begin = last = clock()
+        waited = 0.0
+        mine = ''
+        shown = False
         while not monitor.abortRequested() and clock() - begin < limit:
             kodi.HOME.setProperty(PAGE_BEAT, str(time.time()))
-            playing = player.isPlayingVideo()
-            if playing:
-                started = True
+            now = clock()
+            if not started and waiting():
+                waited += now - last            # YouTube prépare encore la vidéo : pas compté
+            last = now
+            if player.isPlayingVideo():
+                if not started:
+                    started, mine = True, _playing_file(player)
+                elif mine and _playing_file(player) not in ('', mine):
+                    break                       # une autre vidéo a pris sa place : plus suivie
+                if fullscreen():
+                    shown = True
+                elif shown:
+                    player.stop()               # Retour (la lecture ne reste pas derrière la page)
+                    break
             elif started:
-                break                       # finie, ou Retour
-            elif _close_failure() or clock() - begin > start_wait:
-                break                       # YouTube n'a rien donné
+                break                           # finie, ou Retour
+            elif _close_failure() or now - begin - waited > start_wait or now - begin > START_CAP:
+                gave_up = True
+                break                           # YouTube n'a rien donné
             monitor.waitForAbort(0.3)
         return started
     finally:
+        if gave_up:
+            _stop_late(player, monitor, clock, waiting)
         kodi.HOME.clearProperty(PAGE)
         kodi.HOME.clearProperty(PAGE_BEAT)
+
+
+def _stop_late(player, monitor, clock, waiting):
+    """Abandon alors que YouTube prépare encore la vidéo : si elle part quand même juste après, elle
+    est arrêtée (PAGE encore posé : le service la laisse tranquille) au lieu de jouer comme une
+    vraie vidéo derrière la page revenue."""
+    end = clock() + LATE_WAIT
+    while clock() < end and waiting() and not monitor.abortRequested():
+        monitor.waitForAbort(0.3)
+    for _ in range(4):
+        kodi.HOME.setProperty(PAGE_BEAT, str(time.time()))
+        if player.isPlayingVideo():
+            player.stop()
+            kodi.log('Bande-annonce de la page partie trop tard : arrêtée')
+            return True
+        if monitor.waitForAbort(0.3):
+            break
+    return False
 
 
 def _from_tmdb(work_info):

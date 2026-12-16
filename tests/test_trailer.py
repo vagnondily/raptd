@@ -462,12 +462,22 @@ def test_sound_comes_back_without_showing_kodis_volume_bar(monkeypatch, tmp_path
         seen.append((on, home.getProperty(trailer.MUTED), home.getProperty(trailer.UNMUTING)))
 
     monkeypatch.setattr(trailer, '_set_mute', set_mute)
+    muted = {'on': True}
+    monkeypatch.setattr(trailer.xbmc, 'getCondVisibility', lambda cond: muted['on'] if cond == 'Player.Muted' else False,
+                        raising=False)
     home.setProperty(trailer.MUTED, '1')
     trailer.restore_sound()
-    assert seen == [(False, '1', '1')]
-    assert home.getProperty(trailer.MUTED) == '' and home.getProperty(trailer.UNMUTING) == '1'
+    assert len(seen) == 1 and seen[0][:2] == (False, '1') and seen[0][2]
+    assert home.getProperty(trailer.MUTED) == '' and home.getProperty(trailer.UNMUTING)
     trailer.restore_sound()                                  # son pas coupé par Raketa : rien
     assert len(seen) == 1
+    # 2.18.4 : son déjà rendu à la main pendant la bande-annonce : pas de barre de volume à venir,
+    # donc UNMUTING n'est pas posé (il restait et cachait la barre de volume pour de bon).
+    home.clearProperty(trailer.UNMUTING)
+    home.setProperty(trailer.MUTED, '1')
+    muted['on'] = False
+    trailer.restore_sound()
+    assert len(seen) == 1 and home.getProperty(trailer.MUTED) == '' and home.getProperty(trailer.UNMUTING) == ''
     source = open(trailer.__file__, encoding='utf-8').read()
     muting = source[source.index('if mode() == SILENT'):source.index('self.events = _Events(self.player)')]
     assert muting.index('setProperty(MUTED') < muting.index('_set_mute(True)')
@@ -492,7 +502,7 @@ def test_sound_given_back_at_start_when_kodi_stopped_during_a_silent_trailer(mon
     assert not trailer.restore_after_crash() and calls == []
     home.clearProperty(trailer.MUTED)                       # Kodi relancé : propriété perdue, fichier là
     assert trailer.restore_after_crash() and calls == [False]
-    assert home.getProperty(trailer.UNMUTING) == '1' and not tmp_path.joinpath(trailer.MUTED_FILE).exists()
+    assert home.getProperty(trailer.UNMUTING) and not tmp_path.joinpath(trailer.MUTED_FILE).exists()
     assert not trailer.restore_after_crash()                 # une seule fois
     trailer._note_muted(True)
     muted['on'] = False                                     # Kodi pas muet : fichier oublié, rien d'autre
@@ -508,14 +518,26 @@ def test_sound_given_back_at_start_when_kodi_stopped_during_a_silent_trailer(mon
 # --- Bande-annonce de la page d'un titre (2.18.3) --------------------------------------------------
 
 class _PagePlayer(object):
-    def __init__(self, frames):
-        self.frames, self.played = list(frames), []
+    def __init__(self, frames, files=None):
+        self.frames, self.played, self.stops = list(frames), [], 0
+        self.files = list(files or [])
+        self.file = ''
 
     def play(self, url, item):
         self.played.append(url)
 
     def isPlayingVideo(self):
-        return self.frames.pop(0) if self.frames else False
+        playing = self.frames.pop(0) if self.frames else False
+        if playing and self.files:
+            self.file = self.files.pop(0)
+        return playing
+
+    def getPlayingFile(self):
+        return self.file
+
+    def stop(self):
+        self.stops += 1
+        self.frames = []
 
 
 class _PageMonitor(object):
@@ -558,7 +580,7 @@ def test_page_trailer_that_never_starts_gives_up(monkeypatch):
     clock = {'t': 0.0}
     assert not trailer.play_full(YT % 'x', player=_PagePlayer([]), monitor=_PageMonitor(clock),
                                  clock=lambda: clock['t'], start_wait=3)
-    assert 3 <= clock['t'] < 4 and home.getProperty(trailer.PAGE) == ''
+    assert 3 <= clock['t'] < 5 and home.getProperty(trailer.PAGE) == ''
 
 
 def test_a_page_trailer_left_behind_or_a_real_video_is_not_a_trailer(monkeypatch):
@@ -581,3 +603,80 @@ def test_page_trailer_needs_youtube_and_a_tmdb_number(monkeypatch):
     assert trailer.for_page('show', '42', has_youtube=False) == ''
     assert trailer.for_page('show', 'x42', has_youtube=True) == ''
     assert trailer.for_page('movie', 7, has_youtube=True) == ''
+
+
+def test_unmuting_flag_expires_even_if_kodis_volume_bar_never_opened(monkeypatch):
+    # 2.18.4 : sans barre de volume ouverte (pas de onunload), UNMUTING restait posé et la barre
+    # de volume de Kodi ne s'affichait plus jamais. Le service l'efface au bout de 5 s.
+    home = _Home()
+    monkeypatch.setattr(kodi, 'HOME', home)
+    assert not trailer.expire_unmuting(now=100.0)
+    home.setProperty(trailer.UNMUTING, '100.0')
+    assert not trailer.expire_unmuting(now=102.0) and home.getProperty(trailer.UNMUTING)
+    assert trailer.expire_unmuting(now=100.0 + trailer.UNMUTING_FOR) and not home.getProperty(trailer.UNMUTING)
+    home.setProperty(trailer.UNMUTING, '1')                     # ancienne valeur (2.18.3)
+    assert trailer.expire_unmuting(now=1000.0) and not home.getProperty(trailer.UNMUTING)
+    source = open(os.path.join(os.path.dirname(trailer.__file__), 'service.py'), encoding='utf-8').read()
+    loop = source[source.index('trailer.cleanup_stale()'):source.index('self._guarded(self._watch_freeze)')]
+    assert 'trailer.expire_unmuting()' in loop
+
+
+# --- 2.18.4 : bande-annonce de la page lente à partir, Retour, vidéo lancée à sa place ----------
+
+def test_page_trailer_waits_while_youtube_prepares_and_stops_one_that_starts_too_late(monkeypatch):
+    home = _Home()
+    monkeypatch.setattr(kodi, 'HOME', home)
+    monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
+    monkeypatch.setattr(trailer, '_close_failure', lambda: False)
+    clock = {'t': 0.0}
+    # YouTube met 20 s à préparer la vidéo (Kodi affiche « Patiente… ») : elle part, elle est suivie.
+    player = _PagePlayer([False] * 70 + [True, True, False])
+    waiting = lambda: clock['t'] < 20                      # noqa: E731
+    assert trailer.play_full(YT % 'a', player=player, monitor=_PageMonitor(clock), clock=lambda: clock['t'],
+                             waiting=waiting, fullscreen=lambda: True)
+    assert player.stops == 0
+    # Kodi attend encore au-delà de START_CAP : abandon ; elle part juste après, elle est arrêtée
+    # (avant 2.18.4, elle jouait comme une vraie vidéo derrière la page revenue).
+    clock['t'] = 0.0
+    player = _PagePlayer([False] * 400)
+
+    def late_waiting():
+        if clock['t'] >= trailer.START_CAP + 2:
+            player.frames = [True] * 5                     # la vidéo démarre enfin
+            return False
+        return True
+
+    assert not trailer.play_full(YT % 'b', player=player, monitor=_PageMonitor(clock), clock=lambda: clock['t'],
+                                 waiting=late_waiting, fullscreen=lambda: True)
+    assert player.stops == 1 and home.getProperty(trailer.PAGE) == ''
+    assert clock['t'] < trailer.START_CAP + trailer.LATE_WAIT + 3
+
+
+def test_page_trailer_stops_on_back_and_lets_go_of_a_video_that_replaces_it(monkeypatch):
+    home = _Home()
+    monkeypatch.setattr(kodi, 'HOME', home)
+    monkeypatch.setattr(trailer, '_close_failure', lambda: False)
+    clock = {'t': 0.0}
+    # Retour avec « Retour garde la lecture » : le plein écran se ferme mais la vidéo continue ;
+    # la bande-annonce est arrêtée au lieu de jouer derrière la page.
+    full = iter([True, True, False])
+    player = _PagePlayer([True] * 10, files=['https://yt/a.mp4'] * 10)
+    assert trailer.play_full(YT % 'a', player=player, monitor=_PageMonitor(clock), clock=lambda: clock['t'],
+                             waiting=lambda: False, fullscreen=lambda: next(full, False))
+    assert player.stops == 1 and clock['t'] < 2
+    # Une vraie vidéo lancée à sa place : n'est plus suivie (PAGE effacé, le service la reprend en main)
+    player = _PagePlayer([True] * 400, files=['https://yt/a.mp4', 'https://yt/a.mp4', 'http://host/film.mkv'] + ['http://host/film.mkv'] * 400)
+    seen = []
+
+    class _Seeing(object):
+        def abortRequested(self):
+            return False
+
+        def waitForAbort(self, seconds):
+            clock['t'] += seconds
+            seen.append(trailer.page_playing())
+            return False
+
+    assert trailer.play_full(YT % 'a', player=player, monitor=_Seeing(), clock=lambda: clock['t'],
+                             waiting=lambda: False, fullscreen=lambda: True)
+    assert player.stops == 0 and len(seen) == 2 and not trailer.page_playing()

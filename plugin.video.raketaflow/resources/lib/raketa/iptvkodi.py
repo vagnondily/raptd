@@ -532,8 +532,13 @@ def _iptv_scan(background=False, interactive=False):
                               should_stop=lambda: kodi.monitor().abortRequested() or (
                                   background and kodi.playing()))
     except InterruptedError:
-        guide = _guide_path() if os.path.exists(_guide_path()) else epg
+        guide = _guide_or(epg)
         guide_retry = True
+    except GuideFailed as failed:
+        # Source du guide en panne ce jour-là : le guide allégé d'hier reste (pas le gros guide
+        # complet en ligne, très long à lire sur une Mi Box) et le service réessaie dans l'heure.
+        guide = _guide_or(epg)
+        guide_retry = failed.retry
     screen.close()
     stats = iptv.summary(unique, kept)
     stats['skipped'] = len(skipped)
@@ -708,9 +713,24 @@ def _guide_path():
     return kodi.profile_path('iptv', 'guide.xml')
 
 
+class GuideFailed(Exception):
+    """Guide allégé pas refait. retry : guide injoignable ou illisible ce coup-ci (nouvel essai dans
+    l'heure) ; sinon il n'a aucune de nos chaînes. Le guide allégé d'avant reste dans les deux cas."""
+
+    def __init__(self, message, retry):
+        Exception.__init__(self, message)
+        self.retry = retry
+
+
+def _guide_or(epg):
+    """Le guide allégé d'avant s'il existe (jamais le gros guide complet en ligne sur une petite
+    box quand on en a un), sinon l'adresse d'origine."""
+    return _guide_path() if os.path.exists(_guide_path()) else epg
+
+
 def prepare_guide(epg, m3u_text, should_stop=None):
     """Guide allégé (chaînes gardées, 3 jours) dans un petit fichier local : la TV démarre vite.
-    Renvoie son chemin, ou l'adresse d'origine si le guide est illisible.
+    Renvoie son chemin ; GuideFailed si le guide n'a pas pu être refait.
     should_stop : une vidéo démarre ou Kodi s'arrête -> on garde le guide d'avant (InterruptedError)."""
     if not epg:
         return ''
@@ -730,11 +750,13 @@ def prepare_guide(epg, m3u_text, should_stop=None):
         raise
     except Exception as error:
         kodi.log('Guide TV allégé impossible (%s) : %s' % (epg, error), xbmc.LOGWARNING)
-        return epg
+        raise GuideFailed(str(error), retry=True)
     finally:
         kodi.set_activity('')
     kodi.log('Guide TV allégé : %d chaînes, %d programmes en %.0f s' % (count, programmes, time.time() - started))
-    return _guide_path() if count else epg
+    if not count:
+        raise GuideFailed('aucune chaîne de la liste dans le guide', retry=False)
+    return _guide_path()
 
 
 def refresh_guide_if_due(max_age=20 * 3600, should_stop=None):
@@ -757,8 +779,10 @@ def refresh_guide_if_due(max_age=20 * 3600, should_stop=None):
     except OSError:
         pass
     text = _read_text(tvtools.all_path()) or _read_text(m3u_path)
-    if prepare_guide(report['epg'], text, should_stop=should_stop) != _guide_path():
-        return False
+    try:
+        prepare_guide(report['epg'], text, should_stop=should_stop)
+    except GuideFailed:
+        return False                 # le guide d'avant reste ; nouvel essai à l'heure suivante
     if report.get('guide_retry') or report.get('guide_local') != _guide_path():
         report.update(guide_local=_guide_path(), guide_retry=False)   # la TV lira le guide allégé
         from .store import _write
@@ -1391,7 +1415,11 @@ def iptv_apply():
     m3u_path, _ = _paths()
     if os.path.exists(m3u_path):
         epg = kodi.setting('iptv_epg').strip()
-        configure_pvr(m3u_path, prepare_guide(epg, _read_text(m3u_path)) if epg else '')
+        try:
+            guide = prepare_guide(epg, _read_text(m3u_path)) if epg else ''
+        except (GuideFailed, InterruptedError):
+            guide = _guide_or(epg)
+        configure_pvr(m3u_path, guide)
         kodi.notify(T(32631))
     else:
         iptv_scan(background=True, interactive=True)

@@ -210,7 +210,9 @@ def test_daily_guide_is_reread_by_the_tv(tmp_path, monkeypatch):
     monkeypatch.setattr(iptvkodi, 'prepare_guide', lambda epg, text, should_stop=None: str(tmp_path / 'guide.xml'))
     assert iptvkodi.refresh_guide_if_due() is True
     assert box.home.props[iptvkodi.TV_RELOAD] == 'guide du jour'
-    monkeypatch.setattr(iptvkodi, 'prepare_guide', lambda epg, text, should_stop=None: epg)   # échec
+    def failed(epg, text, should_stop=None):
+        raise iptvkodi.GuideFailed('injoignable', retry=True)
+    monkeypatch.setattr(iptvkodi, 'prepare_guide', failed)                                   # échec
     box.home.props.clear()
     assert iptvkodi.refresh_guide_if_due() is False and not box.home.props
 

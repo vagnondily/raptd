@@ -145,7 +145,8 @@ def is_madagascar(channel, mg_keys, hosts=None, homonyms=(), source_country=''):
     if len(on_host) == 1 and 'mg' not in on_host:
         return False                  # serveur d'un seul autre pays (un serveur partagé ne prouve rien)
     if key in homonyms:
-        return 'mg' in (country, where, source_country) or 'mg' in on_host
+        # Un serveur partagé entre plusieurs pays ne prouve rien : seulement un serveur malgache.
+        return 'mg' in (country, where, source_country) or on_host == {'mg'}
     return True
 
 

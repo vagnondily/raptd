@@ -995,6 +995,7 @@
     <onclick>SetProperty(raketa.title,"$LOCALIZE[31106]",home)</onclick>
     <onclick>SetProperty(raketa.depth,1,home)</onclick>
     <onclick>ClearProperty(raketa.touchmax,home)</onclick>
+    <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=elementum_wake)</onclick>
     <onclick>SetProperty(raketa.r1.label,"$LOCALIZE[31139]",home)</onclick>
     <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=browse&amp;w=1&amp;u=plugin%3A%2F%2Fplugin.video.elementum%2Fshows%2Ftrakt%2Fprogress",home)</onclick>
     <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
@@ -2676,7 +2677,10 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>noop</onup>
+          <ondown>9093</ondown>
+          <onright>5950</onright>
           <onclick>Back</onclick>
           <visible>!Window.IsActive(home)</visible>
         </control>
@@ -2696,7 +2700,10 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>noop</onup>
+          <ondown>9093</ondown>
+          <onright>5950</onright>
           <include>RaketaSection_home</include>
           <visible>Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)</visible>
         </control>
@@ -2716,7 +2723,11 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup condition="!Window.IsActive(home)">9096</onup>
+          <onup condition="Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)">9090</onup>
+          <ondown>9094</ondown>
+          <onright>5950</onright>
           <include>RaketaSection_home</include>
         </control>
         <control type="image">
@@ -2751,7 +2762,10 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>9093</onup>
+          <ondown>9095</ondown>
+          <onright>5950</onright>
           <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=search)</onclick>
         </control>
         <control type="image">
@@ -2768,7 +2782,10 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>9094</onup>
+          <ondown>noop</ondown>
+          <onright>5950</onright>
           <onclick>SetFocus(5000)</onclick>
           <onclick>ActivateWindow(1181)</onclick>
         </control>
@@ -2870,7 +2887,12 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>noop</onup>
+          <ondown>9093</ondown>
+          <onright condition="Control.IsVisible(50)">50</onright>
+          <onright condition="Control.IsVisible(51)">51</onright>
+          <onright condition="Control.IsVisible(52)">52</onright>
           <onclick>Back</onclick>
           <visible>!Window.IsActive(home)</visible>
         </control>
@@ -2890,7 +2912,12 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>noop</onup>
+          <ondown>9093</ondown>
+          <onright condition="Control.IsVisible(50)">50</onright>
+          <onright condition="Control.IsVisible(51)">51</onright>
+          <onright condition="Control.IsVisible(52)">52</onright>
           <include>RaketaSection_home</include>
           <visible>Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)</visible>
         </control>
@@ -2910,7 +2937,13 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup condition="!Window.IsActive(home)">9096</onup>
+          <onup condition="Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)">9090</onup>
+          <ondown>9094</ondown>
+          <onright condition="Control.IsVisible(50)">50</onright>
+          <onright condition="Control.IsVisible(51)">51</onright>
+          <onright condition="Control.IsVisible(52)">52</onright>
           <include>RaketaSection_home</include>
         </control>
         <control type="image">
@@ -2945,7 +2978,12 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>9093</onup>
+          <ondown>9095</ondown>
+          <onright condition="Control.IsVisible(50)">50</onright>
+          <onright condition="Control.IsVisible(51)">51</onright>
+          <onright condition="Control.IsVisible(52)">52</onright>
           <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=search)</onclick>
         </control>
         <control type="image">
@@ -2962,7 +3000,12 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>9094</onup>
+          <ondown>noop</ondown>
+          <onright condition="Control.IsVisible(50)">50</onright>
+          <onright condition="Control.IsVisible(51)">51</onright>
+          <onright condition="Control.IsVisible(52)">52</onright>
           <onclick condition="Control.IsVisible(50)">SetFocus(50)</onclick>
           <onclick condition="Control.IsVisible(51)">SetFocus(51)</onclick>
           <onclick condition="Control.IsVisible(52)">SetFocus(52)</onclick>
@@ -3064,7 +3107,10 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>noop</onup>
+          <ondown>9093</ondown>
+          <onright>50</onright>
           <onclick>Back</onclick>
           <visible>!Window.IsActive(home)</visible>
         </control>
@@ -3084,7 +3130,10 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>noop</onup>
+          <ondown>9093</ondown>
+          <onright>50</onright>
           <include>RaketaSection_home</include>
           <visible>Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)</visible>
         </control>
@@ -3104,7 +3153,11 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup condition="!Window.IsActive(home)">9096</onup>
+          <onup condition="Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)">9090</onup>
+          <ondown>9094</ondown>
+          <onright>50</onright>
           <include>RaketaSection_home</include>
         </control>
         <control type="image">
@@ -3139,7 +3192,10 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>9093</onup>
+          <ondown>9095</ondown>
+          <onright>50</onright>
           <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=search)</onclick>
         </control>
         <control type="image">
@@ -3156,7 +3212,10 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>9094</onup>
+          <ondown>noop</ondown>
+          <onright>50</onright>
           <onclick>SetFocus(50)</onclick>
           <onclick>ActivateWindow(1181)</onclick>
         </control>
@@ -3256,7 +3315,10 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>noop</onup>
+          <ondown>9093</ondown>
+          <onright>100</onright>
           <onclick>Back</onclick>
           <visible>!Window.IsActive(home)</visible>
         </control>
@@ -3276,7 +3338,10 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>noop</onup>
+          <ondown>9093</ondown>
+          <onright>100</onright>
           <include>RaketaSection_home</include>
           <visible>Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)</visible>
         </control>
@@ -3296,7 +3361,11 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup condition="!Window.IsActive(home)">9096</onup>
+          <onup condition="Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)">9090</onup>
+          <ondown>9094</ondown>
+          <onright>100</onright>
           <include>RaketaSection_home</include>
         </control>
         <control type="image">
@@ -3331,7 +3400,10 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>9093</onup>
+          <ondown>9095</ondown>
+          <onright>100</onright>
           <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=search)</onclick>
         </control>
         <control type="image">
@@ -3348,7 +3420,10 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>9094</onup>
+          <ondown>noop</ondown>
+          <onright>100</onright>
           <onclick>SetFocus(100)</onclick>
           <onclick>ActivateWindow(1181)</onclick>
         </control>
@@ -3448,7 +3523,10 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>noop</onup>
+          <ondown>9093</ondown>
+          <onright>50</onright>
           <onclick>Back</onclick>
           <visible>!Window.IsActive(home)</visible>
         </control>
@@ -3468,7 +3546,10 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>noop</onup>
+          <ondown>9093</ondown>
+          <onright>50</onright>
           <include>RaketaSection_home</include>
           <visible>Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)</visible>
         </control>
@@ -3488,7 +3569,11 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup condition="!Window.IsActive(home)">9096</onup>
+          <onup condition="Window.IsActive(home) + !String.IsEqual(Window(Home).Property(raketa.section),home)">9090</onup>
+          <ondown>9094</ondown>
+          <onright>50</onright>
           <include>RaketaSection_home</include>
         </control>
         <control type="image">
@@ -3523,7 +3608,10 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>9093</onup>
+          <ondown>9095</ondown>
+          <onright>50</onright>
           <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=search)</onclick>
         </control>
         <control type="image">
@@ -3540,7 +3628,10 @@
           <label />
           <texturenofocus />
           <texturefocus border="16" colordiffuse="26FFFFFF">rounded.png</texturefocus>
-          <onleft>noop</onleft><onright>noop</onright><onup>noop</onup><ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onup>9094</onup>
+          <ondown>noop</ondown>
+          <onright>50</onright>
           <onclick>SetFocus(50)</onclick>
           <onclick>ActivateWindow(1181)</onclick>
         </control>

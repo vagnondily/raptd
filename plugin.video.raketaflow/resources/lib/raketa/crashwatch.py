@@ -5,6 +5,7 @@ journal de Kodi. Le résumé s'affiche en tête du « Journal de Raketa Flow ».
 import json
 import os
 import re
+import threading
 import time
 
 import xbmc
@@ -70,12 +71,29 @@ def read_flag(path=None):
         return {}
 
 
+_FLAG_LOCK = threading.RLock()       # boucle du service et surveillance de Kodi figé écrivent ensemble
+
+
 def write_flag(data, path=None):
+    from .store import temp_name
     path = path or _flag_path()
-    temp = path + '.tmp'
-    with open(temp, 'w', encoding='utf-8') as handle:
-        json.dump(data, handle)
-    os.replace(temp, path)
+    temp = temp_name(path)           # (propre à ce fil : deux écritures ne se mélangent plus)
+    with _FLAG_LOCK:
+        with open(temp, 'w', encoding='utf-8') as handle:
+            json.dump(data, handle)
+        os.replace(temp, path)
+
+
+def update_flag(change, path=None):
+    """Lire, modifier, écrire l'état de la session sous verrou : un « Kodi figé » effacé par la
+    surveillance ne revient plus, réécrit par un signe de vie lu juste avant.
+    change(data) modifie data ; False : rien n'est écrit."""
+    with _FLAG_LOCK:
+        data = read_flag(path)
+        if change(data) is False:
+            return data
+        write_flag(data, path)
+        return data
 
 
 def free_mb():
@@ -217,22 +235,22 @@ def last_stop_was_quiet():
 
 
 def beat(now=None):
-    data = read_flag()
-    if not data.get('running'):
-        return
     try:
         idle = int(xbmc.getGlobalIdleTime())
     except Exception:
         idle = 0
-    data.update(beat=now or time.time(), free_mb=free_mb(), doing=doing_now(), idle=idle)
-    write_flag(data)
+    fields = dict(beat=now or time.time(), free_mb=free_mb(), doing=doing_now(), idle=idle)
+
+    def change(data):
+        if not data.get('running'):
+            return False
+        data.update(fields)
+    update_flag(change)
 
 
 def stop():
     """Kodi s'arrête normalement (Quitter, redémarrage) : pas d'arrêt brusque à signaler."""
-    data = read_flag()
-    data['running'] = False
-    write_flag(data)
+    update_flag(lambda data: data.update(running=False))
 
 
 def last_report():

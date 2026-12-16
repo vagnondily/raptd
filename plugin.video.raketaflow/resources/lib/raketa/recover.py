@@ -377,27 +377,29 @@ def installing_addons(now=None, folders=None):
 def note_black(seconds):
     """Écran noir (apparence absente) depuis `seconds` s, pour le rapport du démarrage suivant."""
     from . import crashwatch
-    data = crashwatch.read_flag()
-    if not data.get('running'):
-        return
-    if seconds:
-        data['black'] = int(seconds)
-    else:
-        data.pop('black', None)
-    crashwatch.write_flag(data)
+
+    def change(data):
+        if not data.get('running'):
+            return False
+        if seconds:
+            data['black'] = int(seconds)
+        else:
+            data.pop('black', None)
+    crashwatch.update_flag(change)
 
 
 def _note_frozen(seconds, closing):
     """Kodi figé depuis `seconds` s (0 : il répond de nouveau) : écrit dans l'état de la session
     (crashwatch), lu au démarrage suivant. Ne parle pas à Kodi (il ne répond plus)."""
     from . import crashwatch
-    data = crashwatch.read_flag()
-    if not data.get('running'):
-        return
-    if seconds:
-        data['frozen'] = seconds
-        if closing:
-            data['frozen_quit'] = True
-    else:
-        data.pop('frozen', None)
-    crashwatch.write_flag(data)
+
+    def change(data):
+        if not data.get('running'):
+            return False
+        if seconds:
+            data['frozen'] = seconds
+            if closing:
+                data['frozen_quit'] = True
+        else:
+            data.pop('frozen', None)
+    crashwatch.update_flag(change)

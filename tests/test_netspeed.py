@@ -319,10 +319,16 @@ def test_player_shows_and_clears_the_speed_and_measures_before_the_search():
     for key in netspeed.KEYS:
         assert "'%s'" % key in keys                       # clear_loading les retire aussi
     assert 'values.update(netspeed.loading_values())' in source
-    # le débit en direct part à l'ouverture de l'écran (sauf pour un fichier téléchargé)
+    # le débit en direct part à l'ouverture de l'écran, seulement quand une vraie recherche commence
     body = source[source.index('def set_loading('):source.index('def step_of(')]
     assert body.index('netspeed.live()') < body.index('netspeed.loading_values()')
-    assert 'T(33067)' in body
+    assert 'if measure:' in body and "measure=False" in body
+    # 2.18.4 : pas au lancement d'un lien connu, d'un épisode suivant, d'un changement de source ni
+    # d'un fichier téléchargé (2 Mo reçus et envoyés pris à la vidéo qui démarre) : seulement à la
+    # recherche des liens et à la recherche de torrents.
+    measured = re.findall(r"set_loading\(([^\n]*measure=True[^\n]*)\)", source)
+    assert len(measured) == 2
+    assert any('T(32309)' in call for call in measured) and any('T(33312)' in call for call in measured)
     assert 'netspeed.refresh(' not in source
 
 

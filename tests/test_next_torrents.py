@@ -190,6 +190,9 @@ def _failing_torrents(monkeypatch, flow, told):
         return False
     monkeypatch.setattr(player, '_play_torrents', play_torrents)
     forgot, searched = [], []
+    flow.dropped = []
+    monkeypatch.setattr(player, '_drop_tried_torrents',
+                        lambda info, tried: flow.dropped.append([e.get('hash') for e in tried]))
     monkeypatch.setattr(player, '_forget_torrent', lambda info, entry: forgot.append(entry.get('hash')))
     monkeypatch.setattr(player, 'play_work', lambda handle, params, **k: searched.append(1))
     return forgot, searched
@@ -199,7 +202,7 @@ def test_back_during_the_next_torrent_keeps_it_and_searches_nothing(monkeypatch)
     flow = _torrent_flow(monkeypatch)
     forgot, searched = _failing_torrents(monkeypatch, flow, told=True)
     flow.run()
-    assert flow.played_torrents and forgot == [] and searched == []
+    assert flow.played_torrents and forgot == [] and searched == [] and flow.dropped == []
 
 
 def test_a_next_torrent_that_fails_is_forgotten_then_searched(monkeypatch):
@@ -207,6 +210,9 @@ def test_a_next_torrent_that_fails_is_forgotten_then_searched(monkeypatch):
     forgot, searched = _failing_torrents(monkeypatch, flow, told=False)
     flow.run()
     assert forgot == ['aaa'] and searched == [1]    # (aussi un torrent venu d'une autre box)
+    # 2.18.4 : les torrents essayés sont retirés de la liste gardée (la recherche de secours ne
+    # les relance pas aussitôt, jusqu'à 5 min chacun) ; Retour, lui, ne retire rien.
+    assert flow.dropped and flow.dropped[0][0] == 'aaa'
 
 
 def test_nothing_at_all_greys_next_and_the_video_goes_on(monkeypatch):

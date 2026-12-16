@@ -571,6 +571,9 @@ settings = _Settings()
 
 def _request(method, url, data=None, headers=None, form=False, timeout=15):
     """(code HTTP, JSON ou None, en-têtes) ; les erreurs de l'API sont aussi du JSON."""
+    from . import kodi
+    if kodi.stopping():
+        raise IOError('Kodi s\'arrête : partage remis à plus tard')   # (pas 15 s de plus)
     body = None
     if data is not None:
         body = (urlencode(data) if form else json.dumps(data)).encode('utf-8')
@@ -795,12 +798,15 @@ def pull(force=False, now=None):
     if not linked():
         return False
     from . import store
+    started = time.time()
     now = int(now or time.time())
     meta = _meta()
     with _SYNC_LOCK:
         remote, etag = fetch_remote(None if force else meta.get('etag'))
         shared_path = _paths()[0]
         with store.locked(shared_path):
+            if _unlinked_since(started):
+                return False                     # déliée pendant la lecture du gist : rien n'est écrit
             local = load_shared()
             if remote is None:                   # rien de neuf sur GitHub
                 merged, differs = local, _box_due(local, now)
@@ -820,6 +826,7 @@ def push(now=None, leaving=False):
     if not linked():
         return False
     from . import store
+    started = time.time()
     now = int(now or time.time())
     meta = _meta()
     dirty_at = meta.get('dirty') or 0
@@ -841,6 +848,8 @@ def push(now=None, leaving=False):
             etag = (headers or {}).get('etag') or ''
             hosts_at = now
         with store.locked(shared_path):
+            if _unlinked_since(started):
+                return False                     # déliée pendant l'envoi : l'ancien partage n'est pas réécrit
             # Ce qui a été noté pendant l'envoi est gardé (et part au prochain envoi).
             current = load_shared()
             _save_shared(merge(outgoing, current, now))
@@ -1242,17 +1251,34 @@ def unlink():
 
 
 def _forget_code():
-    """Code de partage et liens partagés oubliés sur cette box (l'accès GitHub, lui, reste)."""
+    """Code de partage et liens partagés oubliés sur cette box (l'accès GitHub, lui, reste).
+    Sous le verrou des fichiers partagés, et l'heure est notée : une synchronisation du service
+    commencée avant (autre interpréteur Python : _SYNC_LOCK ne la voit pas) ne réécrit plus les
+    liens et les box de l'ancien partage, qui partaient ensuite dans le nouveau."""
+    from . import store
     for key in ('sync_gist', 'sync_code', 'sync_key', 'sync_salt'):
         settings.put(key, '')
     box = _meta().get('box')                 # la box garde son identifiant (et son nom)
-    for path in _paths():
-        try:
-            os.remove(path)
-        except OSError:
-            pass
-    with _MEMO_LOCK:
-        _MEMO.clear()
-    if box:
-        _save_meta(box=box)
+    shared_path, meta_path = _paths()
+    with store.locked(shared_path):
+        with store.locked(meta_path):
+            for path in (shared_path, meta_path):
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+            fresh = {'unlinked': time.time()}
+            if box:
+                fresh['box'] = box
+            store._write(meta_path, fresh)
+        with _MEMO_LOCK:
+            _MEMO.clear()
     publish_state()
+
+
+def _unlinked_since(started):
+    """La box a été déliée depuis le début de cette synchronisation."""
+    try:
+        return float(_meta().get('unlinked') or 0) >= started
+    except (TypeError, ValueError):
+        return False

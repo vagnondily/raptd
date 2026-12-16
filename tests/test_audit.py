@@ -59,12 +59,12 @@ def test_hls_resume_cuts_segments_written_after_the_last_save(tmp_path):
     try:
         store = downloads.Store(str(tmp_path / 'd.json'))
         store.add({'key': 'm1', 'title': 'Film'})
-        calls = {'n': 0}
+        holder = {}
 
         def pause_after_three():
-            calls['n'] += 1
-            return calls['n'] > 3
-        fetcher = downloads.Fetcher(store, 'm1', should_pause=pause_after_three)
+            # (2.18.4 : la pause est aussi vue pendant la lecture d'un morceau, pas seulement entre deux)
+            return holder['fetcher'].received >= 3 * 40 * 1024
+        fetcher = holder['fetcher'] = downloads.Fetcher(store, 'm1', should_pause=pause_after_three)
         fetcher.saved_at = 10 ** 12            # comme si le dernier enregistrement venait d'avoir lieu
         with pytest.raises(InterruptedError):
             fetcher.fetch(server.base + '/h/index.m3u8', str(tmp_path), 'Film', source='src-a')

@@ -464,6 +464,10 @@ def play_page_trailer(params):
         kodi.notify(T(33450))
         return
     xbmc.executebuiltin('Dialog.Close(movieinformation,true)')
+    if xbmc.getCondVisibility('Player.HasMedia'):
+        # Une vidéo continue derrière (« Retour garde la lecture ») : elle s'arrête d'abord, comme un
+        # arrêt normal (sa position est gardée), avant que la bande-annonce prenne sa place.
+        player._stop_current(settle=True)
     kodi.log('Bande-annonce de la page : %s' % url)
     if not trailer.play_full(url):
         kodi.notify(T(33450))

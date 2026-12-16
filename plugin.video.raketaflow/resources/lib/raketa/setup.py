@@ -114,6 +114,10 @@ def installing():
 
 
 def _run_install(groups, language, threading, windows):
+    # Le vrai moniteur naît ici, dans le fil de l'appel, avant les fils de l'installation et de son
+    # écran : sinon ils recevaient un moniteur de secours qui ne voit jamais Kodi s'arrêter, et
+    # l'installation continuait pendant l'arrêt de Kodi.
+    kodi.monitor()
     while True:
         job = InstallJob(groups, language)
         worker = threading.Thread(target=job.run)

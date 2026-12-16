@@ -31,6 +31,7 @@ except ImportError:  # pragma: no cover
 
 QUEUED, RUNNING, PAUSED, DONE, FAILED = 'queued', 'running', 'paused', 'done', 'failed'
 CHUNK = 256 * 1024
+SEGMENT_MAX = 64 * 1024 * 1024    # un morceau HLS fait quelques Mo : au-delà, ce n'est pas un morceau
 SAVE_EVERY = 4.0            # secondes entre deux enregistrements de l'avancement
 MAX_SOURCES = 5             # sources essayées avant d'abandonner un titre
 MIN_FREE = 800 * 1024 * 1024
@@ -398,17 +399,35 @@ class Fetcher(object):
         return path
 
     def _segment(self, url, headers, tries=3):
+        """Un morceau HLS, lu par petits bouts : la pause (vidéo lancée, Kodi qui s'arrête) se voit
+        en quelques dixièmes de seconde, et un morceau anormalement gros n'emplit pas la mémoire."""
         for attempt in range(tries):
             try:
                 response = _open(url, headers)
                 try:
-                    return response.read()
+                    parts, size = [], 0
+                    while True:
+                        if self.should_pause():
+                            raise InterruptedError('pause')
+                        chunk = response.read(CHUNK)
+                        if not chunk:
+                            break
+                        size += len(chunk)
+                        if size > SEGMENT_MAX:
+                            raise IOError('morceau HLS trop gros (%d Mo)' % (size // (1024 * 1024)))
+                        parts.append(chunk)
+                    return b''.join(parts)
                 finally:
                     response.close()
+            except InterruptedError:
+                raise                          # (sous-classe d'OSError : jamais réessayée)
             except (IOError, OSError, HTTPError, HTTPException):
                 if attempt == tries - 1:
                     raise
-                time.sleep(2 * (attempt + 1))
+                for _ in range(4 * (attempt + 1)):     # 2 s, puis 4 s, sans manquer une pause
+                    if self.should_pause():
+                        raise InterruptedError('pause')
+                    time.sleep(0.5)
         return b''
 
 
@@ -663,7 +682,12 @@ class Worker(object):
             return
         store().update(key, state=RUNNING, error='')
         work, info = player.work_from_params(job.get('params') or {})
-        ranked = player.find_ranked(work, key)[0]
+        # (une recherche vStream peut durer 40 s : elle s'arrête si Kodi s'arrête ou qu'une vidéo
+        # démarre, sinon Kodi coupe le service en pleine mise à jour)
+        ranked = player.find_ranked(work, key, should_stop=self._paused)[0]
+        if self._paused():
+            store().update(key, state=QUEUED)       # reprendra plus tard, pas « aucune source »
+            return
         if not ranked:
             store().update(key, state=FAILED, error=T(33065))
             return

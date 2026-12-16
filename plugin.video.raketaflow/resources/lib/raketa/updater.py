@@ -473,19 +473,39 @@ def place_zip(data, addon_id, addons_dir, temp_dir):
     archive = os.path.join(work, 'package.zip')
     with open(archive, 'wb') as handle:
         handle.write(data)
-    with zipfile.ZipFile(archive) as package:
-        names = package.namelist()
-        if not names or any(not n.startswith(addon_id + '/') or '..' in n for n in names):
-            raise ValueError('zip inattendu pour %s' % addon_id)
-        package.extractall(work)
     target = os.path.join(addons_dir, addon_id)
+    # Décompressé à côté du dossier final (même stockage) : sur Android, le dossier temporaire de
+    # Kodi et celui des extensions ne sont pas sur le même stockage, et le déplacement copiait
+    # fichier par fichier (dossier à moitié copié si la box s'éteignait).
+    staging = target + '.new'
+    shutil.rmtree(staging, ignore_errors=True)
+    os.makedirs(staging, exist_ok=True)
+    try:
+        with zipfile.ZipFile(archive) as package:
+            names = package.namelist()
+            if not names or any(not n.startswith(addon_id + '/') or '..' in n for n in names):
+                raise ValueError('zip inattendu pour %s' % addon_id)
+            package.extractall(staging)
+    except Exception:
+        shutil.rmtree(staging, ignore_errors=True)
+        shutil.rmtree(work, ignore_errors=True)
+        raise
     old = target + '.old'
     shutil.rmtree(old, ignore_errors=True)
-    if os.path.isdir(target):
-        os.rename(target, old)
-    shutil.move(os.path.join(work, addon_id), target)
+    moved = False
+    try:
+        if os.path.isdir(target):
+            os.rename(target, old)
+            moved = True
+        os.rename(os.path.join(staging, addon_id), target)   # (même stockage : d'un coup)
+    except Exception:
+        if moved and not os.path.isdir(target):
+            os.rename(old, target)           # l'ancienne version revient : jamais d'extension absente
+        raise
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+        shutil.rmtree(work, ignore_errors=True)
     shutil.rmtree(old, ignore_errors=True)
-    shutil.rmtree(work, ignore_errors=True)
 
 
 def _wait_for(todo, seconds, dialog, start, end):

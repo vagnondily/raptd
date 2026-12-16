@@ -416,7 +416,12 @@ def select(channels, min_height=0, keep_unknown=True, dedupe=True, keep_failed=F
             by_name.setdefault(name, []).append(group)
             continue
         group['country'] = group['country'] or country
-        if _better(channel, group['channel']):
+        kept_country = channel_country(group['channel'])
+        if country and not kept_country:
+            group['channel'] = channel        # pays connu : c'est bien cette chaîne-là
+        elif kept_country and not country:
+            continue                          # jamais remplacée par un homonyme sans pays (TVM Malte)
+        elif _better(channel, group['channel']):
             group['channel'] = channel
     return [g['channel'] for g in groups]
 

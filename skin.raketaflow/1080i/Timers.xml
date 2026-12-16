@@ -504,6 +504,7 @@
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.title,"$LOCALIZE[31106]",home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.depth,1,home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">ClearProperty(raketa.touchmax,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">RunPlugin(plugin://plugin.video.raketaflow/?a=elementum_wake)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r1.label,"$LOCALIZE[31139]",home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=browse&amp;w=1&amp;u=plugin%3A%2F%2Fplugin.video.elementum%2Fshows%2Ftrakt%2Fprogress",home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.r1.style,poster,home)</onstart>

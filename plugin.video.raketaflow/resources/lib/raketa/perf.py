@@ -13,8 +13,10 @@ import threading
 import time
 
 try:
+    from urllib.parse import unquote
     from urllib.request import urlopen
 except ImportError:  # pragma: no cover
+    from urllib import unquote
     from urllib2 import urlopen
 
 import xbmc
@@ -261,7 +263,7 @@ def reload_elementum_rows():
     stamp = str(int(time.time()))
     for n in range(1, SKIN_ROWS + 1):
         path = kodi.HOME.getProperty('raketa.r%d.path' % n)
-        if ELEMENTUM in path:                      # liste d'Elementum, directe ou lue par Raketa
+        if ELEMENTUM in unquote(path):             # liste d'Elementum, directe ou lue par Raketa (adresse encodée)
             base = path.split('raketa_wake=')[0].rstrip('?&')
             kodi.HOME.setProperty('raketa.r%d.path' % n,
                                   base + ('&' if '?' in base else '?') + 'raketa_wake=' + stamp)

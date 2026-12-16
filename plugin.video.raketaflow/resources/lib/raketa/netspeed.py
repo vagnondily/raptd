@@ -44,6 +44,7 @@ BUSY_FOR = 30                   # s : une mesure lancée depuis plus longtemps e
 DOWN_PROP = 'raketa.net.mbps'
 UP_PROP = 'raketa.net.up'
 AT_PROP = 'raketa.net.at'
+UP_AT_PROP = 'raketa.net.upat'   # heure du dernier envoi mesuré (les mesures en direct ne refont pas l'envoi à chaque fois)
 BUSY_PROP = 'raketa.net.busy'
 FAIL_PROP = 'raketa.net.failed'   # heure d'une mesure ratée (« non mesuré » plutôt qu'un vieux chiffre)
 SETTING = 'net_speed'
@@ -201,7 +202,20 @@ def last(now=None):
         up = float(kodi.HOME.getProperty(UP_PROP)) or None
     except (TypeError, ValueError):
         up = None
+    if up and up_age(now) >= SHOW_FOR:
+        up = None                              # envoi trop ancien : « — » plutôt qu'un vieux chiffre
     return down, up, max(age, 0.0)
+
+
+def up_age(now=None):
+    """Âge (s) du dernier envoi mesuré ; sans heure notée, celui de la dernière mesure."""
+    now = time.time() if now is None else now
+    for prop in (UP_AT_PROP, AT_PROP):
+        try:
+            return max(now - float(kodi.HOME.getProperty(prop)), 0.0)
+        except (TypeError, ValueError):
+            continue
+    return float('inf')
 
 
 def busy(now=None):
@@ -321,7 +335,8 @@ def _run(down_fn=None, up_fn=None, clock=time.time, light=False, stop=None, uplo
     max_bytes, max_seconds = MAX_BYTES, (LIVE_SECONDS if light else MAX_SECONDS)
     stopped = stop or (lambda: False)
     try:
-        for url in (DOWN_URL % max_bytes, FALLBACK_URL):
+        # (en direct : pas de repli sur GitHub, une petite mesure ratée n'est pas une coupure)
+        for url in ((DOWN_URL % max_bytes,) if light else (DOWN_URL % max_bytes, FALLBACK_URL)):
             try:
                 if down_fn:
                     down, latency = down_fn(url)
@@ -334,6 +349,8 @@ def _run(down_fn=None, up_fn=None, clock=time.time, light=False, stop=None, uplo
                 break
         if stopped():
             return                             # écran fermé en cours de mesure : rien n'est noté
+        if not down and light:
+            return                             # petite mesure ratée : la dernière bonne reste affichée
         if not down:
             # Rien reçu (internet coupé, serveurs injoignables) : l'ancien chiffre n'est plus montré
             # comme s'il était neuf, l'écran dit « non mesuré » ; la prochaine recherche réessaie.
@@ -350,13 +367,16 @@ def _run(down_fn=None, up_fn=None, clock=time.time, light=False, stop=None, uplo
             try:
                 if upload:
                     opening = (latency or 0) / 1000.0
+                    # (pas de chiffre du moment pour l'envoi : les premiers octets vont dans la
+                    # mémoire du système, pas encore sur le réseau, et le gonfleraient)
                     up = (up_fn or (lambda url, size: measure_up(
-                        url, size, opening=opening, stop=stop,
-                        progress=lambda mbps: _show('netup', mbps))))(UP_URL, upload_size(down))
+                        url, size, opening=opening, stop=stop)))(UP_URL, upload_size(down))
             except Exception as error:
                 kodi.log('Débit : envoi non mesuré (%s)' % error)
             if up and not stopped():
                 kodi.HOME.setProperty(UP_PROP, '%.3f' % up)
+                kodi.HOME.setProperty(UP_AT_PROP, '%.3f' % clock())
+                publish(clock())
             kodi.log('Débit mesuré%s : réception %.1f Mbit/s, envoi %s (ouverture %d ms)'
                      % (' (en direct)' if light else '', down,
                         ('%.1f Mbit/s' % up) if up else ('inconnu' if upload else 'pas remesuré'),
@@ -387,7 +407,8 @@ def live(now=None, start=None, run=None):
     full = (age is None or age >= FRESH) and not busy(now)
     if full:
         kodi.HOME.setProperty(BUSY_PROP, '%.3f' % now)   # « mesure en cours… » dès l'ouverture de l'écran
-    target = run or (lambda: _live_loop(full))
+    up_first = not full and up_age(now) >= FRESH     # envoi ancien : remesuré dès la première
+    target = run or (lambda: _live_loop(full, up_first=up_first))
     if start:
         start(target)
         return True
@@ -413,18 +434,21 @@ def _nap(seconds, sleep=time.sleep, clock=time.time, grace=0.0):
     return bool(kodi.HOME.getProperty(SCREEN))
 
 
-def _live_loop(full, run=None, nap=None, rounds=LIVE_ROUNDS):
+def _live_loop(full, run=None, nap=None, rounds=LIVE_ROUNDS, up_first=False):
     run = run or _run
     nap = nap or _nap
     closed = lambda: not kodi.HOME.getProperty(SCREEN)      # noqa: E731
     try:
         if full:
-            run()                              # (l'écran s'ouvre juste après : pas d'arrêt ici)
+            # L'écran s'ouvre juste après : 2 s de grâce, puis la mesure s'arrête dès qu'il se ferme
+            # (lien trouvé tout de suite, Retour) au lieu de prendre le réseau à la vidéo.
+            began = time.time()
+            run(stop=lambda: closed() and time.time() - began >= 2.0)
         wait, grace = (LIVE_EVERY, 0.0) if full else (LIVE_FIRST, 2.0)
         for done in range(1, rounds + 1):
             if not nap(wait, grace=grace) or not enabled():
                 break
-            run(light=True, stop=closed, upload=done % LIVE_UP_EVERY == 0)
+            run(light=True, stop=closed, upload=done % LIVE_UP_EVERY == 0 or (done == 1 and up_first))
             wait, grace = LIVE_EVERY, 0.0
     except Exception as error:                 # jamais bloquant pour la recherche
         kodi.log('Débit en direct : %s' % error)
