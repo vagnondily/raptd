@@ -406,9 +406,12 @@ def ask_restart(after=None, before=None, reload_skin=False):
     if not reload_skin:
         # Tout est déjà appliqué par Kodi : on l'annonce, sans rien recharger.
         message = T(33435) % (before, after) if before and before != after else T(33436) % after
+        no = getattr(xbmcgui, 'DLG_YESNO_NO_BTN', 10)
+        # « OK » est le bouton Non : Retour (qui répond Non) ferme la question au lieu d'ouvrir les
+        # nouveautés en boucle. « Nouveautés » (Oui) les montre, puis la question revient.
         while news:
-            if dialog.yesno(kodi.NAME, message, nolabel=T(33219), yeslabel=T(33437),
-                            defaultbutton=yes):
+            if not dialog.yesno(kodi.NAME, message, nolabel=T(33437), yeslabel=T(33219),
+                                defaultbutton=no):
                 break
             dialog.textviewer(T(33219) + ' — ' + kodi.NAME + ' ' + after, news)
         if not news:
@@ -528,6 +531,7 @@ def install():
     xbmc.executebuiltin('UpdateAddonRepos')
     done = _wait_for(todo, 30, dialog, 5, 45)
     placed = False
+    service_placed = False       # extension posée par Raketa Flow : son service tourne encore en ancienne version
     # 2. Sinon, Raketa Flow pose les fichiers lui-même.
     if not done:
         temp = xbmcvfs.translatePath('special://temp/')
@@ -540,6 +544,7 @@ def install():
             try:
                 place_zip(_download(_package_url(addon_id, offer)), addon_id, _addons_dir(), temp)
                 placed = placed or addon_id.startswith('skin.')
+                service_placed = service_placed or not addon_id.startswith('skin.')
             except Exception as error:
                 dialog.close()
                 kodi.log('Mise à jour de %s impossible : %s' % (addon_id, error), xbmc.LOGWARNING)
@@ -559,5 +564,13 @@ def install():
     before = (installed or {}).get('plugin.video.raketaflow') or ''
     note_update(False)
     kodi.HOME.clearProperty('raketa.updated.tell')
+    if service_placed:
+        # Fichiers de l'extension posés sans Kodi : Kodi ne relance pas son service (UpdateLocalAddons
+        # relit seulement la liste). Jamais « Tout est déjà appliqué » : la fin se fait au redémarrage.
+        kodi.HOME.setProperty(ASKED, version)
+        if placed:
+            restart_soft(True)
+        xbmcgui.Dialog().ok(kodi.NAME, T(32984) % version)
+        return done
     ask_restart(version, before, reload_skin=placed)   # Kodi recharge lui-même ce qu'il installe
     return done

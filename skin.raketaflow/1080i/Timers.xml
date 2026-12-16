@@ -5,7 +5,7 @@
     <name>raketa_skin_beat</name>
     <description>Signe de vie de l'apparence (écran noir après une mise à jour)</description>
     <start>String.IsEmpty(Window(Home).Property(raketa.skin.beat))</start>
-    <stop>!String.IsEmpty(Window(Home).Property(raketa.skin.beat))</stop>
+    <stop>Integer.IsGreater(Skin.TimerElapsedSecs(raketa_skin_beat),0)</stop>
     <onstart>SetProperty(raketa.skin.beat,1,home)</onstart>
   </timer>
   <timer>

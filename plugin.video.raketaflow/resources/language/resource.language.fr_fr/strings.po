@@ -3587,3 +3587,7 @@ msgstr "Faible"
 msgctxt "#33447"
 msgid "Very weak"
 msgstr "Très faible"
+
+msgctxt "#33448"
+msgid "not measured (no connection to the test server)"
+msgstr "non mesuré (serveur de test injoignable)"

@@ -32,6 +32,7 @@ NAP = 0.2                          # s : pas des attentes des fils (arrêt de Ko
 # Écran noir sans apparence : Kodi retire l'apparence pendant qu'il la met à jour (UnloadSkin) et ne
 # la remet qu'à la fin de l'installation. Si l'installation n'aboutit pas, l'écran reste noir.
 SKIN_BEAT = 'raketa.skin.beat'     # Window(Home) : remis à 1 par l'apparence dès qu'on l'efface
+SKIN_SEEN = 'raketa.skin.seen'     # Window(Home) : ce Kodi a vu le signe (reste après une relance du service)
 SKIN_CHECK = 10                    # s entre deux regards
 BLACK_AFTER = 20                   # s sans apparence avant de la recharger
 BLACK_IDLE = 30                    # … seulement si la télécommande a servi depuis (quelqu'un regarde)

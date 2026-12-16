@@ -198,35 +198,35 @@
           </control>
         </control>
         <control type="label">
-          <left>62</left><top>26</top><width>600</width><height>36</height>
+          <left>62</left><top>26</top><width>700</width><height>36</height>
           <font>font12</font><textcolor>dim</textcolor><shadowcolor>FF000000</shadowcolor>
           <label>$VAR[RaketaNetRating]</label>
         </control>
         <control type="image">
-          <left>680</left><top>6</top><width>2</width><height>52</height>
+          <left>790</left><top>6</top><width>2</width><height>52</height>
           <texture>white.png</texture><colordiffuse>30FFFFFF</colordiffuse>
         </control>
         <control type="label">
-          <left>712</left><top>0</top><width>260</width><height>26</height>
+          <left>822</left><top>0</top><width>260</width><height>26</height>
           <font>font10</font><textcolor>dim</textcolor>
           <label>[COLOR FF2EDEF0]↓[/COLOR]  [UPPERCASE]$LOCALIZE[31366][/UPPERCASE]</label>
         </control>
         <control type="label">
-          <left>712</left><top>24</top><width>260</width><height>38</height>
+          <left>822</left><top>24</top><width>260</width><height>38</height>
           <font>font13_semi</font><textcolor>text</textcolor><shadowcolor>FF000000</shadowcolor>
           <label>$INFO[Window(Home).Property(raketa.loading.netdown)]</label>
         </control>
         <control type="image">
-          <left>980</left><top>6</top><width>2</width><height>52</height>
+          <left>1090</left><top>6</top><width>2</width><height>52</height>
           <texture>white.png</texture><colordiffuse>30FFFFFF</colordiffuse>
         </control>
         <control type="label">
-          <left>1012</left><top>0</top><width>260</width><height>26</height>
+          <left>1122</left><top>0</top><width>260</width><height>26</height>
           <font>font10</font><textcolor>dim</textcolor>
           <label>[COLOR FF2EDEF0]↑[/COLOR]  [UPPERCASE]$LOCALIZE[31367][/UPPERCASE]</label>
         </control>
         <control type="label">
-          <left>1012</left><top>24</top><width>260</width><height>38</height>
+          <left>1122</left><top>24</top><width>260</width><height>38</height>
           <font>font13_semi</font><textcolor>text</textcolor><shadowcolor>FF000000</shadowcolor>
           <label>$INFO[Window(Home).Property(raketa.loading.netup)]</label>
         </control>

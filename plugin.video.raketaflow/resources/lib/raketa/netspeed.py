@@ -5,7 +5,8 @@ Au début d'une recherche, Raketa Flow mesure en arrière-plan :
 - la réception (↓) : au plus 2 Mo et 2,5 s téléchargés depuis le serveur de test de débit de
   Cloudflare (speed.cloudflare.com, proche de la box), ou à défaut depuis la liste de chaînes
   de Raketa Flow sur GitHub ;
-- l'envoi (↑) : 64 Ko puis 128 Ko à 2 Mo envoyés au même serveur, selon la vitesse de réception.
+- l'envoi (↑) : 64 Ko, puis de quoi remplir environ 1 s d'envoi (128 Ko à 2 Mo) au même serveur :
+  une petite ligne montante (ADSL, 4G) n'est jamais saturée plusieurs secondes.
 « Général » en tire une note (Excellente, Bonne…) et la qualité que la connexion permet
 (« assez pour la 1080p »), en orange si c'est trop juste pour la qualité minimale choisie.
 
@@ -41,6 +42,7 @@ DOWN_PROP = 'raketa.net.mbps'
 UP_PROP = 'raketa.net.up'
 AT_PROP = 'raketa.net.at'
 BUSY_PROP = 'raketa.net.busy'
+FAIL_PROP = 'raketa.net.failed'   # heure d'une mesure ratée (« non mesuré » plutôt qu'un vieux chiffre)
 SETTING = 'net_speed'
 # Débit conseillé pour lire sans à-coups (Mbit/s), de la plus haute qualité à la plus basse.
 NEEDS = ((2160, 15.0), (1080, 5.0), (720, 3.0), (480, 1.5))
@@ -50,11 +52,12 @@ RATING_TEXTS = (33447, 33446, 33445, 33444, 33443)
 UP_SIZES = ((3.0, 128 * 1024), (10.0, 512 * 1024), (30.0, 1024 * 1024))
 UP_MAX = 2 * 1024 * 1024
 UP_SMALL = 64 * 1024            # petit envoi de référence
+UP_TARGET = 1.0                 # s : le gros envoi vise environ cette durée (d'après le petit)
 NONE = u'—'                # « — » : pas de chiffre
 WAIT = u'…'                # « … » : mesure en cours
 
 
-def measure(url, opener=urlopen, clock=time.time, max_bytes=MAX_BYTES, max_seconds=MAX_SECONDS,
+def measure(url, opener=urlopen, clock=time.monotonic, max_bytes=MAX_BYTES, max_seconds=MAX_SECONDS,
             chunk=CHUNK):
     """Réception : télécharge le début de url. (Mbit/s, ouverture en ms) ou (None, None)."""
     started = clock()
@@ -103,11 +106,15 @@ def _post(url, size, opener, clock, random):
     return clock() - started
 
 
-def measure_up(url, size, opener=urlopen, clock=time.time, random=os.urandom):
+def measure_up(url, size, opener=urlopen, clock=time.monotonic, random=os.urandom):
     """Envoi (Mbit/s) : un petit envoi puis un gros ; la différence de durée ne garde que le
-    transfert des octets en plus (ouverture de connexion et réponse du serveur s'annulent)."""
+    transfert des octets en plus (ouverture de connexion et réponse du serveur s'annulent).
+    size : taille maximale du gros envoi. Le petit donne une vitesse au plus bas (il compte aussi
+    l'aller-retour) : le gros vise environ UP_TARGET s à cette vitesse, jamais plus de size."""
     small = min(UP_SMALL, size // 2)
     t_small = _post(url, small, opener, clock, random)
+    floor = small / max(t_small, 0.01)                       # octets/s, au plus bas
+    size = max(min(size, int(floor * UP_TARGET)), min(size, 2 * small))
     t_big = _post(url, size, opener, clock, random)
     span = t_big - t_small
     if span >= 0.05:
@@ -209,12 +216,23 @@ def loading_values(now=None):
     if down is None or age >= (FRESH if measuring else SHOW_FOR):
         if measuring:
             values.update(net=kodi.T(33439), netdown=WAIT, netup=WAIT, netbars='0')
+        elif down is None and failed_recently(now):
+            values.update(net=kodi.T(33448), netdown=NONE, netup=NONE, netbars='0')
         return values
     decimal = decimal_mark()
     values['net'], values['nethint'], warn, level = describe(down, min_height())
     values.update(netwarn='1' if warn else '', netbars=str(level), netdown=number(down, decimal),
                   netup=number(up, decimal) if up else (WAIT if measuring else NONE))
     return values
+
+
+def failed_recently(now=None):
+    """La dernière mesure a échoué il y a moins d'une heure."""
+    now = time.time() if now is None else now
+    try:
+        return now - float(kodi.HOME.getProperty(FAIL_PROP)) < SHOW_FOR
+    except (TypeError, ValueError):
+        return False
 
 
 def publish(now=None):
@@ -255,7 +273,14 @@ def _run(down_fn=None, up_fn=None, clock=time.time):
                 kodi.log('Débit : réception non mesurée sur %s (%s)' % (url.split('/')[2], error))
             if down:
                 break
+        if not down:
+            # Rien reçu (internet coupé, serveurs injoignables) : l'ancien chiffre n'est plus montré
+            # comme s'il était neuf, l'écran dit « non mesuré » ; la prochaine recherche réessaie.
+            kodi.HOME.clearProperty(DOWN_PROP)
+            kodi.HOME.clearProperty(UP_PROP)
+            kodi.HOME.setProperty(FAIL_PROP, '%.3f' % clock())
         if down:
+            kodi.HOME.clearProperty(FAIL_PROP)
             kodi.HOME.setProperty(DOWN_PROP, '%.3f' % down)
             kodi.HOME.setProperty(UP_PROP, '')
             kodi.HOME.setProperty(AT_PROP, '%.3f' % clock())

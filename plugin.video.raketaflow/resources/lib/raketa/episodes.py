@@ -56,6 +56,12 @@ def next_for(info):
     if item is None:   # première de la saison suivante
         items = season_items(tmdb, show, found['season'], anime)
         item = next((e for e in items if int(e.get('episode') or 0) == found['episode']), None)
+        if item is None:
+            # Animé numéroté en continu (saison 2 = épisodes 26 à 37) : son premier épisode.
+            numbered = [e for e in items if int(e.get('episode') or 0) > 0]
+            if numbered:
+                item = min(numbered, key=lambda e: int(e.get('episode') or 0))
+                found = dict(found, episode=int(item['episode']))
     if item is None:
         return None
     art = item.get('art') or {}

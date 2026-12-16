@@ -527,7 +527,10 @@ def timers():
            '    <name>raketa_skin_beat</name>',
            '    <description>Signe de vie de l\'apparence (écran noir après une mise à jour)</description>',
            '    <start>String.IsEmpty(Window(Home).Property(raketa.skin.beat))</start>',
-           '    <stop>!String.IsEmpty(Window(Home).Property(raketa.skin.beat))</stop>',
+           # Arrêt au bout d'une seconde, quoi qu'il arrive : Kodi ne regarde la condition de départ
+           # qu'à l'arrêt. Avec « signe présent » comme arrêt, un signe effacé par le service juste
+           # après le départ laissait le minuteur en marche pour toujours (faux écran noir réparé).
+           '    <stop>Integer.IsGreater(Skin.TimerElapsedSecs(raketa_skin_beat),0)</stop>',
            '    <onstart>SetProperty(raketa.skin.beat,1,home)</onstart>',
            '  </timer>',
            # Les rangées se chargent après l'ouverture de l'accueil : focus dès que la première est prête.

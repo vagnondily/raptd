@@ -21,7 +21,7 @@ import xbmcplugin
 import xbmcaddon
 
 from . import (catalog, crawler, debrid, details, hoststats, kodi, linkcheck, linkpref, netspeed, nextup, sources,
-               store, sync, torrents, trailer, vstream)
+               store, sync, textmatch, torrents, trailer, vstream)
 from .kodi import T
 
 PLAYING_PROPERTY = 'raketa.playing'
@@ -725,7 +725,9 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
     cached = cache.get(key, SOURCES_MAX_AGE) if key and not fresh else None
     pref = show_pref({'show_key': _show_key_of_work(work)})
     if cached and cached.get('ranked'):
-        ranked = rerank(cached['ranked'])
+        # Sources signalées « Mauvaise source » (ici ou sur une autre box) : jamais reprises, quel
+        # que soit le chemin (lecture, suite préparée, changement de qualité, reconnexion).
+        ranked = without_bad(rerank(cached['ranked']), key)
         if ranked:
             kodi.log('%s : %d sources en cache' % (work.title, len(ranked)))
             return linkpref.same_kind_first(ranked, pref), cached.get('results', []), cached.get('dropped', 0), True
@@ -746,7 +748,7 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
         slim = [dict((k, v) for k, v in c.items() if k != 'score_key') for c in ranked[:40]]
         cache.put(key, {'ranked': slim, 'dropped': dropped,
                         'results': [{'label': r.get('label', ''), 'path': r.get('path', '')} for r in results[:6]]})
-    return linkpref.same_kind_first(ranked, pref), results, dropped, False
+    return linkpref.same_kind_first(without_bad(ranked, key), pref), results, dropped, False
 
 
 # --- Recherche en arrière-plan ---------------------------------------------------------------
@@ -883,7 +885,15 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
             # Titre téléchargé : lecture depuis le fichier (box ou clé USB), même sans internet.
             set_loading(work_info, T(33067))
             cand = {'path': local, 'host': T(33068), 'offline': True}
-            if play_candidates(handle, [cand], work_info, resume_at, stop_first=handle is None or handle < 0):
+            outcome = {}
+            if play_candidates(handle, [cand], work_info, resume_at, stop_first=handle is None or handle < 0,
+                               report=outcome):
+                return
+            if outcome.get('cancelled'):
+                # Retour pendant l'ouverture du fichier : pas de recherche en ligne derrière.
+                if handle is not None and handle >= 0:
+                    _hide_kodi_failure()
+                clear_loading()
                 return
             kodi.log('%s : fichier téléchargé illisible, recherche en ligne' % work.title)
             if handle is not None and handle >= 0:
@@ -901,6 +911,10 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
         if shared:
             remembered, remembered_info = shared['path'], shared['info']
     tried = None
+    if remembered and source_id(dict(remembered_info, path=remembered)) in bad_sources(key):
+        # Signalé « Mauvaise source » (ici ou sur une autre box) : jamais relancé tout seul.
+        kodi.log('%s : lien retenu signalé mauvais, recherche' % work.title)
+        remembered = None
     if remembered and kodi.setting_bool('remember_source', True) and not manual \
             and kodi.setting_bool('autoplay', True):
         # Le lien qui a marché la dernière fois (ici ou sur une autre box) part tout de suite.
@@ -1433,6 +1447,8 @@ def torrent_entry(cand, work_info):
     """Ce qu'on garde d'un torrent classé : de quoi le relancer et le montrer à l'utilisateur."""
     keep = dict((k, cand.get(k)) for k in ('name', 'provider', 'seeds', 'peers', 'size', 'height', 'lang',
                                           'hash', 'uri') if cand.get(k) not in (None, ''))
+    if cand.get('below_min'):
+        keep['below_min'] = True       # sous la qualité minimale : jamais remonté par « même genre »
     keep['play'] = torrents.play_url(cand, work_info)
     keep['label'] = torrents.describe(cand)
     return keep
@@ -1822,8 +1838,10 @@ def prepare_sources(info, upcoming, should_stop=lambda: False, sleep=time.sleep)
 
     def progress(text, pct):
         _service_progress(text, pct)
-        if should_stop() or preparing_next():
-            return               # « Suivant » pressé entre-temps : sa jauge a pris la place
+        if should_stop() or preparing_next() or source_search_shown():
+            # « Suivant » pressé entre-temps : sa jauge a pris la place. « Changer de source »
+            # cherche en ce moment : sa jauge reste (la prendre annulait sa recherche).
+            return
         with lock:
             if not gauge:
                 # Jauge créée seulement pour une vraie recherche (liens déjà en cache : rien à montrer).
@@ -1966,6 +1984,16 @@ def preparing_next(key=None):
         # toujours enchaîner à la fin de l'épisode et garder sa carte « À suivre ».
         return False
     return key is None or token.rsplit('@', 1)[0] == key
+
+
+def source_search_shown():
+    """« Changer de source » cherche en ce moment pendant la vidéo (sa jauge est affichée)."""
+    try:
+        beat = float(kodi.HOME.getProperty(PREP_BEAT) or 0)
+    except ValueError:
+        beat = 0
+    return (bool(kodi.HOME.getProperty(PREP)) and time.time() - beat <= PREP_ALIVE
+            and '@src' in kodi.HOME.getProperty(PREP_TOKEN))
 
 
 class _Gauge(object):
@@ -2353,8 +2381,9 @@ def _instant_source(key):
         return None
     if remembered:
         cand = dict(saved.get('last_source_info') or {}, path=remembered)
-        cand.setdefault('host', T(32308))
-        return cand
+        if source_id(cand) not in bad_sources(key):       # « Mauvaise source » : plus relancé
+            cand.setdefault('host', T(32308))
+            return cand
     if saved.get('last_torrent'):
         return None                     # dernier choix ici : un torrent (cherché avec les torrents)
     shared = _shared_link(key)
@@ -2410,7 +2439,11 @@ def _shared_torrent(work_info):
     except Exception as error:
         kodi.log('Partage : %s' % error, xbmc.LOGWARNING)
         return None
-    if entry and entry.get('play') and source_id(entry) not in bad_sources(key) and _fits_here(entry, 'vo'):
+    if not entry or not entry.get('play') or source_id(entry) in bad_sources(key):
+        return None
+    # Version filmée en salle : le nom du torrent le dit (le partage ne transmet pas cette marque).
+    cam = textmatch.detect_quality(entry.get('name') or '')[1]
+    if _fits_here(dict(entry, cam=cam), 'vo'):
         return entry
     return None
 
@@ -2476,8 +2509,11 @@ def show_episodes():
 def switch_quality(info, direction):
     """Qualité adaptative (appelée par le service). True si une autre source a été lancée."""
     from . import adaptive
+    if info.get('torrent') or str(info.get('source') or '').startswith('plugin://' + ELEMENTUM_ID):
+        return False        # torrent : sa qualité ne change pas en cours de route (la liste est vStream)
     key = info.get('key')
     ranked = (source_cache().get(key, 24 * 3600) or {}).get('ranked') or [] if key else []
+    ranked = without_bad(ranked, key)    # jamais une source signalée « Mauvaise source »
     current = info.get('source')
     if direction == 'down':
         chosen = adaptive.lower_choice(ranked, current, sources.UNKNOWN_HEIGHT)
@@ -2520,6 +2556,7 @@ def reconnect(info, position):
     La source qui jouait d'abord (lien redemandé à vStream), puis les autres de la même recherche."""
     key = info.get('key')
     ranked = ((source_cache().get(key, 24 * 3600) or {}).get('ranked') or []) if key else []
+    ranked = without_bad(ranked, key)    # jamais une source signalée « Mauvaise source »
     current = info.get('source')
     first = [c for c in ranked if c.get('path') == current] or ([{'path': current}] if current else [])
     others = [c for c in ranked if c.get('path') != current]

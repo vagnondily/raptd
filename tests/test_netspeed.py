@@ -107,8 +107,48 @@ def test_upload_speed_cancels_connection_time_with_two_sends():
 
     mbps = netspeed.measure_up('https://speed.example/__up', 512 * 1024, opener=opener, clock=clock,
                                random=lambda n: b'\0' * n)
-    assert sizes == [64 * 1024, 512 * 1024]
+    assert sizes[0] == 64 * 1024
+    assert 2 * 64 * 1024 <= sizes[1] <= 512 * 1024
     assert abs(mbps - 4.0) < 0.01
+
+
+def test_upload_stays_short_on_a_slow_uplink():
+    # Audit 2.18.1 : le gros envoi suit la vitesse du petit (environ 1 s), au lieu de 2 Mo
+    # envoyés à 0,5 Mbit/s (32 s) pendant que la recherche des liens se fait.
+    clock = _Clock()
+    sizes = []
+
+    def opener(request, timeout):
+        sizes.append(len(request.data))
+        clock.now += 0.1 + len(request.data) * 8.0 / 0.5e6
+        return _Response(clock, [b'ok'], mbps=1000.0, wait=0)
+
+    mbps = netspeed.measure_up('https://speed.example/__up', 2 * 1024 * 1024, opener=opener, clock=clock,
+                               random=lambda n: b'\0' * n)
+    assert sizes == [64 * 1024, 128 * 1024]                  # jamais moins de 2 fois le petit
+    assert clock.now - 1000.0 < 4.0
+    assert abs(mbps - 0.5) < 0.01
+
+
+def test_upload_never_goes_above_its_maximum():
+    clock = _Clock()
+    sizes = []
+
+    def opener(request, timeout):
+        sizes.append(len(request.data))
+        clock.now += 0.001 + len(request.data) * 8.0 / 500e6
+        return _Response(clock, [b'ok'], mbps=1000.0, wait=0)
+
+    netspeed.measure_up('https://speed.example/__up', 512 * 1024, opener=opener, clock=clock,
+                        random=lambda n: b'\0' * n)
+    assert sizes == [64 * 1024, 512 * 1024]
+
+
+def test_measure_uses_a_clock_that_never_jumps():
+    import inspect
+    import time
+    for function in (netspeed.measure, netspeed.measure_up):
+        assert inspect.signature(function).parameters['clock'].default is time.monotonic
 
 
 def test_upload_size_follows_download_speed():
@@ -210,6 +250,31 @@ def test_run_falls_back_to_github_and_always_clears_busy(monkeypatch):
     assert home.getProperty(netspeed.BUSY_PROP) == ''
 
 
+def test_failed_measure_says_not_measured_instead_of_old_figures(monkeypatch):
+    # Audit 2.18.1 : internet coupé, l'ancienne mesure ne restait pas affichée comme si elle était neuve.
+    TEXTS[33448] = 'not measured'
+    home = _setup(monkeypatch)
+    home.setProperty('raketa.loading.title', 'Dune')
+    netspeed._run(down_fn=lambda url: (20.0, 100), up_fn=lambda url, size: 5.0, clock=lambda: 1000.0)
+    assert home.getProperty('raketa.loading.netdown') == '20 Mbit/s'
+
+    def down(url):
+        raise OSError('offline')
+
+    home.setProperty(netspeed.BUSY_PROP, '%.3f' % 1700.0)
+    netspeed._run(down_fn=down, up_fn=down, clock=lambda: 1700.0)
+    assert home.getProperty(netspeed.BUSY_PROP) == ''
+    values = netspeed.loading_values(now=1701.0)
+    assert values['net'] == 'not measured'
+    assert values['netdown'] == values['netup'] == netspeed.NONE and values['netbars'] == '0'
+    assert netspeed.last(now=1701.0) == (None, None, None)
+    # Après une heure, plus rien n'est affiché ; une mesure réussie efface l'échec.
+    assert netspeed.loading_values(now=1700.0 + netspeed.SHOW_FOR + 1)['net'] == ''
+    netspeed._run(down_fn=lambda url: (8.0, 100), up_fn=lambda url, size: 2.0, clock=lambda: 1800.0)
+    assert not netspeed.failed_recently(now=1801.0)
+    assert netspeed.loading_values(now=1801.0)['netdown'] == '8,0 Mbit/s'
+
+
 def test_screen_not_touched_when_search_screen_is_closed(monkeypatch):
     home = _setup(monkeypatch)
     netspeed._run(down_fn=lambda url: (5.0, 100), up_fn=lambda url, size: 1.0, clock=lambda: 10.0)
@@ -250,6 +315,6 @@ def test_setting_and_texts_exist():
     settings = _read('plugin.video.raketaflow', 'resources', 'settings.xml')
     assert '<setting id="net_speed" type="bool" label="33438" default="true" />' in settings
     plugin = _read('tools', 'i18n', 'plugin.tsv')
-    for string_id in range(33438, 33448):
+    for string_id in range(33438, 33449):
         assert re.search(r'^%d\t' % string_id, plugin, re.M)
     assert plugin.count('%s') >= 2

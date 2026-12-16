@@ -124,6 +124,7 @@ class Service(object):
         self.skin_lost = 0.0                   # heure où elle a cessé de répondre (écran noir)
         self.skin_checked = 0.0
         self.skin_tried = 0.0                  # dernier rechargement tenté
+        self.skin_beat_at = 0.0                # dernier signe de l'apparence vu
         self.freeze_shown = ''
         self.playing_file = ''                 # adresse lue par Kodi (pour savoir si son serveur répond)
         self.tv_channel = None                 # chaîne TV en cours (relancée après une coupure)
@@ -176,6 +177,13 @@ class Service(object):
         if not result or result.get('ok') or not self._still_opening(channel, token):
             return
         from . import iptv
+        error = str(result.get('error') or '')
+        if error.isdigit() and 400 <= int(error) < 500 and error not in ('404', '410'):
+            # 403, 429… : beaucoup de chaînes n'acceptent qu'une connexion à la fois, et Kodi tient
+            # déjà la sienne. Pas une preuve de panne : Kodi décide (il échoue vite s'il est refusé).
+            # (404 / 410 : le flux n'existe plus, la chaîne est bien en panne.)
+            kodi.log('Chaîne %s : le flux refuse un 2e accès (HTTP %s), Kodi continue' % (name, error))
+            return
         if iptv.network_failure(result) and (found is None or iptvkodi.protected_channel(found)):
             # Serveur lent (ou réseau) pour une chaîne principale ★ ou du pays : Kodi garde ses 30 s,
             # elle peut encore démarrer. Elle n'est de toute façon jamais retirée.
@@ -334,8 +342,10 @@ class Service(object):
             kodi.HOME.clearProperty(player.PLAYING_PROPERTY)
         kodi.HOME.clearProperty(player.SOURCE_LABEL)
         kodi.HOME.clearProperty(player.SOURCE_CHECK)
-        if session.position > 60:
-            kodi.HOME.clearProperty(player.ELEMENTUM_PENDING)   # vraie lecture : plus de relance attendue
+        if session.position > PENDING_WATCHED:
+            # Vraie lecture : plus de relance attendue. (Avant : 60 s. Arrêtée avant, la marque restait
+            # 15 min et une vidéo lancée ensuite depuis les menus d'Elementum prenait ce titre.)
+            kodi.HOME.clearProperty(player.ELEMENTUM_PENDING)
         if stall.interrupted(finished, error, session.position, session.total, stalled):
             # Coupure du réseau (pas la vraie fin, pas Retour) : position gardée, pas « vu », et la même
             # vidéo repart au même endroit dès que le réseau revient.
@@ -475,6 +485,7 @@ class Service(object):
                 busy=(setup.installing() or not kodi.setting_bool('setup_done', False)
                       or not kodi.HOME.getProperty('raketa.boot.done')
                       or bool(kodi.HOME.getProperty('raketa.loading.title'))
+                      or not self._skin_shown()
                       or getattr(self, 'reconnecting', False))):   # la vidéo va repartir : pas maintenant
             return
         self.asking = True
@@ -701,6 +712,9 @@ class Service(object):
         de revenir à la qualité d'origine."""
         if session.switching or not kodi.setting_bool('adaptive_quality', True):
             return
+        if session.info.get('torrent') or str(session.info.get('source') or '').startswith(
+                'plugin://plugin.video.elementum'):
+            return      # torrent : Elementum met en mémoire à son rythme, pas d'autre qualité à prendre
         state = session.watch.update(xbmc.getCondVisibility('Player.Caching'), time.time(),
                                      xbmc.getCondVisibility('Player.HasPerformedSeek(3)'))
         if state == 'slow' or (state == 'fast' and session.info.get('downgraded_from')
@@ -1075,9 +1089,9 @@ class Service(object):
         except Exception as error:
             self.freeze_watch = None
             kodi.log('Guet de Kodi figé : %s' % error, xbmc.LOGWARNING)
-        if restarted:
+        if restarted and xbmc.getSkinDir() == 'skin.raketaflow':
             # Mise à jour : Kodi retire l'apparence le temps de l'installer. Rien n'est ouvert ni
-            # relancé (TV) avant qu'elle soit revenue.
+            # relancé (TV) avant qu'elle soit revenue. (Autre apparence : pas de signe, pas d'attente.)
             self._wait_for_skin(SKIN_WAIT)
         try:
             from . import iptvkodi
@@ -1267,13 +1281,17 @@ class Service(object):
                 scan = threading.Thread(target=_maybe_scan_tv)
                 scan.daemon = True
                 scan.start()
-            if waited >= next_debrid and not self.session:
+            if waited >= next_debrid and not self.session and not _DEBRID_BUSY.locked():
                 next_debrid = waited + DEBRID_EVERY
                 try:
                     from . import debrid
-                    debrid.maintain()      # jeton Real-Debrid, comptes transmis à vStream, hébergeurs
                     # Jeton Real-Debrid d'une heure : entretien suivant juste avant qu'il expire.
                     next_debrid = waited + debrid.next_maintain(DEBRID_EVERY)
+                    # Dans son propre fil : sur un réseau lent, ses appels (12 s chacun) ne
+                    # bloquent plus le service (lecture suivie, épisode suivant, arrêt de Kodi).
+                    upkeep = threading.Thread(target=_debrid_upkeep, name='raketa-debrid')
+                    upkeep.daemon = True
+                    upkeep.start()
                 except Exception as error:
                     kodi.log('Comptes premium : %s' % error, xbmc.LOGWARNING)
             if waited >= 15 and not self.session:
@@ -1329,6 +1347,17 @@ class Service(object):
             kodi.log('Suivi des arrêts : %s' % error, xbmc.LOGWARNING)
         _join_threads(STOP_BUDGET)
 
+    def _saw_skin(self):
+        self.skin_seen, self.skin_beat_at = True, time.time()
+        kodi.HOME.setProperty(_recover_seen(), '1')
+
+    def _skin_shown(self, now=None):
+        """L'apparence Raketa répond (signe vu il y a peu) : une question peut s'afficher. Sans
+        apparence (Kodi l'installe), Kodi n'ouvre aucune fenêtre et la question serait perdue."""
+        if xbmc.getSkinDir() != 'skin.raketaflow':
+            return True
+        return (now or time.time()) - getattr(self, 'skin_beat_at', 0.0) < 2.5 * _skin_check()
+
     def _wait_for_skin(self, seconds):
         """Attend que l'apparence réponde (ou `seconds` s) : relancé par une mise à jour pendant
         que Kodi installe l'apparence, le service n'ouvre rien sur un écran sans apparence."""
@@ -1340,7 +1369,7 @@ class Service(object):
                 return False
             waited += 0.5
             if kodi.HOME.getProperty(recover.SKIN_BEAT):
-                self.skin_seen = True
+                self._saw_skin()
                 if waited > 1:
                     kodi.log('Apparence revenue après %.0f s' % waited)
                 return True
@@ -1364,10 +1393,14 @@ class Service(object):
                 if self.skin_lost:
                     kodi.log('Apparence revenue (absente %d s)' % int(now - self.skin_lost))
                     recover.note_black(0)
-                self.skin_seen, self.skin_lost = True, 0.0
+                self._saw_skin()
+                self.skin_lost = 0.0
                 return
             # Apparence d'avant 2.17.2 (sans le minuteur) ou une autre apparence : rien à juger.
-            if not self.skin_seen or xbmc.getSkinDir() != 'skin.raketaflow':
+            # (Vue avant une relance du service : la propriété de l'accueil le garde, sinon un
+            # service relancé pendant que Kodi installe l'apparence ne réparerait jamais rien.)
+            seen = self.skin_seen or kodi.HOME.getProperty(recover.SKIN_SEEN) == '1'
+            if not seen or xbmc.getSkinDir() != 'skin.raketaflow':
                 return
             if not self.skin_lost:
                 self.skin_lost = now
@@ -1378,14 +1411,31 @@ class Service(object):
                                          recover.installing_addons(now), self.skin_tried)
             if action == 'reload':
                 self.skin_tried = now
-                kodi.log('Écran noir depuis %d s (apparence absente) : apparence rechargée'
-                         % int(now - self.skin_lost), xbmc.LOGWARNING)
+                # L'installation de l'apparence a pu échouer en route : Kodi l'a retirée de sa liste.
+                # Relue depuis le disque d'abord, sinon ReloadSkin passerait à l'apparence de Kodi.
+                xbmc.executebuiltin('UpdateLocalAddons', True)
+                present = xbmc.getCondVisibility('System.HasAddon(skin.raketaflow)')
+                kodi.log('Écran noir depuis %d s (apparence absente) : apparence rechargée%s'
+                         % (int(now - self.skin_lost), '' if present else ' (introuvable : celle de Kodi)'),
+                         xbmc.LOGWARNING)
                 xbmc.executebuiltin('ReloadSkin()')
-                kodi.notify(T(33434), ms=5000)
+                if present:
+                    kodi.notify(T(33434), ms=5000)
         except Exception as error:
             kodi.log('Écran noir : %s' % error, xbmc.LOGWARNING)
 
 
+def _recover_seen():
+    from . import recover
+    return recover.SKIN_SEEN
+
+
+def _skin_check():
+    from . import recover
+    return recover.SKIN_CHECK
+
+
+PENDING_WATCHED = 15                 # s regardées : le torrent confié à Elementum a vraiment démarré
 SKIN_WAIT = 20                       # s : relancé par une mise à jour, attente de l'apparence
 UPDATE_CALM = 120                    # s : relancé par une mise à jour, travail lourd décalé d'autant
 STOP_BUDGET = 3.0                    # s : fils attendus à l'arrêt (Kodi tue le service à 5 s)
@@ -1413,6 +1463,20 @@ def _join_threads(budget, threads=None, clock=time.time):
 
 
 _TV_LOCK = threading.Lock()          # échecs des chaînes comptés depuis plusieurs fils
+_DEBRID_BUSY = threading.Lock()      # un seul entretien des comptes premium à la fois
+
+
+def _debrid_upkeep():
+    """Jeton Real-Debrid, comptes transmis à vStream, hébergeurs (dans son propre fil)."""
+    if not _DEBRID_BUSY.acquire(False):
+        return
+    try:
+        from . import debrid
+        debrid.maintain()
+    except Exception as error:
+        kodi.log('Comptes premium : %s' % error, xbmc.LOGWARNING)
+    finally:
+        _DEBRID_BUSY.release()
 OPEN_CHECK_AFTER = 7                 # s sans image : la box teste elle-même le flux de la chaîne
 INTERNET_CHECK = 'https://raw.githubusercontent.com/vagnondily/raptd/main/addons.xml.md5'
 

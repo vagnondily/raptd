@@ -239,6 +239,12 @@ class ScanScreen(object):
 
     def wait(self, thread, hook=None):
         while thread.is_alive():
+            if self.monitor.abortRequested():
+                # Kodi s'arrête : les tests finissent leur chaîne en cours (2 s au plus ici), sans
+                # boucle folle (waitForAbort ne patiente plus) ni dépassement des 5 s de Kodi.
+                self.stop = True
+                thread.join(2)
+                return
             self.poll()
             kodi.HOME.setProperty(SCAN_BEAT, str(time.time()))
             if hook:
@@ -256,6 +262,13 @@ class ScanScreen(object):
 SCAN_BEAT = 'raketa.tvscan.beat'      # signe de vie de l'analyse en cours (une seule à la fois)
 SCAN_TEXT = 'raketa.tvscan.text'      # où en est l'analyse, montré sur la page TV encore vide
 EARLY_MIN = 150                         # premières chaînes publiées après au moins ce nombre de tests
+
+
+def _nap(seconds, stop):
+    """Pause des tests (réseau coupé, mémoire pleine) qui s'arrête dès que l'analyse s'arrête."""
+    end = time.time() + seconds
+    while not stop() and time.time() < end:
+        time.sleep(min(0.5, max(0.0, end - time.time())))
 
 
 def _scan_running():
@@ -373,6 +386,10 @@ def _iptv_scan(background=False, interactive=False):
         # Liste injoignable ce jour-là : ses chaînes de la dernière analyse restent (retestées),
         # au lieu de disparaître jusqu'à la prochaine analyse.
         carried = previous_channels(failed)
+        for channel in carried:              # déjà vérifiées par GitHub : pas retestées
+            checked = iptv.checked_probe(channel)
+            if checked:
+                channel['probe'] = checked
         channels.extend(carried)
         if carried:
             kodi.log('Analyse TV : %d chaînes reprises de la dernière analyse (%s injoignable)'
@@ -466,7 +483,8 @@ def _iptv_scan(background=False, interactive=False):
         # une vidéo démarre pendant l'analyse en arrière-plan : on lui laisse tout le débit ;
         # mémoire de la box presque pleine : on attend (sinon Android ferme Kodi)
         should_pause=lambda: (screen.background and kodi.playing()) or _memory_tight(),
-        online=network_check(sources), offline_changed=offline_changed))
+        online=network_check(sources), offline_changed=offline_changed,
+        sleep=lambda seconds: _nap(seconds, lambda: screen.stop or screen.monitor.abortRequested())))
     worker.daemon = True
     if not screen.stop:
         worker.start()
@@ -722,6 +740,8 @@ def prepare_guide(epg, m3u_text, should_stop=None):
 def refresh_guide_if_due(max_age=20 * 3600, should_stop=None):
     """Service : le guide allégé est refait chaque jour (sans retester les chaînes), jamais pendant
     une vidéo (should_stop -> InterruptedError). IPTV Simple le relit au démarrage suivant de la TV."""
+    if _scan_running():
+        return False             # l'analyse refait déjà le guide (même fichier) : pas deux à la fois
     m3u_path, report_path = _paths()
     try:
         with open(report_path, 'r', encoding='utf-8') as handle:
@@ -810,7 +830,7 @@ def arrange(channels):
 # chaînes), avec les chaînes de tes listes testées lors de la dernière analyse. Rien n'est retesté :
 # quelques secondes au lieu d'une analyse complète. L'analyse complète garde son rythme (Réglages).
 
-OWN_FIELDS = ('name', 'url', 'attrs', 'extras', 'source', 'probe')
+OWN_FIELDS = ('name', 'url', 'attrs', 'extras', 'source', 'probe', 'country')   # pays : countries/mg.m3u
 TV_RELOAD = 'raketa.tv.reload'        # la TV doit relire sa liste et son guide (dès qu'elle ne sert pas)
 TV_STATUS = 'raketa.tv.updated'       # « Chaînes mises à jour le … » sur la page TV
 TV_IN_USE = ('TVChannels', 'TVGuide', 'TVSearch', 'TVTimers', 'TVTimerRules', 'TVRecordings')
@@ -1257,7 +1277,9 @@ def skip_known(channels, tested, dead, favourites=(), starred=()):
     channels = [c for c in channels if not ((c.get('probe') or {}).get('checked')
                                             and iptv.url_key(c.get('url')) in dead and not local(c))]
     own_checked = before - len(channels)
-    channels, own = iptv.known_results(channels, dead=dead, protect=mine)
+    # Les chaînes ★ et celles des pays favoris (Madagascar) sont retestées à chaque analyse : un
+    # seul échec (panne passagère) ne les retire pas 3 jours.
+    channels, own = iptv.known_results(channels, dead=dead, protect=local)
     own += own_checked
     github = 0
     if tested:
@@ -1508,6 +1530,10 @@ def configure_pvr(m3u_path, epg_url):
         target = next((files[n] for n in sorted(files) if not iptv.instance_has_list(texts[n])), None)
     if not target:
         target = os.path.join(folder, 'instance-settings-%d.xml' % ((max(files) + 1) if files else 1))
+    # Instance « Raketa TV » éteinte à la main : sa liste est mise à jour, mais elle reste éteinte et
+    # la TV n'est pas relancée (Kodi n'éteint jamais une instance tout seul).
+    own_text = next((texts[n] for n in files if files[n] == target), '')
+    keep_off = '>%s<' % INSTANCE_NAME in own_text and '>false<' in _enabled_line(own_text)
     for number, path in files.items():
         # Une autre instance sans liste ne peut que faire échouer le démarrage de la TV : éteinte.
         text = texts[number]
@@ -1515,7 +1541,8 @@ def configure_pvr(m3u_path, epg_url):
             iptv.write_text(path, iptv.disable_instance(text))
             kodi.log('IPTV Simple : instance vide %d éteinte' % number)
     values = [
-        ('kodi_addon_instance_name', INSTANCE_NAME), ('kodi_addon_instance_enabled', 'true'),
+        ('kodi_addon_instance_name', INSTANCE_NAME),
+        ('kodi_addon_instance_enabled', 'false' if keep_off else 'true'),
         ('m3uPathType', '0'), ('m3uPath', m3u_path), ('m3uCache', 'false'),
         ('startNum', '1'), ('numberByOrder', 'false'),
     ]
@@ -1532,6 +1559,9 @@ def configure_pvr(m3u_path, epg_url):
         body.append('    <setting id="%s">%s</setting>' % (key, value) if value else '    <setting id="%s" />' % key)
     body.append('</settings>')
     iptv.write_text(target, '\n'.join(body) + '\n')    # d'un coup : jamais un réglage à moitié écrit
+    if keep_off:
+        kodi.log('IPTV Simple : instance « %s » éteinte à la main, laissée éteinte' % INSTANCE_NAME)
+        return True
     # Redémarrer l'add-on pour qu'il relise ses instances (un seul démarrage s'il était éteint).
     # Une marque sur le disque pendant l'arrêt : si Kodi est coupé à ce moment-là, la TV est
     # rallumée au démarrage suivant (resume_pvr) au lieu de rester éteinte.

@@ -3587,3 +3587,7 @@ msgstr ""
 msgctxt "#33447"
 msgid "Very weak"
 msgstr ""
+
+msgctxt "#33448"
+msgid "not measured (no connection to the test server)"
+msgstr ""

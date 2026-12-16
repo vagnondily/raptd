@@ -121,8 +121,10 @@ def testable(url):
     return not re.match(r'^[a-z][a-z0-9+.-]*://', lower)
 
 
-def fetch(url, timeout, headers=None, max_bytes=MAX_PLAYLIST_BYTES, byte_range=None):
-    """Télécharge le début d'une ressource. Renvoie (octets, type, adresse finale, durée en s)."""
+def fetch(url, timeout, headers=None, max_bytes=MAX_PLAYLIST_BYTES, byte_range=None, complete=False):
+    """Télécharge le début d'une ressource. Renvoie (octets, type, adresse finale, durée en s).
+    complete : une liste coupée en route (connexion fermée avant la fin annoncée) lève IOError,
+    au lieu d'être lue à moitié comme si elle était entière."""
     base, url_headers = split_kodi_url(url)
     all_headers = {'User-Agent': USER_AGENT, 'Accept': '*/*'}
     all_headers.update(url_headers)
@@ -135,7 +137,10 @@ def fetch(url, timeout, headers=None, max_bytes=MAX_PLAYLIST_BYTES, byte_range=N
         data = response.read(max_bytes)
         final = response.geturl()
         ctype = response.headers.get('Content-Type', '')
+        announced = response.headers.get('Content-Length') or ''
         response.close()
+        if complete and announced.isdigit() and len(data) < min(int(announced), max_bytes):
+            raise IOError('liste incomplète (%d octets sur %s)' % (len(data), announced))
     else:
         path = base[7:] if base.startswith('file://') else base
         with open(path, 'rb') as handle:
@@ -150,7 +155,7 @@ def fetch(url, timeout, headers=None, max_bytes=MAX_PLAYLIST_BYTES, byte_range=N
 
 
 def load_playlist(url, timeout=20):
-    data, _, _, _ = fetch(url, timeout, max_bytes=16 * 1024 * 1024)
+    data, _, _, _ = fetch(url, timeout, max_bytes=16 * 1024 * 1024, complete=True)
     return data.decode('utf-8-sig', 'replace')         # sans le BOM de certaines listes
 
 
@@ -263,7 +268,8 @@ def probe(channel, timeout=8):
             result['height'] = name_height
         result['ok'] = True
     except Exception as error:  # délai dépassé, 403 géobloqué, 404, DNS…
-        result['error'] = str(getattr(error, 'reason', None) or getattr(error, 'code', None) or error)[:80]
+        # Code HTTP d'abord (« 403 ») : c'est la chaîne qui refuse, pas la connexion (network_failure).
+        result['error'] = str(getattr(error, 'code', None) or getattr(error, 'reason', None) or error)[:80]
     return result
 
 

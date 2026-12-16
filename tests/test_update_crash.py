@@ -42,7 +42,9 @@ def test_the_skin_gives_a_sign_of_life_that_the_service_can_clear():
     assert len(beat) == 1
     assert beat[0].findtext('start') == 'String.IsEmpty(Window(Home).Property(%s))' % recover.SKIN_BEAT
     assert beat[0].findtext('onstart') == 'SetProperty(%s,1,home)' % recover.SKIN_BEAT
-    assert beat[0].findtext('stop').startswith('!String.IsEmpty(')
+    # Arrêt au bout d'une seconde quoi qu'il arrive : un signe effacé juste après le départ ne
+    # bloque plus le minuteur (sinon faux écran noir réparé après chaque mise à jour).
+    assert beat[0].findtext('stop') == 'Integer.IsGreater(Skin.TimerElapsedSecs(raketa_skin_beat),0)'
 
 
 # --- Arrêt rapide : Kodi tue le service qui met plus de 5 s à s'arrêter ----------------------
@@ -133,7 +135,7 @@ class _Clock(object):
     now = 10000.0
 
 
-def _skin_service(monkeypatch, skin='skin.raketaflow', idle=2, playing=False, installing=False):
+def _skin_service(monkeypatch, skin='skin.raketaflow', idle=2, playing=False, installing=False, has_skin=True):
     from raketa import service
     home = _Home()
     seen = {'builtin': [], 'notes': [], 'black': []}
@@ -145,6 +147,8 @@ def _skin_service(monkeypatch, skin='skin.raketaflow', idle=2, playing=False, in
     monkeypatch.setattr(service.xbmc, 'executebuiltin', lambda cmd, *a: seen['builtin'].append(cmd), raising=False)
     monkeypatch.setattr(service.xbmc, 'getSkinDir', lambda: skin, raising=False)
     monkeypatch.setattr(service.xbmc, 'getGlobalIdleTime', lambda: idle, raising=False)
+    monkeypatch.setattr(service.xbmc, 'getCondVisibility',
+                        lambda cond: has_skin if 'HasAddon(skin.raketaflow)' in cond else False, raising=False)
     monkeypatch.setattr(recover, 'installing_addons', lambda now=None: installing)
     monkeypatch.setattr(recover, 'note_black', lambda seconds: seen['black'].append(int(seconds)))
     svc = service.Service.__new__(service.Service)
@@ -167,10 +171,47 @@ def test_a_missing_skin_is_put_back_after_30_s_of_black_screen(monkeypatch):
     _beat(svc, home, 125, alive=False)
     assert seen['builtin'] == []                                             # Kodi installe peut-être
     _beat(svc, home, 145, alive=False)
-    assert seen['builtin'] == ['ReloadSkin()'] and seen['notes'] == ['<33434>']
+    # Relue depuis le disque d'abord (installation ratée en route), puis rechargée.
+    assert seen['builtin'] == ['UpdateLocalAddons', 'ReloadSkin()'] and seen['notes'] == ['<33434>']
     assert seen['black'][-1] == 35                                           # noté pour le rapport
     _beat(svc, home, 160, alive=True)                                        # revenue
     assert svc.skin_lost == 0 and seen['black'][-1] == 0
+
+
+def test_a_service_restarted_while_the_skin_is_gone_still_repairs_it(monkeypatch):
+    # Kodi relance le service pendant qu'il installe l'apparence : le nouveau service ne l'a jamais
+    # vue lui-même, mais la propriété de l'accueil (gardée entre deux services) le dit.
+    svc, home, seen = _skin_service(monkeypatch)
+    _beat(svc, home, 100, alive=True)
+    assert home.getProperty(recover.SKIN_SEEN) == '1'
+    from raketa import service
+    fresh = service.Service.__new__(service.Service)
+    fresh.skin_seen, fresh.skin_lost, fresh.skin_checked, fresh.skin_tried = False, 0.0, 0.0, 0.0
+    for now in (200, 210, 225, 245):
+        _beat(fresh, home, now, alive=False)
+    assert 'ReloadSkin()' in seen['builtin']
+
+
+def test_a_skin_kodi_lost_is_not_announced_as_put_back(monkeypatch):
+    # Installation ratée : l'apparence n'est plus connue de Kodi. Le rechargement montre au moins
+    # l'apparence de Kodi, sans annoncer « apparence remise ».
+    svc, home, seen = _skin_service(monkeypatch, has_skin=False)
+    for now, alive in ((100, True), (110, False), (125, False), (145, False)):
+        _beat(svc, home, now, alive)
+    assert seen['builtin'] == ['UpdateLocalAddons', 'ReloadSkin()'] and seen['notes'] == []
+
+
+def test_the_update_question_waits_for_the_skin(monkeypatch):
+    from raketa import service
+    svc = service.Service.__new__(service.Service)
+    monkeypatch.setattr(service.xbmc, 'getSkinDir', lambda: 'skin.raketaflow', raising=False)
+    svc.skin_beat_at = 0.0
+    assert not svc._skin_shown(now=1000)                  # Kodi installe l'apparence : pas de question
+    svc.skin_beat_at = 995.0
+    assert svc._skin_shown(now=1000)
+    monkeypatch.setattr(service.xbmc, 'getSkinDir', lambda: 'skin.estuary', raising=False)
+    svc.skin_beat_at = 0.0
+    assert svc._skin_shown(now=1000)                      # autre apparence : pas de signe à attendre
 
 
 def test_nothing_is_done_with_an_old_skin_or_another_skin(monkeypatch):
@@ -224,7 +265,7 @@ def test_the_question_now_says_everything_is_already_applied(monkeypatch):
     asked, shown, applied = [], [], []
 
     class _Dialog(object):
-        answers = [False, True]                          # « Nouveautés » puis « OK »
+        answers = [True, False]                          # « Nouveautés » (Oui) puis « OK » (Non)
 
         def yesno(self, heading, message, nolabel='', yeslabel='', defaultbutton=None):
             asked.append((message, nolabel, yeslabel))
@@ -237,7 +278,7 @@ def test_the_question_now_says_everything_is_already_applied(monkeypatch):
     monkeypatch.setattr(updater, 'restart_soft', lambda reload_skin=False: applied.append(reload_skin))
     monkeypatch.setattr(updater, 'T', lambda n: '<%d>' % n + (' %s → %s' if n == 33435 else ''))
     assert updater.ask_restart() is True
-    assert asked[0] == ('<33435> 2.17.1 → 2.17.2', '<33219>', '<33437>')
+    assert asked[0] == ('<33435> 2.17.1 → 2.17.2', '<33437>', '<33219>')       # OK = Non : Retour ferme
     assert shown == ['2.17.2 : écran noir réparé.'] and applied == [False]
 
 

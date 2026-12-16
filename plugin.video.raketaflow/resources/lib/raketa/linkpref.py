@@ -87,7 +87,9 @@ def same_kind_first(cands, pref, torrent=False):
     if not cands or not pref or (pref.get('kind') == 'torrent') != bool(torrent):
         return list(cands or [])
     # Un lien marqué mort n'est jamais remonté (site du même genre en panne : ses liens morts
-    # passaient devant les vivants et usaient tous les essais).
-    scored = [(c.get('alive') == DEAD, -_score(c, pref, torrent), i, c) for i, c in enumerate(cands)]
-    scored.sort(key=lambda t: t[:3])
-    return [t[3] for t in scored]
+    # passaient devant les vivants et usaient tous les essais). Un lien sous la qualité minimale
+    # non plus : « même genre » ne passe jamais devant les règles de l'utilisateur.
+    scored = [(c.get('alive') == DEAD, bool(c.get('below_min')), -_score(c, pref, torrent), i, c)
+              for i, c in enumerate(cands)]
+    scored.sort(key=lambda t: t[:4])
+    return [t[4] for t in scored]

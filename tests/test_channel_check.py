@@ -124,7 +124,7 @@ def _watch_env(monkeypatch, result, removed=True, internet=True):
 
 
 def test_a_channel_without_answer_is_stopped_early_and_removed(monkeypatch):
-    svc, seen = _watch_env(monkeypatch, {'ok': False, 'error': '403'})
+    svc, seen = _watch_env(monkeypatch, {'ok': False, 'error': 'timed out'})
     svc._watch_channel_open(5, 1)
     assert seen['builtin'] == ['PlayerControl(Stop)']        # sans attendre les 30 s de Kodi
     assert seen['dead'] == ['RTL9 (720p)'] and seen['notes'] == ['<33421> RTL9 (720p)']
@@ -156,6 +156,17 @@ def test_a_channel_that_answers_or_already_started_is_left_to_kodi(monkeypatch):
     svc.open_token = 2                                         # une autre chaîne s'ouvre déjà
     svc._watch_channel_open(5, 1)
     assert seen['builtin'] == []
+
+
+def test_a_channel_refusing_a_second_access_is_left_to_kodi(monkeypatch):
+    # Audit 2.18.1 : un 403 / 429 au 2e accès (Kodi tient déjà la connexion) n'est pas une panne.
+    for code in ('403', '429'):
+        svc, seen = _watch_env(monkeypatch, {'ok': False, 'error': code})
+        svc._watch_channel_open(5, 1)
+        assert seen['builtin'] == [] and seen['dead'] == [] and svc.opening_channel == 5
+    svc, seen = _watch_env(monkeypatch, {'ok': False, 'error': '410'})      # flux retiré : en panne
+    svc._watch_channel_open(5, 1)
+    assert seen['builtin'] == ['PlayerControl(Stop)'] and seen['dead'] == ['RTL9 (720p)']
 
 
 def test_kodi_failure_is_explained_then_checked_by_the_box(monkeypatch):
