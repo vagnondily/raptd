@@ -106,14 +106,16 @@ def _post(url, size, opener, clock, random):
     return clock() - started
 
 
-def measure_up(url, size, opener=urlopen, clock=time.monotonic, random=os.urandom):
+def measure_up(url, size, opener=urlopen, clock=time.monotonic, random=os.urandom, opening=0.0):
     """Envoi (Mbit/s) : un petit envoi puis un gros ; la différence de durée ne garde que le
     transfert des octets en plus (ouverture de connexion et réponse du serveur s'annulent).
-    size : taille maximale du gros envoi. Le petit donne une vitesse au plus bas (il compte aussi
-    l'aller-retour) : le gros vise environ UP_TARGET s à cette vitesse, jamais plus de size."""
+    size : taille maximale du gros envoi. Le petit, moins le temps d'ouverture d'une connexion
+    (opening, en s, mesuré à la réception), donne la vitesse d'envoi à peu près : le gros vise
+    environ UP_TARGET s à cette vitesse (lien d'envoi lent : pas 2 Mo pendant 30 s), jamais plus
+    de size. (Sans retirer l'ouverture, un lien rapide envoyait trop peu pour être bien mesuré.)"""
     small = min(UP_SMALL, size // 2)
     t_small = _post(url, small, opener, clock, random)
-    floor = small / max(t_small, 0.01)                       # octets/s, au plus bas
+    floor = small / max(t_small - max(opening, 0.0), 0.01)     # octets/s, à peu près
     size = max(min(size, int(floor * UP_TARGET)), min(size, 2 * small))
     t_big = _post(url, size, opener, clock, random)
     span = t_big - t_small
@@ -286,7 +288,8 @@ def _run(down_fn=None, up_fn=None, clock=time.time):
             kodi.HOME.setProperty(AT_PROP, '%.3f' % clock())
             publish(clock())                   # la réception s'affiche pendant que l'envoi se mesure
             try:
-                up = (up_fn or measure_up)(UP_URL, upload_size(down))
+                opening = (latency or 0) / 1000.0
+                up = (up_fn or (lambda url, size: measure_up(url, size, opening=opening)))(UP_URL, upload_size(down))
             except Exception as error:
                 kodi.log('Débit : envoi non mesuré (%s)' % error)
             if up:

@@ -130,6 +130,23 @@ def test_upload_stays_short_on_a_slow_uplink():
     assert abs(mbps - 0.5) < 0.01
 
 
+def test_upload_on_a_fast_link_is_big_enough_to_measure():
+    # La connexion (0,45 s) ne compte pas : à 100 Mbit/s, le gros envoi garde sa taille maximale
+    # (2.18.1 avant correction : 145 Ko seulement, envoi mesuré à 14 Mbit/s au lieu de 100).
+    clock = _Clock()
+    sizes = []
+
+    def opener(request, timeout):
+        sizes.append(len(request.data))
+        clock.now += 0.45 + len(request.data) * 8.0 / 100e6
+        return _Response(clock, [b'ok'], mbps=1000.0, wait=0)
+
+    mbps = netspeed.measure_up('https://speed.example/__up', 1024 * 1024, opener=opener, clock=clock,
+                               random=lambda n: b'\0' * n, opening=0.45)
+    assert sizes == [64 * 1024, 1024 * 1024]
+    assert abs(mbps - 100.0) < 0.5
+
+
 def test_upload_never_goes_above_its_maximum():
     clock = _Clock()
     sizes = []
