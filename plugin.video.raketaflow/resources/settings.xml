@@ -13,6 +13,7 @@
     <setting id="avoid_hosts" type="text" label="32024" default="netu, waaw, hqq, uptobox, 1fichier, uploaded" />
     <setting id="check_links" type="bool" label="32700" default="true" />
     <setting id="adaptive_quality" type="bool" label="32964" default="true" />
+    <setting id="net_speed" type="bool" label="33438" default="true" />
     <setting id="auto_reconnect" type="bool" label="33168" default="true" />
     <setting id="max_tries" type="slider" option="int" range="1,1,10" label="32025" default="5" />
     <setting id="try_timeout" type="slider" option="int" range="10,5,60" label="32026" default="30" />

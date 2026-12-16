@@ -885,3 +885,13 @@
 33435	Raketa Flow is up to date: %s → %s.[CR]Everything is already applied, nothing to do.	Raketa Flow est à jour : %s → %s.[CR]Tout est déjà appliqué, rien à faire.
 33436	Raketa Flow is up to date: %s.[CR]Everything is already applied, nothing to do.	Raketa Flow est à jour : %s.[CR]Tout est déjà appliqué, rien à faire.
 33437	OK	OK
+33438	Measure the connection speed (download, upload) while searching for links	Mesurer le débit de la connexion (réception, envoi) pendant la recherche des liens
+33439	measuring…	mesure en cours…
+33440	too slow for smooth video	trop lent pour une vidéo fluide
+33441	enough for %s	assez pour la %s
+33442	too slow for your minimum quality (%s)	trop juste pour ta qualité minimale (%s)
+33443	Excellent	Excellente
+33444	Good	Bonne
+33445	Fair	Moyenne
+33446	Weak	Faible
+33447	Very weak	Très faible

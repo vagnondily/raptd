@@ -1323,3 +1323,15 @@ msgstr "Lancer la lecture dès le clic sur un titre (sans sa page)"
 msgctxt "#31364"
 msgid "By default, selecting a film or a series opens its page: Play or Continue, Start over, seasons and episodes, saga and « You might like ». Episodes, « Continue watching » and « Downloads » always play straight away."
 msgstr "Par défaut, un clic sur un film ou une série ouvre sa page : Lecture ou Continuer, Recommencer, saisons et épisodes, saga et « Tu pourrais aimer ». Les épisodes, « Continuer » et « Téléchargements » se lancent toujours tout de suite."
+
+msgctxt "#31365"
+msgid "Overall"
+msgstr "Général"
+
+msgctxt "#31366"
+msgid "Download"
+msgstr "Réception"
+
+msgctxt "#31367"
+msgid "Upload"
+msgstr "Envoi"

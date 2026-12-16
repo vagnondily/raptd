@@ -948,6 +948,17 @@
     <value condition="Integer.IsEqual(Window(Home).Property(raketa.loading.step),3)">[COLOR FF2EDEF0]●  $LOCALIZE[31279][/COLOR]</value>
     <value>[COLOR FFA3A9BC]•  $LOCALIZE[31279][/COLOR]</value>
   </variable>
+  <!-- Débit de la connexion (infographie en bas de l'écran de recherche) : note en couleur,
+       orange si trop juste pour la qualité minimale, puis la qualité que la connexion permet. -->
+  <variable name="RaketaNetColor">
+    <value condition="String.IsEqual(Window(Home).Property(raketa.loading.netwarn),1)">FFFFB040</value>
+    <value>FF2EDEF0</value>
+  </variable>
+  <variable name="RaketaNetRating">
+    <value condition="String.IsEmpty(Window(Home).Property(raketa.loading.nethint))">$INFO[Window(Home).Property(raketa.loading.net)]</value>
+    <value condition="String.IsEqual(Window(Home).Property(raketa.loading.netwarn),1)">[COLOR FFFFB040]$INFO[Window(Home).Property(raketa.loading.net)][/COLOR][COLOR FFA3A9BC]  ·  $INFO[Window(Home).Property(raketa.loading.nethint)][/COLOR]</value>
+    <value>[COLOR FFF5F7FA]$INFO[Window(Home).Property(raketa.loading.net)][/COLOR][COLOR FFA3A9BC]  ·  $INFO[Window(Home).Property(raketa.loading.nethint)][/COLOR]</value>
+  </variable>
   <variable name="OSDSeekHint">
     <value condition="Player.Seeking | Player.HasPerformedSeek(1)">$INFO[Player.SeekStepSize]$INFO[Player.SeekTime,  →  ]</value>
     <value>$LOCALIZE[31214]</value>

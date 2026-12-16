@@ -147,6 +147,90 @@
           <label>$INFO[Window(Home).Property(raketa.loading.status)]</label>
         </control>
       </control>
+      <!-- Débit de la connexion, en petite infographie : note générale (barres de signal et
+           qualité permise), réception ↓ et envoi ↑. Mesuré par Raketa Flow pendant la recherche. -->
+      <control type="group">
+        <left>120</left><top>988</top>
+        <visible>!String.IsEmpty(Window(Home).Property(raketa.loading.net))</visible>
+        <animation effect="fade" start="0" end="100" time="400">Visible</animation>
+        <control type="label">
+          <left>0</left><top>0</top><width>640</width><height>26</height>
+          <font>font10</font><textcolor>dim</textcolor>
+          <label>[UPPERCASE]$LOCALIZE[31365][/UPPERCASE]</label>
+        </control>
+        <control type="group">
+          <left>0</left><top>0</top>
+          <control type="image">
+            <left>0</left><top>48</top><width>8</width><height>10</height>
+            <texture>white.png</texture><colordiffuse>40FFFFFF</colordiffuse>
+          </control>
+          <control type="image">
+            <left>0</left><top>48</top><width>8</width><height>10</height>
+            <texture>white.png</texture><colordiffuse>$VAR[RaketaNetColor]</colordiffuse>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(raketa.loading.netbars),1)</visible>
+          </control>
+          <control type="image">
+            <left>13</left><top>42</top><width>8</width><height>16</height>
+            <texture>white.png</texture><colordiffuse>40FFFFFF</colordiffuse>
+          </control>
+          <control type="image">
+            <left>13</left><top>42</top><width>8</width><height>16</height>
+            <texture>white.png</texture><colordiffuse>$VAR[RaketaNetColor]</colordiffuse>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(raketa.loading.netbars),2)</visible>
+          </control>
+          <control type="image">
+            <left>26</left><top>36</top><width>8</width><height>22</height>
+            <texture>white.png</texture><colordiffuse>40FFFFFF</colordiffuse>
+          </control>
+          <control type="image">
+            <left>26</left><top>36</top><width>8</width><height>22</height>
+            <texture>white.png</texture><colordiffuse>$VAR[RaketaNetColor]</colordiffuse>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(raketa.loading.netbars),3)</visible>
+          </control>
+          <control type="image">
+            <left>39</left><top>30</top><width>8</width><height>28</height>
+            <texture>white.png</texture><colordiffuse>40FFFFFF</colordiffuse>
+          </control>
+          <control type="image">
+            <left>39</left><top>30</top><width>8</width><height>28</height>
+            <texture>white.png</texture><colordiffuse>$VAR[RaketaNetColor]</colordiffuse>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(raketa.loading.netbars),4)</visible>
+          </control>
+        </control>
+        <control type="label">
+          <left>62</left><top>26</top><width>600</width><height>36</height>
+          <font>font12</font><textcolor>dim</textcolor><shadowcolor>FF000000</shadowcolor>
+          <label>$VAR[RaketaNetRating]</label>
+        </control>
+        <control type="image">
+          <left>680</left><top>6</top><width>2</width><height>52</height>
+          <texture>white.png</texture><colordiffuse>30FFFFFF</colordiffuse>
+        </control>
+        <control type="label">
+          <left>712</left><top>0</top><width>260</width><height>26</height>
+          <font>font10</font><textcolor>dim</textcolor>
+          <label>[COLOR FF2EDEF0]↓[/COLOR]  [UPPERCASE]$LOCALIZE[31366][/UPPERCASE]</label>
+        </control>
+        <control type="label">
+          <left>712</left><top>24</top><width>260</width><height>38</height>
+          <font>font13_semi</font><textcolor>text</textcolor><shadowcolor>FF000000</shadowcolor>
+          <label>$INFO[Window(Home).Property(raketa.loading.netdown)]</label>
+        </control>
+        <control type="image">
+          <left>980</left><top>6</top><width>2</width><height>52</height>
+          <texture>white.png</texture><colordiffuse>30FFFFFF</colordiffuse>
+        </control>
+        <control type="label">
+          <left>1012</left><top>0</top><width>260</width><height>26</height>
+          <font>font10</font><textcolor>dim</textcolor>
+          <label>[COLOR FF2EDEF0]↑[/COLOR]  [UPPERCASE]$LOCALIZE[31367][/UPPERCASE]</label>
+        </control>
+        <control type="label">
+          <left>1012</left><top>24</top><width>260</width><height>38</height>
+          <font>font13_semi</font><textcolor>text</textcolor><shadowcolor>FF000000</shadowcolor>
+          <label>$INFO[Window(Home).Property(raketa.loading.netup)]</label>
+        </control>
+      </control>
       <include content="RaketaOrbit">
         <param name="left">1700</param><param name="top">14</param><param name="size">180</param>
         <param name="logo_size">76</param><param name="logo_left">52</param>

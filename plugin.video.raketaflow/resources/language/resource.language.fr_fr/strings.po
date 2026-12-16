@@ -3547,3 +3547,43 @@ msgstr "Raketa Flow est à jour : %s.[CR]Tout est déjà appliqué, rien à fair
 msgctxt "#33437"
 msgid "OK"
 msgstr "OK"
+
+msgctxt "#33438"
+msgid "Measure the connection speed (download, upload) while searching for links"
+msgstr "Mesurer le débit de la connexion (réception, envoi) pendant la recherche des liens"
+
+msgctxt "#33439"
+msgid "measuring…"
+msgstr "mesure en cours…"
+
+msgctxt "#33440"
+msgid "too slow for smooth video"
+msgstr "trop lent pour une vidéo fluide"
+
+msgctxt "#33441"
+msgid "enough for %s"
+msgstr "assez pour la %s"
+
+msgctxt "#33442"
+msgid "too slow for your minimum quality (%s)"
+msgstr "trop juste pour ta qualité minimale (%s)"
+
+msgctxt "#33443"
+msgid "Excellent"
+msgstr "Excellente"
+
+msgctxt "#33444"
+msgid "Good"
+msgstr "Bonne"
+
+msgctxt "#33445"
+msgid "Fair"
+msgstr "Moyenne"
+
+msgctxt "#33446"
+msgid "Weak"
+msgstr "Faible"
+
+msgctxt "#33447"
+msgid "Very weak"
+msgstr "Très faible"

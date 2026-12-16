@@ -20,15 +20,16 @@ import xbmcgui
 import xbmcplugin
 import xbmcaddon
 
-from . import (catalog, crawler, debrid, details, hoststats, kodi, linkcheck, linkpref, nextup, sources, store, sync,
-               torrents, trailer, vstream)
+from . import (catalog, crawler, debrid, details, hoststats, kodi, linkcheck, linkpref, netspeed, nextup, sources,
+               store, sync, torrents, trailer, vstream)
 from .kodi import T
 
 PLAYING_PROPERTY = 'raketa.playing'
 NEXT_PREFIX = 'raketa.next.'
 NEXT_KEYS = ('url', 'name', 'label', 'thumb', 'fanart', 'plot', 'state', 'queue', 'via')
 NEXT_PROGRESS = ('pct', 'step', 'beat')      # avancement de la préparation faite par le service
-LOADING_KEYS = ('title', 'sub', 'fanart', 'poster', 'logo', 'meta', 'plot', 'criteria', 'status', 'pct', 'step', 'torrent')
+LOADING_KEYS = ('title', 'sub', 'fanart', 'poster', 'logo', 'meta', 'plot', 'criteria', 'status', 'pct', 'step', 'torrent',
+                'net', 'nethint', 'netwarn', 'netbars', 'netdown', 'netup')     # net* : netspeed.KEYS
 SEARCH_SHARE = 75      # la recherche des sites remplit les 3/4 de la barre, les essais de liens le reste
 SOURCES_MAX_AGE = 3 * 3600
 CHECK_TOP = 8           # sources vérifiées avant lecture
@@ -225,6 +226,10 @@ def set_loading(work_info, status=''):
               'poster': art.get('poster', ''), 'logo': art.get('clearlogo', ''),
               'meta': work_info.get('meta', ''), 'plot': work_info.get('plot', ''),
               'criteria': criteria_text(), 'status': status}
+    try:
+        values.update(netspeed.loading_values())   # débit de la connexion (en haut à droite)
+    except Exception as error:                     # jamais bloquant pour la recherche
+        kodi.log('Débit : %s' % error)
     for key in LOADING_KEYS:
         kodi.HOME.setProperty('raketa.loading.' + key, values.get(key) or '')
 
@@ -943,6 +948,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
             handle = -1
     candidates = []
 
+    netspeed.refresh()                 # débit mesuré en arrière-plan, affiché sur l'écran
     set_loading(work_info, T(32309))
     dialog = xbmcgui.DialogProgress()
     dialog.create(kodi.NAME, T(32310) % work_info['title'])

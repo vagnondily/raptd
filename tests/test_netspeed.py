@@ -1,0 +1,255 @@
+# -*- coding: utf-8 -*-
+"""Débit de la connexion sur l'écran de recherche des liens (2.18.0) : mesure de la réception et
+de l'envoi, note générale, infographie du skin.  python3 -m pytest tests"""
+import os
+import re
+
+from test_player_features import _fake_kodi_modules
+from test_tv_update import _Home
+
+_fake_kodi_modules()
+
+from raketa import kodi, netspeed  # noqa: E402
+
+ROOT = os.path.join(os.path.dirname(__file__), '..')
+TEXTS = {33439: 'measuring…', 33440: 'too slow', 33441: 'enough for %s', 33442: 'too slow for your minimum (%s)',
+         33443: 'Excellent', 33444: 'Good', 33445: 'Fair', 33446: 'Weak', 33447: 'Very weak'}
+
+
+class _Clock(object):
+    def __init__(self, now=1000.0):
+        self.now = now
+
+    def __call__(self):
+        return self.now
+
+
+class _Response(object):
+    """Réponse HTTP factice : chaque lecture fait avancer l'horloge selon le débit voulu."""
+
+    def __init__(self, clock, chunks, mbps, wait=0.2):
+        self.clock, self.chunks, self.mbps = clock, list(chunks), mbps
+        self.clock.now += wait                   # ouverture de connexion et premier octet
+
+    def read(self, size):
+        if not self.chunks:
+            return b''
+        data = self.chunks.pop(0)
+        self.clock.now += len(data) * 8.0 / (self.mbps * 1e6)
+        return data
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+def _setup(monkeypatch, enabled=True, min_quality=2):
+    home = _Home()
+    monkeypatch.setattr(kodi, 'HOME', home)
+    monkeypatch.setattr(kodi, 'T', lambda i: TEXTS.get(i, str(i)))
+    monkeypatch.setattr(kodi, 'setting_bool', lambda key, default=False: enabled if key == 'net_speed' else default)
+    monkeypatch.setattr(kodi, 'setting_int', lambda key, default=0: min_quality if key == 'min_quality' else default)
+    monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
+    monkeypatch.setattr(netspeed, 'decimal_mark', lambda: ',')
+    return home
+
+
+# --- Mesure de la réception -------------------------------------------------------------
+
+def test_download_speed_ignores_connection_opening_and_slow_start():
+    clock = _Clock()
+    chunks = [b'x' * 32768] * 64                 # 2 Mo
+    opener = lambda request, timeout: _Response(clock, chunks, mbps=8.0, wait=0.5)
+    mbps, opening = netspeed.measure('https://speed.example/__down', opener=opener, clock=clock)
+    assert abs(mbps - 8.0) < 0.01                # 0,5 s d'ouverture non comptées
+    assert 530 <= opening <= 534                 # premier paquet de 32 Ko compris
+
+
+def test_download_stops_after_its_time_budget():
+    clock = _Clock()
+    seen = []
+
+    class Slow(_Response):
+        def read(self, size):
+            seen.append(size)
+            return _Response.read(self, size)
+
+    opener = lambda request, timeout: Slow(clock, [b'x' * 32768] * 64, mbps=0.5)
+    mbps, _ = netspeed.measure('https://speed.example/__down', opener=opener, clock=clock)
+    assert len(seen) < 10                        # 2,5 s à 0,5 Mbit/s : environ 160 Ko, pas 2 Mo
+    assert abs(mbps - 0.5) < 0.05
+
+
+def test_download_sends_range_and_gives_nothing_when_too_little_arrives():
+    clock = _Clock()
+    asked = []
+
+    def opener(request, timeout):
+        asked.append(request.get_header('Range'))
+        return _Response(clock, [b'x' * 1000], mbps=5.0)
+
+    assert netspeed.measure('https://speed.example/x', opener=opener, clock=clock) == (None, None)
+    assert asked == ['bytes=0-%d' % (netspeed.MAX_BYTES - 1)]
+
+
+# --- Mesure de l'envoi -----------------------------------------------------------------
+
+def test_upload_speed_cancels_connection_time_with_two_sends():
+    clock = _Clock()
+    sizes = []
+
+    def opener(request, timeout):
+        sizes.append(len(request.data))
+        clock.now += 0.3 + len(request.data) * 8.0 / 4e6       # 0,3 s d'ouverture, puis 4 Mbit/s
+        return _Response(clock, [b'ok'], mbps=1000.0, wait=0)
+
+    mbps = netspeed.measure_up('https://speed.example/__up', 512 * 1024, opener=opener, clock=clock,
+                               random=lambda n: b'\0' * n)
+    assert sizes == [64 * 1024, 512 * 1024]
+    assert abs(mbps - 4.0) < 0.01
+
+
+def test_upload_size_follows_download_speed():
+    assert netspeed.upload_size(1.0) == 128 * 1024
+    assert netspeed.upload_size(6.0) == 512 * 1024
+    assert netspeed.upload_size(20.0) == 1024 * 1024
+    assert netspeed.upload_size(200.0) == 2 * 1024 * 1024
+
+
+# --- Note générale ------------------------------------------------------------------------
+
+def test_rating_bars_and_quality_hint(monkeypatch):
+    _setup(monkeypatch)
+    assert [netspeed.bars(v) for v in (0.8, 2.0, 4.0, 8.0, 40.0)] == [0, 1, 2, 3, 4]
+    assert netspeed.describe(8.0, 720) == ('Good', 'enough for 1080p', False, 3)
+    assert netspeed.describe(0.8, 0) == ('Very weak', 'too slow', False, 0)
+    # 2 Mbit/s avec une qualité minimale 1080p : trop juste, en orange
+    assert netspeed.describe(2.0, 1080) == ('Weak', 'too slow for your minimum (1080p)', True, 1)
+
+
+def test_numbers_use_the_language_decimal_mark():
+    assert netspeed.number(4.24, ',') == '4,2 Mbit/s'
+    assert netspeed.number(4.24, '.') == '4.2 Mbit/s'
+    assert netspeed.number(123.6, ',') == '124 Mbit/s'
+
+
+# --- Valeurs de l'écran ------------------------------------------------------------------
+
+def test_screen_values_while_measuring_then_with_results(monkeypatch):
+    home = _setup(monkeypatch)
+    home.setProperty(netspeed.BUSY_PROP, '1000')
+    values = netspeed.loading_values(now=1001)
+    assert values['net'] == 'measuring…' and values['netdown'] == values['netup'] == u'…'
+    # réception mesurée, envoi encore en cours
+    home.setProperty(netspeed.DOWN_PROP, '12.4')
+    home.setProperty(netspeed.AT_PROP, '1002')
+    values = netspeed.loading_values(now=1003)
+    assert values['net'] == 'Good'
+    assert values['netdown'] == '12 Mbit/s' and values['netup'] == u'…' and values['netbars'] == '3'
+    # tout est mesuré
+    home.clearProperty(netspeed.BUSY_PROP)
+    home.setProperty(netspeed.UP_PROP, '3.14')
+    values = netspeed.loading_values(now=1004)
+    assert values['netup'] == '3,1 Mbit/s' and values['nethint'] == 'enough for 1080p' and values['netwarn'] == ''
+
+
+def test_screen_values_without_upload_old_measure_or_setting_off(monkeypatch):
+    home = _setup(monkeypatch)
+    home.setProperty(netspeed.DOWN_PROP, '2.0')
+    home.setProperty(netspeed.AT_PROP, '1000')
+    values = netspeed.loading_values(now=1100)
+    assert values['netup'] == u'—' and values['netwarn'] == '1'     # 720p minimum : trop juste
+    assert netspeed.loading_values(now=1000 + netspeed.SHOW_FOR + 1)['net'] == ''
+    _setup(monkeypatch, enabled=False)
+    assert set(netspeed.loading_values(now=1100).values()) == {''}
+
+
+def test_refresh_only_when_the_last_measure_is_old(monkeypatch):
+    home = _setup(monkeypatch)
+    started = []
+    assert netspeed.refresh(now=1000, start=started.append, run='job')
+    assert started == ['job'] and home.getProperty(netspeed.BUSY_PROP) == '1000.000'
+    assert not netspeed.refresh(now=1005, start=started.append)          # déjà en cours
+    home.clearProperty(netspeed.BUSY_PROP)
+    home.setProperty(netspeed.DOWN_PROP, '9')
+    home.setProperty(netspeed.AT_PROP, '1000')
+    assert not netspeed.refresh(now=1000 + netspeed.FRESH - 1, start=started.append)
+    assert netspeed.refresh(now=1000 + netspeed.FRESH + 1, start=started.append)
+    _setup(monkeypatch, enabled=False)
+    assert not netspeed.refresh(now=5000, start=started.append)
+
+
+def test_run_falls_back_to_github_and_always_clears_busy(monkeypatch):
+    home = _setup(monkeypatch)
+    home.setProperty('raketa.loading.title', 'Dune')          # écran de recherche affiché
+    home.setProperty(netspeed.BUSY_PROP, '1000')
+    urls = []
+
+    def down(url):
+        urls.append(url)
+        if 'cloudflare' in url:
+            raise OSError('blocked')
+        return 6.0, 150
+
+    def up(url, size):
+        raise OSError('no upload')
+
+    netspeed._run(down_fn=down, up_fn=up, clock=lambda: 1001.0)
+    assert urls == [netspeed.DOWN_URL % netspeed.MAX_BYTES, netspeed.FALLBACK_URL]
+    assert home.getProperty(netspeed.BUSY_PROP) == ''
+    assert home.getProperty('raketa.loading.netdown') == '6,0 Mbit/s'
+    assert home.getProperty('raketa.loading.netup') == u'—'
+
+    def broken(url):
+        raise RuntimeError('boom')
+
+    home.setProperty(netspeed.BUSY_PROP, '2000')
+    netspeed._run(down_fn=broken, up_fn=up, clock=lambda: 2001.0)
+    assert home.getProperty(netspeed.BUSY_PROP) == ''
+
+
+def test_screen_not_touched_when_search_screen_is_closed(monkeypatch):
+    home = _setup(monkeypatch)
+    netspeed._run(down_fn=lambda url: (5.0, 100), up_fn=lambda url, size: 1.0, clock=lambda: 10.0)
+    assert not any(key.startswith('raketa.loading.') for key in home.props)
+
+
+# --- Lecteur, skin, réglage --------------------------------------------------------------
+
+def _read(*parts):
+    with open(os.path.join(ROOT, *parts), encoding='utf-8') as handle:
+        return handle.read()
+
+
+def test_player_shows_and_clears_the_speed_and_measures_before_the_search():
+    source = _read('plugin.video.raketaflow', 'resources', 'lib', 'raketa', 'player.py')
+    keys = re.search(r"LOADING_KEYS = \(([^)]*)\)", source).group(1)
+    for key in netspeed.KEYS:
+        assert "'%s'" % key in keys                       # clear_loading les retire aussi
+    assert 'values.update(netspeed.loading_values())' in source
+    assert source.index('netspeed.refresh()') < source.index('set_loading(work_info, T(32309))')
+
+
+def test_skin_infographic_at_the_bottom_of_the_search_screen():
+    xml = _read('skin.raketaflow', '1080i', 'DialogConfirm.xml')
+    for key in ('net', 'netdown', 'netup', 'netbars'):
+        assert 'raketa.loading.%s)' % key in xml or 'raketa.loading.%s),' % key in xml
+    top = re.search(r'<left>120</left><top>(\d+)</top>\s*<visible>!String.IsEmpty\(Window\(Home\)'
+                    r'\.Property\(raketa\.loading\.net\)\)</visible>', xml)
+    assert top and 960 < int(top.group(1)) < 1020           # en bas, sous la ligne d'état
+    skin = _read('tools', 'i18n', 'skin.tsv')
+    for string_id in ('31365', '31366', '31367'):
+        assert re.search(r'^%s\t' % string_id, skin, re.M)
+    includes = _read('skin.raketaflow', '1080i', 'Includes.xml')
+    assert 'name="RaketaNetRating"' in includes and 'name="RaketaNetColor"' in includes
+
+
+def test_setting_and_texts_exist():
+    settings = _read('plugin.video.raketaflow', 'resources', 'settings.xml')
+    assert '<setting id="net_speed" type="bool" label="33438" default="true" />' in settings
+    plugin = _read('tools', 'i18n', 'plugin.tsv')
+    for string_id in range(33438, 33448):
+        assert re.search(r'^%d\t' % string_id, plugin, re.M)
+    assert plugin.count('%s') >= 2

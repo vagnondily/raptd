@@ -3547,3 +3547,43 @@ msgstr ""
 msgctxt "#33437"
 msgid "OK"
 msgstr ""
+
+msgctxt "#33438"
+msgid "Measure the connection speed (download, upload) while searching for links"
+msgstr ""
+
+msgctxt "#33439"
+msgid "measuring…"
+msgstr ""
+
+msgctxt "#33440"
+msgid "too slow for smooth video"
+msgstr ""
+
+msgctxt "#33441"
+msgid "enough for %s"
+msgstr ""
+
+msgctxt "#33442"
+msgid "too slow for your minimum quality (%s)"
+msgstr ""
+
+msgctxt "#33443"
+msgid "Excellent"
+msgstr ""
+
+msgctxt "#33444"
+msgid "Good"
+msgstr ""
+
+msgctxt "#33445"
+msgid "Fair"
+msgstr ""
+
+msgctxt "#33446"
+msgid "Weak"
+msgstr ""
+
+msgctxt "#33447"
+msgid "Very weak"
+msgstr ""
