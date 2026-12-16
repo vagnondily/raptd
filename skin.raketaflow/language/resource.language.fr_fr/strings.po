@@ -1335,3 +1335,7 @@ msgstr "Réception"
 msgctxt "#31367"
 msgid "Upload"
 msgstr "Envoi"
+
+msgctxt "#31368"
+msgid "Sound off"
+msgstr "Son coupé"

@@ -24,6 +24,9 @@ from . import kodi
 
 PROPERTY = 'raketa.trailer'              # adresse de la bande-annonce voulue ou en cours
 MUTED = 'raketa.trailer.muted'           # le son de Kodi a été coupé pour elle
+# Son rendu : Kodi montre alors sa barre de volume une seconde ; le skin la garde cachée tant que
+# cette propriété est posée, et l'efface quand la barre se ferme (DialogVolumeBar.xml).
+UNMUTING = 'raketa.trailer.unmuting'
 YOUTUBE = 'plugin.video.youtube'
 YOUTUBE_PLAY = 'plugin://plugin.video.youtube/play/?video_id=%s'
 
@@ -118,10 +121,12 @@ def _set_mute(on):
 
 
 def restore_sound():
-    """Rend le son si c'est la bande-annonce qui l'avait coupé."""
+    """Rend le son si c'est la bande-annonce qui l'avait coupé (sans faire voir la barre de volume
+    de Kodi : MUTED n'est effacé qu'une fois le son rendu, UNMUTING couvre la seconde qui suit)."""
     if kodi.HOME.getProperty(MUTED):
-        kodi.HOME.clearProperty(MUTED)
+        kodi.HOME.setProperty(UNMUTING, '1')
         _set_mute(False)
+        kodi.HOME.clearProperty(MUTED)
 
 
 def _quiet_youtube():
@@ -241,7 +246,8 @@ class Trailer(object):
             kodi.HOME.setProperty(BEAT, str(time.time()))
             kodi.HOME.setProperty(PROPERTY, url)
             if mode() == SILENT and not xbmc.getCondVisibility('Player.Muted'):
-                kodi.HOME.setProperty(MUTED, '1')
+                kodi.HOME.setProperty(MUTED, '1')   # (avant : la barre de volume reste cachée)
+                kodi.HOME.clearProperty(UNMUTING)
                 _set_mute(True)
             self.events = _Events(self.player)
             item = xbmcgui.ListItem(self.work_info.get('title', ''), path=url)

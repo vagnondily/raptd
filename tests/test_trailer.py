@@ -447,3 +447,27 @@ def test_stop_waits_for_a_late_trailer_from_its_request_not_from_now(monkeypatch
     begin = time.time()
     preview.stop()
     assert time.time() - begin < 0.6                 # plus besoin d'attendre START_WAIT entier
+
+
+# --- 2.18.2 : la barre de volume de Kodi ne reste plus affichée pendant la recherche --------
+
+def test_sound_comes_back_without_showing_kodis_volume_bar(monkeypatch):
+    home = _Home()
+    monkeypatch.setattr(kodi, 'HOME', home)
+    seen = []
+
+    def set_mute(on):
+        # au moment où Kodi rend le son (et ouvre sa barre de volume), le skin doit la cacher
+        seen.append((on, home.getProperty(trailer.MUTED), home.getProperty(trailer.UNMUTING)))
+
+    monkeypatch.setattr(trailer, '_set_mute', set_mute)
+    home.setProperty(trailer.MUTED, '1')
+    trailer.restore_sound()
+    assert seen == [(False, '1', '1')]
+    assert home.getProperty(trailer.MUTED) == '' and home.getProperty(trailer.UNMUTING) == '1'
+    trailer.restore_sound()                                  # son pas coupé par Raketa : rien
+    assert len(seen) == 1
+    source = open(trailer.__file__, encoding='utf-8').read()
+    muting = source[source.index('if mode() == SILENT'):source.index('self.events = _Events(self.player)')]
+    assert muting.index('setProperty(MUTED') < muting.index('_set_mute(True)')
+    assert 'clearProperty(UNMUTING)' in muting

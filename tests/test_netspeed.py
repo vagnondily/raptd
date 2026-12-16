@@ -223,19 +223,27 @@ def test_screen_values_without_upload_old_measure_or_setting_off(monkeypatch):
     assert set(netspeed.loading_values(now=1100).values()) == {''}
 
 
-def test_refresh_only_when_the_last_measure_is_old(monkeypatch):
+def test_live_measures_fully_only_when_the_last_measure_is_old(monkeypatch):
+    # 2.18.2 : le débit est mesuré en direct pendant toute la recherche ; la mesure complète du
+    # début n'a lieu que si la dernière a plus de 10 min (sinon elle s'affiche tout de suite).
     home = _setup(monkeypatch)
     started = []
-    assert netspeed.refresh(now=1000, start=started.append, run='job')
+    assert netspeed.live(now=1000, start=started.append, run='job')
     assert started == ['job'] and home.getProperty(netspeed.BUSY_PROP) == '1000.000'
-    assert not netspeed.refresh(now=1005, start=started.append)          # déjà en cours
+    assert not netspeed.live(now=1005, start=started.append)            # déjà en cours
     home.clearProperty(netspeed.BUSY_PROP)
+    home.clearProperty(netspeed.LIVE_PROP)
     home.setProperty(netspeed.DOWN_PROP, '9')
     home.setProperty(netspeed.AT_PROP, '1000')
-    assert not netspeed.refresh(now=1000 + netspeed.FRESH - 1, start=started.append)
-    assert netspeed.refresh(now=1000 + netspeed.FRESH + 1, start=started.append)
+    assert netspeed.live(now=1000 + netspeed.FRESH - 1, start=started.append)
+    assert home.getProperty(netspeed.BUSY_PROP) == ''                  # mesure récente : affichée telle quelle
+    home.clearProperty(netspeed.LIVE_PROP)
+    assert netspeed.live(now=1000 + netspeed.FRESH + 1, start=started.append)
+    assert home.getProperty(netspeed.BUSY_PROP) != ''
+    # Un fil mort depuis longtemps (Kodi tué) ne bloque pas la mesure suivante.
+    assert netspeed.live(now=1000 + netspeed.FRESH + 100, start=started.append)
     _setup(monkeypatch, enabled=False)
-    assert not netspeed.refresh(now=5000, start=started.append)
+    assert not netspeed.live(now=5000, start=started.append)
 
 
 def test_run_falls_back_to_github_and_always_clears_busy(monkeypatch):
@@ -311,7 +319,11 @@ def test_player_shows_and_clears_the_speed_and_measures_before_the_search():
     for key in netspeed.KEYS:
         assert "'%s'" % key in keys                       # clear_loading les retire aussi
     assert 'values.update(netspeed.loading_values())' in source
-    assert source.index('netspeed.refresh()') < source.index('set_loading(work_info, T(32309))')
+    # le débit en direct part à l'ouverture de l'écran (sauf pour un fichier téléchargé)
+    body = source[source.index('def set_loading('):source.index('def step_of(')]
+    assert body.index('netspeed.live()') < body.index('netspeed.loading_values()')
+    assert 'T(33067)' in body
+    assert 'netspeed.refresh(' not in source
 
 
 def test_skin_infographic_at_the_bottom_of_the_search_screen():
@@ -335,3 +347,149 @@ def test_setting_and_texts_exist():
     for string_id in range(33438, 33449):
         assert re.search(r'^%d\t' % string_id, plugin, re.M)
     assert plugin.count('%s') >= 2
+
+
+# --- En direct (2.18.2) : les chiffres bougent pendant la recherche ------------------------
+
+def test_download_gives_the_speed_of_the_moment_and_stops_when_the_screen_closes():
+    clock = _Clock()
+    seen = []
+    chunks = [b'x' * netspeed.CHUNK] * 200
+
+    def opener(request, timeout):
+        return _Response(clock, chunks, mbps=8.0)
+
+    mbps, _ = netspeed.measure('https://speed.example/x', opener=opener, clock=clock, progress=seen.append)
+    assert len(seen) >= 4 and all(abs(value - 8.0) < 0.5 for value in seen[1:])
+    assert abs(mbps - 8.0) < 0.1
+    # écran fermé : on s'arrête au paquet suivant
+    clock2 = _Clock()
+    reads = []
+
+    def opener2(request, timeout):
+        response = _Response(clock2, [b'x' * netspeed.CHUNK] * 200, mbps=8.0)
+        original = response.read
+        response.read = lambda size: reads.append(1) or original(size)
+        return response
+
+    netspeed.measure('https://speed.example/x', opener=opener2, clock=clock2, stop=lambda: len(reads) >= 3)
+    assert len(reads) == 3
+
+
+def test_upload_shows_its_speed_while_sending_and_keeps_its_size():
+    clock = _Clock()
+    seen = []
+    sizes = []
+
+    def opener(request, timeout):
+        body = request.data
+        sizes.append(len(body))
+        if hasattr(body, 'read'):              # lu par morceaux, comme http.client
+            assert request.get_header('Content-length') == str(len(body))
+            while True:
+                block = body.read(8192)
+                if not block:
+                    break
+                clock.now += len(block) * 8.0 / 4e6
+        else:
+            clock.now += 0.3 + len(body) * 8.0 / 4e6
+        return _Response(clock, [b'ok'], mbps=1000.0, wait=0)
+
+    mbps = netspeed.measure_up('https://speed.example/__up', 512 * 1024, opener=opener, clock=clock,
+                               random=lambda n: b'\0' * n, opening=0.3, progress=seen.append)
+    assert sizes[0] == 64 * 1024 and sizes[1] > 256 * 1024
+    assert seen and all(abs(value - 4.0) < 0.6 for value in seen)
+    assert mbps > 0
+
+
+def test_light_round_keeps_the_upload_shown_and_uses_small_budgets(monkeypatch):
+    home = _setup(monkeypatch)
+    home.setProperty('raketa.loading.title', 'Dune')
+    home.setProperty(netspeed.UP_PROP, '7.0')
+    urls, sizes, shown_up = [], [], []
+
+    def down(url):
+        urls.append(url)
+        shown_up.append(home.getProperty(netspeed.UP_PROP))
+        return 30.0, 80
+
+    def up(url, size):
+        sizes.append(size)
+        shown_up.append(home.getProperty('raketa.loading.netup'))
+        return 9.0
+
+    netspeed._run(down_fn=down, up_fn=up, clock=lambda: 2000.0, light=True, upload=False)
+    assert urls == [netspeed.DOWN_URL % netspeed.MAX_BYTES] and sizes == []   # réception seule
+    assert home.getProperty('raketa.loading.netdown') == '30 Mbit/s'
+    assert home.getProperty('raketa.loading.netup') == '7,0 Mbit/s'           # l'ancien envoi reste
+    netspeed._run(down_fn=down, up_fn=up, clock=lambda: 2010.0, light=True)
+    assert sizes == [netspeed.upload_size(30.0)]          # même envoi que la mesure complète
+    assert shown_up == ['7.0', '7.0', '7,0 Mbit/s']      # l'ancien envoi reste affiché pendant ce temps
+    assert home.getProperty('raketa.loading.netup') == '9,0 Mbit/s'
+
+
+def test_round_stopped_by_a_closed_screen_changes_nothing(monkeypatch):
+    home = _setup(monkeypatch)
+    home.setProperty(netspeed.DOWN_PROP, '12.0')
+    home.setProperty(netspeed.AT_PROP, '100')
+    netspeed._run(down_fn=lambda url: (None, None), up_fn=lambda url, size: 1.0, clock=lambda: 200.0,
+                  light=True, stop=lambda: True)
+    assert home.getProperty(netspeed.DOWN_PROP) == '12.0' and home.getProperty(netspeed.FAIL_PROP) == ''
+
+
+def test_live_loop_measures_again_while_the_search_screen_is_shown(monkeypatch):
+    home = _setup(monkeypatch)
+    calls = []
+    naps = []
+    screen = {'left': 3}
+
+    def run(light=False, stop=None, upload=True):
+        calls.append((light, upload))
+        assert stop is None or stop() is False
+
+    def nap(seconds, grace=0.0):
+        naps.append((seconds, grace))
+        screen['left'] -= 1
+        if screen['left'] < 0:
+            home.clearProperty('raketa.loading.title')
+            return False
+        home.setProperty('raketa.loading.title', 'Dune')
+        return True
+
+    home.setProperty(netspeed.LIVE_PROP, '1')
+    netspeed._live_loop(True, run=run, nap=nap)
+    # complète, puis en direct tant que l'écran est là ; l'envoi, une fois sur LIVE_UP_EVERY
+    assert calls == [(False, True), (True, False), (True, False), (True, True)]
+    assert naps[0] == (netspeed.LIVE_EVERY, 0.0)
+    assert home.getProperty(netspeed.LIVE_PROP) == ''
+    # mesure récente : première petite mesure après LIVE_FIRST s, l'écran pouvant s'ouvrir juste après
+    calls[:], naps[:] = [], []
+    screen['left'] = 100
+    netspeed._live_loop(False, run=run, nap=nap, rounds=3)
+    assert [light for light, _ in calls] == [True, True, True]          # jamais plus de rounds
+    assert naps[0] == (netspeed.LIVE_FIRST, 2.0)
+
+
+def test_nap_waits_for_the_screen_then_stops_when_it_closes(monkeypatch):
+    home = _setup(monkeypatch)
+    clock = _Clock(0.0)
+
+    def sleep(seconds):
+        clock.now += seconds
+        if clock.now >= 1.0:
+            home.setProperty('raketa.loading.title', 'Dune')     # l'écran s'ouvre après 1 s
+        if clock.now >= 5.0:
+            home.clearProperty('raketa.loading.title')
+
+    assert netspeed._nap(3, sleep=sleep, clock=clock, grace=2.0)
+    assert not netspeed._nap(10, sleep=sleep, clock=clock)
+    assert clock.now < 6.0
+    assert not netspeed._nap(3, sleep=sleep, clock=_Clock(0.0))        # pas d'écran, pas de délai
+
+
+def test_kodi_volume_bar_stays_hidden_when_raketa_mutes_or_unmutes_the_trailer():
+    xml = _read('skin.raketaflow', '1080i', 'DialogVolumeBar.xml')
+    assert ('<visible>String.IsEmpty(Window(Home).Property(raketa.trailer.muted)) + '
+            'String.IsEmpty(Window(Home).Property(raketa.trailer.unmuting))</visible>') in xml
+    assert '<onunload>ClearProperty(raketa.trailer.unmuting,home)</onunload>' in xml
+    assert '$LOCALIZE[31368]' in xml and re.search(r'^31368\t', _read('tools', 'i18n', 'skin.tsv'), re.M)

@@ -227,7 +227,9 @@ def set_loading(work_info, status=''):
               'meta': work_info.get('meta', ''), 'plot': work_info.get('plot', ''),
               'criteria': criteria_text(), 'status': status}
     try:
-        values.update(netspeed.loading_values())   # débit de la connexion (en haut à droite)
+        if status != T(33067):                     # (fichier téléchargé : pas de réseau en jeu)
+            netspeed.live()                        # débit en direct tant que l'écran est affiché
+        values.update(netspeed.loading_values())   # débit de la connexion (en bas de l'écran)
     except Exception as error:                     # jamais bloquant pour la recherche
         kodi.log('Débit : %s' % error)
     for key in LOADING_KEYS:
@@ -962,8 +964,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
             handle = -1
     candidates = []
 
-    netspeed.refresh()                 # débit mesuré en arrière-plan, affiché sur l'écran
-    set_loading(work_info, T(32309))
+    set_loading(work_info, T(32309))   # (et débit mesuré en direct, en arrière-plan)
     dialog = xbmcgui.DialogProgress()
     dialog.create(kodi.NAME, T(32310) % work_info['title'])
     bg = {'on': False, 'bar': None, 'handle': handle, 'token': '%s@%.3f' % (key, time.time())}

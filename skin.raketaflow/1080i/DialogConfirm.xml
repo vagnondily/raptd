@@ -153,10 +153,28 @@
         <left>120</left><top>988</top>
         <visible>!String.IsEmpty(Window(Home).Property(raketa.loading.net))</visible>
         <animation effect="fade" start="0" end="100" time="400">Visible</animation>
-        <control type="label">
+        <!-- « GÉNÉRAL  ● EN DIRECT » : le point rouge pulse tant que le débit se mesure en direct
+             (raketa.net.live, posé par Raketa Flow pendant toute la recherche). -->
+        <control type="grouplist">
           <left>0</left><top>0</top><width>640</width><height>26</height>
-          <font>font10</font><textcolor>dim</textcolor>
-          <label>[UPPERCASE]$LOCALIZE[31365][/UPPERCASE]</label>
+          <orientation>horizontal</orientation><itemgap>14</itemgap><usecontrolcoords>true</usecontrolcoords>
+          <control type="label">
+            <width>auto</width><height>26</height>
+            <font>font10</font><textcolor>dim</textcolor>
+            <label>[UPPERCASE]$LOCALIZE[31365][/UPPERCASE]</label>
+          </control>
+          <control type="image">
+            <top>8</top><width>10</width><height>10</height>
+            <texture>rounded.png</texture><colordiffuse>live</colordiffuse>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.net.live))</visible>
+            <animation effect="fade" start="100" end="25" time="800" pulse="true" condition="true">Conditional</animation>
+          </control>
+          <control type="label">
+            <left>-6</left><width>auto</width><height>26</height>
+            <font>font10</font><textcolor>live</textcolor>
+            <label>$LOCALIZE[31018]</label>
+            <visible>!String.IsEmpty(Window(Home).Property(raketa.net.live))</visible>
+          </control>
         </control>
         <control type="group">
           <left>0</left><top>0</top>

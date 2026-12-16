@@ -1335,3 +1335,7 @@ msgstr ""
 msgctxt "#31367"
 msgid "Upload"
 msgstr ""
+
+msgctxt "#31368"
+msgid "Sound off"
+msgstr ""
