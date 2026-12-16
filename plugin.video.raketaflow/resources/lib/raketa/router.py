@@ -12,7 +12,7 @@ import xbmc
 import xbmcgui
 import xbmcplugin
 
-from . import catalog, ctxmenu, kodi, listing, player, titlepage, vstream
+from . import catalog, ctxmenu, kodi, listing, player, titlepage, trailer, vstream
 from .catalog import plugin_url
 from .kodi import T
 
@@ -444,6 +444,38 @@ def list_info_play(handle, params, page_q=''):
     _end(handle, 'videos', True)
 
 
+def list_info_trailer(handle, params, page_q=''):
+    """Page d'un titre : sa bande-annonce (un élément, ou rien). Le bouton « Bande-annonce » du skin
+    lance l'adresse de cet élément (a=page_trailer) ; raketa.for comme pour les boutons de lecture."""
+    kind = 'show' if params.get('k') in ('show', 'tvshow') else 'movie'
+    if trailer.for_page(kind, params.get('id')):
+        item = xbmcgui.ListItem(T(33449))
+        item.setProperty('raketa.for', page_q)
+        xbmcplugin.addDirectoryItem(handle, plugin_url(**dict(params, a='page_trailer')), item, False)
+    _end(handle, 'videos', True)
+
+
+def play_page_trailer(params):
+    """Bouton « Bande-annonce » : la page se ferme, la bande-annonce passe en plein écran, puis la
+    page du titre revient (à la fin, ou après Retour)."""
+    kind = 'show' if params.get('k') in ('show', 'tvshow') else 'movie'
+    url = trailer.for_page(kind, params.get('id'))
+    if not url:
+        kodi.notify(T(33450))
+        return
+    xbmc.executebuiltin('Dialog.Close(movieinformation,true)')
+    kodi.log('Bande-annonce de la page : %s' % url)
+    if not trailer.play_full(url):
+        kodi.notify(T(33450))
+    if not kodi.monitor().abortRequested():
+        # Kodi revient à la fenêtre d'avant : on attend que le plein écran soit fermé.
+        for _ in range(20):
+            if not xbmc.getCondVisibility('Window.IsActive(fullscreenvideo)'):
+                break
+            kodi.monitor().waitForAbort(0.15)
+        open_page(params)
+
+
 def open_page(params):
     """Ouvre la page d'un film ou d'une série (dossier de la fenêtre Vidéos, suggestion d'une page).
     Ses images viennent de l'adresse ; le résumé, de la fiche TMDB (gardée 14 jours)."""
@@ -752,6 +784,11 @@ def _run(argv, handle, params):
     elif action == 'info_play':
         raw = argv[2][1:] if len(argv) > 2 else ''
         list_info_play(handle, params, raw.split('&', 1)[1] if raw.startswith('a=info_play&') else '')
+    elif action == 'info_trailer':
+        raw = argv[2][1:] if len(argv) > 2 else ''
+        list_info_trailer(handle, params, raw.split('&', 1)[1] if raw.startswith('a=info_trailer&') else '')
+    elif action == 'page_trailer':
+        play_page_trailer(params)
     elif action == 'page':
         if handle >= 0 and widget:
             _end(handle, 'videos', True, succeeded=False)   # lu comme une liste : rien à ouvrir

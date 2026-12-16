@@ -3591,3 +3591,11 @@ msgstr ""
 msgctxt "#33448"
 msgid "not measured (no connection to the test server)"
 msgstr ""
+
+msgctxt "#33449"
+msgid "Trailer"
+msgstr ""
+
+msgctxt "#33450"
+msgid "No trailer for this title right now"
+msgstr ""

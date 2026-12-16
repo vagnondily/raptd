@@ -451,9 +451,10 @@ def test_stop_waits_for_a_late_trailer_from_its_request_not_from_now(monkeypatch
 
 # --- 2.18.2 : la barre de volume de Kodi ne reste plus affichée pendant la recherche --------
 
-def test_sound_comes_back_without_showing_kodis_volume_bar(monkeypatch):
+def test_sound_comes_back_without_showing_kodis_volume_bar(monkeypatch, tmp_path):
     home = _Home()
     monkeypatch.setattr(kodi, 'HOME', home)
+    monkeypatch.setattr(kodi, 'profile_path', lambda *parts: str(tmp_path.joinpath(*parts)))
     seen = []
 
     def set_mute(on):
@@ -470,4 +471,113 @@ def test_sound_comes_back_without_showing_kodis_volume_bar(monkeypatch):
     source = open(trailer.__file__, encoding='utf-8').read()
     muting = source[source.index('if mode() == SILENT'):source.index('self.events = _Events(self.player)')]
     assert muting.index('setProperty(MUTED') < muting.index('_set_mute(True)')
+    assert muting.index('_note_muted(True)') < muting.index('_set_mute(True)')     # noté avant de couper
     assert 'clearProperty(UNMUTING)' in muting
+
+
+def test_sound_given_back_at_start_when_kodi_stopped_during_a_silent_trailer(monkeypatch, tmp_path):
+    # 2.18.3 : Kodi arrêté net pendant une bande-annonce sans le son restait muet au démarrage.
+    home = _Home()
+    monkeypatch.setattr(kodi, 'HOME', home)
+    monkeypatch.setattr(kodi, 'profile_path', lambda *parts: str(tmp_path.joinpath(*parts)))
+    monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
+    calls = []
+    monkeypatch.setattr(trailer, '_set_mute', calls.append)
+    muted = {'on': True}
+    monkeypatch.setattr(trailer.xbmc, 'getCondVisibility', lambda cond: muted['on'] if cond == 'Player.Muted' else False,
+                        raising=False)
+    assert not trailer.restore_after_crash()                 # rien de noté : on ne touche à rien
+    trailer._note_muted(True)
+    home.setProperty(trailer.MUTED, '1')                    # une recherche en cours (même Kodi)
+    assert not trailer.restore_after_crash() and calls == []
+    home.clearProperty(trailer.MUTED)                       # Kodi relancé : propriété perdue, fichier là
+    assert trailer.restore_after_crash() and calls == [False]
+    assert home.getProperty(trailer.UNMUTING) == '1' and not tmp_path.joinpath(trailer.MUTED_FILE).exists()
+    assert not trailer.restore_after_crash()                 # une seule fois
+    trailer._note_muted(True)
+    muted['on'] = False                                     # Kodi pas muet : fichier oublié, rien d'autre
+    assert not trailer.restore_after_crash() and calls == [False]
+    assert not tmp_path.joinpath(trailer.MUTED_FILE).exists()
+    # rendu normalement : le fichier disparaît aussi
+    trailer._note_muted(True)
+    home.setProperty(trailer.MUTED, '1')
+    trailer.restore_sound()
+    assert not tmp_path.joinpath(trailer.MUTED_FILE).exists()
+
+
+# --- Bande-annonce de la page d'un titre (2.18.3) --------------------------------------------------
+
+class _PagePlayer(object):
+    def __init__(self, frames):
+        self.frames, self.played = list(frames), []
+
+    def play(self, url, item):
+        self.played.append(url)
+
+    def isPlayingVideo(self):
+        return self.frames.pop(0) if self.frames else False
+
+
+class _PageMonitor(object):
+    def __init__(self, clock):
+        self.clock = clock
+
+    def abortRequested(self):
+        return False
+
+    def waitForAbort(self, seconds):
+        self.clock['t'] += seconds
+        return False
+
+
+def test_page_trailer_plays_until_it_ends_and_the_service_leaves_it_alone(monkeypatch):
+    home = _Home()
+    monkeypatch.setattr(kodi, 'HOME', home)
+    monkeypatch.setattr(trailer, '_close_failure', lambda: False)
+    clock = {'t': 0.0}
+    seen = []
+
+    class _Seeing(_PagePlayer):
+        def isPlayingVideo(self):
+            seen.append((trailer.page_playing(), trailer.playing()))
+            return _PagePlayer.isPlayingVideo(self)
+
+    player = _Seeing([False, True, True, True, False])
+    assert trailer.play_full(YT % 'abc', player=player, monitor=_PageMonitor(clock), clock=lambda: clock['t'])
+    assert player.played == [YT % 'abc']
+    # Pendant qu'elle joue : bande-annonce pour le service (pas de sous-titres, pas de reprise…)
+    assert seen and all(page and any_trailer for page, any_trailer in seen)
+    assert home.getProperty(trailer.PAGE) == '' and home.getProperty(trailer.PAGE_BEAT) == ''
+    assert not trailer.page_playing() and not trailer.playing()
+
+
+def test_page_trailer_that_never_starts_gives_up(monkeypatch):
+    home = _Home()
+    monkeypatch.setattr(kodi, 'HOME', home)
+    monkeypatch.setattr(trailer, '_close_failure', lambda: False)
+    clock = {'t': 0.0}
+    assert not trailer.play_full(YT % 'x', player=_PagePlayer([]), monitor=_PageMonitor(clock),
+                                 clock=lambda: clock['t'], start_wait=3)
+    assert 3 <= clock['t'] < 4 and home.getProperty(trailer.PAGE) == ''
+
+
+def test_a_page_trailer_left_behind_or_a_real_video_is_not_a_trailer(monkeypatch):
+    home = _Home()
+    monkeypatch.setattr(kodi, 'HOME', home)
+    home.setProperty(trailer.PAGE, YT % 'abc')
+    home.setProperty(trailer.PAGE_BEAT, '1000')
+    assert trailer.page_playing(now=1005) and not trailer.page_playing(now=1016)   # appel coupé net
+    home.setProperty(trailer.PLAYING_PROPERTY, '{"k": "movie"}')                   # vraie lecture lancée
+    assert not trailer.page_playing(now=1005)
+    home.clearProperty(trailer.PLAYING_PROPERTY)
+    home.setProperty(trailer.PAGE_BEAT, 'abîmé')
+    assert not trailer.page_playing(now=1005)
+
+
+def test_page_trailer_needs_youtube_and_a_tmdb_number(monkeypatch):
+    key = 'dQw4w9WgXcQ'                                     # clé YouTube : 11 caractères
+    monkeypatch.setattr(trailer, '_from_tmdb', lambda info: key if info == {'kind': 'show', 'tmdb': '42'} else '')
+    assert trailer.for_page('show', 42, has_youtube=True) == YT % key
+    assert trailer.for_page('show', '42', has_youtube=False) == ''
+    assert trailer.for_page('show', 'x42', has_youtube=True) == ''
+    assert trailer.for_page('movie', 7, has_youtube=True) == ''

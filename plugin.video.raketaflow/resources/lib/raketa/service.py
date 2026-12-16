@@ -1062,6 +1062,10 @@ class Service(object):
         self.restarted = restarted
         kodi.log('Service relancé par Kodi (Kodi tournait déjà)' if restarted else 'Service démarré')
         try:
+            trailer.restore_after_crash()  # son coupé par une bande-annonce, Kodi arrêté net
+        except Exception as error:
+            kodi.log('Son de la bande-annonce : %s' % error, xbmc.LOGWARNING)
+        try:
             from . import sync
             sync.publish_state()           # « État du partage » à jour dans les réglages
         except Exception as error:

@@ -3591,3 +3591,11 @@ msgstr "Très faible"
 msgctxt "#33448"
 msgid "not measured (no connection to the test server)"
 msgstr "non mesuré (serveur de test injoignable)"
+
+msgctxt "#33449"
+msgid "Trailer"
+msgstr "Bande-annonce"
+
+msgctxt "#33450"
+msgid "No trailer for this title right now"
+msgstr "Pas de bande-annonce pour ce titre pour le moment"

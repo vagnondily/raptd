@@ -37,6 +37,16 @@
       <focusedlayout width="1" height="1" />
       <content>plugin://plugin.video.raketaflow/?a=info_play&amp;$INFO[ListItem.Property(raketa.q)]</content>
     </control>
+    <!-- Bande-annonce de ce titre (TMDB, extension YouTube) : un élément, ou rien. Chargée comme la
+         liste des boutons, sans faire attendre la page. -->
+    <control type="list" id="5006">
+      <left>0</left><top>0</top><width>1</width><height>1</height>
+      <orientation>vertical</orientation>
+      <visible>!String.IsEmpty(ListItem.Property(raketa.q))</visible>
+      <itemlayout width="1" height="1" />
+      <focusedlayout width="1" height="1" />
+      <content>plugin://plugin.video.raketaflow/?a=info_trailer&amp;$INFO[ListItem.Property(raketa.q)]</content>
+    </control>
     <control type="grouplist" id="50">
       <left>0</left><top>0</top><width>1920</width><height>1080</height>
       <orientation>vertical</orientation><itemgap>0</itemgap>
@@ -107,6 +117,14 @@
             <onclick condition="$EXP[RaketaPageReady]">Dialog.Close(movieinformation)</onclick>
             <visible>$EXP[RaketaPageReady] + Integer.IsGreater(Container(5005).NumItems,1)</visible>
           </control>
+          <!-- Bande-annonce : la page se ferme, la bande-annonce passe en plein écran, puis la page
+               revient (Raketa Flow, a=page_trailer). Seulement si ce titre en a une. -->
+          <control type="button" id="23">
+            <width>340</width><height>80</height>
+            <label>$LOCALIZE[31012]</label><align>center</align><textoffsetx>16</textoffsetx>
+            <onclick condition="$EXP[RaketaTrailerReady]">RunPlugin($ESCINFO[Container(5006).ListItemAbsolute(0).FolderPath])</onclick>
+            <visible>$EXP[RaketaTrailerReady]</visible>
+          </control>
           <!-- Titres venus d'ailleurs (sans « raketa.q ») : les boutons de Kodi. -->
           <control type="button" id="8">
             <width>300</width><height>80</height>
@@ -121,7 +139,7 @@
           <control type="button" id="11">
             <width>320</width><height>80</height>
             <label>$LOCALIZE[31012]</label><align>center</align><textoffsetx>10</textoffsetx>
-            <visible>!String.IsEmpty(ListItem.Trailer)</visible>
+            <visible>String.IsEmpty(ListItem.Property(raketa.q)) + !String.IsEmpty(ListItem.Trailer)</visible>
           </control>
         </control>
       </control>

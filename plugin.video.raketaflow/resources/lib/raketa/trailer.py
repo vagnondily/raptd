@@ -14,6 +14,7 @@ répond d'abord) : une lecture lancée pendant cette attente s'imbrique dans cel
 peut planter. Le film ne part qu'une fois la bande-annonce partie ou abandonnée.
 """
 
+import os
 import threading
 import time
 
@@ -27,6 +28,9 @@ MUTED = 'raketa.trailer.muted'           # le son de Kodi a été coupé pour el
 # Son rendu : Kodi montre alors sa barre de volume une seconde ; le skin la garde cachée tant que
 # cette propriété est posée, et l'efface quand la barre se ferme (DialogVolumeBar.xml).
 UNMUTING = 'raketa.trailer.unmuting'
+# Gardé aussi sur le disque : Kodi coupé net pendant la bande-annonce sans le son (plantage, box
+# éteinte) restait muet au démarrage suivant, sans rien pour le dire. Le service rend alors le son.
+MUTED_FILE = 'trailer_muted'
 YOUTUBE = 'plugin.video.youtube'
 YOUTUBE_PLAY = 'plugin://plugin.video.youtube/play/?video_id=%s'
 
@@ -76,9 +80,10 @@ def _alive(now=None):
 
 def playing():
     """Une bande-annonce joue (ou va jouer), sa recherche est toujours là, et aucune vraie vidéo n'a
-    été lancée depuis."""
-    return (bool(kodi.HOME.getProperty(PROPERTY)) and not kodi.HOME.getProperty(PLAYING_PROPERTY)
-            and _alive())
+    été lancée depuis. Vaut aussi pour celle lancée depuis la page d'un titre : le service ne la
+    suit pas comme une vraie lecture (pas de sous-titres, pas de reprise, pas d'« À suivre »)."""
+    return page_playing() or (bool(kodi.HOME.getProperty(PROPERTY))
+                              and not kodi.HOME.getProperty(PLAYING_PROPERTY) and _alive())
 
 
 def on_screen():
@@ -120,6 +125,21 @@ def _set_mute(on):
     kodi.jsonrpc('Application.SetMute', {'mute': bool(on)})
 
 
+def _mute_file():
+    return kodi.profile_path(MUTED_FILE)
+
+
+def _note_muted(on):
+    try:
+        if on:
+            with open(_mute_file(), 'w') as handle:
+                handle.write(str(time.time()))
+        elif os.path.exists(_mute_file()):
+            os.remove(_mute_file())
+    except OSError as error:
+        kodi.log('Son de la bande-annonce : %s' % error, xbmc.LOGWARNING)
+
+
 def restore_sound():
     """Rend le son si c'est la bande-annonce qui l'avait coupé (sans faire voir la barre de volume
     de Kodi : MUTED n'est effacé qu'une fois le son rendu, UNMUTING couvre la seconde qui suit)."""
@@ -127,6 +147,21 @@ def restore_sound():
         kodi.HOME.setProperty(UNMUTING, '1')
         _set_mute(False)
         kodi.HOME.clearProperty(MUTED)
+        _note_muted(False)
+
+
+def restore_after_crash():
+    """Démarrage du service : la bande-annonce avait coupé le son et Kodi s'est arrêté net avant de
+    le rendre. True si le son a été rendu."""
+    if kodi.HOME.getProperty(MUTED) or not os.path.exists(_mute_file()):
+        return False
+    _note_muted(False)
+    if not xbmc.getCondVisibility('Player.Muted'):
+        return False
+    kodi.HOME.setProperty(UNMUTING, '1')
+    _set_mute(False)
+    kodi.log('Son rendu : Kodi s\'était arrêté pendant une bande-annonce sans le son')
+    return True
 
 
 def _quiet_youtube():
@@ -248,6 +283,7 @@ class Trailer(object):
             if mode() == SILENT and not xbmc.getCondVisibility('Player.Muted'):
                 kodi.HOME.setProperty(MUTED, '1')   # (avant : la barre de volume reste cachée)
                 kodi.HOME.clearProperty(UNMUTING)
+                _note_muted(True)
                 _set_mute(True)
             self.events = _Events(self.player)
             item = xbmcgui.ListItem(self.work_info.get('title', ''), path=url)
@@ -318,6 +354,59 @@ class Trailer(object):
                 for name in (PROPERTY, BEAT, SHOWN):
                     kodi.HOME.clearProperty(name)
                 restore_sound()
+
+
+# --- Bouton « Bande-annonce » de la page d'un titre (2.18.3) ---------------------------------------
+
+PAGE = 'raketa.page.trailer'        # adresse de la bande-annonce lancée depuis la page d'un titre
+PAGE_BEAT = 'raketa.page.trailer.beat'   # signe de vie de l'appel qui la montre
+
+
+def page_playing(now=None):
+    """La bande-annonce d'une page joue, et l'appel qui la suit est toujours là (Kodi peut le couper
+    net : sans signe de vie depuis 15 s, la lecture suivante est une vraie lecture)."""
+    if not kodi.HOME.getProperty(PAGE) or kodi.HOME.getProperty(PLAYING_PROPERTY):
+        return False
+    try:
+        return (now or time.time()) - float(kodi.HOME.getProperty(PAGE_BEAT) or 0) < STALE
+    except ValueError:
+        return False
+
+
+def for_page(kind, tmdb, has_youtube=None):
+    """Adresse de la bande-annonce d'un film ou d'une série pour sa page, '' sans bande-annonce
+    (fiche TMDB gardée 90 jours ; sans extension YouTube, rien)."""
+    has_youtube = kodi.has_addon(YOUTUBE) if has_youtube is None else has_youtube
+    if not has_youtube or not str(tmdb or '').isdigit():
+        return ''
+    return address(_from_tmdb({'kind': kind, 'tmdb': str(tmdb)}), has_youtube)
+
+
+def play_full(url, player=None, monitor=None, clock=time.time, start_wait=START_WAIT, limit=1800):
+    """Joue la bande-annonce en plein écran et attend qu'elle finisse (ou Retour). True si elle a
+    vraiment démarré. Dans l'appel de Kodi (RunPlugin), jamais dans un fil à part."""
+    player = player or xbmc.Player()
+    monitor = monitor or kodi.monitor()
+    kodi.HOME.setProperty(PAGE_BEAT, str(time.time()))
+    kodi.HOME.setProperty(PAGE, url)
+    try:
+        player.play(url, xbmcgui.ListItem(path=url))
+        begin = clock()
+        started = False
+        while not monitor.abortRequested() and clock() - begin < limit:
+            kodi.HOME.setProperty(PAGE_BEAT, str(time.time()))
+            playing = player.isPlayingVideo()
+            if playing:
+                started = True
+            elif started:
+                break                       # finie, ou Retour
+            elif _close_failure() or clock() - begin > start_wait:
+                break                       # YouTube n'a rien donné
+            monitor.waitForAbort(0.3)
+        return started
+    finally:
+        kodi.HOME.clearProperty(PAGE)
+        kodi.HOME.clearProperty(PAGE_BEAT)
 
 
 def _from_tmdb(work_info):

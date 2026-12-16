@@ -208,6 +208,8 @@
   <!-- Boutons de la page prêts : la liste 5005 est celle de CETTE page (Kodi garde la liste de la
        page d'avant tant que la nouvelle se charge, avec ses boutons et son « Il reste »). -->
   <expression name="RaketaPageReady">!String.IsEmpty(ListItem.Property(raketa.q)) + String.IsEqual(Container(5005).ListItemAbsolute(0).Property(raketa.for),ListItem.Property(raketa.q))</expression>
+  <!-- Bande-annonce de la page ouverte (pas celle de la page d'avant, gardée un instant par Kodi). -->
+  <expression name="RaketaTrailerReady">!String.IsEmpty(ListItem.Property(raketa.q)) + Integer.IsGreater(Container(5006).NumItems,0) + String.IsEqual(Container(5006).ListItemAbsolute(0).Property(raketa.for),ListItem.Property(raketa.q))</expression>
   <variable name="InfoPlayLabel">
     <value condition="$EXP[RaketaPageReady]">$INFO[Container(5005).ListItemAbsolute(0).Label]</value>
     <value>$LOCALIZE[31010]</value>

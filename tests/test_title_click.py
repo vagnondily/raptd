@@ -238,3 +238,76 @@ def test_series_pages_open_on_the_season_and_episode_to_resume():
         assert actions[1].endswith(',absolute)') and actions[-1] == 'SetFocus(21)'
     dialog = open(os.path.join(SKIN, 'DialogVideoInfo.xml'), encoding='utf-8').read()
     assert 'ClearProperty(raketa.infoseason,home)' in dialog and 'ClearProperty(raketa.infoep,home)' in dialog
+
+
+# --- Bouton « Bande-annonce » de la page (2.18.3) --------------------------------------------------
+
+def _info_trailer(monkeypatch, address):
+    added = []
+    monkeypatch.setattr(router.xbmcgui, 'ListItem', _Item)
+    monkeypatch.setattr(router.xbmcplugin, 'addDirectoryItem',
+                        lambda handle, url, item, folder: added.append((url, item, folder)))
+    monkeypatch.setattr(router, '_end', lambda *a, **k: None)
+    monkeypatch.setattr(router, 'T', _french)
+    asked = []
+    monkeypatch.setattr(router.trailer, 'for_page', lambda kind, tmdb: asked.append((kind, tmdb)) or address)
+    query = 'k=tvshow&id=1429&t=Shingeki&y=2013'
+    router.run(['plugin://plugin.video.raketaflow/', '4', '?a=info_trailer&' + query])
+    return added, asked, query
+
+
+def test_the_page_offers_a_trailer_only_when_there_is_one(monkeypatch):
+    added, asked, query = _info_trailer(monkeypatch, 'plugin://plugin.video.youtube/play/?video_id=abc')
+    ((url, item, folder),) = added
+    assert asked == [('show', '1429')]
+    assert item.label == 'Bande-annonce' and item.props['raketa.for'] == query and folder is False
+    assert _query(url) == {'a': 'page_trailer', 'k': 'tvshow', 'id': '1429', 't': 'Shingeki', 'y': '2013'}
+    added, _, _ = _info_trailer(monkeypatch, '')
+    assert added == []                                  # pas de bande-annonce : pas de bouton
+
+
+class _Monitor(object):
+    def abortRequested(self):
+        return False
+
+    def waitForAbort(self, seconds):
+        return False
+
+
+def _page_trailer(monkeypatch, address, played=True):
+    events = []
+    monkeypatch.setattr(router, 'T', _french)
+    monkeypatch.setattr(router.trailer, 'for_page', lambda kind, tmdb: address)
+    monkeypatch.setattr(router.trailer, 'play_full', lambda url: events.append(('play', url)) or played)
+    monkeypatch.setattr(router.xbmc, 'executebuiltin', lambda cmd, *a: events.append(('cmd', cmd)))
+    monkeypatch.setattr(router.xbmc, 'getCondVisibility', lambda cond: False, raising=False)
+    monkeypatch.setattr(router.kodi, 'notify', lambda text, *a, **k: events.append(('notify', text)))
+    monkeypatch.setattr(router.kodi, 'log', lambda *a, **k: None)
+    monkeypatch.setattr(router.kodi, 'monitor', lambda: _Monitor())
+    monkeypatch.setattr(router, 'open_page', lambda params: events.append(('page', params.get('id'))))
+    router.run(['plugin://plugin.video.raketaflow/', '-1', '?a=page_trailer&k=movie&id=603&t=Matrix'])
+    return events
+
+
+def test_the_trailer_button_closes_the_page_plays_then_brings_it_back(monkeypatch):
+    url = 'plugin://plugin.video.youtube/play/?video_id=abc'
+    events = _page_trailer(monkeypatch, url)
+    assert events == [('cmd', 'Dialog.Close(movieinformation,true)'), ('play', url), ('page', '603')]
+    events = _page_trailer(monkeypatch, url, played=False)          # YouTube n'a rien donné
+    assert events[-2:] == [('notify', 'Pas de bande-annonce pour ce titre pour le moment'), ('page', '603')]
+    events = _page_trailer(monkeypatch, '')                          # plus de bande-annonce : la page reste
+    assert events == [('notify', 'Pas de bande-annonce pour ce titre pour le moment')]
+
+
+def test_the_skin_shows_the_trailer_button_only_for_this_page():
+    info = open(os.path.join(SKIN, 'DialogVideoInfo.xml'), encoding='utf-8').read()
+    includes = open(os.path.join(SKIN, 'Includes.xml'), encoding='utf-8').read()
+    assert 'a=info_trailer&amp;$INFO[ListItem.Property(raketa.q)]' in info
+    button = info[info.index('<control type="button" id="23">'):]
+    button = button[:button.index('</control>')]
+    assert 'RunPlugin($ESCINFO[Container(5006).ListItemAbsolute(0).FolderPath])' in button
+    assert '$EXP[RaketaTrailerReady]' in button and '$LOCALIZE[31012]' in button
+    ready = includes[includes.index('<expression name="RaketaTrailerReady">'):]
+    ready = ready[:ready.index('</expression>')]
+    # Kodi garde un moment les éléments de la page d'avant : seul celui de cette page compte.
+    assert 'String.IsEqual(Container(5006).ListItemAbsolute(0).Property(raketa.for),ListItem.Property(raketa.q))' in ready

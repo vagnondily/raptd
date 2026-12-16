@@ -333,9 +333,11 @@ def test_skin_infographic_at_the_bottom_of_the_search_screen():
     top = re.search(r'<left>120</left><top>(\d+)</top>\s*<visible>!String.IsEmpty\(Window\(Home\)'
                     r'\.Property\(raketa\.loading\.net\)\)</visible>', xml)
     assert top and 960 < int(top.group(1)) < 1020           # en bas, sous la ligne d'état
-    skin = _read('tools', 'i18n', 'skin.tsv')
-    for string_id in ('31365', '31366', '31367'):
-        assert re.search(r'^%s\t' % string_id, skin, re.M)
+    # 2.18.3 : une seule ligne discrète (petite police, sans titres « Général / Réception / Envoi »),
+    # sans point « EN DIRECT »
+    strip = xml[top.start():xml.index('<include content="RaketaOrbit">')]
+    assert '<height>32</height>' in strip and 'font13_semi' not in strip and 'font12' not in strip
+    assert '$LOCALIZE[' not in strip and 'raketa.net.live' not in xml
     includes = _read('skin.raketaflow', '1080i', 'Includes.xml')
     assert 'name="RaketaNetRating"' in includes and 'name="RaketaNetColor"' in includes
 
@@ -492,4 +494,6 @@ def test_kodi_volume_bar_stays_hidden_when_raketa_mutes_or_unmutes_the_trailer()
     assert ('<visible>String.IsEmpty(Window(Home).Property(raketa.trailer.muted)) + '
             'String.IsEmpty(Window(Home).Property(raketa.trailer.unmuting))</visible>') in xml
     assert '<onunload>ClearProperty(raketa.trailer.unmuting,home)</onunload>' in xml
-    assert '$LOCALIZE[31368]' in xml and re.search(r'^31368\t', _read('tools', 'i18n', 'skin.tsv'), re.M)
+    # pas de pastille « Son coupé » (prise pour la bande-annonce, qui ne part pas toujours)
+    assert '$LOCALIZE[' in xml and '31368' not in xml
+    assert 'delay="1500" condition="Player.Muted"' in xml
