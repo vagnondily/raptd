@@ -161,6 +161,30 @@ def publish():
         downloads.publish()
     except Exception as error:
         kodi.log('Profil : téléchargements %s' % error)
+    try:
+        publish_ask()
+    except Exception as error:
+        kodi.log('Profil : question au démarrage %s' % error)
+
+
+ASK_SKIN = 'raketa_profile_ask'         # réglage du skin : « Qui regarde ? » s'ouvre au démarrage
+DONE = 'raketa.profile.done'            # démarrage : le profil est choisi (ou pas de question)
+
+
+def asks_at_startup():
+    from . import kodi
+    return len(store().all()) > 1 and kodi.setting_bool('profile_ask', True)
+
+
+def publish_ask():
+    """Le skin sait, avant même que le service démarre, que « Qui regarde ? » va s'ouvrir :
+    l'écran d'ouverture attend ce choix au lieu de montrer l'accueil. Sur une Mi Box 2, le service
+    démarre parfois après 10 s : l'accueil s'ouvrait, on cliquait sur un film, et la question
+    arrivait par-dessus (Kodi pouvait se bloquer)."""
+    import xbmc
+    ask = asks_at_startup()
+    if ask != bool(xbmc.getCondVisibility('Skin.HasSetting(%s)' % ASK_SKIN)):
+        xbmc.executebuiltin(('Skin.SetBool(%s)' if ask else 'Skin.Reset(%s)') % ASK_SKIN)
 
 
 def _ask_pin(profile):

@@ -3599,3 +3599,15 @@ msgstr ""
 msgctxt "#33450"
 msgid "No trailer for this title right now"
 msgstr ""
+
+msgctxt "#33451"
+msgid "LAST SUDDEN STOP OF KODI"
+msgstr ""
+
+msgctxt "#33452"
+msgid "Raketa Flow version: %s"
+msgstr ""
+
+msgctxt "#33453"
+msgid "Last error: %s"
+msgstr ""

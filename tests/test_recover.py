@@ -20,7 +20,7 @@ OLD = time.time() - 3600
 
 
 def _crash_texts(monkeypatch):
-    fake = lambda number: '<%d>' % number + (' %s' if number in (33171, 33172, 33173, 33373, 33374) else '')  # noqa: E731
+    fake = lambda number: '<%d>' % number + (' %s' if number in (33171, 33172, 33173, 33373, 33374, 33452) else '')  # noqa: E731
     monkeypatch.setattr(kodi, 'T', fake)
     monkeypatch.setattr(crashwatch, 'T', fake)
 

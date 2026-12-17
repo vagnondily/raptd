@@ -136,6 +136,11 @@ def reload_settings():
             log('Réglages : menu des affiches changé, %d rangées relues' % perf.restamp_rows())
         except Exception as error:
             log('Réglages : rangées non relues (%s)' % error)
+    try:
+        from . import profiles
+        profiles.publish_ask()                     # « Demander le profil au démarrage » changé
+    except Exception as error:
+        log('Réglages : question du profil (%s)' % error)
 
 
 # Réglages qui changent le menu (appui long) des affiches : les rangées déjà affichées sont relues.

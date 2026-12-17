@@ -280,16 +280,18 @@
       <align>center</align><aligny>center</aligny><font>font12</font><textcolor>mute</textcolor>
       <label>$VAR[RaketaBootStep]</label>
     </control>
-    <!-- OK (ou Retour) : ouvrir l'accueil tout de suite ; la préparation continue en arrière-plan. -->
+    <!-- OK (ou Retour) : ouvrir l'accueil tout de suite ; la préparation continue en arrière-plan.
+         « Qui regarde ? » pas encore répondu : l'accueil attend ce choix (sinon on cliquait sur un
+         film, puis la question arrivait par-dessus) ; la préparation, elle, est sautée. -->
     <control type="button" id="9001">
       <left>0</left><top>0</top><width>1</width><height>1</height>
       <texturefocus></texturefocus><texturenofocus></texturenofocus>
       <onclick>SetProperty(raketa.boot.skip,1,home)</onclick>
-      <onclick>CancelAlarm(raketa_startup,true)</onclick>
-      <onclick>ReplaceWindow($INFO[System.StartupWindow])</onclick>
+      <onclick condition="![$EXP[RaketaProfileWait]]">CancelAlarm(raketa_startup,true)</onclick>
+      <onclick condition="![$EXP[RaketaProfileWait]]">ReplaceWindow($INFO[System.StartupWindow])</onclick>
       <onback>SetProperty(raketa.boot.skip,1,home)</onback>
-      <onback>CancelAlarm(raketa_startup,true)</onback>
-      <onback>ReplaceWindow($INFO[System.StartupWindow])</onback>
+      <onback condition="![$EXP[RaketaProfileWait]]">CancelAlarm(raketa_startup,true)</onback>
+      <onback condition="![$EXP[RaketaProfileWait]]">ReplaceWindow($INFO[System.StartupWindow])</onback>
     </control>
     <control type="label">
       <left>980</left><top>1030</top><width>900</width><height>30</height>

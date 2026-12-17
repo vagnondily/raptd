@@ -742,8 +742,8 @@ def run(argv):
 
 
 def _run(argv, handle, params):
-    resume_flag = len(argv) > 3 and argv[3] == 'resume:true'
     action = params.get('a', '')
+    resume_flag = player.kodi_answer(argv, handle) if action in ('play', 'choose') else None
     widget = params.get('w') == '1'
     kodi.log('action=%s handle=%s' % (action or 'root', handle), xbmc.LOGDEBUG)
 

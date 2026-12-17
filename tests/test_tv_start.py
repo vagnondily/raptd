@@ -24,7 +24,7 @@ OWN_LIST = KODI_DEFAULT.replace('<setting id="m3uUrl" default="true" />',
 
 
 def _texts(monkeypatch):
-    fake = lambda number: '<%d>' % number + (' %s' if number in (33171, 33172, 33173) else '')  # noqa: E731
+    fake = lambda number: '<%d>' % number + (' %s' if number in (33171, 33172, 33173, 33452) else '')  # noqa: E731
     monkeypatch.setattr(kodi, 'T', fake)
     monkeypatch.setattr(crashwatch, 'T', fake)
 

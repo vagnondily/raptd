@@ -35,6 +35,21 @@ TOUCH_MENU_ID = 1181
 # Retour remet la sélection du menu sur la rubrique affichée (une rubrique ouverte par une tuile
 # « Explorer » ou par la recherche n'y laissait pas sa marque : le menu montrait l'ancienne).
 MENU_BACK = '        <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>'
+# Titre de Raketa Flow lancé sans sa page (« Continuer à regarder », épisodes, téléchargements, ou
+# réglage « lancer dès le clic ») : PlayMedia « noresume », sans la question « Reprendre ? » de Kodi
+# (qui garde son propre point de reprise, et la pose à chaque PlayMedia sans cette option). Raketa
+# Flow pose la sienne : une seule question, pas deux.
+PLAY_DIRECT = ('        <onclick condition="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true)'
+               ' + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)'
+               ' + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]">'
+               'PlayMedia($ESCINFO[ListItem.FolderPath],noresume)</onclick>')
+
+# Démarrage : « Qui regarde ? » va s'ouvrir et le profil n'est pas encore choisi (le même texte que
+# l'expression RaketaProfileWait d'Includes.xml, que les timers ne savent pas lire).
+PROFILE_WAIT = ('Skin.HasSetting(raketa_profile_ask) + String.IsEmpty(Window(Home).Property(raketa.profile.done))'
+                ' + [!String.IsEmpty(Window(Home).Property(raketa.boot))'
+                ' | !Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),20)]')
+
 ROW_NAV = ['        <onleft>9000</onleft>', MENU_BACK]
 # Accueil tactile (touch_home) : pastilles des catalogues et grille du catalogue choisi.
 PILLS, GRID = 5900, 5950
@@ -328,6 +343,7 @@ def tile_list(n):
         # Un clic sur un film ou une série ouvre sa page (Lecture, saisons, saga…) ; « Continuer » et
         # « Téléchargements » n'ont pas raketa.page : le clic y reprend la lecture.
         '        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>',
+        PLAY_DIRECT,
     ] + ROW_NAV + [
         # Chargement progressif : atteindre la rangée n charge les rangées jusqu'à n + 2.
         '        <onfocus condition="Integer.IsLess(%s,%d)">SetProperty(raketa.depth,%d,home)</onfocus>'
@@ -489,6 +505,7 @@ def touch_home():
             '        <onup>SetProperty(raketa.pills,1,home)</onup><onup>%d</onup>' % PILLS,
             '        <onleft>9093</onleft>',
             '        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>',
+            PLAY_DIRECT,
             '        <onfocus>ClearProperty(raketa.pills,home)</onfocus>'] + TOUCH_BACK + [
             # pendant le chargement d'un autre catalogue, les anciennes affiches s'estompent
             '        <animation effect="fade" start="100" end="25" time="150" condition="Container(%d).IsUpdating">'
@@ -712,6 +729,8 @@ def timers():
     # Écran d'ouverture : l'accueil s'ouvre quand le service a préparé ses rangées (barre et
     # pourcentage à l'écran). Filets : sans aucun signe du service après 10 s, ou au bout de 50 s,
     # l'accueil s'ouvre quand même ; OK sur la télécommande l'ouvre tout de suite.
+    # Avec plusieurs profils (« Qui regarde ? » au démarrage), l'accueil attend le choix du profil :
+    # le service a jusqu'à 60 s pour démarrer (Mi Box 2), sinon l'alarme de 2 min reste le filet.
     out += ['  <timer>',
             '    <name>raketa_startup</name>',
             '    <description>Ouverture : accueil dès que Raketa Flow est prêt</description>',
@@ -720,9 +739,14 @@ def timers():
             ' | [!String.IsEmpty(Window(Home).Property(raketa.boot.done))'
             ' + Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),0)]'
             ' | [String.IsEmpty(Window(Home).Property(raketa.boot))'
-            ' + Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),10)]'
+            ' + Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),10)'
+            ' + !Skin.HasSetting(raketa_profile_ask)]'
+            ' | [String.IsEmpty(Window(Home).Property(raketa.boot))'
+            ' + Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),60)]'
             ' | [Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),50)'
-            ' + String.IsEmpty(Window(Home).Property(raketa.profile.picking))]</stop>',
+            ' + String.IsEmpty(Window(Home).Property(raketa.profile.picking))'
+            # pas de $EXP ici : Kodi ne les remplace que dans les fenêtres (voir RaketaProfileWait)
+            ' + ![' + PROFILE_WAIT + ']]</stop>',
             '    <onstop condition="Window.IsActive(startup)">CancelAlarm(raketa_startup,true)</onstop>',
             '    <onstop condition="Window.IsActive(startup)">ReplaceWindow($INFO[System.StartupWindow])</onstop>',
             '  </timer>']

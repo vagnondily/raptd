@@ -3599,3 +3599,15 @@ msgstr "Bande-annonce"
 msgctxt "#33450"
 msgid "No trailer for this title right now"
 msgstr "Pas de bande-annonce pour ce titre pour le moment"
+
+msgctxt "#33451"
+msgid "LAST SUDDEN STOP OF KODI"
+msgstr "DERNIER ARRÊT BRUSQUE DE KODI"
+
+msgctxt "#33452"
+msgid "Raketa Flow version: %s"
+msgstr "Version de Raketa Flow : %s"
+
+msgctxt "#33453"
+msgid "Last error: %s"
+msgstr "Dernière erreur : %s"

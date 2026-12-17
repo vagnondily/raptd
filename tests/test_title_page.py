@@ -126,7 +126,8 @@ def test_play_buttons_read_their_address_before_closing_the_page():
     controls = {c.get('id'): c for c in _dialog().iter('control') if c.get('id')}
     for bid, pos in (('21', 0), ('22', 1)):
         clicks = [c.text for c in controls[bid].findall('onclick')]
-        assert clicks == ['PlayMedia($ESCINFO[Container(5005).ListItemAbsolute(%d).FolderPath])' % pos,
+        # « noresume » : Kodi ne pose pas sa propre question « Reprendre ? » (2.18.5)
+        assert clicks == ['PlayMedia($ESCINFO[Container(5005).ListItemAbsolute(%d).FolderPath],noresume)' % pos,
                           'Dialog.Close(movieinformation)']
     # Chaque page s'ouvre sur Lecture / Continuer, jamais sur le bouton choisi la fois d'avant.
     group = controls['100'].find('defaultcontrol')

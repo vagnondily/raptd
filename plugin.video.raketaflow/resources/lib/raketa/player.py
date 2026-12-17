@@ -641,6 +641,51 @@ def chosen_start(params, key):
     return None
 
 
+# Action d'un clic dans Kodi (Réglages › Médias › Vidéos) : 0 choisir, 1 lire ou reprendre, 5 lire
+# du début. Avec 0 et 1, Kodi pose sa propre question « Reprendre à… / Lire du début ».
+KODI_ASKS = (0, 1)
+KODI_FROM_START = 5
+
+
+def kodi_answer(argv, handle):
+    """Kodi a déjà répondu à « Reprendre ? » avec son propre point de reprise : 'resume' ou 'start'.
+    None : Kodi n'a rien demandé, Raketa Flow pose sa question (sinon deux questions de suite).
+    - « resume:true » : Kodi reprend (choisi dans sa question, ou réglé pour toujours reprendre) ;
+    - « resume:false » sur un titre que Kodi savait reprendre, cliqué dans la fenêtre Vidéos :
+      l'utilisateur a choisi « Lire du début » (Kodi passe aussi « resume:false » quand il ne
+      demande rien, d'où la vérification du titre cliqué)."""
+    if handle is None or handle < 0:               # RunPlugin, PlayMedia du skin : Kodi ne demande rien
+        return None
+    flag = argv[3] if len(argv) > 3 else ''
+    if flag == 'resume:true':
+        return 'resume'
+    if flag != 'resume:false':
+        return None
+    try:
+        if not xbmc.getCondVisibility('Window.IsActive(videos) + ListItem.IsResumable'):
+            return None
+        url = (argv[0] or '') + (argv[2] if len(argv) > 2 else '')
+        if xbmc.getInfoLabel('ListItem.FileNameAndPath') != url:
+            return None
+        action = (kodi.jsonrpc('Settings.GetSettingValue', {'setting': 'myvideos.selectaction'}) or {}).get('value')
+    except Exception as error:                     # jamais bloquant : Raketa Flow demande
+        kodi.log('Reprise : %s' % error, xbmc.LOGDEBUG)
+        return None
+    return 'start' if action in KODI_ASKS + (KODI_FROM_START,) else None
+
+
+def start_position(params, key, work_info, kodi_resume=None):
+    """Départ de la lecture : choisi sur la page du titre, déjà répondu dans la question de Kodi,
+    sinon la question « Reprendre ? » de Raketa Flow. None : Retour à la question, rien ne se lance."""
+    start = chosen_start(params, key)
+    if start is not None:
+        return start
+    if kodi_resume in ('resume', 'start'):
+        kodi.log('Reprise : réponse de Kodi (%s), sans deuxième question' % kodi_resume)
+        return _saved_resume(key) if kodi_resume == 'resume' else 0
+    return _resume_position(key, work_info)
+
+
 def _resume_position(key, work_info=None):
     """Reprendre (avec l'heure) ou recommencer : au choix."""
     mode = kodi.setting_int('resume_mode', 1)    # 0 toujours reprendre, 1 demander, 2 jamais
@@ -876,9 +921,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
         return
     kodi.HOME.setProperty(LAST_REQUEST, '%.3f' % time.time())
     if resume_at is None:
-        resume_at = chosen_start(params, key)
-    if resume_at is None:
-        resume_at = _resume_position(key, work_info)
+        resume_at = start_position(params, key, work_info, kodi_resume_flag)
     if resume_at is None:
         _fail(handle, None)
         return

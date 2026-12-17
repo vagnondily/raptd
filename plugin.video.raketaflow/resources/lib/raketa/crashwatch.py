@@ -19,6 +19,9 @@ LOW_MEMORY_MB = 90         # en dessous, les travaux de fond attendent (la box e
 RECENT_ERRORS = 120        # s : seules les erreurs des 2 dernières minutes avant l'arrêt comptent
 UNUSED_GAP = 30 * 60       # s : relancé si longtemps après son dernier signe de vie, Kodi ne servait plus
 UNUSED_IDLE = 5 * 60       # s sans touche au dernier signe de vie : Kodi était laissé de côté
+KEEP_LOUD = 3 * 86400      # s : un vrai arrêt brusque reste lisible, pas remplacé par un arrêt sans gravité
+BRIEF_ERRORS = 2           # dernières erreurs reprises dans « En bref »
+LOG_PREFIX = re.compile(r'^\s*(?:\d{4}-\d\d-\d\d )?(\d\d:\d\d:\d\d)(?:\.\d+)?\s+T:\d+\s+\w+\s*<[^>]*>:\s*')
 STAMP = re.compile(r'(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)')
 CLEAN_MARKS = ('Exiting the application', 'application stopped', 'Application stopped')
 ERROR_LINE = re.compile(r'\b(error|fatal|critical)\s*<|Traceback|Segmentation|SIGSEGV|SIGABRT|'
@@ -146,6 +149,9 @@ def analyse(lines, flag):
         report.append(T(33172) % flag['doing'])
     if flag.get('free_mb'):
         report.append(T(33173) % flag['free_mb'])
+    if flag.get('version'):
+        # (un arrêt juste après une mise à jour se voit tout de suite)
+        report.append(T(33452) % flag['version'])
     end = _stamp(tail[-1]) if tail else None
     errors = [line for line in tail if ERROR_LINE.search(line)
               and (end is None or (_stamp(line) or end) >= end - RECENT_ERRORS)][-12:]
@@ -157,6 +163,33 @@ def analyse(lines, flag):
     report.append(T(33176))
     report.extend('  ' + line[:220] for line in tail[-8:])
     return report
+
+
+def _short(line, limit=160):
+    """Ligne du journal de Kodi sans date ni fil (« 21:01:55 ERROR: … ») : lisible sur la TV."""
+    line = line.strip()
+    found = LOG_PREFIX.match(line)
+    if found:
+        line = '%s %s' % (found.group(1), line[found.end():])
+    return line[:limit]
+
+
+def brief(text, errors=BRIEF_ERRORS):
+    """Lignes clés d'un rapport d'arrêt pour « En bref » (après sa 1re ligne) : ce qui tournait,
+    la mémoire, la version, puis les dernières erreurs du journal de Kodi (ou « aucune erreur »).
+    Lu sur le texte du rapport : les lignes du journal y sont en retrait, après leur titre ;
+    deux blocs en retrait = les erreurs, puis la fin du journal."""
+    lines = [line for line in (text or '').splitlines()[1:] if line.strip()]
+    heads, blocks = [], {}               # blocks : rang du titre -> ses lignes en retrait
+    for line in lines:
+        if not line.startswith('  '):
+            heads.append(line)
+        elif heads:
+            blocks.setdefault(len(heads) - 1, []).append(line)
+    out = [head for at, head in enumerate(heads) if at not in blocks]   # ce qui tournait, mémoire…
+    if len(blocks) >= 2:                 # « Dernières erreurs » puis « Fin du journal »
+        out.extend(T(33453) % _short(line) for line in blocks[min(blocks)][-errors:])
+    return out
 
 
 def _stamp(line):
@@ -193,6 +226,11 @@ def start(now=None, report=True):
         # journal (détails), hors du résumé « En bref ».
         when = previous.get('beat') or previous.get('started') or now
         report = [T(33425) % time.strftime('%d/%m %H:%M', time.localtime(when))] + report[1:]
+        if _recent_loud_report(now):
+            # Un vrai arrêt brusque de moins de 3 jours reste à lire (on vient peut-être d'en
+            # envoyer la photo) : celui-ci, sans gravité, ne le remplace pas.
+            kodi.log('Arrêt précédent (sans gravité, rapport précédent gardé) : %s' % report[0])
+            return False
         _write_report(report, quiet=True)
         kodi.log('Arrêt précédent : %s' % report[0])
         report = []
@@ -228,6 +266,13 @@ def _write_report(lines, quiet):
             os.remove(quiet_path())
     except (IOError, OSError):
         pass
+
+
+def _recent_loud_report(now):
+    try:
+        return not last_stop_was_quiet() and now - os.path.getmtime(report_path()) < KEEP_LOUD
+    except OSError:
+        return False
 
 
 def last_stop_was_quiet():

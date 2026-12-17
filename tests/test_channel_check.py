@@ -204,7 +204,7 @@ def test_elementum_starts_as_a_library_when_android_refuses_its_program(monkeypa
 # --- Kodi fermé pendant qu'il ne servait pas ------------------------------------------------------
 
 def _quiet_texts(monkeypatch):
-    fake = lambda number: '<%d>' % number + (' %s' if number in (33171, 33172, 33173, 33425) else '')  # noqa: E731
+    fake = lambda number: '<%d>' % number + (' %s' if number in (33171, 33172, 33173, 33425, 33452) else '')  # noqa: E731
     monkeypatch.setattr(kodi, 'T', fake)
     monkeypatch.setattr(crashwatch, 'T', fake)
 

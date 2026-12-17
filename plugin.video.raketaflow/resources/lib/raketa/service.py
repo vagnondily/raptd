@@ -1074,6 +1074,11 @@ class Service(object):
         except Exception as error:
             kodi.log('Son de la bande-annonce : %s' % error, xbmc.LOGWARNING)
         try:
+            from . import profiles
+            profiles.publish_ask()         # le skin sait si « Qui regarde ? » s'ouvrira au démarrage
+        except Exception as error:
+            kodi.log('Profils, question au démarrage : %s' % error, xbmc.LOGWARNING)
+        try:
             from . import sync
             sync.publish_state()           # « État du partage » à jour dans les réglages
         except Exception as error:
@@ -1165,6 +1170,7 @@ class Service(object):
         """Vrai démarrage de Kodi : écran d'ouverture, profil, accueil préparé."""
         kodi.HOME.clearProperty('raketa.boot.done')
         kodi.HOME.clearProperty('raketa.boot.skip')
+        kodi.HOME.clearProperty('raketa.profile.done')
         try:
             from . import perf
             perf.detect_touch()            # téléphone ou tablette : commandes tactiles dès le début
@@ -1179,12 +1185,14 @@ class Service(object):
         try:
             from . import profiles
             profiles.publish()                    # profil actif (accueil Enfants, rangées perso)
-            if len(profiles.store().all()) > 1 and kodi.setting_bool('profile_ask', True):
+            if profiles.asks_at_startup():
                 kodi.HOME.setProperty(profiles.PICKING, '1')
                 xbmc.executebuiltin('RunPlugin(plugin://plugin.video.raketaflow/?a=profiles&startup=1)')
                 _wait_for_profile(self.monitor)   # l'accueil est préparé pour le profil choisi
         except Exception as error:
             kodi.log('Profils : %s' % error, xbmc.LOGWARNING)
+        # L'écran d'ouverture ne montre l'accueil qu'après le choix du profil (voir profiles.publish_ask)
+        kodi.HOME.setProperty('raketa.profile.done', '1')
         try:
             from . import extensions, lists
             lists.publish()

@@ -207,6 +207,10 @@
   <!-- Page d'un titre : « Lecture » tant que ses boutons chargent, puis « Continuer S2 · É5 »… -->
   <!-- Boutons de la page prêts : la liste 5005 est celle de CETTE page (Kodi garde la liste de la
        page d'avant tant que la nouvelle se charge, avec ses boutons et son « Il reste »). -->
+  <!-- Démarrage : « Qui regarde ? » va s'ouvrir (plusieurs profils) et le profil n'est pas encore
+       choisi. L'écran d'ouverture reste devant l'accueil, sauf si le service ne se montre pas
+       (plus de 20 s sans rien) : on ne bloque jamais Kodi. -->
+  <expression name="RaketaProfileWait">Skin.HasSetting(raketa_profile_ask) + String.IsEmpty(Window(Home).Property(raketa.profile.done)) + [!String.IsEmpty(Window(Home).Property(raketa.boot)) | !Integer.IsGreater(Skin.TimerElapsedSecs(raketa_startup),20)]</expression>
   <expression name="RaketaPageReady">!String.IsEmpty(ListItem.Property(raketa.q)) + String.IsEqual(Container(5005).ListItemAbsolute(0).Property(raketa.for),ListItem.Property(raketa.q))</expression>
   <!-- Bande-annonce de la page ouverte (pas celle de la page d'avant, gardée un instant par Kodi). -->
   <expression name="RaketaTrailerReady">!String.IsEmpty(ListItem.Property(raketa.q)) + Integer.IsGreater(Container(5006).NumItems,0) + String.IsEqual(Container(5006).ListItemAbsolute(0).Property(raketa.for),ListItem.Property(raketa.q))</expression>
@@ -725,12 +729,13 @@
 
   <!-- Page d'un titre : clic sur un titre de la saga ou de « Tu pourrais aimer » : sa page à son
        tour (« a=page »), ou la lecture si le réglage « Lancer la lecture dès le clic » est choisi.
-       Kodi laisserait la page par-dessus la vidéo : on la ferme d'abord. -->
+       Kodi laisserait la page par-dessus la vidéo : on la ferme d'abord. « noresume » : une seule
+       question « Reprendre ? », celle de Raketa Flow. -->
   <include name="InfoTitleClick">
     <onclick>Dialog.Close(movieinformation)</onclick>
     <onclick condition="!String.IsEmpty(ListItem.Property(raketa.q)) + !Skin.HasSetting(raketa_click_play)">RunPlugin(plugin://plugin.video.raketaflow/?a=page&amp;$INFO[ListItem.Property(raketa.q)])</onclick>
     <onclick condition="[String.IsEmpty(ListItem.Property(raketa.q)) | Skin.HasSetting(raketa_click_play)] + ListItem.IsFolder">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath],return)</onclick>
-    <onclick condition="[String.IsEmpty(ListItem.Property(raketa.q)) | Skin.HasSetting(raketa_click_play)] + !ListItem.IsFolder">PlayMedia($ESCINFO[ListItem.FolderPath])</onclick>
+    <onclick condition="[String.IsEmpty(ListItem.Property(raketa.q)) | Skin.HasSetting(raketa_click_play)] + !ListItem.IsFolder">PlayMedia($ESCINFO[ListItem.FolderPath],noresume)</onclick>
   </include>
 
   <!-- Épisode dans la page d'une série : image, « 3. Le retour », durée, résumé ; « Vu » ou avancement. -->

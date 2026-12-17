@@ -482,7 +482,7 @@ def _iptv_scan(background=False, interactive=False):
         should_stop=lambda: screen.stop,
         # une vidéo démarre pendant l'analyse en arrière-plan : on lui laisse tout le débit ;
         # mémoire de la box presque pleine : on attend (sinon Android ferme Kodi)
-        should_pause=lambda: (screen.background and kodi.playing()) or _memory_tight(),
+        should_pause=lambda: (screen.background and (kodi.playing() or _video_starting())) or _memory_tight(),
         online=network_check(sources), offline_changed=offline_changed,
         sleep=lambda seconds: _nap(seconds, lambda: screen.stop or screen.monitor.abortRequested())))
     worker.daemon = True
@@ -590,6 +590,27 @@ def _iptv_scan(background=False, interactive=False):
 
 
 _TIGHT = {'since': 0}
+
+
+def _video_starting(clock=time.time):
+    """Un film ou une chaîne se cherche ou démarre : écran de recherche des liens de Raketa Flow,
+    ou « Chargement… » de Kodi pendant l'ouverture du lien. Les tests de chaînes attendent : sur
+    une petite box, ils prenaient le débit et le processeur à la vidéo qui démarre."""
+    try:
+        busy = bool(kodi.HOME.getProperty('raketa.loading.title')) or \
+            bool(xbmc.getCondVisibility(kodi.KODI_WAITING))
+    except Exception:                          # jamais bloquant pour l'analyse
+        busy = False
+    if busy and not _STARTING['since']:
+        _STARTING['since'] = clock()
+        kodi.log('Analyse TV : une vidéo démarre, tests de chaînes en pause')
+    elif not busy and _STARTING['since']:
+        kodi.log('Analyse TV : reprise des tests après %d s' % int(clock() - _STARTING['since']))
+        _STARTING['since'] = 0
+    return busy
+
+
+_STARTING = {'since': 0}
 
 
 def _memory_tight(clock=time.time):
