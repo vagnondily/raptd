@@ -695,10 +695,13 @@ def skip_forward(seconds=85):
     except ValueError:
         known_end = 0
     kodi.HOME.setProperty(nextup.INTRO_SKIPPED, '1')      # intro passée : le bouton s'en va
-    if known_end > position + 2:
-        xbmc_player.seekTime(known_end)
+    try:
+        if known_end > position + 2:
+            xbmc_player.seekTime(known_end)
+            return
+        xbmc_player.seekTime(position + seconds)
+    except RuntimeError:                                   # vidéo arrêtée entre-temps
         return
-    xbmc_player.seekTime(position + seconds)
     info = player._playing_info()
     if info.get('show_key') and position < 15 * 60:
         player.intro_memory().remember(info['show_key'], position, position + seconds)

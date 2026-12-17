@@ -3329,8 +3329,8 @@ msgid "Problem with \"%s\". Details: Settings › Box and performance › Raketa
 msgstr "Souci avec « %s ». Détails : Réglages › Box et performances › Journal de Raketa Flow"
 
 msgctxt "#33383"
-msgid "TV add-on %s could not reach its server (%d tries) and kept the TV stuck: turned off (Add-ons › My add-ons › PVR clients to turn it back on)"
-msgstr "L'extension TV %s ne trouvait pas son serveur (%d essais) et bloquait la TV : désactivée (Extensions › Mes extensions › Clients PVR pour la rallumer)"
+msgid "TV add-on %s could not reach its server (%d tries) and kept Kodi's TV stuck: turned off. Raketa Flow's channels are not affected (Add-ons › My add-ons › PVR clients to turn it back on)"
+msgstr "L'extension TV %s ne trouvait pas son serveur (%d essais) et bloquait la TV de Kodi : désactivée. Les chaînes de Raketa Flow ne sont pas touchées (Extensions › Mes extensions › Clients PVR pour la rallumer)"
 
 msgctxt "#33384"
 msgid "TV add-on \"%s\" could not reach its server: turned off"
@@ -3611,3 +3611,7 @@ msgstr "Version de Raketa Flow : %s"
 msgctxt "#33453"
 msgid "Last error: %s"
 msgstr "Dernière erreur : %s"
+
+msgctxt "#33454"
+msgid "EARLIER REPAIRS AND ERRORS (over 24 h ago, already handled)"
+msgstr "RÉPARATIONS ET ERREURS PLUS ANCIENNES (plus de 24 h, déjà traitées)"

@@ -390,7 +390,7 @@ def show_log():
     lines = problems.read_tail(path)
     parts = ['Raketa Flow %s' % kodi.ADDON.getAddonInfo('version')]
     stop = crashwatch.last_report()     # dernier arrêt brusque de Kodi : sa 1re ligne dans « En bref »
-    brief = problems.summary(lines, enabled=kodi.addon_enabled)
+    brief = problems.summary(lines, enabled=kodi.addon_enabled, recent=problems.RECENT)
     if stop and not crashwatch.last_stop_was_quiet():   # Kodi fermé pendant qu'il ne servait pas : rien à dire
         # Ce qui tournait et les dernières erreurs tout de suite : une seule photo de l'écran suffit.
         brief = (['• ' + stop.splitlines()[0]] + ['   ' + line for line in crashwatch.brief(stop)]
@@ -400,6 +400,9 @@ def show_log():
         # Le rapport complet juste après le résumé, avant les 250 lignes pour les développeurs
         # (tout en bas, la télécommande ne permettait pas d'y descendre).
         parts.append('%s\n%s' % (T(33451), stop))
+    older = problems.earlier()
+    if older:                           # déjà réglé (plus de 24 h) : rien à faire
+        parts.append('%s\n%s' % (T(33454), '\n'.join(older)))
     parts.append('%s\n%s' % (T(33392), '\n'.join(problems.raw_lines(lines)) or '-'))
     parts.append(path)
     xbmcgui.Dialog().textviewer(T(32965), '\n\n'.join(parts), usemono=True)

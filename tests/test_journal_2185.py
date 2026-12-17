@@ -61,6 +61,7 @@ def test_the_full_report_comes_right_after_the_summary(monkeypatch):
     monkeypatch.setattr(problems, 'kodi_log_path', lambda: '/box/kodi.log')
     monkeypatch.setattr(problems, 'read_tail', lambda path, *a: LOG * 80)
     monkeypatch.setattr(problems, 'summary', lambda lines, **k: ['• 14/12 21:07 · TV'])
+    monkeypatch.setattr(problems, 'earlier', lambda: [])
     monkeypatch.setattr(kodi.ADDON, 'getAddonInfo', lambda key: '2.18.5', raising=False)
     perf.show_log()
     text = shown[0]

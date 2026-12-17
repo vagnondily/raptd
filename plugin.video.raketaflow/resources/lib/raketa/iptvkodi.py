@@ -414,6 +414,9 @@ def _iptv_scan(background=False, interactive=False):
     # qu'aux autres. Un second plafond, plus large, garde une TV légère sur une petite box.
     unique, skipped = plan_tests(unique, favourites, lang, limit, ready_cap(), starred)
     total = len(unique)
+    # Chaînes déjà vérifiées par GitHub : rien à tester. Le compteur ne montre que les vrais tests
+    # (« 5501/5988 » comptait aussi les 4 800 chaînes déjà prêtes et semblait ne jamais finir).
+    verified = sum(1 for c in unique if 'checked' in (c.get('probe') or {}))
     done_count = [0]
     restored = restore_probes(unique, resume) if resume else 0
     if restored:
@@ -425,7 +428,8 @@ def _iptv_scan(background=False, interactive=False):
     def progress(done, count):
         done_count[0] = done
         if not saved['offline']:
-            screen.set(5 + int(90 * done / max(1, count)), T(32605) % (done, count))
+            tests, real = max(0, done - verified), max(0, count - verified)
+            screen.set(5 + int(90 * tests / max(1, real)), T(32605) % (tests, real))
 
     def offline_changed(is_offline):
         saved['offline'] = is_offline

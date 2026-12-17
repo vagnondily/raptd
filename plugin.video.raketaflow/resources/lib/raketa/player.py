@@ -501,7 +501,11 @@ def _seek_to(position):
             break
         if attempt == 0:
             kodi.notify(T(32300) % fmt_time(position), ms=2500)
-        player.seekTime(target)
+        try:
+            player.seekTime(target)
+        except RuntimeError:                     # vidéo arrêtée entre-temps (Retour, flux coupé)
+            kodi.log('Reprise : la vidéo s\'est arrêtée avant le saut')
+            return
         monitor.waitForAbort(2.5)
     kodi.log('Reprise impossible à %ds' % position)
 

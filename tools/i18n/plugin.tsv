@@ -830,7 +830,7 @@
 33380	%s, line %d	%s, ligne %d
 33381	the home screen	l'accueil
 33382	Problem with "%s". Details: Settings › Box and performance › Raketa Flow log	Souci avec « %s ». Détails : Réglages › Box et performances › Journal de Raketa Flow
-33383	TV add-on %s could not reach its server (%d tries) and kept the TV stuck: turned off (Add-ons › My add-ons › PVR clients to turn it back on)	L'extension TV %s ne trouvait pas son serveur (%d essais) et bloquait la TV : désactivée (Extensions › Mes extensions › Clients PVR pour la rallumer)
+33383	TV add-on %s could not reach its server (%d tries) and kept Kodi's TV stuck: turned off. Raketa Flow's channels are not affected (Add-ons › My add-ons › PVR clients to turn it back on)	L'extension TV %s ne trouvait pas son serveur (%d essais) et bloquait la TV de Kodi : désactivée. Les chaînes de Raketa Flow ne sont pas touchées (Extensions › Mes extensions › Clients PVR pour la rallumer)
 33384	TV add-on "%s" could not reach its server: turned off	L'extension TV « %s » ne trouvait pas son serveur : désactivée
 33385	%s · "%s": %s (%s · version %s)	%s · « %s » : %s (%s · version %s)
 33386	Add-on %s: %s (%d times)	Extension %s : %s (%d fois)
@@ -901,3 +901,4 @@
 33451	LAST SUDDEN STOP OF KODI	DERNIER ARRÊT BRUSQUE DE KODI
 33452	Raketa Flow version: %s	Version de Raketa Flow : %s
 33453	Last error: %s	Dernière erreur : %s
+33454	EARLIER REPAIRS AND ERRORS (over 24 h ago, already handled)	RÉPARATIONS ET ERREURS PLUS ANCIENNES (plus de 24 h, déjà traitées)

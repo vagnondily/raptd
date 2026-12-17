@@ -3329,7 +3329,7 @@ msgid "Problem with \"%s\". Details: Settings › Box and performance › Raketa
 msgstr ""
 
 msgctxt "#33383"
-msgid "TV add-on %s could not reach its server (%d tries) and kept the TV stuck: turned off (Add-ons › My add-ons › PVR clients to turn it back on)"
+msgid "TV add-on %s could not reach its server (%d tries) and kept Kodi's TV stuck: turned off. Raketa Flow's channels are not affected (Add-ons › My add-ons › PVR clients to turn it back on)"
 msgstr ""
 
 msgctxt "#33384"
@@ -3610,4 +3610,8 @@ msgstr ""
 
 msgctxt "#33453"
 msgid "Last error: %s"
+msgstr ""
+
+msgctxt "#33454"
+msgid "EARLIER REPAIRS AND ERRORS (over 24 h ago, already handled)"
 msgstr ""

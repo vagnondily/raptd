@@ -32,6 +32,7 @@ PVR_LINE = re.compile(r'AddOnLog: (pvr\.[\w.]+): (.*)')
 # Connexion réussie après des échecs (Wi-Fi revenu après la veille) : les échecs d'avant ne comptent plus.
 PVR_SUCCESS = re.compile(r"(?<!not )(?<!n't )\b(connected to|connection (established|restored|successful)"
                          r"|logged in|login successful|successfully connected)\b", re.I)
+RECENT = 86400                # « En bref » : réparations et erreurs des dernières 24 h seulement
 PVR_SEEN = 'raketa.pvrguard.seen'   # heure de la dernière ligne du journal déjà regardée
 STAMP = re.compile(r'^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(\.\d+)?)')
 PVR_FAILURE = re.compile(r"(unable to|could not|couldn't|cannot|can't|failed to) (open|connect|reach|log ?in)"
@@ -247,18 +248,46 @@ def _python_errors(lines):
     return found
 
 
-def summary(lines, errors=None, done=None, now=None, enabled=None):
+def _day_time(entry):
+    return time.strftime('%d/%m %H:%M', time.localtime(entry.get('time', 0)))
+
+
+def _fix_line(entry):
+    return '• %s · %s' % (_day_time(entry), entry.get('text', ''))
+
+
+def _error_line(entry):
+    return '• ' + T(33385) % (_day_time(entry), entry.get('what', ''), entry.get('error', ''),
+                              entry.get('where', ''), entry.get('version', ''))
+
+
+def _split(entries, now, recent):
+    """(récentes, plus anciennes) : sans durée, tout est récent."""
+    if not recent:
+        return list(entries), []
+    new = [e for e in entries if now - e.get('time', 0) < recent]
+    return new, [e for e in entries if now - e.get('time', 0) >= recent]
+
+
+def earlier(errors=None, done=None, now=None, recent=RECENT):
+    """Réparations et erreurs de plus de 24 h : déjà réglées, elles ne sont plus « En bref » (une
+    extension TV éteinte il y a 3 jours y passait pour un problème en cours)."""
+    now = now or time.time()
+    old_done = _split(done if done is not None else fixes(), now, recent)[1]
+    old_errors = _split(errors if errors is not None else recorded(), now, recent)[1]
+    return [_fix_line(e) for e in reversed(old_done)] + [_error_line(e) for e in reversed(old_errors)]
+
+
+def summary(lines, errors=None, done=None, now=None, enabled=None, recent=None):
     """Lignes en clair : ce que Raketa Flow a réparé, ses erreurs, puis ce que la fin du journal
-    de Kodi montre (extensions en erreur, extensions TV qui échouent, sites injoignables)."""
+    de Kodi montre (extensions en erreur, extensions TV qui échouent, sites injoignables).
+    recent : seulement les réparations et erreurs plus jeunes (secondes), les autres vont à earlier()."""
     now = now or time.time()
     out = []
-    for entry in reversed(done if done is not None else fixes()):
-        out.append('• %s · %s' % (time.strftime('%d/%m %H:%M', time.localtime(entry.get('time', 0))),
-                                  entry.get('text', '')))
-    for entry in reversed(errors if errors is not None else recorded()):
-        out.append('• ' + T(33385) % (time.strftime('%d/%m %H:%M', time.localtime(entry.get('time', 0))),
-                                      entry.get('what', ''), entry.get('error', ''),
-                                      entry.get('where', ''), entry.get('version', '')))
+    for entry in reversed(_split(done if done is not None else fixes(), now, recent)[0]):
+        out.append(_fix_line(entry))
+    for entry in reversed(_split(errors if errors is not None else recorded(), now, recent)[0]):
+        out.append(_error_line(entry))
     grouped = {}
     for addon, cause in _python_errors(lines):
         if addon == kodi.ADDON_ID:
