@@ -3217,8 +3217,8 @@ msgid "Show the sharing code"
 msgstr "Voir le code de partage"
 
 msgctxt "#33351"
-msgid "Box sharing: the sharing code changed, link this box again"
-msgstr "Partage entre box : le code de partage a changé, relie cette box à nouveau"
+msgid "Box sharing: the sharing code was changed on another box. Link this box again: only the new code is asked"
+msgstr "Partage entre box : le code de partage a changé sur une autre box. Relie cette box : seul le nouveau code est demandé"
 
 msgctxt "#33352"
 msgid "This box is not linked: it needs the sharing code shown by your first box (Raketa Flow settings → Resume and memory → Link or manage my boxes… → Show the sharing code)."
@@ -3615,3 +3615,11 @@ msgstr "Dernière erreur : %s"
 msgctxt "#33454"
 msgid "EARLIER REPAIRS AND ERRORS (over 24 h ago, already handled)"
 msgstr "RÉPARATIONS ET ERREURS PLUS ANCIENNES (plus de 24 h, déjà traitées)"
+
+msgctxt "#33455"
+msgid "Box sharing: this box's link had been lost from the settings (update) and was put back"
+msgstr "Partage entre box : le lien de cette box s'était perdu dans les réglages (mise à jour), il a été remis"
+
+msgctxt "#33456"
+msgid "Not linked: GitHub access kept, only the sharing code is needed (Link this box)"
+msgstr "Non reliée : accès GitHub gardé, seul le code de partage est demandé (Relier cette box)"

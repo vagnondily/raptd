@@ -78,22 +78,25 @@ class FakeGitHub(object):
         raise AssertionError((method, url))
 
 
-class Box(object):
-    """Une box : ses réglages et ses fichiers ; `use()` fait d'elle la box courante de sync."""
+class Box(sync._Settings):
+    """Une box : ses réglages et ses fichiers ; `use()` fait d'elle la box courante de sync.
+    get/put sont ceux de Raketa Flow (copie de secours du lien comprise) : seuls les réglages
+    eux-mêmes sont en mémoire."""
 
     def __init__(self, tmp, name):
         self.values = {'sync_client_id': 'Iv1.raketa'}
         self.folder = os.path.join(str(tmp), name)
         self.props = {}
 
-    def get(self, key):
+    def _raw_get(self, key):
         return self.values.get(key, '')
 
-    def put(self, key, value):
+    def _raw_put(self, key, value):
         self.values[key] = value or ''
 
     def use(self, monkeypatch):
         monkeypatch.setattr(sync, 'settings', self)
+        monkeypatch.setattr(sync, '_link_path', lambda: os.path.join(self.folder, 'link.json'))
         monkeypatch.setattr(sync, '_paths', lambda: (os.path.join(self.folder, 'shared.json'),
                                                      os.path.join(self.folder, 'meta.json')))
         monkeypatch.setattr(sync, '_local_hosts', lambda: {})
@@ -186,7 +189,11 @@ def test_forgotten_code_can_restart_sharing_and_other_boxes_are_told(tmp_path, m
     monkeypatch.setattr(kodi, 'notify', lambda text, **k: notices.append(text))
     monkeypatch.setattr(kodi, 'T', lambda n: 'T%d' % n)
     sync.run_due('pull')
+    assert sync.linked() and notices == []                     # vu une fois : rien n'est défait
+    sync._save_meta(changed_at=int(__import__('time').time()) - 400)
+    sync.run_due('pull')
     assert not sync.linked() and notices == ['T33351']         # l'autre box doit être reliée à nouveau
+    assert first.values['sync_token'] == 'tok-a'               # l'accès GitHub reste : juste le code
 
 
 def test_both_boxes_learn_and_nothing_is_lost(tmp_path, monkeypatch, github):
@@ -250,6 +257,9 @@ def test_revoked_access_unlinks_quietly(tmp_path, monkeypatch, github):
     notices = []
     monkeypatch.setattr(kodi, 'notify', lambda text, **k: notices.append(text))
     monkeypatch.setattr(kodi, 'T', lambda n: 'T%d' % n)
+    sync.run_due('pull')
+    assert box.values['sync_token'] == 'tok-a' and notices == []   # un refus peut être passager
+    sync._save_meta(refused_at=int(__import__('time').time()) - 400)
     sync.run_due('pull')
     assert not box.values['sync_token'] and notices == ['T33340']
 

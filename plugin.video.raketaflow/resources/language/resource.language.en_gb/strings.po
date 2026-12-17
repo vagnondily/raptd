@@ -3217,7 +3217,7 @@ msgid "Show the sharing code"
 msgstr ""
 
 msgctxt "#33351"
-msgid "Box sharing: the sharing code changed, link this box again"
+msgid "Box sharing: the sharing code was changed on another box. Link this box again: only the new code is asked"
 msgstr ""
 
 msgctxt "#33352"
@@ -3614,4 +3614,12 @@ msgstr ""
 
 msgctxt "#33454"
 msgid "EARLIER REPAIRS AND ERRORS (over 24 h ago, already handled)"
+msgstr ""
+
+msgctxt "#33455"
+msgid "Box sharing: this box's link had been lost from the settings (update) and was put back"
+msgstr ""
+
+msgctxt "#33456"
+msgid "Not linked: GitHub access kept, only the sharing code is needed (Link this box)"
 msgstr ""

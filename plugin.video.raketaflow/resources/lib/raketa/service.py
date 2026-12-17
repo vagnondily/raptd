@@ -1080,6 +1080,7 @@ class Service(object):
             kodi.log('Profils, question au démarrage : %s' % error, xbmc.LOGWARNING)
         try:
             from . import sync
+            sync.keep_link()               # lien perdu par les réglages (mise à jour…) : remis
             sync.publish_state()           # « État du partage » à jour dans les réglages
         except Exception as error:
             kodi.log('Partage, état : %s' % error, xbmc.LOGWARNING)

@@ -67,6 +67,13 @@ PULL_EVERY = 30 * 60
 PUSH_DELAY = 20                  # on attend un peu : plusieurs épisodes d'affilée, un seul envoi
 HOSTS_EVERY = 24 * 3600
 DIRTY = 'raketa.sync.dirty'      # propriété de l'accueil : quelque chose est à envoyer
+# Réglages qui font le lien entre box. Une copie de secours (sync/link.json, à côté des réglages,
+# jamais envoyée ni écrite dans le journal) suit chaque changement voulu par Raketa Flow : si les
+# réglages perdent le lien sans que la box ait été déliée (mise à jour…), il est remis.
+LINK_KEYS = ('sync_token', 'sync_user', 'sync_gist', 'sync_code', 'sync_key', 'sync_salt')
+REFUSED_AGAIN = 300              # GitHub refuse encore 5 min plus tard : l'accès est vraiment retiré
+CHANGED_AGAIN = 300              # idem pour un code de partage changé sur une autre box
+KEEP_EVERY = 300                 # box non reliée : copie de secours regardée toutes les 5 min
 LINK_PREFIX = 'plugin://plugin.video.vstream/'
 TORRENT_PREFIX = 'plugin://plugin.video.elementum/'
 TORRENT_PLAY = TORRENT_PREFIX + 'play?'
@@ -87,7 +94,13 @@ class SyncError(Exception):
 
 
 class CodeError(SyncError):
-    """Données chiffrées avec un autre code de partage (ou abîmées), ou code inconnu sur la box."""
+    """Données chiffrées avec un autre code de partage (ou abîmées), ou code inconnu sur la box.
+    kind : 'changed' (sel du gist changé : partage recommencé ailleurs), 'unknown' (pas de code sur
+    cette box), 'different' (signature fausse), 'damaged' (contenu abîmé)."""
+
+    def __init__(self, message, kind='damaged'):
+        SyncError.__init__(self, message)
+        self.kind = kind
 
 
 # --- Données partagées (pur, sans réseau ni Kodi) -----------------------------------------------
@@ -376,9 +389,12 @@ def sealed_salt(text):
         return None
     if isinstance(doc, dict) and doc.get('format') == SEALED:
         try:
-            return base64.b64decode(doc.get('salt') or '')
+            salt = base64.b64decode(doc.get('salt') or '', validate=True)
         except (TypeError, ValueError):
-            raise CodeError('gist abîmé')
+            raise CodeError('gist abîmé', 'damaged')
+        if len(salt) < 8:
+            raise CodeError('gist abîmé', 'damaged')
+        return salt
     return None
 
 
@@ -395,19 +411,19 @@ def unseal(text, key):
             _log('Partage : contenu non chiffré du gist ignoré')
         return empty()
     if not key:
-        raise CodeError('code de partage inconnu sur cette box')
+        raise CodeError('code de partage inconnu sur cette box', 'unknown')
     try:
         raw = base64.b64decode(doc.get('data') or '')
     except (TypeError, ValueError):
-        raise CodeError('gist abîmé')
+        raise CodeError('gist abîmé', 'damaged')
     nonce, cipher, tag = raw[:16], raw[16:-32], raw[-32:]
     if len(raw) < 48 or not hmac.compare_digest(hmac.new(key[32:], nonce + cipher, hashlib.sha256).digest(), tag):
-        raise CodeError('code de partage différent')
+        raise CodeError('code de partage différent', 'different')
     plain = _xor(cipher, hashlib.shake_256(b'raketa-flow|' + key[:32] + nonce).digest(len(cipher)))
     try:
         return _clean(json.loads(zlib.decompress(plain).decode('utf-8')))
     except (ValueError, zlib.error):
-        raise CodeError('gist abîmé')
+        raise CodeError('gist abîmé', 'damaged')
 
 
 def _secret():
@@ -557,16 +573,98 @@ def _box_id():
 # --- Réglages et réseau (remplaçables dans les tests) ---------------------------------------------
 
 class _Settings(object):
-    def get(self, key):
+    """Réglages du partage ; ceux du lien (LINK_KEYS) gardent une copie de secours à jour."""
+
+    def _raw_get(self, key):
         from . import kodi
         return kodi.get_setting(key)
 
-    def put(self, key, value):
+    def _raw_put(self, key, value):
         from . import kodi
-        kodi.set_setting(key, value or '')
+        kodi.set_setting(key, value)
+
+    def get(self, key):
+        return self._raw_get(key)
+
+    def put(self, key, value):
+        value = value or ''
+        self._raw_put(key, value)
+        if key in LINK_KEYS:
+            _mirror(key, value)
 
 
 settings = _Settings()
+
+
+def _link_path():
+    from . import kodi
+    return kodi.profile_path('sync', 'link.json')
+
+
+def _mirror(key, value):
+    """Copie de secours du lien : suit chaque changement voulu par Raketa Flow (même déliée)."""
+    from . import store
+    path = _link_path()
+    try:
+        with store.locked(path):
+            saved = _read(path, {})
+            saved[key] = value
+            store._write(path, saved)
+    except Exception as error:
+        _log('Partage, copie du lien : %s' % error)
+
+
+_KEPT = [0.0]
+
+
+def keep_link(now=None):
+    """Service (démarrage, puis toutes les 5 min tant que la box n'est pas reliée). Lien perdu par
+    les réglages sans que la box ait été déliée (réglages réécrits pendant une mise à jour…) :
+    remis depuis la copie de secours. Box reliée avant la copie : première copie. True si remis."""
+    from . import store
+    _KEPT[0] = now or time.time()
+    current = dict((key, settings.get(key) or '') for key in LINK_KEYS)
+    path = _link_path()
+    saved = _read(path, None)
+    if _complete(current):
+        if saved is None:
+            with store.locked(path):
+                if _read(path, None) is None:
+                    store._write(path, current)
+        return False
+    if not saved or not _complete(saved):
+        return False
+    try:
+        from . import kodi
+        if kodi.settings_window_open():
+            return False                     # la fenêtre des réglages garde la main
+    except Exception:
+        pass
+    for key in LINK_KEYS:
+        value = saved.get(key) or ''
+        if value and current.get(key) != value:
+            settings.put(key, value)
+    _log('Partage : lien entre box remis depuis la copie de cette box (réglages perdus)')
+    _journal(33455)
+    return True
+
+
+def _complete(values):
+    """Accès GitHub, clé et sel : de quoi échanger avec les autres box."""
+    return bool(values.get('sync_token') and values.get('sync_key') and values.get('sync_salt'))
+
+
+def _journal(text_id, notify=False):
+    """Message dans le journal de Raketa Flow (et à l'écran si notify)."""
+    try:
+        from . import kodi
+        text = kodi.T(text_id)
+        if notify:
+            kodi.notify(text, ms=8000)
+        from . import problems
+        problems.note_fix(text)
+    except Exception as error:
+        _log('Partage, journal : %s' % error)
 
 
 def _request(method, url, data=None, headers=None, form=False, timeout=15):
@@ -678,7 +776,7 @@ def find_gist():
 def create_gist(data):
     key, salt = _secret()
     if not key:
-        raise CodeError('code de partage inconnu sur cette box')
+        raise CodeError('code de partage inconnu sur cette box', 'unknown')
     _, answer, _ = _api('POST', 'gists', {'description': DESCRIPTION, 'public': False,
                                           'files': {FILE: {'content': encode(data, key, salt)}}})
     gist = (answer or {}).get('id') or ''
@@ -692,17 +790,44 @@ def gist_id():
     gist = settings.get('sync_gist')
     if gist:
         return gist
-    gist = find_gist() or create_gist(load_shared())
+    salt = _secret()[1]
+    gist = (gist_with_salt(salt) if salt else '') or find_gist() or create_gist(load_shared())
     settings.put('sync_gist', gist)
     return gist
 
 
-def read_gist(gist, etag=None):
+def gist_with_salt(salt, skip=''):
+    """Gist du compte chiffré avec le code de cette box, sinon '' (une autre box a pu en créer un
+    second, ou le gist retenu a été perdu). Au plus 5 gists relus."""
+    seen = 0
+    for page in range(1, 4):
+        _, answer, _ = _api('GET', 'gists?per_page=100&page=%d' % page)
+        if not isinstance(answer, list):
+            break
+        for gist in answer:
+            ident = gist.get('id') if isinstance(gist, dict) and FILE in (gist.get('files') or {}) else ''
+            if not ident or ident == skip:
+                continue
+            seen += 1
+            if seen > 5:
+                return ''
+            try:
+                text, _ = read_gist(ident, forget=False)
+                if sealed_salt(text) == salt:
+                    return ident
+            except SyncError:
+                continue
+        if len(answer) < 100:
+            break
+    return ''
+
+
+def read_gist(gist, etag=None, forget=True):
     """(texte du fichier de partage ou None si inchangé depuis etag, nouvel etag)."""
     try:
         status, answer, headers = _api('GET', 'gists/' + gist, etag=etag)
     except SyncError as error:
-        if error.status == 404:                   # gist supprimé : on en refera un
+        if error.status == 404 and forget:       # gist supprimé : on en refera un
             settings.put('sync_gist', '')
         raise
     if status == 304:
@@ -726,13 +851,29 @@ def read_gist(gist, etag=None):
 
 def fetch_remote(etag=None):
     """(données du gist déchiffrées, ou None si inchangé depuis etag, nouvel etag)."""
-    text, etag = read_gist(gist_id(), etag)
+    gist = gist_id()
+    text, etag = read_gist(gist, etag)
     if text is None:
         return None, etag
     key, salt = _secret()
-    remote_salt = sealed_salt(text)
+    try:
+        remote_salt = sealed_salt(text)
+    except CodeError:
+        _log('Partage : gist abîmé, ignoré (le prochain envoi le refait)')
+        return empty(), etag
     if remote_salt is not None and salt and remote_salt != salt:
-        raise CodeError('code de partage changé sur une autre box')
+        # Autre code dans ce gist : d'abord chercher le gist de cette box (un second gist du compte)
+        # avant de croire le partage recommencé ailleurs.
+        own = gist_with_salt(salt, skip=gist)
+        if not own:
+            raise CodeError('code de partage changé sur une autre box', 'changed')
+        _log('Partage : gist de cette box retrouvé')
+        settings.put('sync_gist', own)
+        text, etag = read_gist(own)
+        try:
+            remote_salt = sealed_salt(text)
+        except CodeError:
+            return empty(), etag
     try:
         return unseal(text, key), etag
     except CodeError:
@@ -841,7 +982,7 @@ def push(now=None, leaving=False):
         if not same_content(outgoing, remote) or hosts_due or leaving or _box_due(remote, now):
             key, salt = _secret()
             if not key:
-                raise CodeError('code de partage inconnu sur cette box')
+                raise CodeError('code de partage inconnu sur cette box', 'unknown')
             # (envoi hors du verrou : la lecture peut noter un lien pendant ce temps)
             _, answer, headers = _api('PATCH', 'gists/' + gist_id(),
                                       {'files': {FILE: {'content': encode(outgoing, key, salt)}}})
@@ -999,9 +1140,10 @@ def _log(message):
 
 def due(now=None, playing=False):
     """'push', 'pull' ou '' (appelé souvent par le service : ne lit qu'un petit fichier)."""
-    if not linked():
-        return ''
     now = int(now or time.time())
+    if not linked():
+        if now - _KEPT[0] < KEEP_EVERY or not keep_link(now):
+            return 
     from . import kodi
     flag = kodi.HOME.getProperty(DIRTY)
     meta = _meta()
@@ -1024,18 +1166,61 @@ def run_due(job):
         elif job == 'push':
             push()
         kodi.HOME.clearProperty(DIRTY)
+        meta = _meta()
+        if meta.get('refused_at') or meta.get('changed_at'):
+            _save_meta(refused_at=0, changed_at=0)  # tout va bien : les alertes repartent de zéro
         publish_state()
     except Exception as error:
         status = getattr(error, 'status', 0)
-        _save_meta(failed_at=int(time.time()), error=str(error)[:120])
+        now = int(time.time())
+        _save_meta(failed_at=now, error=str(error)[:120])
         _log('Partage entre box : %s' % error)
-        if status == 401:
-            settings.put('sync_token', '')           # accès retiré sur GitHub : il faut relier la box
-            kodi.notify(kodi.T(33340), ms=8000)
+        if status == 401 and settings.get('sync_token'):
+            _refused(now)
         elif isinstance(error, CodeError):
-            unlink()                                 # partage recommencé ailleurs avec un autre code
-            kodi.notify(kodi.T(33351), ms=8000)
+            _code_trouble(error, now)
         publish_state()
+
+
+def _confirmed(field, now, wait):
+    """Deuxième fois au moins `wait` s après la première (dans la journée) : True."""
+    first = _meta().get(field) or 0
+    if not first or now - first > 86400:
+        _save_meta(**{field: now})
+        return False
+    if now - first < wait:
+        return False
+    _save_meta(**{field: 0})
+    return True
+
+
+def _refused(now):
+    """GitHub refuse l'accès. Une fois peut être passager (réglage mal relu pendant une mise à
+    jour…) : l'accès n'est retiré qu'au deuxième refus, 5 min plus tard au moins."""
+    if not _confirmed('refused_at', now, REFUSED_AGAIN):
+        _log('Partage : accès refusé une fois par GitHub, nouvel essai dans 5 min')
+        return False
+    settings.put('sync_token', '')               # accès retiré sur GitHub : il faut relier la box
+    _journal(33340, notify=True)
+    return True
+
+
+def _code_trouble(error, now):
+    """Erreur de code de partage pendant une synchronisation : jamais de box déliée pour rien."""
+    kind = getattr(error, 'kind', 'damaged')
+    if kind == 'unknown':
+        keep_link(now)                           # code perdu par les réglages : copie de secours
+        return False
+    if kind != 'changed':
+        return False                             # gist abîmé : le prochain envoi le refait
+    if not _confirmed('changed_at', now, CHANGED_AGAIN):
+        _log('Partage : autre code de partage vu une fois, nouvel essai dans 5 min')
+        return False
+    # Partage recommencé ailleurs avec un autre code : l'accès GitHub reste, seul le nouveau code
+    # sera demandé pour relier la box.
+    _forget_code()
+    _journal(33351, notify=True)
+    return True
 
 
 def linked_boxes():
@@ -1059,6 +1244,8 @@ def publish_state():
         from .kodi import T
         if linked():
             text = T(33362) % (settings.get('sync_user') or 'GitHub', len(linked_boxes()), _alive_links())
+        elif settings.get('sync_token'):
+            text = T(33456)                      # accès GitHub gardé : seul le code est à entrer
         else:
             text = T(33363)
         if settings.get('sync_state') != text:
