@@ -917,4 +917,11 @@
 33467	Extend the LG developer mode automatically (once a day)	Prolonger le mode développeur LG tout seul (une fois par jour)
 33468	Not for LG TVs	Pas pour TV LG
 33469	LG developer mode: Kodi cannot extend it on this TV. Before the countdown ends, press Extend in the Developer Mode app.	Mode développeur LG : Kodi ne peut pas le prolonger sur cette TV. Avant la fin du compte à rebours, appuie sur Extend dans l’appli Developer Mode.
-33470	The wizard installs and sets up everything needed: the vStream catalogue, TV and its guide, subtitles and, if you want, YouTube, Catch-up TV & More and Trakt. (Torrents with Elementum don't exist for Kodi on LG TVs.)[CR]It takes a few minutes. Shall we start?	L’assistant installe et règle tout ce qu’il faut : le catalogue vStream, la TV et son guide, les sous-titres et, si tu le veux, YouTube, Catch-up TV & More et Trakt. (Les torrents avec Elementum n’existent pas pour Kodi sur TV LG.)[CR]Ça prend quelques minutes. On commence ?
+33470	The wizard installs and sets up everything needed: the vStream catalogue, TV and its guide, subtitles and, if you want, YouTube, Catch-up TV & More, Trakt and torrents (Elementum + Burst, checked by itself on this TV).[CR]It takes a few minutes. Shall we start?	L’assistant installe et règle tout ce qu’il faut : le catalogue vStream, la TV et son guide, les sous-titres et, si tu le veux, YouTube, Catch-up TV & More, Trakt et les torrents (Elementum + Burst, vérifiés tout seuls sur cette TV).[CR]Ça prend quelques minutes. On commence ?
+33471	Elementum: checking on the TV…	Elementum : vérification sur la TV…
+33472	Elementum: trying Raketa Flow's backup libraries…	Elementum : essai avec les bibliothèques de secours de Raketa Flow…
+33473	Elementum works on this TV (its own LG TV build). Torrents are available.	Elementum marche sur cette TV (sa propre version pour TV LG). Les torrents sont disponibles.
+33474	Elementum works on this TV with Raketa Flow's backup libraries. Torrents are available.	Elementum marche sur cette TV grâce aux bibliothèques de secours de Raketa Flow. Les torrents sont disponibles.
+33475	Elementum does not start on this TV, so torrents stay hidden. Details are in the Raketa Flow log.	Elementum ne démarre pas sur cette TV : les torrents restent cachés. Détails dans le journal de Raketa Flow.
+33476	Elementum on the TV	Elementum sur la TV
+33477	Elementum is not installed. Install it with the Raketa Flow wizard (Torrents).	Elementum n'est pas installé. Installe-le avec l'assistant de Raketa Flow (Torrents).

@@ -37,7 +37,7 @@ def _set(setting, value):
 
 def setup(first=False):
     dialog = xbmcgui.Dialog()
-    intro = T(33470) if kodi.webos() else T(32501)     # TV LG : ni Elementum, ni TMDb Helper
+    intro = T(33470) if kodi.webos() else T(32501)     # TV LG : Elementum vérifié sur la TV
     try:        # « C'est parti » sélectionné d'office (Kodi 20 et plus)
         start = dialog.yesno(T(32500), intro, nolabel=T(32314), yeslabel=T(32502),
                              defaultbutton=xbmcgui.DLG_YESNO_YES_BTN)
@@ -49,9 +49,9 @@ def setup(first=False):
         return
     language = dialog.select(T(32503), ['Français', 'English'])
     language = 'en' if language == 1 else 'fr'
-    options = [('plus', T(32504))]
-    if not kodi.webos():                 # Elementum n'existe pas pour Kodi sur TV LG
-        options.append(('torrent', T(32505)))
+    # Torrents aussi sur TV LG : Elementum y est vérifié tout seul après l'installation, avec une
+    # solution de secours (lgtorrent.py) ; ses réglages n'apparaissent que s'il démarre.
+    options = [('plus', T(32504)), ('torrent', T(32505))]
     picked = dialog.multiselect(T(32506), [label for _, label in options],
                                 preselect=list(range(len(options))))
     if picked is None:

@@ -356,7 +356,8 @@ def test_lg_settings_only_on_lg_tvs():
     assert 'a=lgdev)" visible="System.Platform.WebOS" />' in settings
     for key in ('elementum_fallback', 'burst_sources', 'torrent_folder', 'elementum_mode'):
         line = [l for l in settings.splitlines() if 'id="%s"' % key in l][0]
-        assert 'visible="!System.Platform.WebOS"' in line
+        # 2.21.0 : sur TV LG, réglages des torrents montrés une fois Elementum vérifié sur la TV
+        assert 'visible="!System.Platform.WebOS | String.IsEqual(Window(Home).Property(raketa.lg.torrents),ok)"' in line
 
 
 def test_lg_is_a_light_device(monkeypatch):

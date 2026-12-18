@@ -17,7 +17,9 @@ _fake_kodi_modules()
 from raketa import iptv, iptvkodi, kodi, partners, setup  # noqa: E402
 
 WEBOS_ADDONS = ('pvr.iptvsimple', 'inputstream.adaptive')
-NOT_ON_WEBOS = ('inputstream.ffmpegdirect', 'plugin.video.elementum', 'script.elementum.burst')
+NOT_ON_WEBOS = ('inputstream.ffmpegdirect', 'plugin.video.themoviedb.helper')
+# 2.21.0 : installés aussi sur TV LG, puis vérifiés sur la TV (lgtorrent.py)
+TORRENTS = ('plugin.video.elementum', 'script.elementum.burst')
 
 
 def _manifest():
@@ -41,16 +43,16 @@ def test_manifest_marks_what_lg_tvs_lack():
     when = dict((a['id'], a.get('when')) for a in data['addons'])
     for addon_id in NOT_ON_WEBOS:
         assert when[addon_id] == 'not_webos', addon_id
-    for addon_id in WEBOS_ADDONS + ('plugin.video.vstream', 'service.subtitles.a4ksubtitles'):
+    for addon_id in WEBOS_ADDONS + TORRENTS + ('plugin.video.vstream', 'service.subtitles.a4ksubtitles'):
         assert when[addon_id] != 'not_webos', addon_id
 
 
-def test_suggestions_skip_elementum_on_webos(monkeypatch):
+def test_suggestions_on_webos_skip_only_what_lg_lacks(monkeypatch):
     monkeypatch.setattr(partners, 'manifest', _manifest)
     monkeypatch.setattr(kodi, 'has_addon', lambda addon_id: False)
     monkeypatch.setattr(kodi, 'webos', lambda: True)
     ids = [e['id'] for e in partners.suggestions()]
-    assert 'plugin.video.youtube' in ids
+    assert 'plugin.video.youtube' in ids and 'plugin.video.elementum' in ids
     assert not set(ids) & set(NOT_ON_WEBOS)
     monkeypatch.setattr(kodi, 'webos', lambda: False)
     assert 'plugin.video.elementum' in [e['id'] for e in partners.suggestions()]
@@ -80,17 +82,18 @@ def _run_job(monkeypatch, webos):
 def test_install_on_lg_tv_skips_and_says_so(monkeypatch):
     job, done = _run_job(monkeypatch, True)
     assert 'pvr.iptvsimple' in done and 'inputstream.adaptive' in done and 'plugin.video.vstream' in done
+    assert set(TORRENTS) <= set(done)                   # 2.21.0 : vérifiés ensuite sur la TV
     assert not set(done) & set(NOT_ON_WEBOS)
     # À l'écran : pas d'étape « échec », mais chacun marqué « Pas pour TV LG » (audit 2.20.1)
     shown = [s for s in job.steps if s['key'] in NOT_ON_WEBOS]
     assert shown and all(s['state'] == 'skip' for s in shown)
     assert job.counts()[1] == 0
-    assert any('Elementum' in line for line in job.report)
+    assert any('TMDb Helper' in line for line in job.report)
 
 
 def test_install_on_android_box_unchanged(monkeypatch):
     job, done = _run_job(monkeypatch, False)
-    assert set(NOT_ON_WEBOS) <= set(done)
+    assert set(NOT_ON_WEBOS + TORRENTS) <= set(done)
 
 
 # --- chaînes ------------------------------------------------------------------------------------

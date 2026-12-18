@@ -1034,6 +1034,11 @@ class Service(object):
             except Exception as error:
                 kodi.log('Mode développeur LG : %s' % type(error).__name__, xbmc.LOGWARNING)
             try:
+                from . import lgtorrent
+                lgtorrent.maintain(busy)             # TV LG : Elementum vérifié (et réparé) sur la TV
+            except Exception as error:
+                kodi.log('Elementum sur TV LG : %s' % type(error).__name__, xbmc.LOGWARNING)
+            try:
                 if not kodi.setting_bool('warm_done', False) and time.time() >= warm_next:
                     ready = perf.warm_catalog(busy)  # premier lancement : tout l'accueil préparé
                     news_done = True                 # (tout vient d'être lu)
@@ -1195,6 +1200,11 @@ class Service(object):
             perf.detect_pointer()          # TV LG : rangées pour la Magic Remote
         except Exception as error:
             kodi.log('Magic Remote : %s' % error, xbmc.LOGWARNING)
+        try:
+            from . import lgtorrent
+            lgtorrent.publish()            # TV LG : torrents montrés seulement si Elementum y marche
+        except Exception as error:
+            kodi.log('Elementum sur TV LG : %s' % type(error).__name__, xbmc.LOGWARNING)
         _boot(T(32938), started, 5)
         kodi.set_activity(T(32938))
         player.publish_continue_flag()

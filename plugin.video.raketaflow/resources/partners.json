@@ -1,5 +1,5 @@
 {
-  "comment": "Add-ons installés par l'assistant Raketa Flow. « when » : lang_fr (Kodi en français seulement), not_webos (jamais sur TV LG : n'existe pas pour cet appareil). Une copie à jour est lue sur GitHub (vagnondily/raptd, branche main) : corriger une adresse là-bas suffit, sans nouvelle version.",
+  "comment": "Add-ons installés par l'assistant Raketa Flow. « when » : lang_fr (Kodi en français seulement), not_webos (jamais sur TV LG : n'existe pas pour cet appareil ; Elementum y est vérifié à part). Une copie à jour est lue sur GitHub (vagnondily/raptd, branche main) : corriger une adresse là-bas suffit, sans nouvelle version.",
   "version": 5,
   "repositories": [
     {
@@ -93,7 +93,6 @@
       "name": "Elementum",
       "group": "torrent",
       "repo": "repository.elementumorg",
-      "when": "not_webos",
       "why": "Lecteur torrent de Trakt et de TMDb Helper."
     },
     {
@@ -101,7 +100,6 @@
       "name": "Elementum Burst",
       "group": "torrent",
       "repo": "repository.elementumorg",
-      "when": "not_webos",
       "why": "Les sources torrent d'Elementum (toutes activables)."
     },
     {
@@ -109,8 +107,8 @@
       "name": "TMDb Helper",
       "group": "torrent",
       "repo": "repository.jurialmunkey",
-      "when": "not_webos",
-      "why": "Fiches détaillées, listes Trakt et TMDB, lecture par Elementum par défaut."
+      "why": "Fiches détaillées, listes Trakt et TMDB, lecture par Elementum par défaut.",
+      "when": "not_webos"
     }
   ]
 }

@@ -3677,5 +3677,33 @@ msgid "LG developer mode: Kodi cannot extend it on this TV. Before the countdown
 msgstr ""
 
 msgctxt "#33470"
-msgid "The wizard installs and sets up everything needed: the vStream catalogue, TV and its guide, subtitles and, if you want, YouTube, Catch-up TV & More and Trakt. (Torrents with Elementum don't exist for Kodi on LG TVs.)[CR]It takes a few minutes. Shall we start?"
+msgid "The wizard installs and sets up everything needed: the vStream catalogue, TV and its guide, subtitles and, if you want, YouTube, Catch-up TV & More, Trakt and torrents (Elementum + Burst, checked by itself on this TV).[CR]It takes a few minutes. Shall we start?"
+msgstr ""
+
+msgctxt "#33471"
+msgid "Elementum: checking on the TV…"
+msgstr ""
+
+msgctxt "#33472"
+msgid "Elementum: trying Raketa Flow's backup libraries…"
+msgstr ""
+
+msgctxt "#33473"
+msgid "Elementum works on this TV (its own LG TV build). Torrents are available."
+msgstr ""
+
+msgctxt "#33474"
+msgid "Elementum works on this TV with Raketa Flow's backup libraries. Torrents are available."
+msgstr ""
+
+msgctxt "#33475"
+msgid "Elementum does not start on this TV, so torrents stay hidden. Details are in the Raketa Flow log."
+msgstr ""
+
+msgctxt "#33476"
+msgid "Elementum on the TV"
+msgstr ""
+
+msgctxt "#33477"
+msgid "Elementum is not installed. Install it with the Raketa Flow wizard (Torrents)."
 msgstr ""

@@ -615,8 +615,9 @@ def root(handle):
         (T(32355), plugin_url(a='addons'), 'grid'),
         (T(32356), vstream.BASE, 'vstream'),
     ]
-    if kodi.webos() and not kodi.has_addon('plugin.video.elementum'):
-        # Pas d'Elementum pour Kodi sur TV LG : l'entrée renvoyait à l'assistant, qui ne le propose pas.
+    from . import lgtorrent
+    if kodi.webos() and not lgtorrent.torrents_ok():
+        # TV LG sans Elementum qui marche (pas encore vérifié, ou ne démarre pas) : Trakt passe par lui.
         menu = [entry for entry in menu if entry[1] != plugin_url(a='trakt')]
     for label, path, icon in menu:
         item = xbmcgui.ListItem(label)
@@ -661,8 +662,11 @@ def trakt_menu(handle):
         (T(32363), ELEMENTUM + 'shows/trakt/trending'),
         (T(32364), ELEMENTUM + 'trakt/authorize'),
     ]
+    from . import lgtorrent
     if not kodi.has_addon('plugin.video.elementum'):
         entries = [(T(32365), plugin_url(a='setup'))]
+    elif not lgtorrent.torrents_ok():
+        entries = [(T(33476), plugin_url(a='lgtorrent'))]       # TV LG : vérifier Elementum
     for label, path in entries:
         folder = not path.endswith(('authorize', 'a=setup'))
         item = xbmcgui.ListItem(label)
@@ -925,6 +929,9 @@ def _run(argv, handle, params):
     elif action == 'lgdev':
         from . import lgdev
         lgdev.manage()
+    elif action == 'lgtorrent':
+        from . import lgtorrent
+        lgtorrent.manage()
     elif action == 'key':
         # Touche de couleur de la télécommande (raccourci perf.KEYMAP)
         from . import remote
@@ -978,9 +985,11 @@ def _run(argv, handle, params):
     elif action in ('trakt_auth', 'elementum_settings'):
         # Elementum peut dormir (petite box) : réveillé d'abord, sinon ses réglages et la
         # connexion Trakt ne répondaient pas depuis « Apparence Raketa ».
-        from . import perf
+        from . import lgtorrent, perf
         if not kodi.has_addon('plugin.video.elementum'):
             kodi.notify(T(32528))
+        elif not lgtorrent.torrents_ok():
+            lgtorrent.manage()                     # TV LG : Elementum vérifié d'abord
         elif perf.elementum_wake():
             if action == 'trakt_auth':
                 xbmc.executebuiltin('RunPlugin(%strakt/authorize)' % ELEMENTUM)

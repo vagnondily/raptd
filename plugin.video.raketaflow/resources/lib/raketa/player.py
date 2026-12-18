@@ -1217,6 +1217,9 @@ def elementum_url(work_info):
     choix au démarrage d'Elementum et peuvent ouvrir sa liste de sources)."""
     if not kodi.has_addon(ELEMENTUM_ID):
         return None
+    from . import lgtorrent
+    if not lgtorrent.torrents_ok():       # TV LG : Elementum pas (encore) vérifié sur cette TV
+        return None
     return torrents.direct_url(work_info)
 
 

@@ -20,7 +20,7 @@
     <setting type="lsep" label="33230" />
     <setting id="back_search" type="enum" label="32451" lvalues="32452|32453" default="0" />
     <setting id="trailer_search" type="enum" label="33213" lvalues="33214|33215|33212" default="0" />
-    <setting id="elementum_fallback" type="enum" label="32924" lvalues="32925|32926|32927" default="0" visible="!System.Platform.WebOS" />
+    <setting id="elementum_fallback" type="enum" label="32924" lvalues="32925|32926|32927" default="0" visible="!System.Platform.WebOS | String.IsEqual(Window(Home).Property(raketa.lg.torrents),ok)" />
     <setting id="torrent_prefetch" type="bool" label="33330" default="true" visible="eq(-1,0)" />
     <setting id="endless_scroll" type="bool" label="32701" default="true" />
     <setting id="providers_region" type="labelenum" label="33302" values="FR|BE|CH|CA|US|GB|DE|ES|IT|MG" default="FR" />
@@ -127,12 +127,12 @@
     <setting type="action" label="32069" action="RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_report)" />
   </category>
   <category label="32090">
-    <setting id="burst_sources" type="enum" label="32750" lvalues="32751|32752|32753" default="0" visible="!System.Platform.WebOS" />
+    <setting id="burst_sources" type="enum" label="32750" lvalues="32751|32752|32753" default="0" visible="!System.Platform.WebOS | String.IsEqual(Window(Home).Property(raketa.lg.torrents),ok)" />
     <setting id="burst_applied" type="text" label="" default="" visible="false" />
     <setting id="elementum_library" type="bool" label="" default="false" visible="false" />
-    <setting id="torrent_folder" type="folder" source="auto" option="writeable" label="32091" default="" visible="!System.Platform.WebOS" />
-    <setting type="action" label="32092" action="RunPlugin(plugin://plugin.video.raketaflow/?a=elementum_apply)" visible="!System.Platform.WebOS" />
-    <setting type="action" label="32093" action="RunPlugin(plugin://plugin.video.raketaflow/?a=trakt_auth)" visible="!System.Platform.WebOS" />
+    <setting id="torrent_folder" type="folder" source="auto" option="writeable" label="32091" default="" visible="!System.Platform.WebOS | String.IsEqual(Window(Home).Property(raketa.lg.torrents),ok)" />
+    <setting type="action" label="32092" action="RunPlugin(plugin://plugin.video.raketaflow/?a=elementum_apply)" visible="!System.Platform.WebOS | String.IsEqual(Window(Home).Property(raketa.lg.torrents),ok)" />
+    <setting type="action" label="32093" action="RunPlugin(plugin://plugin.video.raketaflow/?a=trakt_auth)" visible="!System.Platform.WebOS | String.IsEqual(Window(Home).Property(raketa.lg.torrents),ok)" />
   </category>
   <category label="32900">
     <setting type="action" label="32919" action="RunPlugin(plugin://plugin.video.raketaflow/?a=debrid)" />
@@ -181,9 +181,10 @@
     <setting id="powerful_box" type="bool" label="32955" default="false" />
     <setting id="lgdev_auto" type="bool" label="33467" default="true" visible="System.Platform.WebOS" />
     <setting type="action" label="33461" action="RunPlugin(plugin://plugin.video.raketaflow/?a=lgdev)" visible="System.Platform.WebOS" />
+    <setting type="action" label="33476" action="RunPlugin(plugin://plugin.video.raketaflow/?a=lgtorrent)" visible="System.Platform.WebOS" />
     <setting id="lgdev_last" type="text" label="" default="" visible="false" />
     <setting id="lgdev_unreadable" type="text" label="" default="" visible="false" />
-    <setting id="elementum_mode" type="enum" label="32956" lvalues="32952|32957|32958" default="0" visible="!System.Platform.WebOS" />
+    <setting id="elementum_mode" type="enum" label="32956" lvalues="32952|32957|32958" default="0" visible="!System.Platform.WebOS | String.IsEqual(Window(Home).Property(raketa.lg.torrents),ok)" />
     <setting type="action" label="32959" action="RunPlugin(plugin://plugin.video.raketaflow/?a=warm)" />
     <setting type="action" label="32960" action="RunPlugin(plugin://plugin.video.raketaflow/?a=clean)" />
     <setting id="crash_clean" type="bool" label="33377" default="true" />

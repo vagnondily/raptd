@@ -409,11 +409,11 @@ Kodi ne publie aucun module « binaire » pour LG. Raketa Flow fabrique donc lui
 
 - **TV en direct et guide** : IPTV Simple 21.11.0 ;
 - **flux HLS/DASH** : InputStream Adaptive 21.5.26, donc aussi YouTube et les bandes-annonces ;
-- **vStream, sous-titres, Trakt** : écrits en Python, ils n’ont pas besoin de module.
+- **vStream, sous-titres, Trakt** : écrits en Python, ils n’ont pas besoin de module ;
+- **torrents (Elementum et Burst)**, depuis la 2.21.0 : voir plus bas.
 
 Pas encore sur LG :
 
-- **Elementum et Burst** (torrents) : le programme ARM officiel d’Elementum est fait pour un autre type de processeur ARM (« hard-float ») et une bibliothèque système plus récente que celle de webOS. L’assistant ne l’installe pas sur LG et le dit ; les films et séries passent par vStream.
 - **FFmpeg Direct et RTMP** : les rares chaînes en `rtmp://` ne marchent pas, ni le retour en arrière sur le direct. Une chaîne qui demande FFmpeg Direct est lue par le lecteur normal de Kodi.
 
 Raketa Flow adapté à la TV LG (2.20.0, réglé tout seul au premier démarrage sur la TV) :
@@ -431,7 +431,11 @@ Raketa Flow adapté à la TV LG (2.20.0, réglé tout seul au premier démarrage
   Le profil Enfants n’ouvre ni la TV ni le guide. Retour arrête la vidéo comme sur la box ; CH+ / CH− changent de chaîne.
   Une touche pressée pendant qu’une fenêtre attend une réponse (« Reprendre ? », « Qui regarde ? », menu d’une affiche, panneau des sous-titres) ou pendant l’écran d’ouverture est ignorée. Sur la page d’un titre, la page se ferme d’abord, puis la rubrique s’ouvre. Sous une autre apparence (assistant d’installation), les touches gardent leur rôle dans Kodi. Un deuxième appui rapide sur Jaune ne saute pas l’intro deux fois.
 - **Version allégée** : le profil économe est pris d’office sur la TV (images plus petites, guide TV plus court, pas de bande-annonce pendant la recherche). **Box puissante** dans **Box et performances** le retire.
-- **Sans torrents** : les réglages d’Elementum et de Burst sont cachés sur la TV, et « Si vStream ne trouve rien » passe sur **Jamais**. « Ma liste Trakt (Elementum) » et « Connecter mon compte Trakt dans Elementum » sont cachés, et TMDb Helper n’est pas proposé (sans Elementum, il n’a pas de lecteur Raketa). L’assistant d’installation montre les modules sautés avec « Pas pour TV LG ».
+- **Torrents vérifiés sur la TV** (2.21.0) : l’assistant installe Elementum et Burst aussi sur LG. Raketa Flow vérifie ensuite tout seul, en arrière-plan, qu’Elementum démarre sur ta TV (le premier démarrage télécharge son programme, 45 à 90 Mo, et peut prendre quelques minutes ; jamais pendant une vidéo) :
+  - **TV de 2020 et plus récente (webOS 5 et après)** : le programme d’Elementum fait pour LG (« softfp ») devrait marcher tel quel ;
+  - **TV plus ancienne** : Raketa Flow essaie une solution de secours : le programme ARM « hard-float » d’Elementum, avec ses propres bibliothèques système (paquet `script.module.raketa.armhf`, 4 Mo, pris tel quel dans Ubuntu et vérifié par empreinte), posées à côté de lui. Le système de la TV n’est pas touché ;
+  - **si rien ne marche**, Elementum est éteint et tout reste comme avant : pas de torrents, les films et séries passent par vStream.
+  Tant qu’Elementum n’a pas été vérifié, ses réglages, ceux de Burst, « Ma liste Trakt (Elementum) » et « Connecter mon compte Trakt dans Elementum » sont cachés, et « Si vStream ne trouve rien » reste sur **Jamais**. Une fois qu’il marche, tout apparaît, et ce réglage passe sur **Automatiquement** (une seule fois : ton choix est ensuite gardé). Pour vérifier tout de suite et voir le résultat : **Box et performances → Elementum sur la TV**. Vérifié dans un émulateur ARM, pas encore sur une vraie TV LG. TMDb Helper n’est pas proposé sur la TV (plus léger). L’assistant d’installation montre les modules sautés avec « Pas pour TV LG ».
 - **Compte à rebours du mode développeur** : il va jusqu’à 1 000 h, et Kodi est effacé de la TV à zéro. Raketa Flow essaie de le remettre au maximum une fois par jour, comme le webOS Dev Manager (réglage **Prolonger le mode développeur LG tout seul**, et bouton **Mode développeur LG** pour voir le temps restant et prolonger tout de suite, dans **Box et performances**). Ça ne marche que si la TV laisse Kodi lire la session du mode développeur ; sinon, Raketa Flow le dit à l’écran (une fois par semaine) et il faut appuyer sur **Extend** dans l’appli Developer Mode, ou sur **Renew session** dans webOS Dev Manager, avant la fin. Le jeton de session reste sur la TV : il n’est jamais écrit dans le journal.
 
 ### Plusieurs langues

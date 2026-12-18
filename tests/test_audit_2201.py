@@ -36,11 +36,12 @@ def test_tmdb_helper_is_not_offered_on_lg_tvs():
         assert json.load(handle) == _manifest()                       # les deux copies restent pareilles
 
 
-def test_the_elementum_trakt_login_is_hidden_on_lg():
+def test_the_elementum_trakt_login_is_hidden_on_lg_until_elementum_works():
+    # 2.21.0 : sur TV LG, visible seulement une fois Elementum vérifié sur la TV (lgtorrent.py)
     with open(os.path.join(ROOT, 'plugin.video.raketaflow', 'resources', 'settings.xml'), encoding='utf-8') as handle:
         text = handle.read()
     line = [l for l in text.splitlines() if 'a=trakt_auth)' in l][0]
-    assert 'visible="!System.Platform.WebOS"' in line
+    assert 'visible="!System.Platform.WebOS | String.IsEqual(Window(Home).Property(raketa.lg.torrents),ok)"' in line
 
 
 def test_an_addon_is_installed_with_its_repository(monkeypatch):

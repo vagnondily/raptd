@@ -370,7 +370,7 @@ def has_addon(addon_id):
 
 
 def webos():
-    """Kodi sur TV LG (webOS) : pas d'Elementum ni de FFmpeg Direct pour cet appareil."""
+    """Kodi sur TV LG (webOS) : pas de FFmpeg Direct ; Elementum vérifié à part (lgtorrent.py)."""
     try:
         return bool(xbmc.getCondVisibility('System.Platform.WebOS'))
     except Exception:

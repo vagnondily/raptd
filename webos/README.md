@@ -50,11 +50,42 @@ Pour une nouvelle version : changer les commits en tête du script, le relancer,
 - Un autre Kodi Linux ARM 32 bits (Raspberry Pi avec LibreELEC ou OSMC en 32 bits) voit aussi la
   plateforme `linux-armv7`, mais il est en « hard-float » : ces modules ne s'y chargent pas.
   N'ajoute pas le dépôt Raketa Flow sur un tel appareil pour la TV.
-- **Elementum** n'est pas là : son programme ARM officiel est « hard-float » et demande une glibc
-  2.28, ce que webOS n'a pas. Raketa Flow ne l'installe donc pas sur une TV LG (`"when":
-  "not_webos"` dans `partners.json`).
+- **Elementum** (2.21.0) : il n'est pas fabriqué ici. Voir plus bas « Elementum sur TV LG ».
+
+## Elementum sur TV LG (2.21.0)
+
+Elementum publie lui-même un programme ARM « softfp » (`linux_armv7_softfp`), le type de programme de
+webOS, et le choisit tout seul sur la TV. Il demande une glibc 2.28 ou plus récente : c'est le cas
+des TV webOS 5 et après (2020 et après). Raketa Flow l'installe donc aussi sur LG, puis vérifie qu'il
+répond (`plugin.video.raketaflow/resources/lib/raketa/lgtorrent.py`) :
+
+1. **Programme officiel** : Elementum démarre et répond → torrents disponibles.
+2. **Sinon, secours** (TV plus ancienne) : Raketa Flow fait prendre à Elementum son programme ARM
+   « hard-float » officiel (`linux_armv7`), pose à côté de lui les bibliothèques du paquet
+   **`script.module.raketa.armhf`** et change son chargeur en `./ld-linux-armhf.so.3`. Elementum
+   lance son programme depuis ce dossier avec `LD_LIBRARY_PATH` sur ce dossier : il y trouve tout.
+   Le système de la TV n'est pas touché.
+3. **Rien ne marche** : Elementum est éteint, ses réglages restent cachés et la TV reste sans
+   torrents. Nouvel essai à la prochaine version d'Elementum, ou par **Box et performances →
+   Elementum sur la TV**.
+
+Le paquet `script.module.raketa.armhf` (8 bibliothèques, 4 Mo) vient tel quel d'Ubuntu 22.04
+(paquets `libc6` 2.35-0ubuntu3.19, `libgcc-s1` et `libstdc++6` 12.3.0-1ubuntu1~22.04.5). Il est
+refait par `tools/webos/build_armhf_runtime.sh`, qui vérifie l'empreinte de chaque paquet. Raketa
+Flow n'accepte que des fichiers dont l'empreinte SHA-256 est celle de `SHA256SUMS`.
+
+Vérifié dans l'émulateur `qemu-arm`, pas encore sur une vraie TV : le programme officiel
+« softfp » démarre avec une glibc ARM « soft-float » ; le programme « hard-float », réparé par le
+code de Raketa Flow puis copié comme le fait Elementum, démarre et répond (`/info`,
+`/torrents/list`).
 
 ## Licences
+
+Les bibliothèques de `script.module.raketa.armhf` sont sous **LGPL-2.1-or-later** (glibc) et
+**GPL-3.0-or-later avec l'exception GCC 3.1** (libgcc, libstdc++) : textes dans
+`script.module.raketa.armhf/LICENSES/`. Les sources de la glibc sont dans `webos/sources-armhf/`
+(empreintes dans `SHA256SUMS`) ; celles de GCC 12 sont indiquées, avec leurs empreintes, dans
+`script.module.raketa.armhf/README.md`.
 
 IPTV Simple et InputStream Adaptive sont sous **GPL-2.0-or-later** (`LICENSE.md` dans chaque
 dossier ; licences des parties intégrées dans `inputstream.adaptive/LICENSES/`). Leurs sources

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="script.module.raketa.armhf" name="Raketa Flow – bibliothèques ARM pour Elementum (TV LG)" version="1.0.0" provider-name="Raketa Flow">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+  </requires>
+  <extension point="xbmc.python.module" library="lib"/>
+  <extension point="xbmc.addon.metadata">
+    <platform>linux-armv7</platform>
+    <summary lang="fr_FR">Bibliothèques ARM d'Ubuntu pour lancer Elementum sur une TV LG ancienne</summary>
+    <summary lang="en_GB">Ubuntu ARM libraries to run Elementum on an older LG TV</summary>
+    <description lang="fr_FR">Installé par Raketa Flow seulement sur une TV LG dont la bibliothèque C est trop ancienne pour Elementum. Raketa Flow copie ces fichiers à côté du programme d'Elementum ; la TV elle-même n'est pas modifiée. Fichiers d'Ubuntu 22.04 (glibc 2.35, GCC 12), non modifiés. Sources : voir README.md.</description>
+    <description lang="en_GB">Installed by Raketa Flow only on an LG TV whose C library is too old for Elementum. Raketa Flow copies these files next to Elementum's program; the TV itself is not changed. Unmodified Ubuntu 22.04 files (glibc 2.35, GCC 12). Sources: see README.md.</description>
+    <license>LGPL-2.1-or-later AND GPL-3.0-or-later WITH GCC-exception-3.1</license>
+    <source>https://github.com/vagnondily/raptd/tree/main/webos/script.module.raketa.armhf</source>
+    <assets>
+      <icon>icon.png</icon>
+    </assets>
+  </extension>
+</addon>

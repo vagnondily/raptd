@@ -196,9 +196,15 @@ def _daemon_answers(timeout=2):
         return hasattr(error, 'code')
 
 
+def _lg_torrents_ok():
+    """Hors TV LG : toujours vrai. Sur TV LG : Elementum vérifié et marche (lgtorrent.py)."""
+    from . import lgtorrent
+    return lgtorrent.torrents_ok()
+
+
 def elementum_wake(wait=45, should_stop=lambda: False):
     """Réveille Elementum s'il dort et attend qu'il réponde. True s'il est prêt."""
-    if not kodi.has_addon(ELEMENTUM):
+    if not kodi.has_addon(ELEMENTUM) or not _lg_torrents_ok():
         return False
     kodi.HOME.setProperty('raketa.elementum.used', str(int(time.time())))
     if kodi.addon_enabled(ELEMENTUM) and _daemon_answers(1):
@@ -238,6 +244,8 @@ def elementum_sleep_if_idle(force=False):
     """Endort Elementum quand il ne sert pas (il garde sinon 50 à 150 Mo de mémoire)."""
     if not elementum_on_demand() or not kodi.has_addon(ELEMENTUM) or kodi.playing():
         return False
+    if kodi.HOME.getProperty('raketa.lg.checking'):
+        return False                        # TV LG : Elementum en cours de vérification
     try:
         used = int(kodi.HOME.getProperty('raketa.elementum.used') or 0)
     except ValueError:
@@ -258,6 +266,8 @@ def elementum_keep_awake():
     depuis l'ancien réglage « à la demande » (avant, il restait endormi)."""
     if elementum_on_demand() or not kodi.has_addon(ELEMENTUM) or kodi.addon_enabled(ELEMENTUM):
         return False
+    if not _lg_torrents_ok():
+        return False                     # TV LG : éteint car il n'y démarre pas
     kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': ELEMENTUM, 'enabled': True})
     kodi.log('Elementum réveillé (réglage « toujours actif »)')
     return True
@@ -416,12 +426,12 @@ def detect_pointer():
     if not kodi.webos():
         return False
     xbmc.executebuiltin('Skin.SetBool(%s)' % POINTER_SETTING)
-    # Pas d'Elementum pour Kodi sur TV LG : « si vStream ne trouve rien » = rien d'autre à essayer
-    # (ses réglages sont cachés sur la TV, celui des torrents pendant la recherche aussi).
+    # Torrents d'abord coupés : Elementum n'est utilisé sur la TV qu'une fois vérifié (lgtorrent.py
+    # remet alors « si vStream ne trouve rien » en automatique, une seule fois).
     kodi.set_setting('elementum_fallback', '2')
     # Version allégée : pas de bande-annonce pendant la recherche (réglage modifiable ensuite).
     kodi.set_setting('trailer_search', '2')
-    kodi.log('TV LG : rangées pour la Magic Remote, version allégée, pas de torrents')
+    kodi.log('TV LG : rangées pour la Magic Remote, version allégée, torrents après vérification')
     if xbmc.getCondVisibility('Window.IsActive(home)'):
         xbmc.executebuiltin('ReloadSkin()')       # l'accueil lit le type de ses rangées à son chargement
     return True
