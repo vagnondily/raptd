@@ -265,6 +265,9 @@ PROFILE = ('profile', '$INFO[Window(Home).Property(raketa.profile.label),,]', 'p
 # des premières entrées, qui servent à replacer la sélection, ne changent pas d'un profil à l'autre.
 SIDEBAR = ('profile', 'search', 'home', 'movies', 'series', 'anime', 'lists', 'livetv', 'settings', 'power')
 EXPLORE = ('foryou', 'docs', 'replay', 'guide', 'vstream', 'extensions', 'mylist')
+# Rubriques que raketa.goto sait ouvrir : tuiles « Explorer », plus TV en direct et Mes listes
+# (touches rouge et bleue de la télécommande, voir remote.py).
+GOTO = EXPLORE + ('livetv', 'lists')
 
 
 def prop(name):
@@ -328,13 +331,21 @@ def list_id(n):
     return 5000 + n * 10 + 1
 
 
+POINTER_SETTING = 'raketa_pointer'
+
+
 def tile_list(n):
-    """Une seule liste par rangée : la mise en page (affiche ou vignette) suit raketa.rN.style."""
+    """Une seule liste par rangée : la mise en page (affiche ou vignette) suit raketa.rN.style.
+
+    Type de la liste (paramètre rowtype de HomeRows) : « fixedlist » à la télécommande (la sélection
+    reste à gauche, la rangée glisse dessous) ; « list » avec un pointeur (Magic Remote des TV LG,
+    souris) : dans une fixedlist, Kodi fait défiler la rangée sous le pointeur et un clic ouvre
+    toujours l'affiche de gauche, alors qu'une list prend l'affiche pointée."""
     lid = list_id(n)
     wide = 'String.IsEqual(%s,wide)' % prop('r%d.style' % n)
     top = 'String.IsEqual(%s,top)' % prop('r%d.style' % n)
     lines = [
-        '      <control type="fixedlist" id="%d">' % lid,
+        '      <control type="$PARAM[rowtype]" id="%d">' % lid,
         '        <left>0</left><top>50</top><width>1780</width><height>344</height>',
         '        <orientation>horizontal</orientation>',
         '        <focusposition>0</focusposition><movement>0</movement>',
@@ -379,7 +390,9 @@ def tile_list(n):
 
 
 def home_rows():
-    out = ['  <include name="HomeRows">']
+    out = ['  <include name="HomeRows">',
+           '    <param name="rowtype" default="fixedlist" />',
+           '    <definition>']
     for n in range(1, ROWS + 1):
         gid = 5000 + n * 10
         lid = list_id(n)
@@ -408,7 +421,7 @@ def home_rows():
         ]
         out += tile_list(n)
         out.append('    </control>')
-    out.append('  </include>')
+    out += ['    </definition>', '  </include>']
     return out
 
 
@@ -851,6 +864,8 @@ def section_action_list(key):
     """Actions qui ouvrent une rubrique (textes, ou (condition, texte))."""
     if key == 'guide':
         return list(GUIDE[3])
+    if key == 'livetv':
+        return list(LIVETV[3])
     for skey, title, _icon, rows in SECTIONS:
         if skey == key:
             actions = section_actions(key, title, rows)
@@ -870,7 +885,7 @@ def goto_timer():
            '    <description>Ouvre la rubrique d\'une tuile « Explorer » de l\'accueil</description>',
            '    <start reset="true">!String.IsEmpty(%s)</start>' % goto,
            '    <stop>String.IsEmpty(%s)</stop>' % goto]
-    for key in EXPLORE:
+    for key in GOTO:
         here = 'String.IsEqual(%s,%s)' % (goto, key)
         for action in section_action_list(key):
             cond, text = action if isinstance(action, tuple) else (None, action)

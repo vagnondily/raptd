@@ -416,7 +416,22 @@ Pas encore sur LG :
 - **Elementum et Burst** (torrents) : le programme ARM officiel d’Elementum est fait pour un autre type de processeur ARM (« hard-float ») et une bibliothèque système plus récente que celle de webOS. L’assistant ne l’installe pas sur LG et le dit ; les films et séries passent par vStream.
 - **FFmpeg Direct et RTMP** : les rares chaînes en `rtmp://` ne marchent pas, ni le retour en arrière sur le direct. Une chaîne qui demande FFmpeg Direct est lue par le lecteur normal de Kodi.
 
-Le mode développeur a un compte à rebours (jusqu’à 1 000 h) : quand il arrive à zéro, Kodi est effacé de la TV. Le relancer avant (bouton **Extend** de l’appli Developer Mode, ou **Renew session** dans webOS Dev Manager).
+Raketa Flow adapté à la TV LG (2.20.0, réglé tout seul au premier démarrage sur la TV) :
+
+- **Magic Remote** : pointer une affiche la choisit, un clic la lance. La molette passe d’une rangée à l’autre. Réglage **Rangées pour pointeur (Magic Remote LG, souris)** dans les réglages de l’apparence (allumé d’office sur LG, éteint ailleurs : à la télécommande d’une box, rien ne change).
+- **Touches de couleur** (et sur toute télécommande qui en a) :
+
+  | Touche | Hors vidéo | Pendant un film ou un épisode | Pendant une chaîne |
+  |---|---|---|---|
+  | Rouge | TV en direct | Sous-titres | Sous-titres |
+  | Vert | Rechercher | Audio | Audio |
+  | Jaune | Guide TV | Passer l’intro | Guide TV (la chaîne continue) |
+  | Bleu | Mes listes | Épisode suivant | Liste des chaînes (la chaîne continue) |
+
+  Le profil Enfants n’ouvre ni la TV ni le guide. Retour arrête la vidéo comme sur la box ; CH+ / CH− changent de chaîne.
+- **Version allégée** : le profil économe est pris d’office sur la TV (images plus petites, guide TV plus court, pas de bande-annonce pendant la recherche). **Box puissante** dans **Box et performances** le retire.
+- **Sans torrents** : les réglages d’Elementum et de Burst sont cachés sur la TV, et « Si vStream ne trouve rien » passe sur **Jamais**.
+- **Compte à rebours du mode développeur** : il va jusqu’à 1 000 h, et Kodi est effacé de la TV à zéro. Raketa Flow essaie de le remettre au maximum une fois par jour, comme le webOS Dev Manager (réglage **Prolonger le mode développeur LG tout seul**, et bouton **Mode développeur LG** pour voir le temps restant et prolonger tout de suite, dans **Box et performances**). Ça ne marche que si la TV laisse Kodi lire la session du mode développeur ; sinon, Raketa Flow le dit et il faut appuyer sur **Extend** dans l’appli Developer Mode, ou sur **Renew session** dans webOS Dev Manager, avant la fin. Le jeton de session reste sur la TV : il n’est jamais écrit dans le journal.
 
 ### Plusieurs langues
 
@@ -568,6 +583,7 @@ Le détail des audits (ce qui a été vérifié, chaque défaut trouvé et sa co
 - **Bande-annonce** : la correction de l’image noire sur Android (Mi Box) n’a pas pu être essayée sur une vraie box Android : sur PC, l’image passait déjà. Essayée dans Kodi avec une vidéo de test, pas avec la vraie extension YouTube (YouTube et TMDB ne sont pas joignables depuis la machine de test). Sans extension YouTube, ou si TMDB n’a pas de bande-annonce pour le titre, l’affiche reste à sa place. Elle prend un peu de connexion pendant la recherche : sur une connexion très lente, mets **Désactivée**.
 - **Après une mise à jour** : Kodi a déjà relancé le service avec la nouvelle version et rechargé l’apparence ; il n’y a rien à redémarrer (2.17.2). Seule l’installation de secours de **Réglages → Installer la mise à jour**, quand Raketa Flow pose lui-même les fichiers, demande encore quelque chose : pour l’apparence seule, **Redémarrer** (rechargement de l’apparence) ; pour l’extension, « se terminera au prochain démarrage de Kodi », car Kodi ne relance pas son service (2.18.1). Si une installation ratée a retiré l’apparence, Kodi passe à la sienne (Estuary) : remets Raketa Flow dans Réglages → Interface → Apparence. Pour un vrai redémarrage, **Quitter → Redémarrer Kodi** reste disponible.
 - **2.16.0** : la page d’un titre, la lecture directe des rangées TMDB et Trakt et la réparation de la TV ont été essayées dans Kodi avec un TMDB, un vStream et des chaînes simulés, pas avec les vrais services ; le changement de source derrière la vidéo, avec des sources simulées.
+- **2.20.0 (TV LG)** : la Magic Remote a été essayée avec une souris dans Kodi 21 sur PC (pointer et cliquer la 4ᵉ affiche, molette), et les touches de couleur en les envoyant à Kodi comme la télécommande LG. Pas encore sur une vraie TV LG. La prolongation du mode développeur n’a été essayée qu’avec un faux serveur LG : on ne sait pas encore si Kodi peut lire la session sur ta TV.
 - **2.19.0 (TV LG)** : pas encore essayé sur une vraie TV LG. Les deux modules ont été vérifiés sans TV : ARM 32 bits « softfp », seulement des fonctions présentes dans la bibliothèque système de webOS, rien de plus récent que `GLIBC_2.4`. Ils ne sont faits que pour Kodi 21. L’assistant sans Elementum ni FFmpeg Direct et la liste des chaînes sans FFmpeg Direct, par les tests automatiques.
 - **2.18.7** : dans Kodi 21 sur PC avec un faux GitHub local : box reliée, puis vraie mise à jour faite par Kodi (2.18.6 → 2.18.7 depuis un dépôt local) : le lien est resté et la synchronisation suivante a marché. La perte vue sur tes box n’a pas pu être reproduite ; la protection a donc été essayée en effaçant le lien des réglages Kodi arrêté : au démarrage, il est remis, le journal le dit, et l’échange avec GitHub marche. Pas encore essayé sur une Mi Box ni avec le vrai github.com.
 - **2.18.6** : dans Kodi 21 sur PC : le journal montre « En bref » sans les réparations du 14/12 (dont l’extension DVBViewer éteinte), qui sont plus bas sous « Réparations et erreurs plus anciennes » ; analyse des chaînes avec 20 chaînes à tester et 2 000 déjà vérifiées par GitHub : la petite barre affiche « Test des chaînes : 4/20 » (et non 2004/2020). Pas essayé sur une Mi Box.

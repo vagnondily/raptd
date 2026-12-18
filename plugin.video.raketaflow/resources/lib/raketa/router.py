@@ -909,6 +909,13 @@ def _run(argv, handle, params):
         kodi.notify(T(33158), ms=3000)
     elif action == 'skipintro':
         skip_forward(int(params.get('s') or 85))
+    elif action == 'lgdev':
+        from . import lgdev
+        lgdev.manage()
+    elif action == 'key':
+        # Touche de couleur de la télécommande (raccourci perf.KEYMAP)
+        from . import remote
+        remote.press(params.get('k', ''))
     elif action == 'remove':
         player.resume_store().remove(params.get('key', ''))
         player.bump_continue_row()

@@ -905,3 +905,13 @@
 33455	Box sharing: this box's link had been lost from the settings (update) and was put back	Partage entre box : le lien de cette box s'était perdu dans les réglages (mise à jour), il a été remis
 33456	Not linked: GitHub access kept, only the sharing code is needed (Link this box)	Non reliée : accès GitHub gardé, seul le code de partage est demandé (Relier cette box)
 33457	Not available yet for Kodi on LG TVs, not installed: %s	Pas encore disponible pour Kodi sur TV LG, non installé : %s
+33458	No intro to skip here	Pas d’intro à passer ici
+33459	No next episode	Pas d’épisode suivant
+33460	Not available in a Kids profile	Pas disponible dans un profil Enfants
+33461	LG developer mode	Mode développeur LG
+33462	Time left before Kodi is removed from the TV: %s. Extend now (back to the maximum)?	Temps restant avant que Kodi soit effacé de la TV : %s. Prolonger maintenant (retour au maximum) ?
+33463	Kodi can’t read the developer mode session on this TV. Before the countdown ends (Kodi is removed at zero), press Extend in the Developer Mode app, or Renew session in webOS Dev Manager.	Kodi ne peut pas lire la session du mode développeur sur cette TV. Avant la fin du compte à rebours (Kodi est effacé à zéro), appuie sur Extend dans l’appli Developer Mode, ou sur Renew session dans webOS Dev Manager.
+33464	Extended: %s left.	Prolongé : il reste %s.
+33465	LG developer mode: only %s left and Raketa Flow couldn’t extend it. Open the Developer Mode app and press Extend.	Mode développeur LG : il ne reste que %s et Raketa Flow n’a pas pu le prolonger. Ouvre l’appli Developer Mode et appuie sur Extend.
+33466	LG’s server didn’t answer. Try again later, or press Extend in the Developer Mode app.	Le serveur de LG n’a pas répondu. Réessaie plus tard, ou appuie sur Extend dans l’appli Developer Mode.
+33467	Extend the LG developer mode automatically (once a day)	Prolonger le mode développeur LG tout seul (une fois par jour)

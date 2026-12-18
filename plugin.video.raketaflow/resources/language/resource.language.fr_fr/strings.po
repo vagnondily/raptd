@@ -3627,3 +3627,43 @@ msgstr "Non reliée : accès GitHub gardé, seul le code de partage est demandé
 msgctxt "#33457"
 msgid "Not available yet for Kodi on LG TVs, not installed: %s"
 msgstr "Pas encore disponible pour Kodi sur TV LG, non installé : %s"
+
+msgctxt "#33458"
+msgid "No intro to skip here"
+msgstr "Pas d’intro à passer ici"
+
+msgctxt "#33459"
+msgid "No next episode"
+msgstr "Pas d’épisode suivant"
+
+msgctxt "#33460"
+msgid "Not available in a Kids profile"
+msgstr "Pas disponible dans un profil Enfants"
+
+msgctxt "#33461"
+msgid "LG developer mode"
+msgstr "Mode développeur LG"
+
+msgctxt "#33462"
+msgid "Time left before Kodi is removed from the TV: %s. Extend now (back to the maximum)?"
+msgstr "Temps restant avant que Kodi soit effacé de la TV : %s. Prolonger maintenant (retour au maximum) ?"
+
+msgctxt "#33463"
+msgid "Kodi can’t read the developer mode session on this TV. Before the countdown ends (Kodi is removed at zero), press Extend in the Developer Mode app, or Renew session in webOS Dev Manager."
+msgstr "Kodi ne peut pas lire la session du mode développeur sur cette TV. Avant la fin du compte à rebours (Kodi est effacé à zéro), appuie sur Extend dans l’appli Developer Mode, ou sur Renew session dans webOS Dev Manager."
+
+msgctxt "#33464"
+msgid "Extended: %s left."
+msgstr "Prolongé : il reste %s."
+
+msgctxt "#33465"
+msgid "LG developer mode: only %s left and Raketa Flow couldn’t extend it. Open the Developer Mode app and press Extend."
+msgstr "Mode développeur LG : il ne reste que %s et Raketa Flow n’a pas pu le prolonger. Ouvre l’appli Developer Mode et appuie sur Extend."
+
+msgctxt "#33466"
+msgid "LG’s server didn’t answer. Try again later, or press Extend in the Developer Mode app."
+msgstr "Le serveur de LG n’a pas répondu. Réessaie plus tard, ou appuie sur Extend dans l’appli Developer Mode."
+
+msgctxt "#33467"
+msgid "Extend the LG developer mode automatically (once a day)"
+msgstr "Prolonger le mode développeur LG tout seul (une fois par jour)"

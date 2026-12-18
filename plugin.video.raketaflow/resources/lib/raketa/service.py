@@ -973,7 +973,7 @@ class Service(object):
 
     def _housekeeping(self):
         """Fil de fond : ne travaille que si rien ne joue et que la télécommande est posée."""
-        from . import audiosync, listing, perf, subs
+        from . import audiosync, lgdev, listing, perf, subs
         monitor = self.monitor
 
         def busy():
@@ -1019,6 +1019,10 @@ class Service(object):
                 updater.check_due()                  # « mise à jour disponible » (toutes les 12 h)
             except Exception as error:
                 kodi.log('Mise à jour : %s' % error, xbmc.LOGWARNING)
+            try:
+                lgdev.maintain()                     # TV LG : mode développeur prolongé chaque jour
+            except Exception as error:
+                kodi.log('Mode développeur LG : %s' % type(error).__name__, xbmc.LOGWARNING)
             try:
                 if not kodi.setting_bool('warm_done', False) and time.time() >= warm_next:
                     ready = perf.warm_catalog(busy)  # premier lancement : tout l'accueil préparé
@@ -1175,6 +1179,7 @@ class Service(object):
         try:
             from . import perf
             perf.detect_touch()            # téléphone ou tablette : commandes tactiles dès le début
+            perf.detect_pointer()          # TV LG : rangées pour la Magic Remote
         except Exception as error:
             kodi.log('Écran tactile : %s' % error, xbmc.LOGWARNING)
         _boot(T(32938), started, 5)

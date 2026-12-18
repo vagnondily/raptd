@@ -54,6 +54,8 @@ def ram_mb():
 def small_box():
     if kodi.setting_bool('powerful_box', False):
         return False
+    if kodi.webos():
+        return True          # TV LG : Kodi y partage la mémoire et le processeur de la TV
     mb = ram_mb()
     return mb == 0 or mb < SMALL_BOX_MB
 
@@ -274,8 +276,18 @@ def reload_elementum_rows():
 KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
 <!-- Raketa Flow : appui long sur Retour depuis l'accueil = menu Quitter / Redémarrer.
      (Le bouton Home d'Android ne peut pas être intercepté par Kodi.)
-     Écran tactile : un appui long sur la vidéo ouvre les commandes au lieu de quitter la vidéo. -->
+     Écran tactile : un appui long sur la vidéo ouvre les commandes au lieu de quitter la vidéo.
+     Touches de couleur (TV LG, certaines télécommandes) : raccourcis Raketa, selon l'écran (remote.py).
+     Molette (Magic Remote LG, souris) sur l'accueil : rangée du dessus / du dessous. -->
 <keymap>
+  <global>
+    <keyboard>
+      <red>RunPlugin(plugin://plugin.video.raketaflow/?a=key&amp;k=red)</red>
+      <green>RunPlugin(plugin://plugin.video.raketaflow/?a=key&amp;k=green)</green>
+      <yellow>RunPlugin(plugin://plugin.video.raketaflow/?a=key&amp;k=yellow)</yellow>
+      <blue>RunPlugin(plugin://plugin.video.raketaflow/?a=key&amp;k=blue)</blue>
+    </keyboard>
+  </global>
   <FullscreenVideo>
     <touch>
       <longpress>OSD</longpress>
@@ -295,6 +307,10 @@ KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
     <remote>
       <back mod="longpress">ActivateWindow(shutdownmenu)</back>
     </remote>
+    <mouse>
+      <wheelup>Up</wheelup>
+      <wheeldown>Down</wheeldown>
+    </mouse>
   </home>
 </keymap>
 """
@@ -362,6 +378,31 @@ def detect_touch():
         kodi.notify(T(33210))
         return True
     return False
+
+
+# --- Pointeur (Magic Remote des TV LG) ------------------------------------------------------------
+
+POINTER_SETTING = 'raketa_pointer'
+POINTER_CHECKED = 'raketa_pointer_checked'
+
+
+def detect_pointer():
+    """Une seule fois : sur une TV LG (Kodi pour webOS), rangées faites pour le pointeur de la
+    Magic Remote (pointer une affiche la choisit). Modifiable ensuite dans les réglages de
+    l'apparence ; on ne le retouche plus."""
+    if xbmc.getCondVisibility('Skin.HasSetting(%s)' % POINTER_CHECKED):
+        return False
+    xbmc.executebuiltin('Skin.SetBool(%s)' % POINTER_CHECKED)
+    if not kodi.webos():
+        return False
+    xbmc.executebuiltin('Skin.SetBool(%s)' % POINTER_SETTING)
+    # Pas d'Elementum pour Kodi sur TV LG : « si vStream ne trouve rien » = rien d'autre à essayer
+    # (ses réglages sont cachés sur la TV, celui des torrents pendant la recherche aussi).
+    kodi.set_setting('elementum_fallback', '2')
+    kodi.log('TV LG : rangées pour la Magic Remote, version allégée, pas de torrents')
+    if xbmc.getCondVisibility('Window.IsActive(home)'):
+        xbmc.executebuiltin('ReloadSkin()')       # l'accueil lit le type de ses rangées à son chargement
+    return True
 
 
 # --- Démarrage ----------------------------------------------------------------------------------

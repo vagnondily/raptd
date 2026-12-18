@@ -556,6 +556,62 @@
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.section,mylist,home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">SetProperty(raketa.jump,1,home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),mylist)">ActivateWindow(Home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),livetv) + [System.HasPVRAddon + PVR.HasTVChannels]">ActivateWindow(TVChannels)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),livetv) + [!System.HasPVRAddon | !PVR.HasTVChannels]">RunPlugin(plugin://plugin.video.raketaflow/?a=tv_wait&amp;window=TVChannels)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.title,"$LOCALIZE[31225]",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.depth,9,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">ClearProperty(raketa.touchmax,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r1.label,"@downloads",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r1.path,"@downloads",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r1.style,wide,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r2.label,"@queue",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r2.path,"@queue",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r2.style,poster,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r3.label,"$INFO[Window(Home).Property(raketa.lists.r1.label)]",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r3.path,"$INFO[Window(Home).Property(raketa.lists.r1.path)]",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r3.style,poster,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r4.label,"$INFO[Window(Home).Property(raketa.lists.r2.label)]",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r4.path,"$INFO[Window(Home).Property(raketa.lists.r2.path)]",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r4.style,poster,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r5.label,"$INFO[Window(Home).Property(raketa.lists.r3.label)]",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r5.path,"$INFO[Window(Home).Property(raketa.lists.r3.path)]",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r5.style,poster,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r6.label,"$INFO[Window(Home).Property(raketa.lists.r4.label)]",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r6.path,"$INFO[Window(Home).Property(raketa.lists.r4.path)]",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r6.style,poster,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r7.label,"$INFO[Window(Home).Property(raketa.lists.r5.label)]",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r7.path,"$INFO[Window(Home).Property(raketa.lists.r5.path)]",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r7.style,poster,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r8.label,"$INFO[Window(Home).Property(raketa.lists.r6.label)]",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r8.path,"$INFO[Window(Home).Property(raketa.lists.r6.path)]",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r8.style,poster,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r9.label,"$LOCALIZE[31344]",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r9.path,"plugin://plugin.video.raketaflow/?a=providers&amp;w=1",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r9.style,wide,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r10.label,"$LOCALIZE[31226]",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r10.path,"plugin://plugin.video.raketaflow/?a=lists_row&amp;w=1",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r10.style,wide,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r11.label,"",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r11.path,"",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r11.style,poster,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r12.label,"",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r12.path,"",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r12.style,poster,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r13.label,"",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r13.path,"",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r13.style,poster,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r14.label,"",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r14.path,"",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r14.style,poster,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r15.label,"",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r15.path,"",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r15.style,poster,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r16.label,"",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r16.path,"",home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.r16.style,poster,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.section,lists,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">SetProperty(raketa.jump,1,home)</onstart>
+    <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),lists)">ActivateWindow(Home)</onstart>
     <onstart>ClearProperty(raketa.goto,home)</onstart>
   </timer>
 </timers>

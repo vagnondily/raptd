@@ -426,7 +426,10 @@
       <scrolltime tween="cubic" easing="out">260</scrolltime>
       <onleft>9000</onleft>
       <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
-      <include>HomeRows</include>
+      <!-- Pointeur (Magic Remote des TV LG, souris) : rangées « list », qui prennent l'affiche pointée.
+           Lu au chargement de l'accueil : changer le réglage recharge l'apparence. -->
+      <include content="HomeRows" condition="Skin.HasSetting(raketa_pointer)"><param name="rowtype" value="list" /></include>
+      <include content="HomeRows" condition="!Skin.HasSetting(raketa_pointer)"><param name="rowtype" value="fixedlist" /></include>
     </control>
   </include>
 
