@@ -48,11 +48,14 @@ def setup(first=False):
         return
     language = dialog.select(T(32503), ['Français', 'English'])
     language = 'en' if language == 1 else 'fr'
-    choices = [T(32504), T(32505)]
-    picked = dialog.multiselect(T(32506), choices, preselect=[0, 1])
+    options = [('plus', T(32504))]
+    if not kodi.webos():                 # Elementum n'existe pas pour Kodi sur TV LG
+        options.append(('torrent', T(32505)))
+    picked = dialog.multiselect(T(32506), [label for _, label in options],
+                                preselect=list(range(len(options))))
     if picked is None:
         return
-    groups = ['core'] + [('plus', 'torrent')[i] for i in picked]
+    groups = ['core'] + [options[i][0] for i in picked]
     # Profil de la box : économe sur une Mi Box (2 Go), confort sur une box plus rapide.
     # Modifiable ensuite dans Réglages > Box et performances.
     from . import perf
@@ -206,7 +209,13 @@ class InstallJob(object):
     def _run(self):
         data = partners.manifest()
         wanted = [a for a in data.get('addons', []) if a.get('group') in self.groups]
-        wanted = [a for a in wanted if a.get('when') != 'lang_fr' or self.language == 'fr']
+        webos = kodi.webos()
+        skipped = [a for a in wanted if not partners.fits_device(a, self.language, webos)]
+        wanted = [a for a in wanted if partners.fits_device(a, self.language, webos)]
+        if webos and any(a.get('when') == 'not_webos' for a in skipped):
+            names = ', '.join(a['name'] for a in skipped if a.get('when') == 'not_webos')
+            kodi.log('TV LG : pas encore pour cet appareil, non installé : %s' % names)
+            self.report.append(T(33457) % names)
         repos = dict((r['id'], r) for r in data.get('repositories', []))
         for addon in wanted:
             self._step(addon['id'], addon['name'])

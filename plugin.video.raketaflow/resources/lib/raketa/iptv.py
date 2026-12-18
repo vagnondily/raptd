@@ -426,7 +426,25 @@ def select(channels, min_height=0, keep_unknown=True, dedupe=True, keep_failed=F
     return [g['channel'] for g in groups]
 
 
-def write_m3u(channels, path, epg_url=''):
+_INPUTSTREAM_PROP = re.compile(r'^#KODIPROP:\s*inputstream(?:addon)?\s*=\s*(\S+)', re.I)
+
+
+def drop_missing_modules(extras, missing_modules=()):
+    """Retire « #KODIPROP:inputstream=X » quand X n'est pas installé (FFmpeg Direct sur TV LG) :
+    Kodi lit alors la chaîne avec son lecteur normal au lieu d'échouer."""
+    if not missing_modules:
+        return list(extras or [])
+    missing = set(m.lower() for m in missing_modules)
+    kept = []
+    for line in extras or []:
+        match = _INPUTSTREAM_PROP.match(line.strip())
+        if match and match.group(1).lower() in missing:
+            continue
+        kept.append(line)
+    return kept
+
+
+def write_m3u(channels, path, epg_url='', missing_modules=()):
     header = '#EXTM3U'
     if epg_url:
         header += ' url-tvg="%s" x-tvg-url="%s"' % (epg_url, epg_url)
@@ -445,7 +463,7 @@ def write_m3u(channels, path, epg_url=''):
             attrs['raketa-source'] = channel['source']      # liste injoignable un jour : chaînes reprises
         attr_text = ' '.join('%s="%s"' % (k, v.replace('"', "'")) for k, v in sorted(attrs.items()))
         lines.append('#EXTINF:-1 %s,%s' % (attr_text, channel['name']))
-        lines.extend(channel.get('extras') or [])
+        lines.extend(drop_missing_modules(channel.get('extras'), missing_modules))
         lines.append(channel['url'])
     write_text(path, '\n'.join(lines) + '\n')
 

@@ -23,21 +23,35 @@ ADDONS = ['skin.raketaflow', 'plugin.video.raketaflow', 'repository.raketaflow']
 REPOSITORY = 'repository.raketaflow'
 # Copies de modules du dépôt officiel de Kodi (dépendances de vStream), voir mirror/README.md.
 MIRROR = 'mirror'
+# Modules compilés pour Kodi sur TV LG (webOS, armv7 softfp), voir webos/README.md.
+# Leur addon.xml ne vise que <platform>linux-armv7</platform> : Kodi sur Android les ignore.
+WEBOS = 'webos'
 SKIP_DIRS = {'__pycache__', '.git', '.idea', '.vscode'}
 SKIP_FILES = {'.DS_Store', 'Thumbs.db'}
 FIXED_DATE = (2020, 1, 1, 0, 0, 0)
 
 
 def source_dir(addon_id):
-    mirrored = os.path.join(ROOT, MIRROR, addon_id)
-    return mirrored if os.path.isdir(mirrored) else os.path.join(ROOT, addon_id)
+    for extra in (MIRROR, WEBOS):
+        folder = os.path.join(ROOT, extra, addon_id)
+        if os.path.isdir(folder):
+            return folder
+    return os.path.join(ROOT, addon_id)
 
 
-def mirrored_addons():
-    folder = os.path.join(ROOT, MIRROR)
+def _addons_in(name):
+    folder = os.path.join(ROOT, name)
     if not os.path.isdir(folder):
         return []
     return sorted(d for d in os.listdir(folder) if os.path.isfile(os.path.join(folder, d, 'addon.xml')))
+
+
+def mirrored_addons():
+    return _addons_in(MIRROR)
+
+
+def webos_addons():
+    return _addons_in(WEBOS)
 
 
 def manifest(addon_id):
@@ -72,7 +86,9 @@ def build_zip(addon_id, version):
         for full, arcname in addon_files(addon_id):
             info = zipfile.ZipInfo(arcname, FIXED_DATE)
             info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = 0o644 << 16
+            # Bibliothèque des modules compilés (webos/) : gardée exécutable, comme dans les zips officiels.
+            shared_lib = re.search(r'\.so(\.[0-9.]+)?$', arcname) is not None
+            info.external_attr = (0o755 if shared_lib else 0o644) << 16
             with open(full, 'rb') as handle:
                 archive.writestr(info, handle.read())
     return path
@@ -94,7 +110,11 @@ def copy_assets(addon_id, root):
 
 def main():
     entries = []
-    for addon_id in ADDONS + mirrored_addons():
+    mirrored, webos = mirrored_addons(), webos_addons()
+    both = set(mirrored) & set(webos)
+    if both:
+        sys.exit('%s : à la fois dans %s/ et %s/' % (', '.join(sorted(both)), MIRROR, WEBOS))
+    for addon_id in ADDONS + mirrored + webos:
         version, text, root = manifest(addon_id)
         path = build_zip(addon_id, version)
         copy_assets(addon_id, root)

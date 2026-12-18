@@ -472,7 +472,7 @@ def _iptv_scan(background=False, interactive=False):
             early['done'] = done_count[0] >= total
             early['at'] = done_count[0] + EARLY_MIN
             return
-        iptv.write_m3u(arrange(found), tvtools.all_path(), '')
+        iptv.write_m3u(arrange(found), tvtools.all_path(), '', missing_modules())
         tvtools.publish()             # sans les chaînes masquées ni les pays décochés
         configure_pvr(m3u_path, '')
         kodi.notify(T(32456) % len(found), ms=5000)
@@ -524,7 +524,7 @@ def _iptv_scan(background=False, interactive=False):
     kept = arrange(kept)
     epg = kodi.setting('iptv_epg').strip() or (guides[0] if guides else '')
     before = _read_text(m3u_path)
-    iptv.write_m3u(kept, tvtools.all_path(), epg)     # toutes les chaînes qui marchent
+    iptv.write_m3u(kept, tvtools.all_path(), epg, missing_modules())     # toutes les chaînes qui marchent
     tvtools.publish()                                   # la TV : sans les chaînes masquées ni les pays décochés
     screen.set(97, T(32976))
     screen.poll()
@@ -664,6 +664,13 @@ def _pvr_uses(m3u_path, guide=''):
 # Kodi peut les désactiver après une erreur ou une mise à jour ratée : la TV échoue alors en
 # silence (« OpenDemuxStream » dans le journal).
 TV_MODULES = ('inputstream.ffmpegdirect', 'inputstream.adaptive', 'inputstream.rtmp')
+
+
+def missing_modules():
+    """Modules de lecture TV absents de cet appareil (FFmpeg Direct n'existe pas sur TV LG).
+    Un module seulement éteint n'est pas « absent » : repair_modules le rallume."""
+    # System.HasAddon : installé, allumé ou non (System.AddonIsEnabled dit s'il est allumé).
+    return [addon_id for addon_id in TV_MODULES if not kodi.has_addon(addon_id)]
 
 
 MODULE_RETRY = 1800                   # un module que Kodi refuse de rallumer : nouvel essai 30 min après
@@ -991,7 +998,7 @@ def quick_update(force=False, interactive=False):
     kept = arrange(kept)
     m3u_path, report_path = _paths()
     before = _read_text(m3u_path)
-    iptv.write_m3u(kept, tvtools.all_path(), report.get('epg', ''))
+    iptv.write_m3u(kept, tvtools.all_path(), report.get('epg', ''), missing_modules())
     tvtools.publish()
     changed = _read_text(m3u_path) != before
     report.update({'raketa_version': version, 'raketa_date': github.get('date', ''),

@@ -61,13 +61,25 @@ def enable(addon_id):
     kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': addon_id, 'enabled': True})
 
 
+def fits_device(entry, language=None, webos=None):
+    """L'add-on a sa place sur cet appareil : la langue française seulement en français, et rien
+    de ce qui n'existe pas pour Kodi sur TV LG (« when »: « not_webos », Elementum par exemple)."""
+    when = entry.get('when')
+    if when == 'lang_fr':
+        return language is None or language == 'fr'
+    if when == 'not_webos':
+        return not (kodi.webos() if webos is None else webos)
+    return True
+
+
 def suggestions():
     """Add-ons conseillés qui ne sont pas encore là (page « Extensions »)."""
     try:
         entries = manifest().get('addons', [])
     except Exception:
         return []
-    return [e for e in entries if e.get('group') in ('plus', 'torrent') and not kodi.has_addon(e['id'])]
+    return [e for e in entries if e.get('group') in ('plus', 'torrent') and fits_device(e)
+            and not kodi.has_addon(e['id'])]
 
 
 # --- Dépôts ------------------------------------------------------------------------

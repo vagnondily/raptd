@@ -397,6 +397,27 @@ Kodi n’est pas sur l’App Store. Deux façons de regarder :
 - **Raketa Flow complet** : installer Kodi sur l’iPhone depuis un ordinateur : le paquet Kodi pour iOS de kodi.tv, signé et installé avec un outil comme AltStore ou Sideloadly et un identifiant Apple (marche à suivre : page « HOW-TO:Install Kodi on iOS » du wiki de Kodi). Avec un identifiant Apple gratuit, il faut renouveler l’installation tous les 7 jours ; un compte développeur Apple payant tient un an. Ensuite, ajouter le dépôt Raketa Flow comme sur la box : le mode tactile s’allume tout seul. Elementum (torrents) risque de ne pas marcher sur iPhone ; vStream, la TV et le reste, oui. Pas encore essayé sur un vrai iPhone.
 - **Seulement la TV, sans Kodi** : dans **VLC** (gratuit sur l’App Store), **Réseau → Ouvrir un flux réseau**, puis coller l’adresse de la liste de chaînes vérifiée par GitHub : `https://raw.githubusercontent.com/vagnondily/raptd/iptv-list/raketa-clean.m3u`. Les chaînes de Madagascar seules : `…/iptv-list/raketa-mg.m3u`.
 
+### Sur une TV LG (webOS)
+
+Kodi pour LG n’est pas dans le LG Content Store : il s’installe avec le **mode développeur** de la TV.
+
+1. Sur la TV : créer un compte développeur LG, installer l’appli **Developer Mode** du LG Content Store et allumer le mode développeur.
+2. Sur un PC : installer **webOS Dev Manager** (page « Releases » de `webosbrew/dev-manager-desktop`, fichier `webOS.Dev.Manager_…_x64_en-US.msi` pour Windows), y ajouter la TV, puis installer le paquet IPK de **Kodi 21** pour webOS publié par kodi.tv. Kodi 21 seulement : les modules ci-dessous sont faits pour lui.
+3. Dans Kodi : ajouter le dépôt Raketa Flow comme sur la box. Raketa Flow reconnaît la TV LG.
+
+Kodi ne publie aucun module « binaire » pour LG. Raketa Flow fabrique donc lui-même ceux de la TV (voir `webos/README.md`) :
+
+- **TV en direct et guide** : IPTV Simple 21.11.0 ;
+- **flux HLS/DASH** : InputStream Adaptive 21.5.26, donc aussi YouTube et les bandes-annonces ;
+- **vStream, sous-titres, Trakt** : écrits en Python, ils n’ont pas besoin de module.
+
+Pas encore sur LG :
+
+- **Elementum et Burst** (torrents) : le programme ARM officiel d’Elementum est fait pour un autre type de processeur ARM (« hard-float ») et une bibliothèque système plus récente que celle de webOS. L’assistant ne l’installe pas sur LG et le dit ; les films et séries passent par vStream.
+- **FFmpeg Direct et RTMP** : les rares chaînes en `rtmp://` ne marchent pas, ni le retour en arrière sur le direct. Une chaîne qui demande FFmpeg Direct est lue par le lecteur normal de Kodi.
+
+Le mode développeur a un compte à rebours (jusqu’à 1 000 h) : quand il arrive à zéro, Kodi est effacé de la TV. Le relancer avant (bouton **Extend** de l’appli Developer Mode, ou **Renew session** dans webOS Dev Manager).
+
 ### Plusieurs langues
 
 L’interface existe en **français** et en **anglais**, au choix dans **Réglages → Langue de l’interface**. La langue de Kodi, le clavier et les sous-titres suivent. Depuis la 2.11.3, les titres de l’accueil (téléchargements, listes, extensions…) changent de langue tout de suite, sans redémarrer Kodi. Pour ajouter une langue, il suffit d’une colonne de plus dans `tools/i18n/*.tsv`.
@@ -547,6 +568,7 @@ Le détail des audits (ce qui a été vérifié, chaque défaut trouvé et sa co
 - **Bande-annonce** : la correction de l’image noire sur Android (Mi Box) n’a pas pu être essayée sur une vraie box Android : sur PC, l’image passait déjà. Essayée dans Kodi avec une vidéo de test, pas avec la vraie extension YouTube (YouTube et TMDB ne sont pas joignables depuis la machine de test). Sans extension YouTube, ou si TMDB n’a pas de bande-annonce pour le titre, l’affiche reste à sa place. Elle prend un peu de connexion pendant la recherche : sur une connexion très lente, mets **Désactivée**.
 - **Après une mise à jour** : Kodi a déjà relancé le service avec la nouvelle version et rechargé l’apparence ; il n’y a rien à redémarrer (2.17.2). Seule l’installation de secours de **Réglages → Installer la mise à jour**, quand Raketa Flow pose lui-même les fichiers, demande encore quelque chose : pour l’apparence seule, **Redémarrer** (rechargement de l’apparence) ; pour l’extension, « se terminera au prochain démarrage de Kodi », car Kodi ne relance pas son service (2.18.1). Si une installation ratée a retiré l’apparence, Kodi passe à la sienne (Estuary) : remets Raketa Flow dans Réglages → Interface → Apparence. Pour un vrai redémarrage, **Quitter → Redémarrer Kodi** reste disponible.
 - **2.16.0** : la page d’un titre, la lecture directe des rangées TMDB et Trakt et la réparation de la TV ont été essayées dans Kodi avec un TMDB, un vStream et des chaînes simulés, pas avec les vrais services ; le changement de source derrière la vidéo, avec des sources simulées.
+- **2.19.0 (TV LG)** : pas encore essayé sur une vraie TV LG. Les deux modules ont été vérifiés sans TV : ARM 32 bits « softfp », seulement des fonctions présentes dans la bibliothèque système de webOS, rien de plus récent que `GLIBC_2.4`. Ils ne sont faits que pour Kodi 21. L’assistant sans Elementum ni FFmpeg Direct et la liste des chaînes sans FFmpeg Direct, par les tests automatiques.
 - **2.18.7** : dans Kodi 21 sur PC avec un faux GitHub local : box reliée, puis vraie mise à jour faite par Kodi (2.18.6 → 2.18.7 depuis un dépôt local) : le lien est resté et la synchronisation suivante a marché. La perte vue sur tes box n’a pas pu être reproduite ; la protection a donc été essayée en effaçant le lien des réglages Kodi arrêté : au démarrage, il est remis, le journal le dit, et l’échange avec GitHub marche. Pas encore essayé sur une Mi Box ni avec le vrai github.com.
 - **2.18.6** : dans Kodi 21 sur PC : le journal montre « En bref » sans les réparations du 14/12 (dont l’extension DVBViewer éteinte), qui sont plus bas sous « Réparations et erreurs plus anciennes » ; analyse des chaînes avec 20 chaînes à tester et 2 000 déjà vérifiées par GitHub : la petite barre affiche « Test des chaînes : 4/20 » (et non 2004/2020). Pas essayé sur une Mi Box.
 - **2.18.5** : dans Kodi 21 sur PC : « Continuer à regarder » avec une position gardée par Kodi (742 s) : seule la question de Raketa Flow s’affiche, puis la reprise part de 1:08 ; fenêtre Vidéos : la question de Kodi seule, « Lire depuis le début » part de 0 sans deuxième question ; page d’une série, **Lecture** lance l’épisode ; démarrage avec le service retardé de 25 s et trois appuis sur OK : l’écran d’ouverture reste devant, « Qui regarde ? » s’ouvre à 24 s, l’accueil 1 s après le choix. Le nouveau journal et la pause des tests de chaînes, par les tests automatiques. Pas encore essayé sur une Mi Box ni sur un téléphone.
@@ -573,6 +595,7 @@ repository.raketaflow/      le dépôt Kodi
 packages/, addons.xml       les paquets générés (ne pas modifier à la main)
 partners.json               extensions conseillées et leurs dépôts (lu en ligne par l’assistant)
 mirror/                     copies de modules du dépôt officiel de Kodi (vStream, Trakt), voir mirror/README.md
+webos/                      IPTV Simple et InputStream Adaptive fabriqués pour Kodi sur TV LG, et leurs sources, voir webos/README.md
 iptv/                       sources, chaînes payantes et chaînes malgaches de la liste TV Raketa Flow
 docs/captures/              captures d’écran ; docs/banner.png et docs/demo.gif (en-tête du README)
 tests/                      tests de l’extension (pytest)
@@ -591,6 +614,7 @@ tools/                      outils de génération
 | `python3 tools/make_fonts.py --src <dossier Inter>` | Régénère les polices allégées (Kodi n’affiche que les polices TrueType). |
 | `python3 tools/iptv_clean.py --out out` | Construit la liste TV Raketa Flow (`raketa-clean.m3u`, `raketa-mg.m3u`, `raketa-tested.json`, `report.json`). GitHub Actions le lance chaque nuit (`.github/workflows/iptv-clean.yml`) et publie le résultat sur la branche `iptv-list`. |
 | `python3 tools/gen_pvr_dialogs.py`, `python3 tools/gen_fallback_windows.py` | Génèrent les fenêtres TV de Kodi et les fenêtres simples des parties de Kodi que le skin n’habille pas. |
+| `tools/webos/build_webos_addons.sh` | Refait les modules pour TV LG (`webos/`) et leurs sources depuis les commits notés dans le script (Linux x86_64, environ 2 min). |
 | `python3 -m pytest tests` | Lance les tests de l’extension. |
 
 Pour publier une mise à jour :

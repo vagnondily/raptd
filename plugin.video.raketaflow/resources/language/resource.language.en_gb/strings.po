@@ -3623,3 +3623,7 @@ msgstr ""
 msgctxt "#33456"
 msgid "Not linked: GitHub access kept, only the sharing code is needed (Link this box)"
 msgstr ""
+
+msgctxt "#33457"
+msgid "Not available yet for Kodi on LG TVs, not installed: %s"
+msgstr ""

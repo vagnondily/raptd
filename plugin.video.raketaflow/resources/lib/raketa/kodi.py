@@ -327,6 +327,14 @@ def has_addon(addon_id):
     return xbmc.getCondVisibility('System.HasAddon(%s)' % addon_id)
 
 
+def webos():
+    """Kodi sur TV LG (webOS) : pas d'Elementum ni de FFmpeg Direct pour cet appareil."""
+    try:
+        return bool(xbmc.getCondVisibility('System.Platform.WebOS'))
+    except Exception:
+        return False
+
+
 def addon_enabled(addon_id):
     result = jsonrpc('Addons.GetAddonDetails', {'addonid': addon_id, 'properties': ['enabled']})
     return bool(result and result.get('addon', {}).get('enabled'))
