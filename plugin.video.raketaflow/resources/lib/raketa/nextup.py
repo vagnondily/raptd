@@ -25,6 +25,7 @@ INTRO_OFFER = 'raketa.intro.offer'     # '1' : bouton affiché (épisode, début
 INTRO_END = 'raketa.intro.end'         # fin (s) de l'intro connue en cours, sinon vide
 INTRO_OFFER_UNTIL = 15 * 60            # au-delà, plus d'intro à passer
 INTRO_SKIPPED = 'raketa.intro.skipped' # '1' : intro passée avec ce bouton (le bouton disparaît)
+INTRO_SKIPPED_AT = 'raketa.intro.skipped_at'  # heure du dernier saut (un 2e appui rapide est ignoré)
 
 
 # --- Épisode suivant -------------------------------------------------------------------

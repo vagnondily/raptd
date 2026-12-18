@@ -132,7 +132,7 @@
     <setting id="elementum_library" type="bool" label="" default="false" visible="false" />
     <setting id="torrent_folder" type="folder" source="auto" option="writeable" label="32091" default="" visible="!System.Platform.WebOS" />
     <setting type="action" label="32092" action="RunPlugin(plugin://plugin.video.raketaflow/?a=elementum_apply)" visible="!System.Platform.WebOS" />
-    <setting type="action" label="32093" action="RunPlugin(plugin://plugin.video.raketaflow/?a=trakt_auth)" />
+    <setting type="action" label="32093" action="RunPlugin(plugin://plugin.video.raketaflow/?a=trakt_auth)" visible="!System.Platform.WebOS" />
   </category>
   <category label="32900">
     <setting type="action" label="32919" action="RunPlugin(plugin://plugin.video.raketaflow/?a=debrid)" />

@@ -64,7 +64,7 @@
           <control type="image">
             <left>4</left><top>16</top><width>16</width><height>16</height>
             <texture colordiffuse="FF3A4158">raketa_rounded.png</texture>
-            <visible>String.IsEqual(ListItem.Property(state),wait)</visible>
+            <visible>[String.IsEqual(ListItem.Property(state),wait) | String.IsEqual(ListItem.Property(state),skip)]</visible>
           </control>
           <control type="image">
             <left>4</left><top>16</top><width>16</width><height>16</height>
@@ -104,7 +104,7 @@
           <control type="image">
             <left>4</left><top>16</top><width>16</width><height>16</height>
             <texture colordiffuse="FF3A4158">raketa_rounded.png</texture>
-            <visible>String.IsEqual(ListItem.Property(state),wait)</visible>
+            <visible>[String.IsEqual(ListItem.Property(state),wait) | String.IsEqual(ListItem.Property(state),skip)]</visible>
           </control>
           <control type="image">
             <left>4</left><top>16</top><width>16</width><height>16</height>

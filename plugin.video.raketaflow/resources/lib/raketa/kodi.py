@@ -38,17 +38,21 @@ def get_setting(key):
     return ADDON.getSetting(key)
 
 
-def set_setting(key, value):
+def set_setting(key, value, secret=False):
     """Écrit un réglage de Raketa Flow sans écraser ceux que l'utilisateur vient de changer.
 
     Chaque objet Addon garde sa propre copie des réglages et l'écrit en entier : le service,
     démarré avant un changement fait dans la fenêtre des réglages, remettrait les anciennes
-    valeurs. On repart donc d'une copie fraîche, relue sur le disque."""
+    valeurs. On repart donc d'une copie fraîche, relue sur le disque.
+
+    secret : accès GitHub, code et clé du partage. Jamais écrits en clair dans le fichier des
+    réglages en attente : seulement leur empreinte ; la valeur est reprise de la copie de secours
+    du partage (sync/link.json) quand la fenêtre des réglages a été annulée."""
     global ADDON
     value = '' if value is None else value
     fresh = xbmcaddon.Addon(ADDON_ID)
     if settings_window_open():
-        _note_pending(key, fresh.getSetting(key), value)
+        _note_pending(key, fresh.getSetting(key), value, secret)
         _WRITTEN[key] = value
     else:
         _WRITTEN.pop(key, None)
@@ -60,7 +64,12 @@ def _pending_path():
     return os.path.join(PROFILE, PENDING)
 
 
-def _note_pending(key, old, new):
+def _fingerprint(value):
+    import hashlib
+    return hashlib.sha256(('raketa-pending:' + (value or '')).encode('utf-8')).hexdigest()[:24]
+
+
+def _note_pending(key, old, new, secret=False):
     path = _pending_path()
     try:
         with open(path, encoding='utf-8') as handle:
@@ -69,8 +78,16 @@ def _note_pending(key, old, new):
         pending = {}
     if not isinstance(pending, dict):
         pending = {}
-    entry = pending.get(key) if isinstance(pending.get(key), dict) else {'old': old}
-    entry['new'] = new
+    if secret:
+        entry = pending.get(key) if isinstance(pending.get(key), dict) else {'old_fp': _fingerprint(old)}
+        entry.pop('old', None)
+        entry.pop('new', None)
+        entry['secret'] = True
+        entry['new_fp'] = _fingerprint(new)
+        entry['clear'] = not new
+    else:
+        entry = pending.get(key) if isinstance(pending.get(key), dict) else {'old': old}
+        entry['new'] = new
     pending[key] = entry
     try:
         os.makedirs(PROFILE, exist_ok=True)
@@ -113,6 +130,10 @@ def apply_pending(now=None):
     fresh = xbmcaddon.Addon(ADDON_ID)
     restored = False
     for key, entry in (pending.items() if isinstance(pending, dict) else ()):
+        if isinstance(entry, dict) and entry.get('secret'):
+            if _restore_secret(fresh, key, entry):
+                restored = True
+            continue
         if not isinstance(entry, dict) or 'new' not in entry:
             continue
         current = fresh.getSetting(key)
@@ -122,6 +143,27 @@ def apply_pending(now=None):
             restored = True
     ADDON = fresh
     return restored
+
+
+def _restore_secret(fresh, key, entry):
+    """Réglage secret écrit pendant que la fenêtre des réglages était ouverte, puis fenêtre
+    annulée : remis depuis la copie de secours du partage, si elle correspond à l'empreinte."""
+    _WRITTEN.pop(key, None)
+    current = fresh.getSetting(key)
+    if _fingerprint(current) != entry.get('old_fp') or _fingerprint(current) == entry.get('new_fp'):
+        return False                      # déjà en place, ou changé à la main entre-temps
+    if entry.get('clear'):
+        value = ''
+    else:
+        try:
+            from . import sync
+            value = sync.backup_value(key)
+        except Exception:
+            return False
+        if not value or _fingerprint(value) != entry.get('new_fp'):
+            return False
+    fresh.setSetting(key, value)
+    return True
 
 
 def reload_settings():

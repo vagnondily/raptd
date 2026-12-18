@@ -1000,6 +1000,16 @@ class Service(object):
             if to_reload and not self.session:
                 to_reload = perf.reload_rows(to_reload)
             try:
+                # 1re installation : l'assistant passe sur Raketa Flow après le démarrage du service
+                # (déjà faits : rien, une simple lecture de réglage de l'apparence).
+                perf.detect_touch()
+            except Exception as error:
+                kodi.log('Écran tactile : %s' % error, xbmc.LOGWARNING)
+            try:
+                perf.detect_pointer()
+            except Exception as error:
+                kodi.log('Magic Remote : %s' % error, xbmc.LOGWARNING)
+            try:
                 audiosync.apply_nav_sounds()         # réglage « Sons de navigation » changé
                 audiosync.apply_keepalive()          # « Garder la sortie audio prête » changé
             except Exception as error:
@@ -1176,12 +1186,15 @@ class Service(object):
         kodi.HOME.clearProperty('raketa.boot.done')
         kodi.HOME.clearProperty('raketa.boot.skip')
         kodi.HOME.clearProperty('raketa.profile.done')
+        from . import perf
         try:
-            from . import perf
             perf.detect_touch()            # téléphone ou tablette : commandes tactiles dès le début
-            perf.detect_pointer()          # TV LG : rangées pour la Magic Remote
         except Exception as error:
             kodi.log('Écran tactile : %s' % error, xbmc.LOGWARNING)
+        try:
+            perf.detect_pointer()          # TV LG : rangées pour la Magic Remote
+        except Exception as error:
+            kodi.log('Magic Remote : %s' % error, xbmc.LOGWARNING)
         _boot(T(32938), started, 5)
         kodi.set_activity(T(32938))
         player.publish_continue_flag()

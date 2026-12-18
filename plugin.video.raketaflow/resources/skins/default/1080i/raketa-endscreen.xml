@@ -26,10 +26,19 @@
       <scrolltime tween="cubic" easing="out">250</scrolltime>
       <onup>3202</onup><ondown>3202</ondown>
       <itemlayout width="300" height="500">
+        <control type="image">  <!-- sans affiche : carte sombre et logo (et non un carré blanc) -->
+          <left>10</left><top>20</top><width>260</width><height>390</height>
+          <texture border="16" colordiffuse="FF1A1F30">raketa_rounded.png</texture>
+        </control>
+        <control type="image">
+          <left>81</left><top>156</top><width>117</width><height>117</height>
+          <aspectratio>keep</aspectratio>
+          <texture colordiffuse="66FFFFFF">raketa_logo.png</texture>
+        </control>
         <control type="image">
           <left>10</left><top>20</top><width>260</width><height>390</height>
           <aspectratio>scale</aspectratio>
-          <texture background="true" fallback="raketa_white.png">$INFO[ListItem.Art(poster)]</texture>
+          <texture background="true">$INFO[ListItem.Art(poster)]</texture>
         </control>
         <control type="label">
           <left>10</left><top>420</top><width>260</width><height>36</height>
@@ -43,10 +52,19 @@
           <texture border="16" colordiffuse="FF2EDEF0">raketa_rounded.png</texture>
           <visible>Control.HasFocus(3201)</visible>
         </control>
+        <control type="image">  <!-- sans affiche : carte sombre et logo (et non un carré blanc) -->
+          <left>10</left><top>20</top><width>260</width><height>390</height>
+          <texture border="16" colordiffuse="FF1A1F30">raketa_rounded.png</texture>
+        </control>
+        <control type="image">
+          <left>81</left><top>156</top><width>117</width><height>117</height>
+          <aspectratio>keep</aspectratio>
+          <texture colordiffuse="66FFFFFF">raketa_logo.png</texture>
+        </control>
         <control type="image">
           <left>10</left><top>20</top><width>260</width><height>390</height>
           <aspectratio>scale</aspectratio>
-          <texture background="true" fallback="raketa_white.png">$INFO[ListItem.Art(poster)]</texture>
+          <texture background="true">$INFO[ListItem.Art(poster)]</texture>
         </control>
         <control type="label">
           <left>10</left><top>420</top><width>260</width><height>36</height>

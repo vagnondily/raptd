@@ -69,7 +69,15 @@ def test_colours_during_live_tv():
     assert remote.action_for('blue', live=True) == ('run', 'ActivateWindow(TVChannels)')
 
 
+def _screen(monkeypatch, skin='skin.raketaflow', startup=False, dialog=9999):
+    import xbmcgui
+    monkeypatch.setattr(remote.xbmc, 'getSkinDir', lambda: skin, raising=False)
+    monkeypatch.setattr(remote.xbmc, 'getCondVisibility', lambda cond: startup and 'startup' in cond, raising=False)
+    monkeypatch.setattr(xbmcgui, 'getCurrentWindowDialogId', lambda: dialog, raising=False)
+
+
 def test_press_keeps_the_channel_behind_the_guide(monkeypatch):
+    _screen(monkeypatch)
     done = []
     monkeypatch.setattr(remote, '_state', lambda: {'video': False, 'live': True, 'kids': False,
                                                    'intro': False, 'has_next': False})
@@ -81,11 +89,57 @@ def test_press_keeps_the_channel_behind_the_guide(monkeypatch):
 
 
 def test_press_outside_video_asks_the_skin(monkeypatch):
+    _screen(monkeypatch)
     monkeypatch.setattr(remote, '_state', lambda: {'video': False, 'live': False, 'kids': False,
                                                    'intro': False, 'has_next': False})
     monkeypatch.setattr(kodi, 'HOME', _Home())
     assert remote.press('blue')
     assert kodi.HOME.getProperty('raketa.goto') == 'lists'
+
+
+def _outside_video(monkeypatch, **screen):
+    _screen(monkeypatch, **screen)
+    done = []
+    monkeypatch.setattr(remote, '_state', lambda: {'video': False, 'live': False, 'kids': False,
+                                                   'intro': False, 'has_next': False})
+    monkeypatch.setattr(remote.xbmc, 'executebuiltin', done.append, raising=False)
+    monkeypatch.setattr(kodi, 'HOME', _Home())
+    return done
+
+
+def test_a_colour_key_on_a_title_page_closes_it_first(monkeypatch):
+    # Audit 2.20.1 : la page d'un titre est modale ; Kodi refusait la rubrique (bip) et
+    # l'accueil passait sur « Mes listes » derrière.
+    done = _outside_video(monkeypatch, dialog=remote.TITLE_PAGE)
+    assert remote.press('blue')
+    assert done == ['Dialog.Close(movieinformation,true)']
+    assert kodi.HOME.getProperty('raketa.goto') == 'lists'
+    assert '+ !System.HasActiveModalDialog</start>' in _read('Timers.xml')   # attend la fermeture
+
+
+def test_a_colour_key_is_ignored_while_a_window_waits_for_an_answer(monkeypatch):
+    for screen in ({'dialog': 10106}, {'dialog': 13001}, {'startup': True}):   # menu, panneau Raketa, ouverture
+        done = _outside_video(monkeypatch, **screen)
+        assert not remote.press('red')
+        assert done == [] and kodi.HOME.props == {}
+
+
+def test_live_tv_with_a_panel_open_keeps_back_working(monkeypatch):
+    _screen(monkeypatch, dialog=13001)                    # panneau des sous-titres ouvert
+    done = []
+    monkeypatch.setattr(remote, '_state', lambda: {'video': False, 'live': True, 'kids': False,
+                                                   'intro': False, 'has_next': False})
+    monkeypatch.setattr(remote.xbmc, 'executebuiltin', done.append, raising=False)
+    monkeypatch.setattr(kodi, 'HOME', _Home())
+    assert not remote.press('yellow')
+    assert done == [] and not kodi.HOME.getProperty('raketa.nobackstop')
+
+
+def test_another_skin_keeps_kodis_own_colour_keys(monkeypatch):
+    done = _outside_video(monkeypatch, skin='skin.estuary')
+    assert remote.press('red') and remote.press('blue')
+    assert done == ['ActivateWindow(TVChannels)', 'ActivateWindow(Pictures)']
+    assert not kodi.HOME.getProperty('raketa.goto')       # rien en attente pour le retour de Raketa
 
 
 def test_goto_timer_opens_tv_and_lists():
@@ -97,8 +151,8 @@ def test_goto_timer_opens_tv_and_lists():
 
 # --- raccourcis clavier ---------------------------------------------------------------------------
 
-def _keymap():
-    return ET.fromstring(perf.KEYMAP.encode('utf-8'))
+def _keymap(webos=True):
+    return ET.fromstring(perf.keymap_text(webos).encode('utf-8'))
 
 
 def test_keymap_maps_colours_and_wheel():
@@ -110,6 +164,14 @@ def test_keymap_maps_colours_and_wheel():
     assert mouse.find('wheelup').text == 'Up' and mouse.find('wheeldown').text == 'Down'
     # l'appui long sur Retour garde son menu Quitter / Redémarrer
     assert root.find('home/remote/back').text == 'ActivateWindow(shutdownmenu)'
+
+
+def test_the_wheel_only_changes_on_lg_tvs():
+    # ailleurs (souris sur Android ou PC), la molette garde le comportement de Kodi
+    root = _keymap(webos=False)
+    assert root.find('home/mouse') is None
+    assert root.find('global/keyboard/red') is not None
+    assert root.find('home/remote/back') is not None
 
 
 # --- pointeur -------------------------------------------------------------------------------------
@@ -140,13 +202,21 @@ def test_detect_pointer_once_and_only_on_lg(monkeypatch):
     monkeypatch.setattr(perf.xbmc, 'executebuiltin', done.append, raising=False)
     monkeypatch.setattr(perf.xbmc, 'getCondVisibility',
                         lambda cond: cond.replace('Skin.HasSetting(', '').rstrip(')') in flags, raising=False)
+    monkeypatch.setattr(perf.kodi, 'webos', lambda: True)
+    # 1re installation : encore sur Estuary, rien n'est noté (le réglage irait à Estuary)
+    monkeypatch.setattr(perf.xbmc, 'getSkinDir', lambda: 'skin.estuary', raising=False)
+    assert not perf.detect_pointer() and done == []
+    monkeypatch.setattr(perf.xbmc, 'getSkinDir', lambda: 'skin.raketaflow', raising=False)
     monkeypatch.setattr(perf.kodi, 'webos', lambda: False)
     assert not perf.detect_pointer()
     assert done == ['Skin.SetBool(raketa_pointer_checked)']
     del done[:]
     monkeypatch.setattr(perf.kodi, 'webos', lambda: True)
+    settings = {}
+    monkeypatch.setattr(perf.kodi, 'set_setting', lambda key, value: settings.__setitem__(key, value))
     assert perf.detect_pointer()
     assert 'Skin.SetBool(raketa_pointer)' in done
+    assert settings == {'elementum_fallback': '2', 'trailer_search': '2'}   # allégée : pas de bande-annonce
     del done[:]
     flags.add('raketa_pointer_checked')
     assert not perf.detect_pointer() and done == []
@@ -256,14 +326,27 @@ def test_maintain_does_nothing_off_lg_or_without_token(monkeypatch):
     assert not lgdev.maintain(now=10 * day, reader=lambda: 'X1', opener=None)
     store, logs, notes = _lg(monkeypatch)
     assert not lgdev.maintain(now=10 * day, reader=lambda: '', opener=None)
-    assert store.values['lgdev_unreadable'] == '1' and len(logs) == 1
+    assert store.values['lgdev_unreadable'] == str(10 * day) and len(logs) == 1
+    assert len(notes) == 1                                # dit à l'écran (audit 2.20.1)
     read = []
     assert not lgdev.maintain(now=10 * day + 60, reader=lambda: read.append(1) or '', opener=None)
     assert read == []                                     # relu le lendemain seulement
     assert not lgdev.maintain(now=12 * day, reader=lambda: '', opener=None)
-    assert len(logs) == 1                                 # dit une seule fois
+    assert len(logs) == 1 and len(notes) == 1             # rappel une fois par semaine seulement
+    assert not lgdev.maintain(now=17 * day + 10, reader=lambda: '', opener=None)
+    assert len(notes) == 2
     store, logs, notes = _lg(monkeypatch, lgdev_auto=False)
     assert not lgdev.maintain(now=10 * day, reader=lambda: 'X1', opener=None)
+
+
+def test_a_tv_clock_that_ran_ahead_does_not_stop_the_renewals(monkeypatch):
+    store, logs, notes = _lg(monkeypatch)
+    store.values['lgdev_last'] = str(9000000)             # noté quand l'horloge avait de l'avance
+    seen = []
+    opener = _server({'ResetDevModeSession': '{"result":"success"}',
+                      'CheckDevModeSession': '{"result":"success","errorMsg":"999:00:00"}'}, seen)
+    assert lgdev.maintain(now=2000000, reader=lambda: 'Tok', opener=opener)
+    assert store.values['lgdev_last'] == '2000000'
 
 
 def test_lg_settings_only_on_lg_tvs():

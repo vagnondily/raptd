@@ -180,3 +180,71 @@ def test_state_says_only_the_code_is_needed_when_github_access_is_kept(tmp_path,
     sync.unlink()
     sync.publish_state()
     assert box.values['sync_state'] == 'T33363'
+
+
+class _Disk(object):
+    """Réglages sur le disque (xbmcaddon.Addon factice) : ce que Kodi garde vraiment."""
+    values = {}
+
+    def __init__(self, addon_id=None):
+        pass
+
+    def getSetting(self, key):
+        return _Disk.values.get(key, '')
+
+    def setSetting(self, key, value):
+        _Disk.values[key] = value
+
+    def getAddonInfo(self, key):
+        return ''
+
+
+def test_secrets_never_reach_the_pending_settings_file(tmp_path, monkeypatch):
+    """Audit 2.20.1 : relier la box depuis la fenêtre des réglages écrivait l'accès GitHub et la clé
+    en clair dans settings-pending.json. Seule une empreinte y va ; si la fenêtre est annulée, la
+    valeur revient de la copie de secours du partage."""
+    from raketa import kodi
+    _Disk.values = {'sync_token': '', 'sync_key': ''}
+    monkeypatch.setattr(kodi, 'ADDON', kodi.ADDON)        # remis en place après le test
+    monkeypatch.setattr(kodi.xbmcaddon, 'Addon', _Disk, raising=False)
+    monkeypatch.setattr(kodi, 'PROFILE', str(tmp_path))
+    monkeypatch.setattr(kodi, '_WRITTEN', {})
+    monkeypatch.setattr(sync, '_link_path', lambda: str(tmp_path / 'link.json'))
+    window = [True]
+    monkeypatch.setattr(kodi, 'settings_window_open', lambda: window[0])
+    sync.settings.put('sync_token', 'gho_SECRET123')
+    sync.settings.put('sync_key', 'KEY-SECRET-456')
+    sync.settings.put('sync_gist', 'abc')
+    pending = (tmp_path / 'settings-pending.json').read_text()
+    assert 'gho_SECRET123' not in pending and 'KEY-SECRET-456' not in pending
+    assert kodi.get_setting('sync_token') == 'gho_SECRET123'       # lu par la suite du partage
+    # Fenêtre annulée : rien sur le disque (Kodi 21), le service remet tout
+    _Disk.values = {'sync_token': '', 'sync_key': '', 'sync_gist': ''}
+    window[0] = False
+    assert not kodi.apply_pending(now=100)
+    assert kodi.apply_pending(now=103)
+    assert _Disk.values == {'sync_token': 'gho_SECRET123', 'sync_key': 'KEY-SECRET-456', 'sync_gist': 'abc'}
+    assert not os.path.exists(str(tmp_path / 'settings-pending.json'))
+
+
+def test_unlinking_from_the_settings_window_stays_unlinked(tmp_path, monkeypatch):
+    from raketa import kodi
+    _Disk.values = {'sync_token': 'gho_OLD', 'sync_key': 'K'}
+    monkeypatch.setattr(kodi, 'ADDON', kodi.ADDON)        # remis en place après le test
+    monkeypatch.setattr(kodi.xbmcaddon, 'Addon', _Disk, raising=False)
+    monkeypatch.setattr(kodi, 'PROFILE', str(tmp_path))
+    monkeypatch.setattr(kodi, '_WRITTEN', {})
+    monkeypatch.setattr(sync, '_link_path', lambda: str(tmp_path / 'link.json'))
+    window = [True]
+    monkeypatch.setattr(kodi, 'settings_window_open', lambda: window[0])
+    order = []
+    real_mirror = sync._mirror
+    monkeypatch.setattr(sync, '_mirror', lambda key, value: order.append('copy') or real_mirror(key, value))
+    real_put = sync.settings._raw_put
+    monkeypatch.setattr(sync.settings, '_raw_put', lambda key, value: order.append('setting') or real_put(key, value))
+    sync.settings.put('sync_token', '')
+    assert order == ['copy', 'setting']           # copie vidée d'abord : keep_link ne relie pas à nouveau
+    _Disk.values = {'sync_token': 'gho_OLD', 'sync_key': 'K'}      # fenêtre annulée
+    window[0] = False
+    kodi.apply_pending(now=200)
+    assert kodi.apply_pending(now=203) and _Disk.values['sync_token'] == ''

@@ -9,6 +9,11 @@ on regarde ce qui est à l'écran et on fait l'action utile :
     TV en direct rouge = Sous-titres    vert = Audio            jaune = Guide TV       bleu = Chaînes
 
 Le profil Enfants n'ouvre ni la TV ni le guide, comme le menu.
+
+Une touche pressée pendant qu'une fenêtre attend une réponse (menu d'une affiche, « Reprendre ? »,
+« Qui regarde ? », panneau des sous-titres…) ou pendant l'écran d'ouverture est ignorée : Kodi
+refusait d'ouvrir la rubrique (bip) mais l'accueil changeait derrière. La page d'un titre est
+fermée d'abord. Sous une autre apparence (assistant d'installation), Kodi fait ce qu'il fait d'habitude.
 """
 
 import xbmc
@@ -17,6 +22,13 @@ from . import kodi
 from .kodi import T
 
 COLOURS = ('red', 'green', 'yellow', 'blue')
+SKIN = 'skin.raketaflow'
+# Ce que font les touches dans Kodi sans Raketa Flow (system/keymaps/keyboard.xml).
+KODI_DEFAULT = {'red': 'ActivateWindow(TVChannels)', 'green': 'ActivateWindow(Videos)',
+                'yellow': 'ActivateWindow(Music)', 'blue': 'ActivateWindow(Pictures)'}
+NO_DIALOG = 9999        # xbmcgui.getCurrentWindowDialogId() sans fenêtre modale
+OSD = 12901             # commandes du lecteur (fermées avant l'action)
+TITLE_PAGE = 12003      # page d'un titre (movieinformation)
 PLUGIN = 'plugin://plugin.video.raketaflow/?'
 ADULT_ONLY = ('livetv', 'guide')
 
@@ -57,16 +69,37 @@ def _state():
     return {'video': bool(playing and shown and not live),
             'live': bool(live and shown),
             'kids': home.getProperty('raketa.kids') == '1',
-            'intro': bool(home.getProperty('raketa.intro.offer')) and cond('VideoPlayer.Content(episodes)'),
+            'intro': bool(home.getProperty('raketa.intro.offer')) and not home.getProperty('raketa.intro.skipped')
+                     and cond('VideoPlayer.Content(episodes)'),
             'has_next': bool(home.getProperty('raketa.next.url'))}
+
+
+def _top_dialog():
+    try:
+        import xbmcgui
+        return int(xbmcgui.getCurrentWindowDialogId())
+    except Exception:
+        return NO_DIALOG
 
 
 def press(colour):
     """Touche de couleur pressée (a=key&k=<couleur>)."""
+    if colour not in COLOURS:
+        return False
+    if xbmc.getSkinDir() != SKIN:
+        xbmc.executebuiltin(KODI_DEFAULT[colour])
+        return True
+    if xbmc.getCondVisibility('Window.IsActive(startup)'):
+        return False                    # écran d'ouverture : « Qui regarde ? » peut encore venir
+    top = _top_dialog()
+    if top not in (NO_DIALOG, OSD, TITLE_PAGE):
+        return False                    # une fenêtre attend une réponse
     what = action_for(colour, **_state())
     if not what:
         return False
     kind, value = what
+    if top == TITLE_PAGE and kind != 'notify':
+        xbmc.executebuiltin('Dialog.Close(movieinformation,true)')
     if kind == 'notify':
         kodi.notify(T(value), ms=2500)
     elif kind == 'goto':

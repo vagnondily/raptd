@@ -187,6 +187,16 @@ def publish_ask():
         xbmc.executebuiltin(('Skin.SetBool(%s)' if ask else 'Skin.Reset(%s)') % ASK_SKIN)
 
 
+def _publish_ask_safely():
+    """Le skin doit savoir tout de suite qu'un profil a été ajouté ou supprimé (audit 2.20.1) :
+    sinon l'accueil s'ouvrait avant « Qui regarde ? » au démarrage suivant d'une Mi Box 2."""
+    try:
+        publish_ask()
+    except Exception as error:
+        from . import kodi
+        kodi.log('Profils, question au démarrage : %s' % error)
+
+
 def _ask_pin(profile):
     import xbmcgui
     from .kodi import T
@@ -295,6 +305,7 @@ def choose(startup=False):
         _choose(startup)
     finally:
         kodi.HOME.clearProperty(PICKING)
+        _publish_ask_safely()
 
 
 def _owner_ok():
@@ -356,6 +367,7 @@ def add(owner_ok=False):
         return None
     kids = xbmcgui.Dialog().yesno(kodi.NAME, T(33106) % name, nolabel=T(33107), yeslabel=T(33108))
     profile = profiles.add(name, kids)
+    _publish_ask_safely()           # 2 profils : « Qui regarde ? » avant l'accueil au prochain démarrage
     if profile and kids:
         main = profiles.get(MAIN)
         if main and not main.get('pin') and xbmcgui.Dialog().yesno(kodi.NAME, T(33109) % main['name']):
@@ -442,6 +454,7 @@ def manage(owner_ok=False):
                 if store().remove(profile['id']):
                     folder = os.path.dirname(kodi.profile_path('profiles', profile['id'], 'x'))
                     shutil.rmtree(folder, ignore_errors=True)
+                    _publish_ask_safely()   # un seul profil : plus de question au démarrage
                     if current:
                         switch(MAIN, checked=True)
                         continue

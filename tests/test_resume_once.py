@@ -125,3 +125,27 @@ def test_channel_tests_wait_while_a_video_is_searched_or_opened(monkeypatch):
 def test_the_scan_pause_includes_a_video_starting():
     source = open(iptvkodi.__file__, encoding='utf-8').read()
     assert 'should_pause=lambda: (screen.background and (kodi.playing() or _video_starting()))' in source
+
+
+def test_downloads_play_keeps_raketas_resume_question(monkeypatch):
+    """Audit 2.20.1 : Téléchargements › Lire, depuis la fenêtre Vidéos, lance un PlayMedia
+    « noresume » ; Kodi passe alors « resume:false » sur l'élément choisi, qui a son point de
+    reprise : ce n'était pas « Lire du début », Raketa Flow doit poser sa question."""
+    monkeypatch.setattr(player, 'resume_store', lambda: _Store())
+    asked = []
+    monkeypatch.setattr(player, '_ask_resume', lambda *a: asked.append(a) or 'resume')
+    monkeypatch.setattr(kodi, 'setting_int', lambda name, default=0: 1)
+    key = 'movie:tmdb597:1997'
+    assert player.start_position({'st': 'ask'}, key, {}, 'start') == 2776
+    assert len(asked) == 1
+    from raketa import downloads
+    played = []
+    monkeypatch.setattr(downloads, 'store', lambda: {'k': {'title': 'Titanic', 'state': downloads.DONE,
+                                                           'play_url': URL}})
+    monkeypatch.setattr(sys.modules['xbmcgui'], 'Dialog', lambda: type('D', (), {
+        'contextmenu': lambda self, labels: 0})(), raising=False)
+    monkeypatch.setattr(kodi, 'wait_free', lambda *a: True)
+    monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
+    monkeypatch.setattr(xbmc, 'executebuiltin', lambda command, *a: played.append(command))
+    downloads.manage('k')
+    assert played == ['PlayMedia("%s&st=ask",noresume)' % URL]

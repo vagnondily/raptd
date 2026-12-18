@@ -109,6 +109,7 @@
       "name": "TMDb Helper",
       "group": "torrent",
       "repo": "repository.jurialmunkey",
+      "when": "not_webos",
       "why": "Fiches détaillées, listes Trakt et TMDB, lecture par Elementum par défaut."
     }
   ]

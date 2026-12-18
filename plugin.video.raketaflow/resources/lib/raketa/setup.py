@@ -37,11 +37,12 @@ def _set(setting, value):
 
 def setup(first=False):
     dialog = xbmcgui.Dialog()
+    intro = T(33470) if kodi.webos() else T(32501)     # TV LG : ni Elementum, ni TMDb Helper
     try:        # « C'est parti » sélectionné d'office (Kodi 20 et plus)
-        start = dialog.yesno(T(32500), T(32501), nolabel=T(32314), yeslabel=T(32502),
+        start = dialog.yesno(T(32500), intro, nolabel=T(32314), yeslabel=T(32502),
                              defaultbutton=xbmcgui.DLG_YESNO_YES_BTN)
     except (TypeError, AttributeError):
-        start = dialog.yesno(T(32500), T(32501), nolabel=T(32314), yeslabel=T(32502))
+        start = dialog.yesno(T(32500), intro, nolabel=T(32314), yeslabel=T(32502))
     if not start:
         if first:
             kodi.set_setting('setup_done', 'true')     # on ne redemande pas à chaque démarrage
@@ -219,6 +220,10 @@ class InstallJob(object):
         repos = dict((r['id'], r) for r in data.get('repositories', []))
         for addon in wanted:
             self._step(addon['id'], addon['name'])
+        for addon in skipped:
+            if addon.get('when') == 'not_webos':
+                # Dit sur l'écran d'installation (la liste report n'est affichée nulle part).
+                self._step(addon['id'], addon['name'], state='skip', note=T(33468))
         self._step('config', T(32862))
         self._step('catalog', T(32944))
         monitor = kodi.monitor()

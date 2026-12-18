@@ -684,6 +684,10 @@ def start_position(params, key, work_info, kodi_resume=None):
     start = chosen_start(params, key)
     if start is not None:
         return start
+    if params.get('st') == 'ask':
+        # Lancé par Raketa Flow avec « noresume » depuis la fenêtre Vidéos (Téléchargements › Lire) :
+        # Kodi n'a rien demandé, même si l'élément choisi a son point de reprise.
+        kodi_resume = None
     if kodi_resume in ('resume', 'start'):
         kodi.log('Reprise : réponse de Kodi (%s), sans deuxième question' % kodi_resume)
         return _saved_resume(key) if kodi_resume == 'resume' else 0

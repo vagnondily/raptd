@@ -227,7 +227,7 @@
   <timer>
     <name>raketa_goto</name>
     <description>Ouvre la rubrique d'une tuile « Explorer » de l'accueil</description>
-    <start reset="true">!String.IsEmpty(Window(Home).Property(raketa.goto))</start>
+    <start reset="true">!String.IsEmpty(Window(Home).Property(raketa.goto)) + !System.HasActiveModalDialog</start>
     <stop>String.IsEmpty(Window(Home).Property(raketa.goto))</stop>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),foryou)">SetProperty(raketa.title,"$LOCALIZE[31343]",home)</onstart>
     <onstart condition="String.IsEqual(Window(Home).Property(raketa.goto),foryou)">SetProperty(raketa.depth,1,home)</onstart>

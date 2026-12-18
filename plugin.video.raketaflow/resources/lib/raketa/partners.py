@@ -240,6 +240,25 @@ def _kodi_busy(own_progress=False):
     return xbmc.getCondVisibility('Window.IsVisible(extendedprogressdialog) | Window.IsVisible(progressdialog)')
 
 
+def install_with_repo(addon_id):
+    """Tuile « Installer » de la page Extensions : le dépôt tiers de l'add-on d'abord (Elementum,
+    TMDb Helper…), sinon Kodi ne le trouvait pas (« dépôt indisponible ») sur une box qui avait
+    passé ce groupe dans l'assistant."""
+    try:
+        data = manifest()
+    except Exception:
+        data = {}
+    entry = dict((a.get('id'), a) for a in data.get('addons', [])).get(addon_id) or {}
+    repos = dict((r.get('id'), r) for r in data.get('repositories', []))
+    repo = repos.get(entry.get('repo'))
+    if repo and not installed(repo['id']):
+        if install_repo(repo):
+            refresh_available([addon_id], timeout=60)
+        else:
+            kodi.log('Dépôt %s : installation impossible' % repo['id'])
+    return install_addon(addon_id)
+
+
 def install_addon(addon_id, timeout=420, on_wait=None, own_progress=False):
     """InstallAddon sans questions : on répond « Oui » aux confirmations de Kodi.
 
@@ -338,6 +357,7 @@ def tmdbhelper_players():
     folder = xbmcvfs.translatePath('special://profile/addon_data/%s/players/' % TMDBH)
     if not os.path.isdir(folder):
         os.makedirs(folder, exist_ok=True)
+    elementum = kodi.has_addon('plugin.video.elementum')
     players = {
         # Passe par Raketa Flow : Elementum est réveillé s'il dort (petite box), puis lit le torrent.
         'raketa_elementum.json': {
@@ -354,11 +374,18 @@ def tmdbhelper_players():
                             % kodi.ADDON_ID,
         },
     }
+    if not elementum:
+        # Sans Elementum (TV LG, ou torrents pas installés) : pas de lecteur qui ne mènerait à rien.
+        players.pop('raketa_elementum.json')
+        try:
+            os.remove(os.path.join(folder, 'raketa_elementum.json'))
+        except OSError:
+            pass
     for name, data in players.items():
         with io.open(os.path.join(folder, name), 'w', encoding='utf-8') as handle:
             handle.write(json.dumps(data, indent=2, ensure_ascii=False))
     helper = xbmcaddon.Addon(TMDBH)
-    first = 'raketa_elementum.json' if kodi.has_addon('plugin.video.elementum') else 'raketa_vstream.json'
+    first = 'raketa_elementum.json' if elementum else 'raketa_vstream.json'
     helper.setSetting('default_player_movies', '%s play_movie' % first)
     helper.setSetting('default_player_episodes', '%s play_episode' % first)
     return True

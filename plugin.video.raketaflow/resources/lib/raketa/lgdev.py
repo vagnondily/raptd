@@ -29,7 +29,8 @@ RESET_URL = 'https://developer.lge.com/secure/ResetDevModeSession.dev?'
 TOKEN_RE = re.compile(r'^[0-9a-zA-Z]+$')
 EVERY = 24 * 3600               # prolongation automatique : une fois par jour
 RETRY = 3600                    # serveur de LG sans réponse : nouvel essai une heure plus tard
-WARN_BELOW_H = 72               # sous 3 jours restants et sans prolongation : on prévient
+WARN_BELOW_H = 72
+TELL_EVERY = 7 * 24 * 3600     # s : session illisible, rappel à l'écran une fois par semaine               # sous 3 jours restants et sans prolongation : on prévient
 
 
 def read_token(path=TOKEN_FILE):
@@ -102,15 +103,24 @@ def maintain(now=None, reader=read_token, opener=urlopen):
         last = float(kodi.setting('lgdev_last') or 0)
     except ValueError:
         last = 0
+    if last > now + 3600:
+        last = 0        # horloge de la TV qui avait de l'avance : sinon plus rien jusqu'à cette date
     if now - last < EVERY:
         return False
     token = reader()
     if not token:
         kodi.set_setting('lgdev_last', str(int(now)))      # fichier relu demain, pas toutes les 15 s
-        if kodi.setting('lgdev_unreadable') != '1':
-            kodi.set_setting('lgdev_unreadable', '1')
+        try:
+            told = float(kodi.setting('lgdev_unreadable') or 0)
+        except ValueError:
+            told = 0
+        if now - told >= TELL_EVERY:
+            # Dit à l'écran (une fois par semaine) : sans ça, on croyait la TV prolongée jusqu'au
+            # jour où Kodi était effacé.
+            kodi.set_setting('lgdev_unreadable', str(int(now)))
             kodi.log('Mode développeur LG : session illisible depuis Kodi sur cette TV, '
                      'prolonger avec l\'appli Developer Mode (Extend)')
+            kodi.notify(T(33469), ms=15000)
         return False
     kodi.set_setting('lgdev_unreadable', '')
     ok = extend(token, opener)

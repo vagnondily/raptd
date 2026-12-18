@@ -81,7 +81,10 @@ def test_install_on_lg_tv_skips_and_says_so(monkeypatch):
     job, done = _run_job(monkeypatch, True)
     assert 'pvr.iptvsimple' in done and 'inputstream.adaptive' in done and 'plugin.video.vstream' in done
     assert not set(done) & set(NOT_ON_WEBOS)
-    assert not [s for s in job.steps if s['key'] in NOT_ON_WEBOS]      # pas d'étape « échec » à l'écran
+    # À l'écran : pas d'étape « échec », mais chacun marqué « Pas pour TV LG » (audit 2.20.1)
+    shown = [s for s in job.steps if s['key'] in NOT_ON_WEBOS]
+    assert shown and all(s['state'] == 'skip' for s in shown)
+    assert job.counts()[1] == 0
     assert any('Elementum' in line for line in job.report)
 
 

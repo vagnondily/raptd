@@ -615,6 +615,9 @@ def root(handle):
         (T(32355), plugin_url(a='addons'), 'grid'),
         (T(32356), vstream.BASE, 'vstream'),
     ]
+    if kodi.webos() and not kodi.has_addon('plugin.video.elementum'):
+        # Pas d'Elementum pour Kodi sur TV LG : l'entrée renvoyait à l'assistant, qui ne le propose pas.
+        menu = [entry for entry in menu if entry[1] != plugin_url(a='trakt')]
     for label, path, icon in menu:
         item = xbmcgui.ListItem(label)
         item.setArt({'icon': 'special://skin/media/icons/%s.png' % icon, 'thumb': kodi.ICON})
@@ -685,6 +688,16 @@ def skip_forward(seconds=85):
     """Bouton « Passer l'intro » des commandes du lecteur : jusqu'à la fin de l'intro connue en
     cours (AniSkip ou apprise), sinon +85 s, retenu pour les épisodes suivants."""
     from . import nextup
+    now = time.time()
+    try:
+        last = float(kodi.HOME.getProperty(nextup.INTRO_SKIPPED_AT) or 0)
+    except ValueError:
+        last = 0
+    if 0 <= now - last < 6:
+        # 2e appui pendant que le 1er s'exécute (Python met ~1 s à démarrer sur une TV) : il
+        # sautait 85 s de plus dans l'épisode et retenait une fausse intro.
+        return
+    kodi.HOME.setProperty(nextup.INTRO_SKIPPED_AT, '%d' % now)
     xbmc_player = xbmc.Player()
     try:
         position = xbmc_player.getTime()
@@ -943,7 +956,7 @@ def _run(argv, handle, params):
             extensions.add_path(params.get('path', ''), params.get('label', ''))
     elif action == 'partner_install':
         from . import partners
-        ok = partners.install_addon(params.get('id', ''))
+        ok = partners.install_with_repo(params.get('id', ''))
         kodi.notify(T(32516 if ok else 32517) % params.get('id', ''))
     elif action == 'setup':
         from . import setup

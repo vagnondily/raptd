@@ -1689,7 +1689,7 @@ msgid "What is on now and next, channel by channel."
 msgstr ""
 
 msgctxt "#32886"
-msgid "Install or repair the modules (vStream, Elementum, Trakt…)"
+msgid "Install or repair the modules (vStream, TV, subtitles…)"
 msgstr ""
 
 msgctxt "#32887"
@@ -3666,4 +3666,16 @@ msgstr ""
 
 msgctxt "#33467"
 msgid "Extend the LG developer mode automatically (once a day)"
+msgstr ""
+
+msgctxt "#33468"
+msgid "Not for LG TVs"
+msgstr ""
+
+msgctxt "#33469"
+msgid "LG developer mode: Kodi cannot extend it on this TV. Before the countdown ends, press Extend in the Developer Mode app."
+msgstr ""
+
+msgctxt "#33470"
+msgid "The wizard installs and sets up everything needed: the vStream catalogue, TV and its guide, subtitles and, if you want, YouTube, Catch-up TV & More and Trakt. (Torrents with Elementum don't exist for Kodi on LG TVs.)[CR]It takes a few minutes. Shall we start?"
 msgstr ""

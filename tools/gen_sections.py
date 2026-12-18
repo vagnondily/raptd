@@ -883,7 +883,9 @@ def goto_timer():
     out = ['  <timer>',
            '    <name>raketa_goto</name>',
            '    <description>Ouvre la rubrique d\'une tuile « Explorer » de l\'accueil</description>',
-           '    <start reset="true">!String.IsEmpty(%s)</start>' % goto,
+           # Pas tant qu'une fenêtre modale est ouverte (page d'un titre qui se ferme après une
+           # touche de couleur) : Kodi refusait d'ouvrir la rubrique mais l'accueil changeait derrière.
+           '    <start reset="true">!String.IsEmpty(%s) + !System.HasActiveModalDialog</start>' % goto,
            '    <stop>String.IsEmpty(%s)</stop>' % goto]
     for key in GOTO:
         here = 'String.IsEqual(%s,%s)' % (goto, key)

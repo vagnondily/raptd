@@ -27,6 +27,15 @@ def test_only_android_and_known_screens():
     assert not perf.looks_like_phone(0, 0)
 
 
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _raketa_skin(monkeypatch):
+    """Détection seulement sur l'apparence Raketa Flow (audit 2.20.1 : 1re installation sur Estuary)."""
+    monkeypatch.setattr(perf.xbmc, 'getSkinDir', lambda: 'skin.raketaflow', raising=False)
+
+
 def test_detect_touch_runs_once(monkeypatch):
     state = {'Skin.HasSetting(raketa_touch_checked)': False, 'System.Platform.Android': True}
     calls = []

@@ -105,3 +105,23 @@ def test_the_service_says_when_the_profile_is_chosen():
     assert 'profiles.asks_at_startup()' in start
     run = source[source.index('    def run(self):'):source.index('def _start_up')]
     assert 'profiles.publish_ask()' in run                         # dès le démarrage du service
+
+
+def test_adding_a_profile_tells_the_skin_at_once(monkeypatch, tmp_path):
+    """Audit 2.20.1 : un 2e profil créé depuis « Gérer les profils » ne prévenait pas le skin ;
+    au démarrage suivant d'une Mi Box 2, l'accueil s'ouvrait avant « Qui regarde ? »."""
+    import xbmcgui
+    _profiles(monkeypatch, tmp_path, 1)
+    calls = _skin(monkeypatch, has=False)
+    monkeypatch.setattr(profiles, 'active', lambda: {'id': 'main'})
+
+    class _Dialog(object):
+        def input(self, *a, **k):
+            return 'Invité'
+
+        def yesno(self, *a, **k):
+            return False
+    monkeypatch.setattr(xbmcgui, 'Dialog', _Dialog, raising=False)
+    monkeypatch.setattr(kodi, 'T', lambda sid: 'texte %s', raising=False)
+    assert profiles.add(owner_ok=True)
+    assert calls == ['Skin.SetBool(raketa_profile_ask)']

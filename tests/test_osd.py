@@ -135,6 +135,22 @@ def test_skip_button_without_known_intro_jumps_85s_and_learns_it(monkeypatch):
     assert fake.seeks == [125] and memory.marks == [('serie', 40, 125)]
 
 
+def test_a_quick_second_press_does_not_skip_again(monkeypatch):
+    # Audit 2.20.1 : 2e appui (touche jaune de la TV LG, Python lent à démarrer) : 85 s de plus
+    # et une fausse intro retenue.
+    fake, memory = _skip_setup(monkeypatch, 40)
+    clock = [1000.0]
+    monkeypatch.setattr(router.time, 'time', lambda: clock[0])
+    router.skip_forward()
+    clock[0] += 2
+    fake.position = 125
+    router.skip_forward()
+    assert fake.seeks == [125] and memory.marks == [('serie', 40, 125)]
+    clock[0] += 60                                       # bien plus tard : le bouton remarche
+    router.skip_forward()
+    assert fake.seeks == [125, 210]
+
+
 # --- Bouton flottant automatique (intro connue) -------------------------------------------------
 
 class _Session(object):

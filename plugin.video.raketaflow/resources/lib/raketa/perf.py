@@ -91,6 +91,9 @@ def apply_box_profile(powerful):
     kodi.set_setting('powerful_box', 'true' if powerful else 'false')
     kodi.set_setting('light_mode', '2' if powerful else '0')
     kodi.set_setting('elementum_mode', '2' if powerful else '0')
+    # Ce que dit le choix de l'assistant (« sans bande-annonce pendant la recherche ») : le réglage
+    # de la bande-annonce suit, et reste ensuite le seul à décider (2.11.1).
+    kodi.set_setting('trailer_search', '0' if powerful else '2')
     kodi.log('Profil de la box : %s (%d Mo)' % ('confort' if powerful else 'économe', ram_mb()))
     apply_images()
     apply_tv()
@@ -278,7 +281,7 @@ KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
      (Le bouton Home d'Android ne peut pas être intercepté par Kodi.)
      Écran tactile : un appui long sur la vidéo ouvre les commandes au lieu de quitter la vidéo.
      Touches de couleur (TV LG, certaines télécommandes) : raccourcis Raketa, selon l'écran (remote.py).
-     Molette (Magic Remote LG, souris) sur l'accueil : rangée du dessus / du dessous. -->
+     Molette (Magic Remote LG) sur l'accueil : rangée du dessus / du dessous. -->
 <keymap>
   <global>
     <keyboard>
@@ -307,29 +310,40 @@ KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
     <remote>
       <back mod="longpress">ActivateWindow(shutdownmenu)</back>
     </remote>
-    <mouse>
-      <wheelup>Up</wheelup>
-      <wheeldown>Down</wheeldown>
-    </mouse>
   </home>
 </keymap>
 """
+
+# Molette de la Magic Remote sur l'accueil (TV LG seulement : ailleurs, la souris garde le
+# comportement de Kodi).
+WHEEL = """    <mouse>
+      <wheelup>Up</wheelup>
+      <wheeldown>Down</wheeldown>
+    </mouse>
+  </home>"""
+
+
+def keymap_text(webos=None):
+    """Texte du raccourci clavier de Raketa Flow pour cet appareil."""
+    webos = kodi.webos() if webos is None else webos
+    return KEYMAP.replace('  </home>', WHEEL) if webos else KEYMAP
 
 
 def ensure_keymap():
     """Installe (ou met à jour) le raccourci « appui long sur Retour » de Raketa Flow."""
     folder = xbmcvfs.translatePath('special://profile/keymaps/')
     path = os.path.join(folder, 'raketaflow.xml')
+    text = keymap_text()
     try:
         with open(path, encoding='utf-8') as handle:
-            if handle.read() == KEYMAP:
+            if handle.read() == text:
                 return False
     except (IOError, OSError):
         pass
     if not os.path.isdir(folder):
         os.makedirs(folder, exist_ok=True)
     with open(path, 'w', encoding='utf-8') as handle:
-        handle.write(KEYMAP)
+        handle.write(text)
     xbmc.executebuiltin('Action(reloadkeymaps)')
     return True
 
@@ -362,6 +376,8 @@ def detect_touch():
     Le réglage reste modifiable dans Réglages (Raketa Flow) ; on ne le retouche plus ensuite."""
     if xbmc.getCondVisibility('Skin.HasSetting(%s)' % TOUCH_CHECKED):
         return False
+    if xbmc.getSkinDir() != 'skin.raketaflow':
+        return False                      # 1re installation, encore sur Estuary : réessayé ensuite
     android = xbmc.getCondVisibility('System.Platform.Android')
     ios = xbmc.getCondVisibility('System.Platform.IOS')
     width = xbmc.getInfoLabel('System.ScreenWidth')
@@ -392,6 +408,10 @@ def detect_pointer():
     l'apparence ; on ne le retouche plus."""
     if xbmc.getCondVisibility('Skin.HasSetting(%s)' % POINTER_CHECKED):
         return False
+    if xbmc.getSkinDir() != 'skin.raketaflow':
+        # 1re installation : le service démarre avant que l'assistant passe sur Raketa Flow ; le
+        # réglage serait allé à Estuary. Réessayé toutes les 15 s par le service.
+        return False
     xbmc.executebuiltin('Skin.SetBool(%s)' % POINTER_CHECKED)
     if not kodi.webos():
         return False
@@ -399,6 +419,8 @@ def detect_pointer():
     # Pas d'Elementum pour Kodi sur TV LG : « si vStream ne trouve rien » = rien d'autre à essayer
     # (ses réglages sont cachés sur la TV, celui des torrents pendant la recherche aussi).
     kodi.set_setting('elementum_fallback', '2')
+    # Version allégée : pas de bande-annonce pendant la recherche (réglage modifiable ensuite).
+    kodi.set_setting('trailer_search', '2')
     kodi.log('TV LG : rangées pour la Magic Remote, version allégée, pas de torrents')
     if xbmc.getCondVisibility('Window.IsActive(home)'):
         xbmc.executebuiltin('ReloadSkin()')       # l'accueil lit le type de ses rangées à son chargement
@@ -431,17 +453,21 @@ def show_log():
     lines = problems.read_tail(path)
     parts = ['Raketa Flow %s' % kodi.ADDON.getAddonInfo('version')]
     stop = crashwatch.last_report()     # dernier arrêt brusque de Kodi : sa 1re ligne dans « En bref »
+    fresh = bool(stop) and crashwatch.stop_is_fresh()
     brief = problems.summary(lines, enabled=kodi.addon_enabled, recent=problems.RECENT)
-    if stop and not crashwatch.last_stop_was_quiet():   # Kodi fermé pendant qu'il ne servait pas : rien à dire
+    if fresh:
         # Ce qui tournait et les dernières erreurs tout de suite : une seule photo de l'écran suffit.
         brief = (['• ' + stop.splitlines()[0]] + ['   ' + line for line in crashwatch.brief(stop)]
                  + brief)
     parts.append('%s\n%s' % (T(33390), '\n'.join(brief) if brief else T(33391)))
-    if stop:
+    if fresh:
         # Le rapport complet juste après le résumé, avant les 250 lignes pour les développeurs
         # (tout en bas, la télécommande ne permettait pas d'y descendre).
         parts.append('%s\n%s' % (T(33451), stop))
     older = problems.earlier()
+    if stop and not fresh:
+        # Kodi fermé pendant qu'il ne servait pas, ou arrêt de plus de 3 jours : déjà passé, une ligne.
+        older = ['• ' + stop.splitlines()[0]] + older
     if older:                           # déjà réglé (plus de 24 h) : rien à faire
         parts.append('%s\n%s' % (T(33454), '\n'.join(older)))
     parts.append('%s\n%s' % (T(33392), '\n'.join(problems.raw_lines(lines)) or '-'))

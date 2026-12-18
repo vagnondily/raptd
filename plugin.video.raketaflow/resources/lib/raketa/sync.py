@@ -581,16 +581,18 @@ class _Settings(object):
 
     def _raw_put(self, key, value):
         from . import kodi
-        kodi.set_setting(key, value)
+        kodi.set_setting(key, value, secret=key in LINK_KEYS)
 
     def get(self, key):
         return self._raw_get(key)
 
     def put(self, key, value):
         value = value or ''
-        self._raw_put(key, value)
         if key in LINK_KEYS:
+            # Copie de secours d'abord : une box qu'on délie ne peut pas être « reliée à nouveau »
+            # par keep_link entre les deux écritures (réglage vidé, copie encore pleine).
             _mirror(key, value)
+        self._raw_put(key, value)
 
 
 settings = _Settings()
@@ -612,6 +614,14 @@ def _mirror(key, value):
             store._write(path, saved)
     except Exception as error:
         _log('Partage, copie du lien : %s' % error)
+
+
+def backup_value(key):
+    """Valeur d'un réglage du lien dans la copie de secours ('' si absente)."""
+    if key not in LINK_KEYS:
+        return ''
+    saved = _read(_link_path(), {}) or {}
+    return saved.get(key) or ''
 
 
 _KEPT = [0.0]

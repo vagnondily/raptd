@@ -420,7 +420,11 @@ def _iptv_scan(background=False, interactive=False):
     done_count = [0]
     restored = restore_probes(unique, resume) if resume else 0
     if restored:
-        kodi.log('Analyse TV : reprise, %d chaînes déjà testées sur %d' % (restored, total))
+        # Seulement les chaînes vraiment testées par la box : les vérifiées par GitHub ne comptent
+        # pas, comme sur la barre (« 4 850 déjà testées » pour une barre à 50/1 138).
+        restored = max(0, sum(1 for c in unique if 'probe' in c) - verified)
+    if restored:
+        kodi.log('Analyse TV : reprise, %d chaînes déjà testées sur %d' % (restored, total - verified))
         kodi.notify(T(33160) % restored, ms=5000)
     save_checkpoint(unique, sources, pending=True, resumes=resumes)   # une coupure dès maintenant reprendra
     saved = {'at': time.time(), 'clock': time.time(), 'offline': False}
@@ -509,7 +513,8 @@ def _iptv_scan(background=False, interactive=False):
                        dedupe=kodi.setting_bool('iptv_dedupe', True))
     if stopped and not background:
         screen.close()
-        if not xbmcgui.Dialog().yesno(kodi.NAME, T(32606) % (sum(1 for c in unique if 'probe' in c), total)):
+        probed = max(0, sum(1 for c in unique if 'probe' in c) - verified)
+        if not xbmcgui.Dialog().yesno(kodi.NAME, T(32606) % (probed, max(0, total - verified))):
             return False
     if not kept:
         clear_checkpoint()

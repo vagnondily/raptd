@@ -426,7 +426,7 @@ def select(channels, min_height=0, keep_unknown=True, dedupe=True, keep_failed=F
     return [g['channel'] for g in groups]
 
 
-_INPUTSTREAM_PROP = re.compile(r'^#KODIPROP:\s*inputstream(?:addon)?\s*=\s*(\S+)', re.I)
+_INPUTSTREAM_PROP = re.compile(r'^#KODIPROP:\s*inputstream(?:addon|class)?\s*=\s*(\S+)', re.I)
 
 
 def drop_missing_modules(extras, missing_modules=()):

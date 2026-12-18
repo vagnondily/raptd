@@ -352,7 +352,7 @@
 32883	Up to 6 IPTV lists: only channels that work, in good quality, are kept.	Jusqu’à 6 listes IPTV : seules les chaînes qui marchent, en bonne qualité, sont gardées.
 32884	The TV guide	Le guide des programmes
 32885	What is on now and next, channel by channel.	Ce qui passe maintenant et ensuite, chaîne par chaîne.
-32886	Install or repair the modules (vStream, Elementum, Trakt…)	Installer ou réparer les modules (vStream, Elementum, Trakt…)
+32886	Install or repair the modules (vStream, TV, subtitles…)	Installer ou réparer les modules (vStream, TV, sous-titres…)
 32887	The installation continues in the background.	L’installation continue en arrière-plan.
 32888	Everything that could be installed is in place. ← → to see the features again.	Tout ce qui pouvait être installé est en place. ← → pour revoir les fonctions.
 32900	Premium accounts	Comptes premium
@@ -915,3 +915,6 @@
 33465	LG developer mode: only %s left and Raketa Flow couldn’t extend it. Open the Developer Mode app and press Extend.	Mode développeur LG : il ne reste que %s et Raketa Flow n’a pas pu le prolonger. Ouvre l’appli Developer Mode et appuie sur Extend.
 33466	LG’s server didn’t answer. Try again later, or press Extend in the Developer Mode app.	Le serveur de LG n’a pas répondu. Réessaie plus tard, ou appuie sur Extend dans l’appli Developer Mode.
 33467	Extend the LG developer mode automatically (once a day)	Prolonger le mode développeur LG tout seul (une fois par jour)
+33468	Not for LG TVs	Pas pour TV LG
+33469	LG developer mode: Kodi cannot extend it on this TV. Before the countdown ends, press Extend in the Developer Mode app.	Mode développeur LG : Kodi ne peut pas le prolonger sur cette TV. Avant la fin du compte à rebours, appuie sur Extend dans l’appli Developer Mode.
+33470	The wizard installs and sets up everything needed: the vStream catalogue, TV and its guide, subtitles and, if you want, YouTube, Catch-up TV & More and Trakt. (Torrents with Elementum don't exist for Kodi on LG TVs.)[CR]It takes a few minutes. Shall we start?	L’assistant installe et règle tout ce qu’il faut : le catalogue vStream, la TV et son guide, les sous-titres et, si tu le veux, YouTube, Catch-up TV & More et Trakt. (Les torrents avec Elementum n’existent pas pour Kodi sur TV LG.)[CR]Ça prend quelques minutes. On commence ?

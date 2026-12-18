@@ -229,10 +229,12 @@ def start(now=None, report=True):
         if _recent_loud_report(now):
             # Un vrai arrêt brusque de moins de 3 jours reste à lire (on vient peut-être d'en
             # envoyer la photo) : celui-ci, sans gravité, ne le remplace pas.
+            # La session en cours est quand même notée plus bas (sinon l'arrêt suivant serait jugé
+            # sur l'ancienne session : « sans gravité » à tort, ancienne version dans le rapport).
             kodi.log('Arrêt précédent (sans gravité, rapport précédent gardé) : %s' % report[0])
-            return False
-        _write_report(report, quiet=True)
-        kodi.log('Arrêt précédent : %s' % report[0])
+        else:
+            _write_report(report, quiet=True)
+            kodi.log('Arrêt précédent : %s' % report[0])
         report = []
     elif report:
         try:
@@ -277,6 +279,20 @@ def _recent_loud_report(now):
 
 def last_stop_was_quiet():
     return os.path.exists(quiet_path())
+
+
+def report_age(now=None):
+    """Âge du dernier rapport d'arrêt (s) ; très grand s'il n'y en a pas."""
+    try:
+        return (now or time.time()) - os.path.getmtime(report_path())
+    except OSError:
+        return float('inf')
+
+
+def stop_is_fresh(now=None):
+    """Un vrai arrêt brusque de moins de 3 jours : en tête du journal. Plus vieux, ou sans gravité
+    (Kodi fermé pendant qu'il ne servait pas) : une ligne parmi les choses plus anciennes."""
+    return not last_stop_was_quiet() and report_age(now) < KEEP_LOUD
 
 
 def beat(now=None):
