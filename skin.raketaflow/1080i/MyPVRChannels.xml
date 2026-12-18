@@ -170,6 +170,8 @@
     <!-- Grille des chaînes. -->
     <control type="panel" id="50">
       <left>140</left><top>496</top><width>1780</width><height>584</height>
+      <!-- mode tactile : le rail (150 px, opaque) masquait le bord gauche du cadre de la chaîne choisie -->
+      <animation effect="slide" end="12,0" time="0" condition="Skin.HasSetting(raketa_touch)">Conditional</animation>
       <orientation>vertical</orientation>
       <scrolltime tween="cubic" easing="out">200</scrolltime>
       <preloaditems>1</preloaditems>

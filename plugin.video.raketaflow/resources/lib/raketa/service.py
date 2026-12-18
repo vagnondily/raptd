@@ -1591,6 +1591,13 @@ def _publish_trakt():
         linked = _elementum_trakt_in_file()
         kodi.log('Trakt (Elementum) : %s, fichier : %s' % (error, linked), xbmc.LOGDEBUG)
     if linked:
+        # TV LG : la tuile « Ma liste » passe par Elementum ; pas tant qu'il n'est pas vérifié sur la TV.
+        try:
+            from . import lgtorrent
+            linked = lgtorrent.torrents_ok()
+        except Exception:
+            linked = False
+    if linked:
         kodi.HOME.setProperty('raketa.trakt.elementum', '1')
     else:
         kodi.HOME.clearProperty('raketa.trakt.elementum')

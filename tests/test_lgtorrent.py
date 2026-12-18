@@ -362,3 +362,19 @@ def test_torrent_settings_appear_on_lg_once_elementum_works():
     assert 'visible="!System.Platform.WebOS"' not in text
     line = [l for l in text.splitlines() if 'a=lgtorrent)' in l][0]
     assert 'label="33476"' in line and 'visible="System.Platform.WebOS"' in line
+
+
+def test_my_list_tile_waits_for_elementum_to_work_on_lg(tv, monkeypatch):
+    """« Ma liste » passe par Elementum : pas de tuile sur la TV tant qu'Elementum n'y est pas vérifié."""
+    from raketa import service
+
+    def no_cond(condition):
+        raise RuntimeError('réglages d\'Elementum illisibles')
+
+    monkeypatch.setattr(service.xbmc, 'getCondVisibility', no_cond)
+    monkeypatch.setattr(service, '_elementum_trakt_in_file', lambda: True)   # compte Trakt relié
+    service._publish_trakt()
+    assert not tv['home'].getProperty('raketa.trakt.elementum')
+    tv['home'].setProperty(lgtorrent.PROP, 'ok')
+    service._publish_trakt()
+    assert tv['home'].getProperty('raketa.trakt.elementum') == '1'

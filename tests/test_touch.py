@@ -261,3 +261,14 @@ def test_touch_header_follows_the_grid():
         assert 'Container(5950).ListItem.' in block and ' ListItem.' not in block.replace('>ListItem', '')
     home = _read('Home.xml')
     assert '$VAR[TouchHeroTitle]' in home and '$VAR[TouchMetaLine]' in home and '$VAR[TouchFanart]' in home
+
+
+def test_tv_grid_clears_the_touch_rail():
+    """Mode tactile : le rail (150 px, opaque) ne mange plus le bord du cadre de la chaîne choisie ;
+    à la télécommande, la grille ne bouge pas."""
+    text = _read('MyPVRChannels.xml')
+    panel = text[text.index('<control type="panel" id="50">'):]
+    panel = panel[:panel.index('</control>')]
+    assert '<left>140</left>' in panel
+    assert ('<animation effect="slide" end="12,0" time="0" '
+            'condition="Skin.HasSetting(raketa_touch)">Conditional</animation>') in panel
