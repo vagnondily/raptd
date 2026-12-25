@@ -116,7 +116,7 @@ def test_rows_chain_up_and_down_and_close_the_page_on_click():
     launch = ET.parse(os.path.join(SKIN, 'Includes.xml')).getroot().find(".//include[@name='RaketaLaunch']/definition")
     steps = [c.text for c in launch.findall('onclick')]
     # L'adresse est lue avant de fermer la page ; la fenêtre du clic vient en dernier (elle attend).
-    assert steps[-3:] == ['RunPlugin($ESCINFO[$PARAM[path]])', 'Dialog.Close(movieinformation)', 'ActivateWindow(1183)']
+    assert steps[-3:] == ['RunPlugin($PARAM[run])', 'Dialog.Close(movieinformation)', 'ActivateWindow(1183)']
     assert steps[0] == 'SetProperty(raketa.click,1,home)'
     includes = open(os.path.join(SKIN, 'Includes.xml'), encoding='utf-8').read()
     block = re.search(r'<include name="InfoTitleClick">(.*?)</include>', includes, re.S).group(1)
@@ -134,7 +134,12 @@ def test_play_buttons_read_their_address_before_closing_the_page():
         launch = controls[bid].find('include')
         assert launch.get('content') == 'RaketaLaunch'
         params = {p.get('name'): p.get('value') for p in launch.findall('param')}
-        assert params == {'path': 'Container(5005).ListItemAbsolute(%d).FolderPath' % pos, 'when': '$EXP[RaketaPageReady]'}
+        assert params == {'run': '$ESCINFO[Container(5005).ListItemAbsolute(%d).FolderPath]' % pos, 'when': '$EXP[RaketaPageReady]'}
+    # Page pas encore prête : OK n'est pas perdu, l'extension trouve quoi lancer.
+    early = controls['21'].findall('include')[1]
+    assert {p.get('name'): p.get('value') for p in early.findall('param')} == {
+        'run': 'plugin://plugin.video.raketaflow/?a=page_play&$INFO[ListItem.Property(raketa.q)]',
+        'when': '!$EXP[RaketaPageReady]'}
     # Chaque page s'ouvre sur Lecture / Continuer, jamais sur le bouton choisi la fois d'avant.
     group = controls['100'].find('defaultcontrol')
     assert group is not None and group.text == '21' and group.get('always') == 'true'

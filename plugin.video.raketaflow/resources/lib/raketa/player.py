@@ -274,8 +274,13 @@ def set_loading(work_info, status='', measure=False):
     except Exception as error:                     # jamais bloquant pour la recherche
         kodi.log('Débit : %s' % error)
     loading_beat()
-    if not kodi.HOME.getProperty('raketa.loading.title'):
+    shown = kodi.HOME.getProperty('raketa.loading.title')
+    if not shown:
         kodi.HOME.clearProperty(LOADING_CANCEL)      # un Retour d'un lancement précédent ne compte pas
+    if shown and shown == values['title']:
+        # Images déjà affichées (au clic, par l'apparence) : gardées si on n'a pas mieux.
+        for key in ('fanart', 'poster', 'logo'):
+            values[key] = values[key] or kodi.HOME.getProperty('raketa.loading.' + key)
     for key in LOADING_KEYS:
         kodi.HOME.setProperty('raketa.loading.' + key, values.get(key) or '')
 
@@ -1258,7 +1263,12 @@ def play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=No
         _LAUNCH['id'] = ''
         return
     try:
-        _play_work(handle, params, kodi_resume_flag, manual, resume_at)
+        if params.get('a') == 'page_play':
+            params = _page_target(params)
+        if params is not None:
+            _play_work(handle, params, kodi_resume_flag, manual, resume_at)
+        else:
+            _fail(handle, T(32307))
     finally:
         release_click()
         while _PREVIEWS:
@@ -1273,6 +1283,14 @@ def play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=No
         job, TorrentPrefetch._current = TorrentPrefetch._current, None
         if job:
             job.stop()                     # torrents préparés pour rien : Burst s'arrête
+
+
+def _page_target(params):
+    """Bouton « Lecture » de la page d'un titre, pressé avant que la page sache quoi lancer (petite box) :
+    paramètres du même lancement (épisode à reprendre, suivant, ou le premier), ou None."""
+    from . import episodes, titlepage
+    buttons = titlepage.play_buttons(params, resume_store().all(), episodes.next_for)
+    return dict(parse_qsl(urlsplit(buttons[0]['url']).query)) if buttons else None
 
 
 def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=None):

@@ -104,15 +104,16 @@
             <width>420</width><height>80</height>
             <label>$VAR[InfoPlayLabel]</label><align>center</align><textoffsetx>16</textoffsetx>
             <!-- Lecture d'abord : une fois la page fermée, Kodi ne peut plus lire l'adresse du bouton. -->
-            <!-- Boutons pas encore chargés (un instant) : OK n'a pas d'effet, plutôt que de lancer
-                 la page d'avant ou de fermer sans rien lancer. -->
-            <include content="RaketaLaunch"><param name="path" value="Container(5005).ListItemAbsolute(0).FolderPath" /><param name="when" value="$EXP[RaketaPageReady]" /></include>
+            <!-- Bouton pas encore chargé (jusqu'à quelques secondes sur une petite box) : OK n'est pas
+                 perdu, l'extension trouve elle-même quoi lancer (a=page_play). -->
+            <include content="RaketaLaunch"><param name="run" value="$ESCINFO[Container(5005).ListItemAbsolute(0).FolderPath]" /><param name="when" value="$EXP[RaketaPageReady]" /></include>
+            <include content="RaketaLaunch"><param name="run" value="plugin://plugin.video.raketaflow/?a=page_play&amp;$INFO[ListItem.Property(raketa.q)]" /><param name="when" value="!$EXP[RaketaPageReady]" /></include>
             <visible>!String.IsEmpty(ListItem.Property(raketa.q))</visible>
           </control>
           <control type="button" id="22">
             <width>320</width><height>80</height>
             <label>$INFO[Container(5005).ListItemAbsolute(1).Label]</label><align>center</align><textoffsetx>16</textoffsetx>
-            <include content="RaketaLaunch"><param name="path" value="Container(5005).ListItemAbsolute(1).FolderPath" /><param name="when" value="$EXP[RaketaPageReady]" /></include>
+            <include content="RaketaLaunch"><param name="run" value="$ESCINFO[Container(5005).ListItemAbsolute(1).FolderPath]" /><param name="when" value="$EXP[RaketaPageReady]" /></include>
             <visible>$EXP[RaketaPageReady] + Integer.IsGreater(Container(5005).NumItems,1)</visible>
           </control>
           <!-- Bande-annonce : la page se ferme, la bande-annonce passe en plein écran, puis la page

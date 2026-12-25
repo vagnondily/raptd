@@ -252,3 +252,38 @@ def test_kodi_can_read_every_condition_of_the_skin():
     for path in glob.glob(os.path.join(folder, '*.xml')):
         text = re.sub(r'<!--.*?-->', '', open(path, encoding='utf-8').read(), flags=re.S)
         assert not re.search(r',\s*!\s*\)', text), os.path.basename(path)
+
+
+def test_the_picture_of_the_click_stays_until_a_better_one(monkeypatch):
+    home = _Home()
+    monkeypatch.setattr(kodi, 'HOME', home)
+    monkeypatch.setattr(player, 'criteria_text', lambda: '')
+    monkeypatch.setattr(player.netspeed, 'loading_values', lambda: {})
+    home.update({'raketa.loading.title': 'Dune', 'raketa.loading.fanart': 'clic.jpg'})
+    player.set_loading({'title': 'Dune', 'art': {}})
+    assert home['raketa.loading.fanart'] == 'clic.jpg'
+    player.set_loading({'title': 'Dune', 'art': {'fanart': 'tmdb.jpg'}})
+    assert home['raketa.loading.fanart'] == 'tmdb.jpg'
+    player.set_loading({'title': 'Ambre', 'art': {}})        # un autre titre : pas l'image du premier
+    assert home['raketa.loading.fanart'] == ''
+
+
+def test_play_pressed_before_the_page_is_ready_still_starts_the_right_episode(monkeypatch):
+    """Petite box : le bouton « Lecture » met quelques secondes à savoir quoi lancer ; OK n'est pas perdu."""
+    played = []
+    monkeypatch.setattr(kodi, 'HOME', _Home())
+    monkeypatch.setattr(player, 'resume_store', lambda: _Saved({
+        'ep:tmdb7:2:5': {'position': 300, 'total': 1400, 'updated': 9, 'show': 'Ambre'}}))
+    monkeypatch.setattr(player, '_play_work', lambda handle, params, *rest: played.append(params))
+    player.play_work(-1, {'a': 'page_play', 'k': 'show', 'id': '7', 't': 'Ambre'})
+    assert (played[0]['a'], played[0]['s'], played[0]['e'], played[0]['st']) == ('play', '2', '5', 'resume')
+    player.play_work(-1, {'a': 'page_play', 'k': 'movie', 'id': '8', 't': 'Dune', 'y': '2021'})
+    assert (played[1]['k'], played[1]['id'], played[1].get('st')) == ('movie', '8', None)
+
+
+class _Saved(object):
+    def __init__(self, entries):
+        self.entries = entries
+
+    def all(self):
+        return self.entries

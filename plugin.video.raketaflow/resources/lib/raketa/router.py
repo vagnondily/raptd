@@ -855,7 +855,7 @@ def _run(argv, handle, params):
         _ROW.update(path='?' + argv[2].lstrip('?'), count=0)
     kodi.log('action=%s handle=%s' % (action or 'root', handle), xbmc.LOGDEBUG)
 
-    if action == 'play':
+    if action in ('play', 'page_play'):
         player.play_work(handle, params, resume_flag)
     elif action == 'choose':
         player.play_work(handle, params, resume_flag, manual=True)

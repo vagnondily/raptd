@@ -742,7 +742,7 @@
     <value condition="!String.IsEmpty(ListItem.Art(landscape))">$INFO[ListItem.Art(landscape)]</value>
   </variable>
   <include name="RaketaLaunch">
-    <param name="path" default="ListItem.FolderPath" />
+    <param name="run" default="$ESCINFO[ListItem.FolderPath]" />
     <param name="when" default="true" />
     <definition>
       <onclick condition="$PARAM[when]">SetProperty(raketa.click,1,home)</onclick>
@@ -751,7 +751,7 @@
       <onclick condition="$PARAM[when]">SetProperty(raketa.loading.poster,$ESCINFO[ListItem.Art(poster)],home)</onclick>
       <onclick condition="$PARAM[when]">SetProperty(raketa.loading.status,$LOCALIZE[31001],home)</onclick>
       <onclick condition="$PARAM[when]">SetProperty(raketa.loading.title,$ESCVAR[RaketaLaunchTitle],home)</onclick>
-      <onclick condition="$PARAM[when]">RunPlugin($ESCINFO[$PARAM[path]])</onclick>
+      <onclick condition="$PARAM[when]">RunPlugin($PARAM[run])</onclick>
       <onclick condition="$PARAM[when]">Dialog.Close(movieinformation)</onclick>
       <onclick condition="$PARAM[when]">ActivateWindow(1183)</onclick>
     </definition>
