@@ -17,6 +17,9 @@
   <onunload>ClearProperty(raketa.infoseason,home)</onunload>
   <onunload>ClearProperty(raketa.infoep,home)</onunload>
   <onunload>ClearProperty(raketa.infobrowsed,home)</onunload>
+  <!-- Distribution pas reçue : Kodi garde la liste d'une page rouverte. L'adresse change, il redemande. -->
+  <onunload condition="!String.IsEmpty(Window(Home).Property(raketa.castfail))">SetProperty(raketa.castretry,$INFO[System.Time(hh:mm:ss)],home)</onunload>
+  <onunload>ClearProperty(raketa.castfail,home)</onunload>
   <controls>
     <include>Background</include>
     <include content="FanartBackdrop"><param name="art" value="$VAR[FocusFanart]" /></include>
@@ -103,7 +106,8 @@
           <ondown>SetProperty(raketa.infobrowsed,$INFO[ListItem.Property(raketa.q)],home)</ondown>
           <ondown condition="Control.IsVisible(61)">5010</ondown>
           <ondown condition="!Control.IsVisible(61) + Control.IsVisible(63)">5030</ondown>
-          <ondown condition="!Control.IsVisible(61) + !Control.IsVisible(63)">5040</ondown>
+          <ondown condition="!Control.IsVisible(61) + !Control.IsVisible(63) + $EXP[RaketaCastReady] + Control.IsEnabled(5060)">SetFocus(5060,0,absolute)</ondown>
+          <ondown condition="!Control.IsVisible(61) + !Control.IsVisible(63) + ![$EXP[RaketaCastReady] + Control.IsEnabled(5060)]">5040</ondown>
           <!-- Lecture / Continuer : son texte et son adresse viennent de la liste 5005. -->
           <control type="button" id="21">
             <width>420</width><height>80</height>
@@ -162,7 +166,7 @@
           <left>130</left><top>50</top><width>380</width><height>460</height>
           <orientation>vertical</orientation>
           <onright>5020</onright><onleft>noop</onleft>
-          <onup>100</onup><ondown>5040</ondown>
+          <onup>100</onup><include>InfoDownToCast</include>
           <scrolltime tween="quadratic">200</scrolltime>
           <onclick>SetFocus(5020)</onclick>
           <content>$VAR[InfoSeasonsPath]</content>
@@ -224,7 +228,7 @@
           <left>550</left><top>50</top><width>1280</width><height>460</height>
           <orientation>vertical</orientation>
           <onleft>5010</onleft><onright>noop</onright>
-          <onup>100</onup><ondown>5040</ondown>
+          <onup>100</onup><include>InfoDownToCast</include>
           <scrolltime tween="quadratic">200</scrolltime>
           <!-- Un clic sur un épisode le lance (et ferme cette page : Kodi la laisserait par-dessus
                la vidéo). Raketa Flow pose seul la question « Reprendre ? ». -->
@@ -256,13 +260,48 @@
         <control type="list" id="5030">
           <left>120</left><top>50</top><width>1720</width><height>340</height>
           <orientation>horizontal</orientation>
-          <onup>100</onup><ondown>5040</ondown>
+          <onup>100</onup><include>InfoDownToCast</include>
           <include content="InfoTitleClick"><param name="list" value="5030" /></include>
           <scrolltime tween="quadratic">200</scrolltime>
           <content>plugin://plugin.video.raketaflow/?a=info_saga&amp;k=$INFO[ListItem.DBType]&amp;id=$INFO[ListItem.UniqueID(tmdb)]</content>
           <itemlayout width="240" height="340"><include content="PosterTile" /></itemlayout>
           <focusedlayout width="240" height="340">
             <include content="PosterTile"><param name="focused" value="Control.HasFocus(5030)" /></include>
+          </focusedlayout>
+        </control>
+      </control>
+
+      <!-- Tous : la distribution. Un clic sur un acteur ouvre tous ses films et séries. -->
+      <control type="group" id="65">
+        <width>1920</width><height>320</height>
+        <defaultcontrol>5060</defaultcontrol>
+        <visible>$EXP[RaketaCastRow]</visible>
+        <control type="label">
+          <left>140</left><top>4</top><width>1200</width><height>44</height>
+          <font>font14_bold</font><textcolor>text</textcolor>
+          <label>$LOCALIZE[31369]</label>
+        </control>
+        <control type="label">
+          <left>140</left><top>120</top><width>1200</width><height>44</height>
+          <font>font13</font><textcolor>mute</textcolor>
+          <label>$LOCALIZE[31001]</label>
+          <visible>![$EXP[RaketaCastHere]]</visible>
+        </control>
+        <control type="list" id="5060">
+          <left>120</left><top>54</top><width>1720</width><height>256</height>
+          <!-- Effacés ne suffit pas : un doigt ou un pointeur cliquerait sur les acteurs du titre d'avant. -->
+          <enable>$EXP[RaketaCastReady]</enable>
+          <orientation>horizontal</orientation>
+          <include>InfoUpFromRows</include><ondown>5040</ondown>
+          <include>InfoPersonClick</include>
+          <scrolltime tween="quadratic">200</scrolltime>
+          <!-- Kodi garde les acteurs du titre d'avant tant que ceux-ci chargent : effacés, pas cachés
+               (une liste cachée ne se remplit plus). -->
+          <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[RaketaCastReady]]">Conditional</animation>
+          <content>$VAR[InfoCastPath]</content>
+          <itemlayout width="200" height="256"><include content="PersonTile" /></itemlayout>
+          <focusedlayout width="200" height="256">
+            <include content="PersonTile"><param name="focused" value="Control.HasFocus(5060)" /></include>
           </focusedlayout>
         </control>
       </control>
@@ -280,9 +319,10 @@
         <control type="list" id="5040">
           <left>120</left><top>50</top><width>1720</width><height>340</height>
           <orientation>horizontal</orientation>
-          <onup condition="Control.IsVisible(61)">5010</onup>
-          <onup condition="!Control.IsVisible(61) + Control.IsVisible(63)">5030</onup>
-          <onup condition="!Control.IsVisible(61) + !Control.IsVisible(63)">100</onup>
+          <onup condition="$EXP[RaketaCastReady]">5060</onup>
+          <onup condition="![$EXP[RaketaCastReady]] + Control.IsVisible(61)">5010</onup>
+          <onup condition="![$EXP[RaketaCastReady]] + !Control.IsVisible(61) + Control.IsVisible(63)">5030</onup>
+          <onup condition="![$EXP[RaketaCastReady]] + !Control.IsVisible(61) + !Control.IsVisible(63)">100</onup>
           <include content="InfoTitleClick"><param name="list" value="5040" /></include>
           <scrolltime tween="quadratic">200</scrolltime>
           <content>plugin://plugin.video.raketaflow/?a=info_similar&amp;k=$INFO[ListItem.DBType]&amp;id=$INFO[ListItem.UniqueID(tmdb)]</content>

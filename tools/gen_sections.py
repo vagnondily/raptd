@@ -5,6 +5,7 @@ Pour changer une rangée (titre, source, style), modifier SECTIONS ci-dessous pu
   python3 tools/gen_sections.py
 """
 import os
+import zlib
 from xml.sax.saxutils import escape
 from urllib.parse import quote, unquote
 
@@ -17,7 +18,6 @@ P = 'plugin://plugin.video.raketaflow/?'
 E = 'plugin://plugin.video.elementum/'
 ROWS = 16
 LOOKAHEAD = 3             # « rangée suivante » cherchée parmi les 3 rangées qui suivent
-HOME_FIRST = 8            # Accueil : première rangée jamais vide après les rangées perso (À suivre, Pour toi…)
 ROW_HEIGHT = 400          # titre 50 + tuiles 344 : toutes les rangées ont la même hauteur
 EAGER_ROWS = 3            # rangées chargées tout de suite ; les suivantes quand on s'en approche
 CUSTOM = 6                # rangées « Mes extensions » (ajoutées par le menu contextuel)
@@ -93,7 +93,8 @@ def custom(k):
 # « @because » Parce que tu as regardé X, « @saga » La saga X, « @queue » À suivre,
 # « @downloads » Téléchargements (hors connexion), « @foryou » Sélection pour toi.
 # « @shows » Mes séries en cours (« @showstv » sans les animés, « @showsanime » animés seulement).
-SPECIAL = {'@because': 'because', '@saga': 'saga', '@queue': 'queue', '@downloads': 'downloads',
+# « @newep » Nouveaux épisodes des séries suivies (raketa/newepisodes.py).
+SPECIAL = {'@newep': 'newep', '@because': 'because', '@saga': 'saga', '@queue': 'queue', '@downloads': 'downloads',
            '@foryou': 'foryou', '@shows': 'shows', '@showstv': 'showstv', '@showsanime': 'showsanime'}
 LISTS = 6                 # rangées « Mes listes » (une par liste de lecture)
 FORYOU = 12               # rangées « Pour toi » (goûts analysés par l'extension : raketa/taste.py)
@@ -114,6 +115,7 @@ def listrow(k):
 SECTIONS = [
     ('home', L(31100), 'home', [
         (L(31120), P + 'a=continue&w=1', 'wide'),
+        ('@newep', '@newep', 'wide'),            # clic : l'épisode, comme dans « Continuer »
         ('@shows', '@shows', 'poster'),          # clic : la page de la série, pas l'épisode
         # Rubriques sorties du menu de gauche, en tuiles (voir EXPLORE)
         (L(31345), P + 'a=explore&w=1', 'wide'),
@@ -231,6 +233,7 @@ KIDS = 'String.IsEqual(%s,1)' % 'Window(Home).Property(raketa.kids)'
 NOT_KIDS = 'String.IsEmpty(%s)' % 'Window(Home).Property(raketa.kids)'
 KIDS_SECTIONS = {
     'home': [(L(31120), P + 'a=continue&w=1', 'wide'),
+             ('@newep', '@newep', 'wide'),
              ('@shows', '@shows', 'poster'),
              ('@queue', '@queue', 'poster'),
              ('@foryou', '@foryou', 'poster'),
@@ -323,6 +326,14 @@ def section_actions(key, title, rows, go_home=True):
     return actions
 
 
+def specials_at(n):
+    """[(clé, nom)] des rangées spéciales qu'une rubrique peut mettre à la place n. Sans ce tri, chaque
+    rangée testait les neuf : autant de conditions recalculées par Kodi à chaque image."""
+    paths = set(rows[n - 1][1] for rows in [r for _k, _t, _i, r in SECTIONS] + list(KIDS_SECTIONS.values())
+                if n <= len(rows))
+    return [(key, name) for key, name in sorted(SPECIAL.items()) if key in paths]
+
+
 def row_visible(n):
     """Rangée affichée : adresse renseignée, et pas de « Continuer » vide, de chaînes absentes
     ni de « Parce que tu as regardé » sans historique. En mode tactile, seulement les premières
@@ -336,7 +347,7 @@ def row_visible(n):
             ' + [!%s | String.IsEmpty(%s) | Integer.IsGreaterOrEqual(%s,%d)]') % (
                 path, path, path, path, ''.join(
                     ' + [!String.IsEqual(%s,%s) | !String.IsEmpty(%s)]' % (path, key, prop(name + '.path'))
-                    for key, name in sorted(SPECIAL.items())),
+                    for key, name in specials_at(n)),
                 TOUCH, touchmax, touchmax, n)
 
 
@@ -714,8 +725,24 @@ def timers():
     for view in (50, 51, 52):
         out.append('    <onstart condition="Control.IsVisible(%d)">SetFocus(%d,$INFO[%s],absolute)</onstart>'
                    % (view, view, prop('scrollpos')))
+    opening = prop('opening')
+    root = ('Window.IsActive(Videos) + !Window.IsActive(busydialog) + !Window.IsActive(busydialognocancel)'
+            ' + !Container.IsUpdating + String.IsEmpty(Container.FolderPath)'
+            ' + Integer.IsGreater(Container.NumItems,0) + !String.IsEmpty(%s)'
+            # (une vidéo se lance : son écran de chargement recevrait le Retour, et l'annulerait)
+            ' + !System.HasActiveModalDialog + String.IsEmpty(%s)' % (opening, prop('loading.title')))
+    cancelled = ['  <timer>',
+                 '    <name>raketa_cancelled_folder</name>',
+                 '    <description>Dossier abandonné par Retour : pas la racine des vidéos de Kodi</description>',
+                 '    <start reset="true">%s</start>' % root,
+                 '    <stop>String.IsEmpty(%s)</stop>' % opening,
+                 '    <onstart condition="!String.IsEqual(%s,1)">RunPlugin(%sa=page&amp;r=1&amp;$INFO[%s])</onstart>'
+                 % (opening, P, opening),
+                 '    <onstart>Action(Back)</onstart>',
+                 '    <onstart>ClearProperty(raketa.opening,home)</onstart>',
+                 '  </timer>']
     out += ['    <onstart>ClearProperty(raketa.scrollpos,home)</onstart>',
-            '  </timer>']
+            '  </timer>'] + cancelled
     # Page d'une série : les deux colonnes s'ouvrent sur la saison et l'épisode à reprendre
     # (ou S1 · É1). Sans cela, Kodi garde la place de la page précédente (une autre série).
     # raketa.for : la page à qui appartiennent les boutons (5005), pour ne pas suivre ceux
@@ -817,13 +844,14 @@ def row_content_values(n, first='', near=''):
     """Adresse à charger pour la rangée n (rangées spéciales, « Continuer » rechargé après une
     lecture). first : condition placée en tête (grille tactile) ; near : chargement progressif."""
     path = prop('r%d.path' % n)
-    specials = [('String.IsEqual(%s,%s)' % (path, key), name) for key, name in sorted(SPECIAL.items())]
+    specials = [('String.IsEqual(%s,%s)' % (path, key), name) for key, name in specials_at(n)]
     plain = ''.join(' + !%s' % cond for cond, _ in specials)
     # Rangées de l'extension : rechargées quand les marques des affiches changent (raketa.marks,
     # changé par le service après une lecture : « Vu », avancement, épisode en cours).
     marks = '$INFO[%s,&amp;mk=]' % prop('marks')
-    out = ['    <value condition="%s%s%s">$INFO[%s]%s</value>' % (first, cond, near, prop(name + '.path'), marks)
-           for cond, name in specials]
+    # (Pas « Nouveaux épisodes » : son adresse change déjà avec ses cartes, elles n'ont pas de marque.)
+    out = ['    <value condition="%s%s%s">$INFO[%s]%s</value>'
+           % (first, cond, near, prop(name + '.path'), '' if name == 'newep' else marks) for cond, name in specials]
     ours = 'String.Contains(%s,plugin.video.raketaflow)' % path
     out += [
         # « Continuer » se recharge quand le service change raketa.rev (fin de lecture).
@@ -842,7 +870,7 @@ def row_content_vars():
         path = prop('r%d.path' % n)
         # Une Mi Box peine à lancer 6 extensions à la fois : les rangées lointaines attendent.
         near = ' + Integer.IsGreaterOrEqual(%s,%d)' % (prop('depth'), n - 2) if n > EAGER_ROWS else ''
-        specials = [('String.IsEqual(%s,%s)' % (path, key), name) for key, name in sorted(SPECIAL.items())]
+        specials = [('String.IsEqual(%s,%s)' % (path, key), name) for key, name in specials_at(n)]
         out += ['  <variable name="Row%dLabel">' % n]
         out += ['    <value condition="%s">$INFO[%s]</value>' % (cond, prop(name + '.label'))
                 for cond, name in specials]
@@ -868,7 +896,7 @@ def row_content_vars():
     for n in range(1, ROWS):
         # 3 rangées d'avance suffisent (une rangée vide est cachée) : le fichier reste léger pour la box.
         # Au premier jour, les rangées perso de l'Accueil sont toutes vides : on regarde jusqu'à la 8e.
-        last = max(n + LOOKAHEAD, HOME_FIRST) if n in (2, 3, 4) else n + LOOKAHEAD
+        last = max(n + LOOKAHEAD, home_first()) if n in (2, 3, 4) else n + LOOKAHEAD
         for m in range(n + 1, min(last, ROWS) + 1):
             cond = 'Control.HasFocus(%d) + %s' % (list_id(n), row_visible(m))
             cond += ''.join(' + ![%s]' % row_visible(k) for k in range(n + 1, m))
@@ -881,13 +909,32 @@ def row_content_vars():
     return out
 
 
+def layout():
+    """Empreinte des rangées de toutes les rubriques."""
+    rows = [(key, rows) for key, _title, _icon, rows in SECTIONS] + sorted(KIDS_SECTIONS.items())
+    return '%x' % (zlib.crc32(repr(rows).encode('utf-8')) & 0xffffffff)
+
+
+def home_first():
+    """Accueil : première rangée jamais vide après « Explorer » (les rangées perso sont vides au début)."""
+    rows = [row[1] for row in SECTIONS[0][3]]
+    explore = next(n for n, path in enumerate(rows) if 'explore' in path)
+    return next(n for n, path in enumerate(rows, 1) if n > explore + 1 and not path.startswith('@'))
+
+
 def default_section():
     key, title, _icon, rows = SECTIONS[0]
+    # Une mise à jour recharge l'apparence sans relancer Kodi : les rangées posées par l'ancienne version
+    # restent en mémoire, à d'autres places (l'accueil montrait « @shows », « @queue »). LAYOUT change
+    # avec les rangées : l'accueil est alors reposé. Sauf si une rubrique vient d'être choisie (jump) : ses
+    # rangées sont déjà celles de la nouvelle version.
+    stale = '[String.IsEmpty(%s) | [!String.IsEqual(%s,%s) + String.IsEmpty(%s)]]' % (
+        prop('section'), prop('layout'), layout(), prop('jump'))
     out = ['  <include name="HomeDefaultSection">']
     for cond, section_rows in ((NOT_KIDS, rows), (KIDS, KIDS_SECTIONS[key])):
         for action in section_actions(key, title, section_rows, go_home=False):
-            out.append('    <onload condition="String.IsEmpty(%s) + %s">%s</onload>'
-                       % (prop('section'), cond, escape(action)))
+            out.append('    <onload condition="%s + %s">%s</onload>' % (escape(stale), cond, escape(action)))
+    out.append('    <onload>SetProperty(raketa.layout,%s,home)</onload>' % layout())
     out.append('  </include>')
     return out
 
@@ -1003,7 +1050,7 @@ def sidebar(name, onright, onback=(), touch_right=None):
            '        <orientation>vertical</orientation>',
            '        <scrolltime>120</scrolltime>']
     out += ['        <onright%s>%s</onright>' % (' condition="%s"' % escape(c) if c else '', a) for c, a in onright]
-    out += ['        <onback%s>%s</onback>' % (' condition="%s"' % escape(c) if c else '', a) for c, a in onback]
+    out += ['        <onback%s>%s</onback>' % (' condition="%s"' % escape(c) if c else '', escape(a)) for c, a in onback]
     out += ['        <include>SidebarItemLayout</include>',
             '        <content>']
     fixed = {'profile': PROFILE, 'search': SEARCH, 'livetv': LIVETV + (NOT_KIDS,),
@@ -1039,7 +1086,7 @@ def _nav(tag, moves):
             for c, a in moves]
 
 
-def rail_button(bid, top, icon, label, actions, visible=None, current=None, nav=None):
+def rail_button(bid, top, icon, label, actions, visible=None, current=None, nav=None, extra=()):
     """Bouton du rail tactile : icône et nom dessous. actions : textes, (condition, texte) ou
     nom d'include ; current : condition « ce bouton mène à ce qui est affiché » ; nav : flèches
     {'up': [(condition, cible)], 'down': …, 'right': …} pour une télécommande ou un clavier."""
@@ -1053,6 +1100,7 @@ def rail_button(bid, top, icon, label, actions, visible=None, current=None, nav=
              '          <onleft>noop</onleft>']
     for tag in ('up', 'down', 'right'):
         lines += _nav('on' + tag, nav.get(tag))
+    lines += extra
     if isinstance(actions, str):
         lines.append('          <include>%s</include>' % actions)
     else:
@@ -1086,6 +1134,11 @@ def rail_button(bid, top, icon, label, actions, visible=None, current=None, nav=
     return lines
 
 
+# Voir l'include RaketaPersonBack (Includes.xml) : la même action, pour le bouton Retour du rail.
+PERSON_BACK = 'Window.IsActive(Videos) + !String.IsEmpty(Container.Property(raketa.back))'
+PERSON_PAGE = 'RunPlugin(%sa=page&r=1&$INFO[Container.Property(raketa.back)])' % P
+
+
 def touch_rail(onright, content=None):
     """Rail tactile d'une fenêtre. Avant d'ouvrir le menu, le focus revient au contenu : à la
     fermeture du menu, la fenêtre retrouve sa sélection (et l'accueil, son grand visuel).
@@ -1100,8 +1153,9 @@ def touch_rail(onright, content=None):
            '        <visible>%s</visible>' % TOUCH]
     # 1. Retour : dossier ou fenêtre précédente ; sur l'accueil, retour à la rubrique « Accueil »
     #    (sur la rubrique Accueil, le logo est à sa place).
+    #    Films d'un acteur ouverts depuis une page : l'extension la rouvre (sur le téléphone aussi).
     out += rail_button(9096, 24, 'back', L(31331), ['Back'], back_other,
-                       nav={'down': [(None, '9093')], 'right': right})
+                       nav={'down': [(None, '9093')], 'right': right}, extra=['          <include>RaketaPersonBack</include>'])
     out += rail_button(9090, 24, 'back', L(31331), section_include('home'), back_home,
                        nav={'down': [(None, '9093')], 'right': right})
     # 2. Accueil (en couleur quand on y est), 3. Rechercher, 4. Menu : toutes les rubriques.
@@ -1356,7 +1410,7 @@ def main():
                    [('!String.IsEqual(%s,home)' % prop('section'), 'SetFocus(9099)')],
                    touch_right=[(None, str(GRID))])          # mode tactile : la grille d'affiches
     out += sidebar('SidebarVideos', [('Control.IsVisible(50)', '50'), ('Control.IsVisible(51)', '51'),
-                                     ('Control.IsVisible(52)', '52')])
+                                     ('Control.IsVisible(52)', '52')], [(PERSON_BACK, PERSON_PAGE)])
     out += sidebar('SidebarTV', [(None, '50')])
     out += sidebar('SidebarSettings', [(None, '100')])
     out += sidebar('SidebarGuide', [(None, '50')])

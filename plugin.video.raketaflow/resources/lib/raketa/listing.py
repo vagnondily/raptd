@@ -16,6 +16,7 @@ def cache_seconds():
     return max(1, kodi.setting_int('cache_hours', 6)) * 3600
 
 
+SERIES_WAIT = 4             # s : saisons et épisodes relus avant d'afficher leur copie périmée
 STALE_MAX = 7 * 24 * 3600   # une rangée périmée s'affiche quand même, puis se met à jour en fond
 
 
@@ -39,13 +40,17 @@ def refresh_queue():
     return store.JsonDict(kodi.profile_path('cache', 'refresh_queue.json'))
 
 
-def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False, direct_only=False):
+_SILENT = {'until': 0}     # TMDB vient de ne pas répondre : les copies servent, sans attendre à chaque liste
+
+
+def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False, direct_only=False, kept=False):
     """Une page vStream convertie. Renvoie (éléments Raketa, liens d'hébergeurs, page suivante).
 
     Rangées (widget) : la version gardée s'affiche tout de suite, même périmée ; le service la
-    met à jour plus tard, une à la fois, quand la box ne fait rien."""
+    met à jour plus tard, une à la fois, quand la box ne fait rien. kept : pareil pour une saison
+    (la copie suffit à l'appelant)."""
     from . import gate
-    store_ = cache()
+    store_, patience = cache(), 0
     key = ('w:' if widget else 'b:') + ('an:' if anime else '') + path
     cached, age = store_.get_with_age(key)
     if cached is not None and age < 10 ** 9 and time.time() - age < _epoch():
@@ -53,27 +58,40 @@ def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False, dir
     if cached is not None and not force:
         if age <= cache_seconds():
             return _unpack(cached)
-        if widget and age <= STALE_MAX:
+        if widget and age <= STALE_MAX and (kept or time.time() < _SILENT['until'] or not direct.is_series(path)):
             refresh_queue().set(key, {'path': path, 'anime': anime, 'time': int(age)})
             return _unpack(cached)
+        if widget and age <= STALE_MAX:
+            # Saisons et épisodes : une copie de plusieurs jours cachait l'épisode sorti entre-temps.
+            # TMDB d'abord, quelques secondes ; sinon la copie, sans passer par vStream (jusqu'à 30 s).
+            direct_only, patience = True, SERIES_WAIT
     entries, hosters, next_page = [], [], None
     if path.startswith(catalog.ELEMENTUM_PREFIX):
         # Listes Trakt servies par Elementum : il dort peut-être (petite box), on le réveille.
         from . import perf
         if not perf.elementum_wake(wait=20, should_stop=lambda: not still_wanted()):
             return (_unpack(cached) if cached is not None else ([], [], None))
-    items, direct_next, incomplete = None, None, False
+    items, direct_next, incomplete, silent = None, None, False, bool(patience)
+    if direct_only and not force and time.time() < _SILENT['until']:
+        return (_unpack(cached) if cached is not None else ([], [], None))
     if direct.supports(path):
         # TMDB / Trakt lus en un seul appel, sans attendre une place ni lancer vStream.
         begin = time.time()
         conf = direct.kodi_config()
+        if patience and conf:
+            conf.hurry(patience)
         found = direct.read(path, conf)
         incomplete = bool(getattr(conf, 'incomplete', False))
+        silent = silent or time.time() - begin > 2         # (une réponse « introuvable » est immédiate)
         if found is not None:
             items, direct_next = found
             kodi.log('Liste lue directement en %.1f s (%d titres)' % (time.time() - begin, len(items)),
                      kodi.xbmc.LOGDEBUG)
     if items is None and direct_only:
+        if silent:
+            _SILENT['until'] = time.time() + 30
+        if patience:
+            refresh_queue().set(key, {'path': path, 'anime': anime, 'time': int(time.time())})
         return (_unpack(cached) if cached is not None else ([], [], None))
     if items is None:
         # Dossier ouvert à la main : il passe devant les rangées qui se chargent en fond.

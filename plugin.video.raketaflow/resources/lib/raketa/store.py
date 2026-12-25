@@ -95,6 +95,8 @@ class ResumeStore(object):
         with locked(self.path):
             data = self._all()
             entry = data.get(key, {'key': key})
+            if entry.get('watched') and fields.get('watched') is False:
+                entry['seen'] = True          # déjà vu en entier, relancé un moment (entrées d'avant la 2.23 aussi)
             entry.update(fields)
             if touch or 'updated' not in entry:
                 entry['updated'] = int(time.time())
@@ -105,7 +107,8 @@ class ResumeStore(object):
     def save_position(self, key, position, total, **fields):
         """Enregistre la position ; au-delà de 92 % l'œuvre est vue et sort de la reprise."""
         if total and position / float(total) >= self.WATCHED_RATIO:
-            return self.update(key, position=0, total=total, watched=True, **fields)
+            # seen reste même si on le relance un moment (watched repasse à faux) : « Nouveaux épisodes ».
+            return self.update(key, position=0, total=total, watched=True, seen=True, **fields)
         if position < self.MIN_SECONDS:
             return self.update(key, **fields) if fields else self.get(key)
         return self.update(key, position=int(position), total=int(total or 0), watched=False, **fields)

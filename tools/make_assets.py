@@ -45,6 +45,8 @@ ICONS = {
     'edit': 'edit', 'delete': 'delete',
     # Mode tactile (téléphone) : rail de gros boutons et menu en tuiles
     'menu': 'menu', 'close': 'close', 'up': 'keyboard_arrow_up', 'down': 'keyboard_arrow_down',
+    # Pastille « un épisode vient de sortir »
+    'bell': 'notifications',
 }
 
 
@@ -95,7 +97,7 @@ def main():
     args = parser.parse_args()
 
     filled = {'play', 'pause', 'stop', 'next', 'prev', 'check', 'info', 'rocket', 'skip', 'cc', 'cc_off', 'extension',
-              'sync', 'star', 'bolt', 'person', 'kids', 'lock', 'premium', 'bookmark'}
+              'sync', 'star', 'bolt', 'person', 'kids', 'lock', 'premium', 'bookmark', 'bell'}
     for name, symbol in ICONS.items():
         save(svg_icon(args.symbols, symbol, 64, fill=name in filled), MEDIA, 'icons', name + '.png')
 
@@ -113,6 +115,7 @@ def main():
     save(white_alpha(ring), MEDIA, 'focus_ring.png')
     save(white_alpha(rounded_mask((200, 300), 14)), MEDIA, 'mask_poster.png')
     save(white_alpha(rounded_mask((320, 180), 12)), MEDIA, 'mask_landscape.png')
+    save(white_alpha(rounded_mask((200, 200), 100)), MEDIA, 'mask_circle.png')        # photo d'un acteur
     save(channel_fallback(), MEDIA, 'channel_fallback.png')
 
 

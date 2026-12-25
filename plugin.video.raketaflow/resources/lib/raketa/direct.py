@@ -13,6 +13,7 @@ import os
 import re
 import threading
 import time
+import zlib
 
 from . import vstream
 
@@ -61,12 +62,18 @@ _SERIES_DEFAULT = '&without_genres=10767|10763|10764&with_status=0|2|3'
 
 def _http_json(url, headers=None, timeout=TIMEOUT):
     """(données JSON, en-têtes) ou None."""
-    request = Request(url, headers=dict({'User-Agent': 'RaketaFlow (Kodi)', 'Accept': 'application/json'},
-                                        **(headers or {})))
+    # Réponses compressées : 5 à 8 fois moins à télécharger sur une connexion lente.
+    request = Request(url, headers=dict({'User-Agent': 'RaketaFlow (Kodi)', 'Accept': 'application/json',
+                                         'Accept-Encoding': 'gzip'}, **(headers or {})))
     try:
         response = urlopen(request, timeout=timeout)
-        data = json.loads(response.read().decode('utf-8'))
-        return data, dict((k.lower(), v) for k, v in response.headers.items())
+        try:
+            body, sent = response.read(), dict((k.lower(), v) for k, v in response.headers.items())
+        finally:
+            response.close()
+        if sent.get('content-encoding', '').lower() == 'gzip':
+            body = zlib.decompress(body, 16 + zlib.MAX_WBITS)
+        return json.loads(body.decode('utf-8')), sent
     except Exception:
         return None
 
@@ -85,6 +92,11 @@ class Config(object):
         self.get = get
         self.per_page = per_page
         self.incomplete = False       # une fiche TMDB n'est pas arrivée à temps (titre sans affiche)
+
+    def hurry(self, seconds):
+        """Attend moins longtemps une réponse (une copie est déjà là pour la remplacer)."""
+        if self.get is _http_json:
+            self.get = lambda url, headers=None: _http_json(url, headers, seconds)
 
     def poster(self, path):
         return IMG + ('w342' if self.light else 'w500') + path if path else ''
@@ -173,6 +185,12 @@ def _series_plan(params):
         match = _EPISODES.match(site_url)
         return ('episodes', match.group(1), match.group(2)) if match else None
     return None
+
+
+def is_series(path):
+    """Saisons d'une série ou épisodes d'une saison (TMDB)."""
+    params = vstream.params_of(path)
+    return params.get('site') == 'themoviedb_org' and _series_plan(params) is not None
 
 
 def supports(path):

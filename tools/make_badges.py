@@ -14,10 +14,11 @@ from PIL import Image, ImageDraw
 
 MEDIA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'skin.raketaflow', 'media')
 SIZE, ICON, ZOOM = 80, 48, 4            # affichée en 36 à 40 px : nette sur un écran 4K
-INK, CYAN, WHITE = (8, 11, 22), (46, 222, 240), (245, 247, 250)
+INK, CYAN, WHITE, AMBER = (8, 11, 22), (46, 222, 240), (245, 247, 250), (255, 196, 61)
 BADGES = {                              # nom : (icône, couleur de l'icône, fond, opacité du fond)
     'seen': ('tick', INK, CYAN, 255),              # déjà vu
     'playing': ('play', CYAN, INK, 225),            # série commencée
+    'new': ('bell', INK, AMBER, 255),               # série suivie : un épisode vient de sortir
     'ready': ('bolt', INK, WHITE, 255),             # lien prêt : la lecture part tout de suite
     'saved': ('bookmark', WHITE, INK, 225),         # dans une de mes listes
     'offline': ('download', INK, CYAN, 255),        # téléchargé

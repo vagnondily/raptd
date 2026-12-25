@@ -49,7 +49,8 @@ def test_explore_tiles_match_the_skin():
 
 def test_explore_row_comes_right_after_the_personal_rows_and_loads_at_once():
     home = [rows for key, _t, _i, rows in gen_sections.SECTIONS if key == 'home'][0]
-    assert 'a=continue' in home[0][1] and home[1][1] == '@shows' and 'a=explore' in home[2][1]
+    assert 'a=continue' in home[0][1] and 'a=explore' in home[3][1]
+    assert [r[1] for r in home[1:3]] == ['@newep', '@shows']
     # toujours chargée au premier affichage (comme « Continuer »)
     assert gen_sections.leading_personal(home) >= 3
 

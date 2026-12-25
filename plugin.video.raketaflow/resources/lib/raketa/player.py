@@ -196,6 +196,15 @@ def publish_shows():
                 kodi.HOME.setProperty(prop, value)
 
 
+def publish_new_episodes():
+    """Rangée « Nouveaux épisodes » recalculée (sans réseau) : épisode vu, retiré, autre profil…"""
+    try:
+        from . import newepisodes
+        newepisodes.publish()
+    except Exception as error:          # jamais bloquant pour « Continuer »
+        kodi.log('Nouveaux épisodes : %s' % error, xbmc.LOGWARNING)
+
+
 CONTINUE_PENDING = 'raketa.rev.pending'
 
 
@@ -212,6 +221,7 @@ def bump_continue_row(defer_if_browsing=False):
         publish_shows()
     except Exception as error:          # jamais bloquant pour « Continuer »
         kodi.log('Séries en cours : %s' % error, xbmc.LOGWARNING)
+    publish_new_episodes()                # (avant les marques : la pastille en fait partie)
     try:
         from . import marks
         marks.publish_revision()          # « Vu », avancement… sur les affiches des autres rangées

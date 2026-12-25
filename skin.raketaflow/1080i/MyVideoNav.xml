@@ -6,6 +6,7 @@
   <defaultcontrol always="false">50</defaultcontrol>
   <views>50,51,52</views>
   <include>SidebarSelectVideos</include>
+  <onunload>ClearProperty(raketa.opening,home)</onunload>
   <controls>
     <include>Background</include>
     <include content="FanartBackdrop"><param name="art" value="$VAR[FocusFanart]" /></include>
@@ -58,6 +59,7 @@
       <orientation>vertical</orientation>
       <scrolltime tween="cubic" easing="out">160</scrolltime>
       <onleft>9000</onleft>
+      <include>RaketaPersonBack</include>
       <viewtype label="$LOCALIZE[31023]">list</viewtype>
       <itemlayout width="900" height="80">
         <control type="image">
@@ -121,6 +123,7 @@
       <scrolltime tween="cubic" easing="out">200</scrolltime>
       <preloaditems>1</preloaditems>
       <onleft>9000</onleft>
+      <include>RaketaPersonBack</include>
       <viewtype label="$LOCALIZE[31024]">icon</viewtype>
       <itemlayout width="232" height="344">
         <include content="PosterTile" />
@@ -137,6 +140,7 @@
       <scrolltime tween="cubic" easing="out">200</scrolltime>
       <preloaditems>1</preloaditems>
       <onleft>9000</onleft>
+      <include>RaketaPersonBack</include>
       <viewtype label="$LOCALIZE[31025]">wide</viewtype>
       <itemlayout width="424" height="330">
         <include content="WideTile" />

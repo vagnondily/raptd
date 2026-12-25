@@ -85,7 +85,10 @@
       <!-- Écran de recherche de Raketa Flow affiché : les petites barres d'Elementum et de Burst
            (recherche des torrents) n'apparaissent pas par-dessus ; l'écran montre l'avancement. -->
       <visible>!$EXP[RaketaLoadingScreen]</visible>
-      <animation effect="fade" time="200">VisibleChange</animation>
+      <!-- Kodi ouvre la fenêtre avant d'écrire son titre (chaîne 19235) : sans ce délai, elle
+           clignotait un instant à chaque démarrage de la TV. Rien ne s'estompe en se cachant. -->
+      <animation type="WindowOpen"><effect type="fade" start="0" end="100" delay="300" time="200"/></animation>
+      <animation type="Visible"><effect type="fade" start="0" end="100" delay="300" time="200"/></animation>
       <right>40</right><bottom>40</bottom><width>720</width><height>130</height>
       <control type="image">
         <left>0</left><top>0</top><width>720</width><height>130</height>

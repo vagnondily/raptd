@@ -137,6 +137,20 @@ def _put(handle, url, item, folder=False):
     _ROW['count'] += 1
 
 
+# Dossier en cours d'ouverture. Retour pendant ce temps : Kodi abandonne, puis affiche la racine de ses
+# vidéos (« Fichiers, Listes de lecture »). Tant que cette marque est là, le skin en sort tout seul
+# (minuterie raketa_cancelled_folder). Valeur : 1, ou la page du titre à rouvrir (films d'un acteur).
+# Effacée par le skin en quittant la fenêtre, pas ici : l'extension finit souvent sa liste après l'abandon.
+OPENING = 'raketa.opening'
+
+
+def _opening(value):
+    """Pose la marque, seulement si la fenêtre Vidéos attend bien ce dossier : sur une box lente, Retour
+    peut l'avoir déjà fermée, et plus rien n'effacerait la marque."""
+    if xbmc.getCondVisibility('Window.IsActive(videos)'):
+        kodi.HOME.setProperty(OPENING, value)
+
+
 def _end(handle, content, widget, succeeded=True):
     xbmcplugin.setContent(handle, content)
     xbmcplugin.endOfDirectory(handle, succeeded=succeeded, cacheToDisc=False)
@@ -191,9 +205,13 @@ def list_path(handle, path, widget, params=None):
         entries, next_page = entries[:int(params['max'])], ''        # Top 10
     entries = catalog.order_seasons(entries, T(33320))
     if hosters and not widget and kodi.setting_bool('autoplay_folders', True):
-        # Dossier de liens : pas de choix à faire, on lance le meilleur.
+        # Dossier de liens : pas de choix à faire, on lance le meilleur. Le skin ne doit pas s'en mêler
+        # (raketa_cancelled_folder : son Retour annulerait le lancement).
+        kodi.HOME.clearProperty(OPENING)
+        title = (xbmc.getInfoLabel('ListItem.Label') or xbmc.getInfoLabel('Container.FolderName')
+                 or params.get('n') or '')
         xbmcplugin.endOfDirectory(handle, succeeded=False, cacheToDisc=False)
-        title = xbmc.getInfoLabel('ListItem.Label') or xbmc.getInfoLabel('Container.FolderName')
+        _leave_videos_root()
         if not player.play_folder_sources(handle, hosters, title, {'title': title, 'kind': 'video'}):
             kodi.notify(T(32343), ms=4000)
             xbmc.executebuiltin('ActivateWindow(Videos,"%s",return)' % path)
@@ -219,6 +237,22 @@ def list_path(handle, path, widget, params=None):
         _put(handle, plugin_url(a='browse', u=next_page, n=params.get('n', ''),
                                                        an=params.get('an', '')), item, True)   # animés : saut d'intro
     _end(handle, catalog.content_type(entries), widget)
+
+
+def _leave_videos_root():
+    """Dossier de liens ouvert depuis l'accueil : sans dossier à montrer, Kodi affiche la racine de ses
+    vidéos (« Fichiers, Listes de lecture »), et Retour après la vidéo y ramenait. On en sort avant
+    de lancer. Ouvert depuis un dossier, Kodi y reste : rien à faire."""
+    until = time.time() + 2
+    while time.time() < until and xbmc.getCondVisibility('Window.IsActive(videos)'):
+        if xbmc.getCondVisibility('!Window.IsActive(busydialog) + !Window.IsActive(busydialognocancel)'
+                                  ' + !Container.IsUpdating + !System.HasActiveModalDialog'):
+            if xbmc.getCondVisibility('String.IsEmpty(Container.FolderPath) + Integer.IsGreater(Container.NumItems,0)'):
+                xbmc.executebuiltin('Action(Back)', True)
+                return
+            if xbmc.getInfoLabel('Container.FolderPath'):
+                return
+        xbmc.sleep(50)
 
 
 def row_still_wanted(row_id):
@@ -356,6 +390,33 @@ def list_shows(handle, which, widget):
     _end(handle, 'tvshows' if not widget else 'videos', widget)
 
 
+def list_new_episodes(handle, widget):
+    """Rangée « Nouveaux épisodes » : une carte par série suivie dont un épisode vient de sortir. Un clic
+    lance l'épisode (celui qui vient après le dernier vu), comme partout pour un épisode."""
+    from . import newepisodes
+    for card, days in newepisodes.cards():
+        tmdb, season, episode = card['tmdb'], card['season'], card['episode']
+        fanart = card.get('fanart') or card.get('poster') or ''
+        art = {'thumb': card.get('still') or fanart, 'landscape': card.get('still') or fanart,
+               'fanart': fanart, 'poster': card.get('poster') or ''}
+        entry = {'label': '%s S%02dE%02d' % (card['show'], season, episode), 'kind': 'episode', 'tmdb': tmdb,
+                 'title': card.get('name') or card['show'], 'tvshowtitle': card['show'], 'mediatype': 'episode',
+                 'season': season, 'episode': episode, 'plot': card.get('plot') or '',
+                 'genre': card.get('genre') or [], 'art': dict((k, v) for k, v in art.items() if v),
+                 'path': plugin_url(a='play', k='episode', id=tmdb, t=card['show'], s=season, e=episode,
+                                    an='1' if card.get('anime') else '')}
+        item = _listitem(entry, page=False, list_name='')
+        item.setProperty('raketa.progress', '0')     # la carte écrit « S2 · É5  ·  » puis ce texte
+        item.setLabel2(T(33492) % card['count'] if card['count'] > 1 else T(33490) if days <= 1 else T(33491) % days)
+        last = card.get('latest') or (season, episode)
+        # (remplace le menu posé par _listitem : « Choisir une source » est à remettre)
+        item.addContextMenuItems([
+            (T(33493), 'RunPlugin(%s)' % plugin_url(a='newep_off', id=tmdb, s=last[0], e=last[1])),
+            (T(32316), 'RunPlugin(%s)' % entry['path'].replace('a=play', 'a=choose', 1))] + _title_menu(entry))
+        _put(handle, entry['path'], item, False)
+    _end(handle, 'episodes' if not widget else 'videos', widget)
+
+
 def list_downloads(handle, widget):
     """Rangée « Téléchargements » : prêts d'abord, puis en cours, en attente, en pause, ratés."""
     from . import downloads
@@ -482,6 +543,68 @@ def list_info_similar(handle, kind, tmdb):
     _end(handle, 'videos', True)
 
 
+def list_info_cast(handle, params, page_q=''):
+    """Page d'un titre : sa distribution (photo, nom, rôle). Un clic ouvre les films de la personne.
+
+    Pas de fiche vidéo sur ces éléments : « Information » remplacerait la page par celle d'un acteur.
+    raketa.for : la page pour laquelle ils ont été lus ; tant que ce n'est pas celle qui est ouverte, le
+    skin ne les montre pas (il restait les acteurs du titre d'avant). Sans distribution, un seul élément
+    « raketa.none » le dit : le skin retire la rangée (une liste vide ressemble à une liste qui charge)."""
+    from . import direct, people
+    try:
+        from urllib.parse import quote
+    except ImportError:                  # pragma: no cover (Kodi 18)
+        from urllib import quote
+    conf = direct.kodi_config()
+    if conf:
+        conf.hurry(6)
+    # x : la page est rouverte après une lecture ratée (l'adresse change, donc Kodi redemande).
+    page_q = page_q.rsplit('&x=', 1)[0] if params.get('x') else page_q
+    found = people.cast(conf, params.get('k', ''), params.get('id', ''))
+    if found is None and conf:
+        kodi.HOME.setProperty('raketa.castfail', '1')          # TMDB n'a pas répondu : voir InfoCastPath
+    for person in found or ():
+        item = xbmcgui.ListItem(person['name'])
+        item.setLabel2(T(33494) if person.get('job') else person.get('role') or '')
+        if person.get('photo'):
+            item.setArt({'thumb': person['photo'], 'icon': person['photo']})
+        item.setProperty('raketa.for', page_q)
+        item.setProperty(ctxmenu.HIDE_PROPERTY, 'true')
+        path = plugin_url(a='person', id=person['id'], n=person['name'])
+        # Page ouverte par-dessus l'accueil : Retour, depuis les films de la personne, la rouvre (b). z :
+        # la même personne ouverte deux fois repart de ses films, pas du dossier où l'on s'était arrêté.
+        item.setProperty('raketa.person', '%s&b=%s&z=%d' % (path, quote(page_q, safe=''), int(time.time())))
+        _put(handle, path, item, True)
+    if not found:
+        item = xbmcgui.ListItem('')
+        item.setProperty('raketa.for', page_q)
+        item.setProperty('raketa.none', '1')
+        _put(handle, plugin_url(a='refresh'), item, False)
+    _end(handle, 'videos', True)
+
+
+def list_person(handle, params):
+    """Films et séries d'une personne, les plus connus d'abord. Un clic ouvre la page du titre."""
+    from . import direct, people, profiles
+    if params.get('b'):
+        xbmcplugin.setProperty(handle, 'raketa.back', params['b'])     # Retour rouvre cette page (voir le skin)
+    found = people.person(direct.kodi_config(), params.get('id', ''))
+    name = (found or {}).get('name') or params.get('n', '')
+    xbmcplugin.setPluginCategory(handle, name)
+    entries = people.entries_of((found or {}).get('films'), direct.kodi_config()) if found else []
+    if profiles.is_kids():
+        entries = profiles.kid_filter(entries)
+    _add(handle, entries, page=True)
+    if not entries:
+        # Jamais un dossier vide : Kodi enverrait à la racine des vidéos, sans rien à choisir.
+        item = xbmcgui.ListItem(T(33495) % name if found else T(33400))
+        item.setArt({'icon': 'special://skin/media/icons/%s.png' % ('person' if found else 'refresh')})
+        if not found:
+            kodi.set_info(item, {'plot': T(33401)})
+        _put(handle, plugin_url(a='refresh'), item, False)
+    _end(handle, 'movies' if entries else 'files', False)
+
+
 def list_info_play(handle, params, page_q=''):
     """Page d'un titre : ses boutons de lecture (« Lecture », « Continuer S2 · É5 », « Recommencer »).
     Le skin lit le texte et l'adresse de chaque élément ; rien n'est lancé ici.
@@ -588,7 +711,25 @@ def open_page(params):
             item.setIsFolder(True)
         except AttributeError:       # pragma: no cover (Kodi 19)
             pass
+    if params.get('r') and not _page_may_reopen():
+        return
     xbmcgui.Dialog().info(item)
+
+
+REOPEN_WAIT = 2.5             # s : Kodi referme les films de l'acteur et montre l'accueil
+
+
+def _page_may_reopen():
+    """Retour depuis les films d'un acteur : la page du titre revient seulement si l'accueil est là, sans
+    rien par-dessus. Un second Retour, un film lancé ou le menu ouvert entre-temps passent avant."""
+    until = time.time() + REOPEN_WAIT
+    while time.time() < until:
+        if xbmc.getCondVisibility('Window.IsActive(home) + !System.HasActiveModalDialog'):
+            # (pas de test « une vidéo joue » : une musique ou une vidéo laissée en fond n'empêche rien)
+            return not (kodi.HOME.getProperty('raketa.loading.title')
+                        or xbmc.getCondVisibility('Control.HasFocus(9000)'))
+        xbmc.sleep(100)
+    return False
 
 
 def list_list(handle, name, widget):
@@ -866,6 +1007,8 @@ def _run(argv, handle, params):
     widget = params.get('w') == '1'
     if widget and handle >= 0 and len(argv) > 2:
         _ROW.update(path='?' + argv[2].lstrip('?'), count=0)
+    if handle >= 0 and not widget and not action.startswith('info_') and action not in ('play', 'choose'):
+        _opening(action == 'person' and params.get('b') or '1')
     kodi.log('action=%s handle=%s' % (action or 'root', handle), xbmc.LOGDEBUG)
 
     if action in ('play', 'page_play'):
@@ -884,6 +1027,14 @@ def _run(argv, handle, params):
         list_anime_genres(handle, widget)
     elif action == 'continue':
         list_continue(handle, widget)
+    elif action == 'newep':
+        list_new_episodes(handle, widget)
+    elif action == 'newep_off':
+        from . import newepisodes
+        if newepisodes.dismiss(params.get('id', ''), params.get('s'), params.get('e')):
+            player.publish_new_episodes()
+            from . import marks
+            marks.publish_revision()                 # la pastille de la série part aussi
     elif action == 'shows':
         list_shows(handle, params.get('f', 'shows'), widget)
     elif action == 'because':
@@ -906,6 +1057,11 @@ def _run(argv, handle, params):
         list_saga(handle, params.get('id', ''), params.get('x', ''), widget)
     elif action == 'info_saga':
         list_info_saga(handle, params.get('id', ''), params.get('k', 'movie'))
+    elif action == 'info_cast':
+        raw = argv[2][1:] if len(argv) > 2 else ''
+        list_info_cast(handle, params, raw.split('&', 1)[1] if raw.startswith('a=info_cast&') else '')
+    elif action == 'person':
+        list_person(handle, params)
     elif action == 'info_similar':
         list_info_similar(handle, params.get('k', ''), params.get('id', ''))
     elif action == 'info_play':
@@ -1040,12 +1196,20 @@ def _run(argv, handle, params):
         from . import remote
         remote.press(params.get('k', ''))
     elif action == 'remove':
+        gone = player.resume_store().get(params.get('key', '')) or {}
         player.resume_store().remove(params.get('key', ''))
+        if gone.get('kind') == 'episode':
+            # Sinon l'épisode retiré ici revenait juste dessous, dans « Nouveaux épisodes ».
+            from . import newepisodes
+            newepisodes.dismiss(gone.get('tmdb'), gone.get('season'), gone.get('episode'), all_out=True)
         player.bump_continue_row()
         xbmc.executebuiltin('Container.Refresh')
     elif action == 'show_off':
         player.resume_store().take_show_off(params.get('id', ''))
         player.publish_shows()
+        player.publish_new_episodes()                # série retirée : plus d'annonces non plus
+        from . import marks
+        marks.publish_revision()                     # ni de cloche sur ses autres affiches
     elif action == 'clear_cache':
         count = listing.cache().clear() + player.source_cache().clear()
         kodi.notify(T(32367) % count)

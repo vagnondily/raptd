@@ -97,22 +97,27 @@ def test_rows_chain_up_and_down_and_close_the_page_on_click():
     assert ('Control.IsVisible(61)', '5010') in downs
     # Descendre des boutons note que la page a été parcourue : le minuteur ne recale plus les colonnes.
     assert downs[0] == (None, 'SetProperty(raketa.infobrowsed,$INFO[ListItem.Property(raketa.q)],home)')
-    # Série : saisons à gauche, épisodes à droite ; les deux remontent aux boutons, descendent aux suggestions.
+    # Série : saisons à gauche, épisodes à droite ; les deux remontent aux boutons, descendent à la
+    # distribution (aux suggestions s'il n'y en a pas).
+    def included(control):
+        return [i.text for i in control.findall('include') if i.text]
     assert _nav(controls['5010'], 'onright') == [(None, '5020')]
     assert _nav(controls['5020'], 'onleft') == [(None, '5010')]
     for lid in ('5010', '5020'):
         assert _nav(controls[lid], 'onup') == [(None, '100')]
-        assert _nav(controls[lid], 'ondown') == [(None, '5040')]
-    assert _nav(controls['5030'], 'ondown') == [(None, '5040')]
-    assert ('Control.IsVisible(61)', '5010') in _nav(controls['5040'], 'onup')
+        assert included(controls[lid]) == ['InfoDownToCast']
+    assert 'InfoDownToCast' in included(controls['5030'])
+    assert ('$EXP[RaketaCastReady]', '5060') in _nav(controls['5040'], 'onup')
+    assert ('![$EXP[RaketaCastReady]] + Control.IsVisible(61)', '5010') in _nav(controls['5040'], 'onup')
+    assert _nav(controls['5060'], 'ondown') == [(None, '5040')] and 'InfoUpFromRows' in included(controls['5060'])
     # Un clic sur une saison ouvre ses épisodes ; un clic sur un épisode le lance, page fermée d'abord.
     assert [c.text for c in controls['5010'].findall('onclick')] == ['SetFocus(5020)']
     clicks = [c.text for c in controls['5020'].findall('onclick')]
     assert clicks[0] == 'Dialog.Close(movieinformation)' and clicks[1].startswith('ActivateWindow(Videos,')
-    assert [i.get('content') for i in controls['5020'].findall('include')][:1] == ['RaketaLaunch']
+    assert [i.get('content') for i in controls['5020'].findall('include') if i.get('content')] == ['RaketaLaunch']
     # Saga et suggestions : un clic ouvre la page du titre (ou le lance, au choix dans les réglages).
     for lid in ('5030', '5040'):
-        assert [i.get('content') for i in controls[lid].findall('include')] == ['InfoTitleClick']
+        assert [i.get('content') for i in controls[lid].findall('include') if i.get('content')] == ['InfoTitleClick']
     launch = ET.parse(os.path.join(SKIN, 'Includes.xml')).getroot().find(".//include[@name='RaketaLaunch']/definition")
     steps = [c.text for c in launch.findall('onclick')]
     # L'adresse est lue avant de fermer la page ; la fenêtre du clic vient en dernier (elle attend).

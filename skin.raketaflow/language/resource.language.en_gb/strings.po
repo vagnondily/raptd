@@ -1339,3 +1339,7 @@ msgstr ""
 msgctxt "#31368"
 msgid "E"
 msgstr ""
+
+msgctxt "#31369"
+msgid "Cast"
+msgstr ""

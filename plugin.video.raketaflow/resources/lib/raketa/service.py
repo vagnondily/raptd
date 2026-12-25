@@ -1075,6 +1075,13 @@ class Service(object):
             return (monitor.abortRequested() or self.session is not None or kodi.playing()
                     or xbmc.getGlobalIdleTime() < IDLE_FOR_WORK)
 
+        def waiting():
+            """On attend quelque chose sans toucher la télécommande : recherche des liens, ouverture
+            d'une vidéo, question à l'écran, clavier."""
+            return (bool(kodi.HOME.getProperty('raketa.loading.title') or kodi.HOME.getProperty('raketa.click')
+                         or self.media_since)
+                    or xbmc.getCondVisibility('System.HasActiveModalDialog | Window.IsActive(virtualkeyboard)'))
+
         for job in (perf.ensure_keymap, perf.ensure_splash, perf.auto_updates, perf.check_vstream_update,
                     perf.apply_images, perf.vstream_no_upnext, perf.apply_tv, perf.pvr_gate, perf.clean_if_due,
                     subs.configure_a4k, setup.french_first_once, setup.follow_audio_language,
@@ -1090,6 +1097,7 @@ class Service(object):
         news_done = False
         guide_next = 0.0              # guide TV allégé : vérifié toutes les heures (refait chaque jour)
         rules_next = 0                               # règles Elementum / Burst vérifiées
+        newep_next = 0.0                             # « Nouveaux épisodes » des séries suivies
         warm_next = 0.0                              # préparation du catalogue (premier lancement)
         to_reload = set()
         while not monitor.waitForAbort(15):
@@ -1153,6 +1161,9 @@ class Service(object):
                     # vStream absent ou hors ligne : réessayé dans 30 min, et le reste de
                     # l'entretien (Elementum, règles, listes, guide) se fait quand même.
                     warm_next = time.time() + 1800
+                if time.time() >= newep_next and not waiting():
+                    # Avant les catalogues : 1 petite requête par série suivie, au plus 4 fois par jour.
+                    newep_next = time.time() + _refresh_new_episodes(lambda: busy() or waiting())
                 if not news_done:                    # chaque démarrage : les nouveautés de vStream
                     news_done = perf.check_news(busy)
                     if news_done:
@@ -1319,6 +1330,7 @@ class Service(object):
         kodi.set_activity(T(32938))
         player.publish_continue_flag()
         player.publish_shows()
+        player.publish_new_episodes()
         player.clear_next()
         player.clear_loading()
         _boot(T(33163), started, 15)
@@ -1331,6 +1343,11 @@ class Service(object):
                 _wait_for_profile(self.monitor)   # l'accueil est préparé pour le profil choisi
         except Exception as error:
             kodi.log('Profils : %s' % error, xbmc.LOGWARNING)
+        try:
+            from . import marks
+            marks.publish_revision()       # état de départ : sans lui, la 1re cloche trouvée ne s'affichait pas
+        except Exception as error:
+            kodi.log('Marques : %s' % type(error).__name__, xbmc.LOGWARNING)
         # L'écran d'ouverture ne montre l'accueil qu'après le choix du profil (voir profiles.publish_ask)
         kodi.HOME.setProperty('raketa.profile.done', '1')
         try:
@@ -1465,6 +1482,12 @@ class Service(object):
                     player.flush_continue_bump()   # rangée « Continuer » reportée (télécommande dedans)
                 except Exception as error:
                     kodi.log('Continuer : %s' % error, xbmc.LOGWARNING)
+                try:
+                    from . import newepisodes
+                    newepisodes.flush()            # rangée reportée, ou nouveau jour
+                    newepisodes.flush_marks()
+                except Exception as error:
+                    kodi.log('Nouveaux épisodes : %s' % error, xbmc.LOGWARNING)
                 try:
                     from . import tvfav
                     tvfav.reload_if_due()      # favoris, choix ou analyse : relue hors des pages TV
@@ -1729,6 +1752,17 @@ def _current_channel():
     return item.get('id') if item.get('type') == 'channel' else None
 
 
+def _refresh_new_episodes(stop):
+    """Relit les séries suivies. Une erreur (stockage plein…) attend 10 min : relancée toutes les 15 s,
+    elle empêchait aussi tout l'entretien d'après (guide TV, rangées, liens préparés)."""
+    from . import newepisodes
+    try:
+        return newepisodes.refresh(stop)
+    except Exception as error:
+        kodi.log('Nouveaux épisodes : %s' % type(error).__name__, xbmc.LOGWARNING)
+        return 600
+
+
 def _publish_trakt():
     """« Ma liste » (Elementum + Trakt) n'apparaît que si Elementum est relié à un compte Trakt :
     sinon chaque rangée ouvrirait la fenêtre d'autorisation d'Elementum."""
@@ -1822,11 +1856,20 @@ def _republish_on_language(seen, current=None):
                 (module.publish_rows if name == 'extensions' else module.publish)()
             except Exception as error:
                 kodi.log('Langue (%s) : %s' % (name, error), xbmc.LOGWARNING)
+        _guard_titles(player.publish_shows)
+        player.publish_new_episodes()
         _publish_trakt()
         worker = threading.Thread(target=_publish_rows)
         worker.daemon = True
         worker.start()
     return current
+
+
+def _guard_titles(job):
+    try:
+        job()
+    except Exception as error:
+        kodi.log('Titres des rangées : %s' % error, xbmc.LOGWARNING)
 
 
 def _publish_rows():

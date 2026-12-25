@@ -3751,3 +3751,31 @@ msgstr ""
 msgctxt "#33488"
 msgid "Remove from « My series in progress »"
 msgstr ""
+
+msgctxt "#33489"
+msgid "New episodes"
+msgstr ""
+
+msgctxt "#33490"
+msgid "Out yesterday"
+msgstr ""
+
+msgctxt "#33491"
+msgid "Out %d days ago"
+msgstr ""
+
+msgctxt "#33492"
+msgid "%d new episodes"
+msgstr ""
+
+msgctxt "#33493"
+msgid "Remove from « New episodes »"
+msgstr ""
+
+msgctxt "#33494"
+msgid "Director"
+msgstr ""
+
+msgctxt "#33495"
+msgid "No film or series found for %s"
+msgstr ""

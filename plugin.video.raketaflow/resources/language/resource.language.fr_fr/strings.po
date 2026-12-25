@@ -3751,3 +3751,31 @@ msgstr "Saisons et épisodes"
 msgctxt "#33488"
 msgid "Remove from « My series in progress »"
 msgstr "Retirer de « Mes séries en cours »"
+
+msgctxt "#33489"
+msgid "New episodes"
+msgstr "Nouveaux épisodes"
+
+msgctxt "#33490"
+msgid "Out yesterday"
+msgstr "Sorti hier"
+
+msgctxt "#33491"
+msgid "Out %d days ago"
+msgstr "Sorti il y a %d jours"
+
+msgctxt "#33492"
+msgid "%d new episodes"
+msgstr "%d nouveaux épisodes"
+
+msgctxt "#33493"
+msgid "Remove from « New episodes »"
+msgstr "Retirer de « Nouveaux épisodes »"
+
+msgctxt "#33494"
+msgid "Director"
+msgstr "Réalisation"
+
+msgctxt "#33495"
+msgid "No film or series found for %s"
+msgstr "Aucun film ni série trouvé pour %s"

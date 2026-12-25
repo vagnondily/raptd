@@ -33,17 +33,17 @@ def seasons_path(tmdb, show):
     return vstream.tmdb_url('showSeriesSaison', siteUrl='tv/%s' % tmdb, sMovieTitle=show, sTmdbId=tmdb, sId=tmdb)
 
 
-def season_items(tmdb, show, season, anime=False, quick=False):
+def season_items(tmdb, show, season, anime=False, quick=False, kept=False):
     if not tmdb or season in (None, ''):          # (la saison 0 des épisodes spéciaux existe)
         return []
-    entries, _, _ = listing.fetch(season_path(tmdb, show, season), True, anime, direct_only=quick)
+    entries, _, _ = listing.fetch(season_path(tmdb, show, season), True, anime, direct_only=quick, kept=kept)
     return [e for e in entries if e.get('kind') == 'episode']
 
 
-def season_numbers(tmdb, show, quick=False):
+def season_numbers(tmdb, show, quick=False, kept=False):
     if not tmdb:
         return []
-    entries, _, _ = listing.fetch(seasons_path(tmdb, show), True, direct_only=quick)
+    entries, _, _ = listing.fetch(seasons_path(tmdb, show), True, direct_only=quick, kept=kept)
     numbers = []
     for entry in entries:
         if entry.get('kind') == 'season' and entry.get('season') is not None:
@@ -52,6 +52,16 @@ def season_numbers(tmdb, show, quick=False):
 
 
 def next_for(info, strict=False):
+    """Épisode suivant (voir _next_for). Page d'une série (strict) : les listes gardées sur la box
+    répondent tout de suite ; TMDB n'est attendu que si elles ne connaissent pas la suite."""
+    if strict:
+        found = _next_for(info, True, kept=True)       # (Unreadable : ni copie, ni réponse de TMDB)
+        if found:
+            return found
+    return _next_for(info, strict)
+
+
+def _next_for(info, strict=False, kept=False):
     """Épisode suivant d'une lecture (dict de player.work_info), prêt pour le lecteur, ou None (série
     finie, ou suite pas encore sortie). strict (page d'une série, « Tout lire ») : lève Unreadable si
     la liste est illisible, et n'attend que TMDB (vStream peut prendre 30 s)."""
@@ -59,6 +69,8 @@ def next_for(info, strict=False):
         return None
     show, tmdb, anime = info.get('show') or info.get('title'), info['tmdb'], bool(info.get('anime'))
     quick = {'quick': True} if strict else {}
+    if kept:
+        quick['kept'] = True
     items = season_items(tmdb, show, info.get('season'), anime, **quick)
     if not items and strict:
         raise Unreadable(show)

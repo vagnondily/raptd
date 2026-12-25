@@ -21,11 +21,12 @@ def _percent(entry):
     return max(1, min(99, int(round(100 * position / total))))
 
 
-def build(resume_entries, saved=(), offline=()):
+def build(resume_entries, saved=(), offline=(), fresh=()):
     """{clé: marque} depuis la reprise, les listes (saved) et les téléchargements finis (offline).
 
     Clés : ('movie', tmdb), ('show', tmdb) et ('ep', tmdb, saison, épisode).
-    Marque : {'state': watched | progress | show, 'percent', 'season', 'episode', 'saved', 'offline'}."""
+    Marque : {'state': watched | progress | show, 'percent', 'season', 'episode', 'saved', 'offline',
+    'fresh'} ; fresh : numéros TMDB des séries dont un épisode vient de sortir (newepisodes)."""
     marks = {}
     latest = {}
     for entry in resume_entries or ():
@@ -55,6 +56,8 @@ def build(resume_entries, saved=(), offline=()):
         marks.setdefault(key, {})['saved'] = True
     for key in offline or ():
         marks.setdefault(key, {})['offline'] = True
+    for tmdb in fresh or ():
+        marks.setdefault(('show', str(tmdb)), {})['fresh'] = True
     return marks
 
 
@@ -92,9 +95,10 @@ def signature(marks):
     parts = []
     for key in sorted(marks, key=repr):
         mark = marks[key]
-        parts.append('%r=%s:%d:%s:%s:%d:%d:%d' % (
+        parts.append('%r=%s:%d:%s:%s:%d:%d:%d:%d' % (
             key, mark.get('state', ''), int(mark.get('percent') or 0) // 10, mark.get('season', ''),
-            mark.get('episode', ''), bool(mark.get('finished')), bool(mark.get('saved')), bool(mark.get('offline'))))
+            mark.get('episode', ''), bool(mark.get('finished')), bool(mark.get('saved')), bool(mark.get('offline')),
+            bool(mark.get('fresh'))))
     return hashlib.md5('|'.join(parts).encode('utf-8')).hexdigest()[:10]
 
 
@@ -159,7 +163,8 @@ def current():
         entries = list(player.resume_store()._all().values())
     except Exception:
         entries = []
-    return build(entries, saved_keys(), offline_keys())
+    from . import newepisodes
+    return build(entries, saved_keys(), offline_keys(), newepisodes.fresh_shows())
 
 
 def apply(item, mark, show_template):
@@ -181,3 +186,5 @@ def apply(item, mark, show_template):
         item.setProperty('raketa.saved', 'true')
     if mark.get('offline'):
         item.setProperty('raketa.offline', 'true')
+    if mark.get('fresh'):
+        item.setProperty('raketa.newep', 'true')           # un épisode vient de sortir

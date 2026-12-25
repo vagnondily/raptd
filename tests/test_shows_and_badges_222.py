@@ -139,7 +139,7 @@ def _skin(name):
 def test_badges_are_icons_without_text():
     text = _skin('Includes.xml')
     names = set(re.findall(r'badges/([a-z]+)\.png', text))
-    assert names == {'seen', 'playing', 'ready', 'saved', 'offline', 'downloading'}
+    assert names == {'seen', 'new', 'playing', 'ready', 'saved', 'offline', 'downloading'}
     assert names == {f[:-4] for f in os.listdir(os.path.join(SKIN, 'media', 'badges'))}
     for old in ('$LOCALIZE[31265]', '$LOCALIZE[31266]', '$LOCALIZE[31342]'):
         assert old not in text                                        # « Prêt », « Téléchargé », « Vu »

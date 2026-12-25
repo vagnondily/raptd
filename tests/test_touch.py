@@ -93,6 +93,9 @@ def test_detect_touch_on_an_iphone(monkeypatch):
 import re  # noqa: E402
 import xml.etree.ElementTree as ET  # noqa: E402
 
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'tools'))
+import gen_sections  # noqa: E402
+
 SKIN = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow')
 XML = os.path.join(SKIN, '1080i')
 TOUCH = 'Skin.HasSetting(raketa_touch)'
@@ -243,8 +246,14 @@ def test_touch_grid_loads_the_chosen_catalogue():
     var = re.search(r'<variable name="TouchGridContent">(.*?)</variable>', text, re.S).group(1)
     for n in range(1, 17):
         cond = 'String.IsEqual(Container(5900).ListItem.Property(row),r%d) + ' % n
-        # les rangées spéciales, « Continuer », celles de l'extension (avec les marques), les autres
-        assert var.count(cond) == 11, n
+        # les rangées spéciales qui peuvent être à cette place, « Continuer », celles de l'extension
+        # (avec les marques), les autres
+        assert var.count(cond) == 3 + len(gen_sections.specials_at(n)), n
+    # « Continuer », puis « Nouveaux épisodes » : seulement à la 2e place, sans la marque des affiches.
+    assert 'newep' in dict((n, k) for k, n in gen_sections.specials_at(2))
+    assert not any('newep' in dict((n, k) for k, n in gen_sections.specials_at(m)) for m in range(3, 17))
+    newep = re.search(r'<value condition="[^"]*@newep[^"]*">(.*?)</value>', var).group(1)
+    assert newep == '$INFO[Window(Home).Property(raketa.newep.path)]'
     # pas de chargement progressif dans la grille : une seule liste à la fois
     assert 'raketa.depth' not in var
     label = re.search(r'<variable name="PillLabel">(.*?)</variable>', text, re.S).group(1)

@@ -1339,3 +1339,7 @@ msgstr "Pas de connexion Internet. Tes téléchargements restent lisibles."
 msgctxt "#31368"
 msgid "E"
 msgstr "É"
+
+msgctxt "#31369"
+msgid "Cast"
+msgstr "Distribution"

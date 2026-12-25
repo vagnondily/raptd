@@ -521,6 +521,9 @@ def clean_storage():
     from . import listing, recover
     cache = os.path.dirname(kodi.profile_path('cache', 'x'))
     freed += _remove_old_files(cache, listing.STALE_MAX, ('.json',))
+    # Fiches TMDB, distributions, filmographies : relues à la demande, elles s'accumulaient sans fin.
+    for folder, days in (('meta', 30), ('suggest', 7), ('ids', 90)):
+        freed += _remove_old_files(os.path.dirname(kodi.profile_path(folder, 'x')), days * 24 * 3600, ('.json',))
     freed += recover.clear_temp(xbmcvfs.translatePath('special://temp/'), recent=600)
     freed += recover.clear_bad_json(cache)[1]          # listes abîmées (illisibles)
     kodi.set_setting('last_clean', str(int(time.time())))
@@ -753,7 +756,7 @@ def row_properties():
     names += ['raketa.lists.r%d.path' % n for n in range(1, SKIN_ROWS + 1)]
     names += ['raketa.foryou.r%d.path' % n for n in range(1, SKIN_ROWS + 1)]
     names += ['raketa.%s.path' % one for one in ('queue', 'saga', 'because', 'downloads', 'foryou', 'shows',
-                                                 'showsanime', 'showstv')]
+                                                 'showsanime', 'showstv', 'newep')]
     return names
 
 
