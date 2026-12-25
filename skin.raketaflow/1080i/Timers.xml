@@ -9,6 +9,13 @@
     <onstart>SetProperty(raketa.skin.beat,1,home)</onstart>
   </timer>
   <timer>
+    <name>raketa_vstream_resume</name>
+    <description>Une seule question « Reprendre ? » : celle de Raketa Flow</description>
+    <start>Window.IsActive(selectdialog) + !String.IsEmpty(Window(Home).Property(raketa.playing)) + String.IsEqual(Control.GetLabel(1),Reprendre la lecture)</start>
+    <stop>Integer.IsGreater(Skin.TimerElapsedSecs(raketa_vstream_resume),0)</stop>
+    <onstart>Dialog.Close(selectdialog,true)</onstart>
+  </timer>
+  <timer>
     <name>raketa_home_focus</name>
     <description>Focus sur la première rangée de l'accueil</description>
     <start reset="true">Window.IsActive(Home) + [String.IsEmpty(System.CurrentControlId) | [Control.HasFocus(7000) + System.HasAddon(plugin.video.vstream)]] + !Window.IsActive(DialogBusy.xml)</start>

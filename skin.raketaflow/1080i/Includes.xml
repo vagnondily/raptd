@@ -51,6 +51,9 @@
     <font>font13_semi</font>
     <textcolor>text</textcolor>
     <focusedcolor>focustext</focusedcolor>
+    <!-- Kodi fait « respirer » sans arrêt le fond d'un bouton sélectionné : on dirait qu'il clignote,
+         et l'écran entier est redessiné à chaque image (lourd pour une Mi Box 2). -->
+    <pulseonselect>false</pulseonselect>
     <disabledcolor>mute</disabledcolor>
     <texturenofocus border="16" colordiffuse="panel2">rounded.png</texturenofocus>
     <texturefocus border="16" colordiffuse="focus">rounded.png</texturefocus>
@@ -61,6 +64,7 @@
     <font>font13_semi</font>
     <textcolor>text</textcolor>
     <focusedcolor>focustext</focusedcolor>
+    <pulseonselect>false</pulseonselect>
     <texturenofocus border="16" colordiffuse="panel2">rounded.png</texturenofocus>
     <texturefocus border="16" colordiffuse="focus">rounded.png</texturefocus>
     <alttexturenofocus border="16" colordiffuse="panel2">rounded.png</alttexturenofocus>
@@ -72,6 +76,7 @@
     <font>font13_semi</font>
     <textcolor>text</textcolor>
     <focusedcolor>focustext</focusedcolor>
+    <pulseonselect>false</pulseonselect>
     <disabledcolor>mute</disabledcolor>
     <texturenofocus border="16" colordiffuse="panel2">rounded.png</texturenofocus>
     <texturefocus border="16" colordiffuse="focus">rounded.png</texturefocus>
@@ -91,6 +96,7 @@
     <font>font13</font>
     <textcolor>text</textcolor>
     <focusedcolor>focustext</focusedcolor>
+    <pulseonselect>false</pulseonselect>
     <disabledcolor>mute</disabledcolor>
     <texturenofocus border="16" colordiffuse="panel2">rounded.png</texturenofocus>
     <texturefocus border="16" colordiffuse="focus">rounded.png</texturefocus>
@@ -101,6 +107,7 @@
     <font>font13_semi</font>
     <textcolor>text</textcolor>
     <focusedcolor>focustext</focusedcolor>
+    <pulseonselect>false</pulseonselect>
     <disabledcolor>mute</disabledcolor>
     <texturenofocus border="16" colordiffuse="panel2">rounded.png</texturenofocus>
     <texturefocus border="16" colordiffuse="focus">rounded.png</texturefocus>
@@ -111,6 +118,7 @@
     <font>font13_semi</font>
     <textcolor>text</textcolor>
     <focusedcolor>focustext</focusedcolor>
+    <pulseonselect>false</pulseonselect>
     <disabledcolor>mute</disabledcolor>
     <texturenofocus border="16" colordiffuse="panel2">rounded.png</texturenofocus>
     <texturefocus border="16" colordiffuse="focus">rounded.png</texturefocus>

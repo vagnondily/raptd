@@ -67,6 +67,7 @@
           <textcolor>FFF5F7FA</textcolor><focusedcolor>FF080B16</focusedcolor>
           <texturenofocus border="16" colordiffuse="FF1A1F30">raketa_rounded.png</texturenofocus>
           <texturefocus border="16" colordiffuse="FF2EDEF0">raketa_rounded.png</texturefocus>
+          <pulseonselect>false</pulseonselect>
         </control>
         <control type="button" id="3202">
           <width>600</width><height>64</height>
@@ -75,6 +76,7 @@
           <textcolor>FFF5F7FA</textcolor><focusedcolor>FF080B16</focusedcolor>
           <texturenofocus border="16" colordiffuse="FF1A1F30">raketa_rounded.png</texturenofocus>
           <texturefocus border="16" colordiffuse="FFF5F7FA">raketa_rounded.png</texturefocus>
+          <pulseonselect>false</pulseonselect>
         </control>
       </control>
     </control>

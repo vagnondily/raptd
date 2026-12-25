@@ -817,6 +817,8 @@ def fits(url):
         return False
     if parts.hostname == 'localhost' or parts.hostname.startswith('127.'):
         return False
+    if '&ct=6&' in base:
+        return False                             # ok.ru en DASH : vStream le reconnaît à ces mots de l'adresse
     return not re.search(r'\.(m3u8?|mpd|f4m|ism)\b', base.lower())
 
 
@@ -871,6 +873,9 @@ def through(cand, path, known='', cancelled=None):
     if not url and hoststats.one_connection(cand):
         # (10 s : un lien mort ne répond jamais ; vStream le dira aussi à Kodi)
         url = downloads.resolve(dict(cand, debrid=None), 10, cancelled)
+        if url and not fits(url):
+            # Flux en morceaux : le relais n'y peut rien. Ne plus demander ce lien deux fois à vStream.
+            hoststats.note_links(cand, 2)
     ours = wrap(url)
     return vstream.with_media(path, ours) if ours else ''
 

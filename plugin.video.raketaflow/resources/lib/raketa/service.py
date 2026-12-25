@@ -19,7 +19,7 @@ import time
 
 import xbmc
 
-from . import homerows, kodi, nextup, player, stall, trailer
+from . import homerows, kodi, nextup, player, relay, stall, trailer
 from .kodi import T
 
 SCAN_AGES = (0, 24 * 3600, 7 * 24 * 3600)   # jamais, chaque jour, chaque semaine
@@ -383,7 +383,9 @@ class Service(object):
                                                      ' (après une avance ou une reprise)' if jump is not None else ''))
             self._save(session, False)
             player.clear_next()
-            suspect = '' if self.relayed or session.info.get('torrent') else session.info.get('source_host') or ''
+            # (le relais ne sait lire que les fichiers : un flux en morceaux n'y gagnerait rien)
+            suspect = '' if self.relayed or session.info.get('torrent') or not relay.fits(self.playing_file) \
+                else session.info.get('source_host') or ''
             self._relaunch_after_cut(session, stuck, suspect if jump is not None and stalled else '')
             return
         # Passage à l'épisode suivant (carte « À suivre », compte à rebours ou bouton « Suivant »
@@ -1261,7 +1263,6 @@ class Service(object):
             self.freeze_watch = None
             kodi.log('Guet de Kodi figé : %s' % error, xbmc.LOGWARNING)
         try:
-            from . import relay
             # Avance rapide : une seule connexion, la suite gardée d'avance. Ouvert tout de suite : après
             # une mise à jour, une vidéo est peut-être en train de le lire.
             self.relay = relay.start()
@@ -1567,7 +1568,6 @@ class Service(object):
         _join_threads(STOP_BUDGET)
 
     def _stop_relay(self):
-        from . import relay
         relay.stop(self.relay)
 
     def _saw_skin(self):
@@ -1731,7 +1731,6 @@ def _join_threads(budget, threads=None, clock=time.time):
 def _playing_address(video):
     """(adresse lue par Kodi, ou celle de l'hébergeur derrière le relais ; elle passe par le relais ?).
     RuntimeError : rien ne joue."""
-    from . import relay
     played = video.getPlayingFile()
     address = relay.original(played)
     return address, address != played

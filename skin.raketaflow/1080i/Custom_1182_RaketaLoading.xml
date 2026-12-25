@@ -112,9 +112,12 @@
         </control>
       </control>
 
-      <!-- Progression de la recherche : les 3 étapes, la barre, le pourcentage et ce qui se fait -->
+      <!-- Progression de la recherche : les 3 étapes, la barre, le pourcentage et ce qui se fait.
+           Elle part d'un coup quand la vidéo est prête : les textes sont déjà effacés pendant le
+           fondu de la fenêtre, et on voyait un instant « Recherche du titre » avec une barre vide. -->
       <control type="group">
         <left>120</left><top>840</top>
+        <visible>!String.IsEmpty(Window(Home).Property(raketa.loading.title))</visible>
         <control type="grouplist">
           <left>0</left><top>0</top><width>1680</width><height>36</height>
           <orientation>horizontal</orientation><itemgap>48</itemgap><usecontrolwidth>false</usecontrolwidth>

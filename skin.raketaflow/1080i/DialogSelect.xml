@@ -6,6 +6,11 @@
   <controls>
     <control type="group">
       <left>340</left><top>90</top>
+      <!-- La question « Reprendre la lecture » de vStream, quand Raketa Flow a déjà posé la sienne : cachée,
+           puis fermée par Timers.xml (raketa_vstream_resume). Kodi ne connaît le titre qu'après la première
+           image : le fondu évite de la voir passer. -->
+      <animation effect="fade" start="0" end="100" delay="60" time="120">WindowOpen</animation>
+      <visible>String.IsEmpty(Window(Home).Property(raketa.playing)) | !String.IsEqual(Control.GetLabel(1),Reprendre la lecture)</visible>
       <include content="DialogFrame">
         <param name="width" value="1240" />
         <param name="height" value="900" />

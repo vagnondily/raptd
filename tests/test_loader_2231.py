@@ -92,3 +92,26 @@ def test_the_skip_button_stays_above_the_time_bar():
     for control in ET.parse(skip).getroot().iter('control'):
         if control.findtext('top'):
             assert int(control.findtext('top')) + int(control.findtext('height')) < bar
+
+
+def test_no_selected_button_blinks():
+    """Kodi fait varier sans arrêt la transparence d'un bouton sélectionné (« pulseonselect », oui par
+    défaut) : sur une vidéo, « Passer l'intro » avait l'air de clignoter."""
+    folder = os.path.join(ROOT, 'plugin.video.raketaflow', 'resources', 'skins', 'default', '1080i')
+    for path in glob.glob(os.path.join(folder, '*.xml')):
+        for control in ET.parse(path).getroot().iter('control'):
+            if control.get('type') in ('button', 'togglebutton', 'radiobutton') and control.findtext('texturefocus'):
+                assert control.findtext('pulseonselect') == 'false', (os.path.basename(path), control.get('id'))
+    defaults = {one.get('type'): one for one in ET.parse(os.path.join(XML, 'Includes.xml')).getroot().iter('default')}
+    for kind in ('button', 'togglebutton', 'radiobutton', 'edit', 'spincontrolex', 'sliderex'):
+        assert defaults[kind].findtext('pulseonselect') == 'false', kind
+
+
+def test_the_search_steps_leave_with_their_texts():
+    """La vidéo est prête : les textes sont effacés, puis la fenêtre s'efface en 0,25 s. Les étapes
+    restaient, revenues à « Recherche du titre » avec une barre vide."""
+    root = ET.parse(os.path.join(XML, 'Custom_1182_RaketaLoading.xml')).getroot()
+    steps = [one for one in root.iter('control') if one.get('type') == 'group'
+             and any(label.findtext('label') == '$VAR[LoadingStep1]' for label in one.findall('control/control'))]
+    assert len(steps) == 1
+    assert steps[0].findtext('visible') == '!String.IsEmpty(Window(Home).Property(raketa.loading.title))'

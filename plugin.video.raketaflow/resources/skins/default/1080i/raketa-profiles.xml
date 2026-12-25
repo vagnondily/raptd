@@ -110,6 +110,7 @@
       <textcolor>FFA3A9BC</textcolor><focusedcolor>FF080B16</focusedcolor>
       <texturenofocus border="16" colordiffuse="FF1A1F30">raketa_rounded.png</texturenofocus>
       <texturefocus border="16" colordiffuse="FFF5F7FA">raketa_rounded.png</texturefocus>
+      <pulseonselect>false</pulseonselect>
       <onup>100</onup><ondown>100</ondown>
     </control>
   </controls>

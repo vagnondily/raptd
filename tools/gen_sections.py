@@ -605,6 +605,19 @@ def timers():
            '    <stop>Integer.IsGreater(Skin.TimerElapsedSecs(raketa_skin_beat),0)</stop>',
            '    <onstart>SetProperty(raketa.skin.beat,1,home)</onstart>',
            '  </timer>',
+           # vStream a sa propre question « Reprendre la lecture » : il la pose dès qu'un titre qu'il
+           # connaît s'ouvre avant 3 min (« Depuis le début », ou reprise qui attend l'hébergeur), par-dessus
+           # la réponse déjà donnée à Raketa Flow. Fermée sans choix, elle ne change rien à la vidéo ; le
+           # temps qu'elle se ferme, DialogSelect.xml la cache. Lancée depuis les menus de vStream
+           # (raketa.playing vide), elle reste.
+           '  <timer>',
+           '    <name>raketa_vstream_resume</name>',
+           '    <description>Une seule question « Reprendre ? » : celle de Raketa Flow</description>',
+           '    <start>Window.IsActive(selectdialog) + !String.IsEmpty(Window(Home).Property(raketa.playing))'
+           ' + String.IsEqual(Control.GetLabel(1),Reprendre la lecture)</start>',
+           '    <stop>Integer.IsGreater(Skin.TimerElapsedSecs(raketa_vstream_resume),0)</stop>',
+           '    <onstart>Dialog.Close(selectdialog,true)</onstart>',
+           '  </timer>',
            # Les rangées se chargent après l'ouverture de l'accueil : focus dès que la première est prête.
            '  <timer>',
            '    <name>raketa_home_focus</name>',

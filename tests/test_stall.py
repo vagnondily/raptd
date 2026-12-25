@@ -5,6 +5,8 @@ import os
 import sys
 import threading
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(__file__))
 import test_sound_and_startup  # noqa: E402,F401  (xbmc.Player factice pour player.py)
 del test_sound_and_startup  # seul son effet compte : il installe le faux xbmc.Player
@@ -165,6 +167,21 @@ def test_back_during_a_cut_stops_for_good(monkeypatch):
     svc.ended(False)                         # Retour : arrêt demandé
     assert svc.saved == [False]
     assert svc.reconnects == []
+
+
+@pytest.mark.parametrize('playing, suspect', [
+    ('https://cdn.example.org/v.mp4|User-Agent=x', 'filelions'),
+    ('https://cdn.example.org/hls/master.m3u8', ''),             # flux en morceaux : le relais n'y peut rien
+    ('https://vd1.okcdn.ru/?expires=1&ct=6&id=2', '')])          # ok.ru : lu par inputstream.adaptive
+def test_only_a_file_can_be_blamed_on_a_single_connection(monkeypatch, playing, suspect):
+    session = _Session(600, 3000)
+    session.info['source_host'] = 'filelions'
+    svc = _service(monkeypatch, session, stalled_ago=5)
+    svc.playing_file, svc.relayed, asked = playing, False, []
+    monkeypatch.setattr(svc.freeze, 'jumping', lambda now: 900)
+    svc._relaunch_after_cut = lambda session, stuck, host: asked.append((session.position, host))
+    svc.ended(True)
+    assert asked == [(900, suspect)]
 
 
 def test_tv_channel_cut_by_the_network_comes_back_by_itself(monkeypatch):

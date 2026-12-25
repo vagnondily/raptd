@@ -2,6 +2,7 @@
 """2.23.1 : avancer dans une vidéo, « Passer l'intro », sous-titres français puis anglais, même site
 pour l'épisode suivant."""
 import os
+import re
 import sys
 import threading
 import time
@@ -397,6 +398,26 @@ def test_direct_links_and_one_connection_hosts_go_through_the_relay(home, settin
     assert relay.through({'host': 'rd'}, 'https://premium.test/v.mkv') == ''  # compte premium : direct
 
 
+def test_a_stream_in_pieces_never_goes_through_the_relay(home, settings, tmp_path, monkeypatch):
+    """Noté « une seule connexion » après une coupure, un hébergeur de flux en morceaux faisait demander
+    son lien deux fois à vStream (jusqu'à 10 s de plus à chaque lancement, pendant deux semaines)."""
+    from raketa import downloads
+    home[relay.PORT] = '4567'
+    monkeypatch.setattr(kodi, 'profile_path', lambda *parts: str(tmp_path / parts[-1]))
+    asked, cand = [], {'host': 'filelions', 'path': OTHER}
+    monkeypatch.setattr(downloads, 'resolve', lambda *a: asked.append(1) or 'https://cdn.test/hls/master.m3u8')
+    hoststats.note_links(cand, 1)
+    assert relay.through(cand, OTHER) == '' and len(asked) == 1
+    assert not hoststats.one_connection(cand)                    # la note fausse est corrigée tout de suite
+    assert relay.through(cand, OTHER) == '' and len(asked) == 1
+
+
+def test_okru_keeps_the_address_vstream_recognises():
+    """« &ct=6& » dit à vStream de lire cette adresse avec inputstream.adaptive : jamais remplacée."""
+    assert not relay.fits('https://vd1.okcdn.ru/?expires=1&type=1&ct=6&id=2&sig=x|User-Agent=x')
+    assert relay.fits('https://vd1.okcdn.ru/?expires=1&type=1&ct=0&id=2&sig=x|User-Agent=x')
+
+
 def test_what_a_host_accepts_is_remembered_two_weeks(tmp_path, monkeypatch):
     monkeypatch.setattr(kodi, 'profile_path', lambda *parts: str(tmp_path / parts[-1]))
     cand = {'host': 'Vidoza'}
@@ -536,6 +557,18 @@ def test_the_answer_for_the_film_left_with_back_never_plays_as_another_film(answ
     answers.turns.now += answers.dl.LATE + 1
     answers.dl.sweep()
     assert not home.get(answers.dl.WAITING) and not home.get(answers.dl.DROPPED)
+
+
+def test_the_mark_of_a_request_is_never_shown(answers):
+    """vStream annonce « Liste de lecture : <sFileName> » à chaque lien demandé, donc à chaque lancement :
+    « Dark #r4445ff70ce » passait sur l'écran de recherche."""
+    answers.dl.resolve({'path': OTHER}, wait=1)
+    assert re.match(r'Dark #r[0-9a-f]{10}$', answers.asked[0]['sFileName'])
+    root = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i', 'DialogNotification.xml')
+    with open(root, encoding='utf-8') as handle:
+        shown = re.findall(r'<visible>(.*?)</visible>', handle.read())[0]
+    assert shown.endswith('+ [!String.IsEqual(Control.GetLabel(401),Liste de lecture) | '
+                          '!String.Contains(Control.GetLabel(402),#r)]')
 
 
 def test_a_dead_link_does_not_make_us_wait_25_seconds(answers, settings, home, monkeypatch):
@@ -703,3 +736,19 @@ def test_a_finger_beside_the_skip_button_shows_the_controls(monkeypatch, windows
     dialog.onClick(3101)                                         # sur le bouton : passé, rien d'autre
     touch(401, dialog)
     assert len(sent) == 3 and dialog.result == 'skip'
+
+
+def test_only_one_question_to_resume():
+    """vStream pose « Reprendre la lecture » dès qu'un titre qu'il connaît s'ouvre avant 3 min (« Depuis le
+    début », ou reprise qui attend l'hébergeur) : par-dessus la réponse déjà donnée à Raketa Flow."""
+    folder = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i')
+    with open(os.path.join(folder, 'Timers.xml'), encoding='utf-8') as handle:
+        timer = handle.read().split('<name>raketa_vstream_resume</name>')[1].split('</timer>')[0]
+    question = 'String.IsEqual(Control.GetLabel(1),Reprendre la lecture)'
+    ours = 'String.IsEmpty(Window(Home).Property(raketa.playing))'
+    assert '<onstart>Dialog.Close(selectdialog,true)</onstart>' in timer
+    assert question in timer and '!' + ours in timer             # lancée depuis vStream : elle reste
+    with open(os.path.join(folder, 'DialogSelect.xml'), encoding='utf-8') as handle:
+        dialog = handle.read()
+    assert '<visible>%s | !%s</visible>' % (ours, question) in dialog
+    assert player.PLAYING_PROPERTY == 'raketa.playing'
