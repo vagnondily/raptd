@@ -120,7 +120,7 @@ def _service(monkeypatch, session, stalled_ago=None, tv_channel=None):
     svc.saved, svc.reconnects, svc.next_played = [], [], []
     svc._close_dialogs = lambda: None
     svc._save = lambda s, finished: svc.saved.append(finished)
-    svc._start_reconnect = lambda relaunch, hosts: svc.reconnects.append((relaunch, hosts))
+    svc._start_reconnect = lambda relaunch, hosts, suspect='': svc.reconnects.append((relaunch, hosts))
     svc._play_next = lambda auto: svc.next_played.append(auto)
     svc._end_screen = lambda s: None
     svc._credits_start = lambda s: s.total - 60

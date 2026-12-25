@@ -3153,7 +3153,7 @@ msgid "GitHub app ID (Client ID)"
 msgstr ""
 
 msgctxt "#33340"
-msgid "Box sharing: GitHub ended this box’s access. Link it again (Link or manage my boxes…): the sharing code is not asked again"
+msgid "Sharing stopped by GitHub. Settings → « Link or manage my boxes… » (code kept)"
 msgstr ""
 
 msgctxt "#33341"
@@ -3197,7 +3197,7 @@ msgid "Show the sharing code"
 msgstr ""
 
 msgctxt "#33351"
-msgid "Box sharing: the sharing code was changed on another box. Link this box again: only the new code is asked"
+msgid "Sharing code changed on another box: link this box again (only the new code is asked)"
 msgstr ""
 
 msgctxt "#33352"

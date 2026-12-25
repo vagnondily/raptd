@@ -86,7 +86,10 @@ def pick_results(work, items, prefs=None, near=None):
         # Walking Dead » pour « The Walking Dead »), dont les liens passeraient sinon devant
         # par la langue ou la qualité.
         picked = [entry for entry in picked if entry[1] <= -0.9]
-    picked.sort(key=lambda entry: (entry[0], not _near(entry[-1], near)) + entry[1:5])
+    # Le site de l'épisode précédent d'abord, même s'il n'écrit pas la saison dans ses titres (une
+    # autre saison est déjà écartée), mais pas pour un titre moins ressemblant.
+    best = min([entry[1] for entry in picked] or [0])
+    picked.sort(key=lambda entry: (not (_near(entry[-1], near) and entry[1] <= best + 0.1),) + entry[:5])
     return [entry[-1] for entry in picked[:MAX_RESULTS]]
 
 
@@ -220,6 +223,8 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
     explorer = Explorer(work, lister, over)
     done = [0]
     awaited = set(i for i, item in enumerate(results) if _near(item, near))   # même site que l'épisode d'avant
+    if near and prefs.french_first and not near.get('chosen') and sources.is_foreign(near, prefs):
+        awaited.clear()               # il n'avait qu'une version sous-titrée : inutile de l'attendre
     active = []                       # sites interrogés en ce moment (affichés à l'écran)
     active_lock = threading.Lock()
 
@@ -279,7 +284,9 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
         waited = clock() - begin
         # Rien en français pour l'instant : quelques secondes de plus pour le trouver.
         patience = FOREIGN_WAIT if ranked and ranked[0]['foreign'] else 0
-        if awaited and waited < NEAR_WAIT:
+        if awaited and waited < NEAR_WAIT and not any(
+                linkpref.same_site(c.get('site'), near) and not c['below_min']
+                and not linkpref.other_language(c, near) for c in ranked):
             if results:
                 progress(status(len(ranked)), pct())
             sleep(0.5)

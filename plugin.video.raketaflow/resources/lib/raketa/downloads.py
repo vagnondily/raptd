@@ -12,6 +12,7 @@ Un titre téléchargé se lance depuis le fichier, même sans internet, avec la 
 import errno
 import json
 import os
+import random
 import re
 import threading
 import time
@@ -608,7 +609,7 @@ def needs_vstream(cand):
 def resolve(cand, wait=25.0, cancelled=None):
     """Adresse finale d'une source (sans la lire) : compte premium, sinon vStream la calcule."""
     import xbmc
-    from . import debrid, kodi
+    from . import debrid, kodi, vstream
     if cand.get('debrid'):
         link = debrid.unrestrict(cand)
         if link:
@@ -616,22 +617,79 @@ def resolve(cand, wait=25.0, cancelled=None):
     path = cand.get('path', '')
     if not needs_vstream(cand):
         return path if path.startswith('http') else ''
+    # vStream met sa réponse dans la liste de lecture de Kodi, commune à tout le monde : elle est reconnue à
+    # son nom. (Avant : un clic, Retour, puis un autre titre, et le lien du premier film partait sous le nom
+    # du second.)
+    sweep()
+    mark = '#r%010x' % random.getrandbits(40)
+    name = '%s %s' % (vstream.params_of(path).get('sFileName') or kodi.NAME, mark)
     playlist = xbmc.PlayList(xbmc.PLAYLIST_VIDEO)
-    playlist.clear()
-    kodi.HOME.setProperty('raketa.dl.resolving', '1')     # cache la notification « Liste de lecture »
+    kodi.HOME.setProperty(WAITING, mark)
+    answered = False
     try:
-        xbmc.executebuiltin('RunPlugin(%s)' % path.replace('function=play', 'function=addToPlaylist', 1))
+        xbmc.executebuiltin('RunPlugin(%s)' % vstream.changed(path, {'function': 'addToPlaylist', 'sFileName': name}))
         monitor = kodi.monitor()
         deadline = time.time() + wait
         while time.time() < deadline and not monitor.abortRequested() and not (cancelled and cancelled()):
-            if playlist.size():
-                url = playlist[0].getPath()
-                playlist.clear()
-                return url
-            monitor.waitForAbort(0.5)
+            for link, label in _entries(playlist):
+                if mark in label:
+                    playlist.remove(link)
+                    answered = True
+                    return link
+            monitor.waitForAbort(0.25)
     finally:
-        kodi.HOME.clearProperty('raketa.dl.resolving')
+        dropped = _dropped()
+        if not answered:
+            dropped.append((mark, int(time.time()) + LATE))
+            kodi.HOME.setProperty(DROPPED, ' '.join('%s|%d' % one for one in dropped))
+        if dropped:
+            kodi.HOME.setProperty(WAITING, 'late')
+        else:
+            kodi.HOME.clearProperty(WAITING)
     return ''
+
+
+WAITING = 'raketa.dl.resolving'     # vStream répond : l'apparence cache sa notification « Liste de lecture »
+DROPPED = 'raketa.dl.dropped'       # demandes abandonnées (Retour, délai) : leur réponse peut encore arriver
+LATE = 30                           # s
+
+
+def _entries(playlist):
+    """[(adresse, nom)] de la liste de lecture de Kodi (elle peut changer pendant qu'on la lit)."""
+    out = []
+    try:
+        for index in range(playlist.size()):
+            out.append((playlist[index].getPath(), playlist[index].getLabel()))
+    except Exception:
+        pass
+    return out
+
+
+def _dropped():
+    from . import kodi
+    words = [word.partition('|') for word in kodi.HOME.getProperty(DROPPED).split()]
+    return [(mark, int(until)) for mark, _, until in words if until.isdigit()]
+
+
+def sweep():
+    """Réponse de vStream arrivée trop tard : retirée de la liste de lecture de Kodi, sinon ce film-là se
+    lancerait à la fin de la vidéo en cours. Appelée par le service, et avant chaque demande."""
+    from . import kodi
+    dropped = _dropped()
+    if not dropped:
+        return
+    import xbmc
+    playlist = xbmc.PlayList(xbmc.PLAYLIST_VIDEO)
+    for link, label in _entries(playlist):
+        if any(mark in label for mark, _ in dropped):
+            playlist.remove(link)
+    left = [one for one in dropped if one[1] > time.time()]
+    if left:
+        kodi.HOME.setProperty(DROPPED, ' '.join('%s|%d' % one for one in left))
+        return
+    kodi.HOME.clearProperty(DROPPED)
+    if kodi.HOME.getProperty(WAITING) == 'late':
+        kodi.HOME.clearProperty(WAITING)
 
 
 class Worker(object):
@@ -694,10 +752,11 @@ class Worker(object):
 
     def download(self, job):
         import xbmc
-        from . import kodi, player
+        from . import kodi, player, relay
         from .kodi import T
         key = job['key']
         target = folder()
+        relay.make_room()                  # la réserve de la dernière vidéo (jusqu'à 3 Go) rend sa place
         free = free_space(target)
         if free is not None and free < MIN_FREE:
             store().update(key, state=PAUSED, error=T(33064))

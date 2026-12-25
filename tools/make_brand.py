@@ -131,8 +131,9 @@ def main():
 
     # Dégradés pour lisibilité du texte posé sur les images (couleur du fond).
     save(gradient((960, 8), BG + (255,), BG + (0,), horizontal=True), SKIN_MEDIA, 'fade_left.png')
-    save(gradient((8, 540), BG + (0,), BG + (255,)), SKIN_MEDIA, 'fade_bottom.png')
-    save(gradient((8, 270), BG + (230,), BG + (0,)), SKIN_MEDIA, 'fade_top.png')
+    # 64 de large : plus étroite, l'image étirée montrait un bord d'une autre teinte à droite de l'écran.
+    save(gradient((64, 540), BG + (0,), BG + (255,)), SKIN_MEDIA, 'fade_bottom.png')
+    save(gradient((64, 270), BG + (230,), BG + (0,)), SKIN_MEDIA, 'fade_top.png')
 
     # Icônes des add-ons (512 px) : logo complet, fond du logo.
     for target in ('skin.raketaflow', 'plugin.video.raketaflow', 'repository.raketaflow'):

@@ -383,9 +383,8 @@ class Service(object):
                                                      ' (après une avance ou une reprise)' if jump is not None else ''))
             self._save(session, False)
             player.clear_next()
-            if jump is not None and stalled:
-                self._one_connection_only(session)
-            self._relaunch_after_cut(session, dead=stuck)
+            suspect = '' if self.relayed or session.info.get('torrent') else session.info.get('source_host') or ''
+            self._relaunch_after_cut(session, stuck, suspect if jump is not None and stalled else '')
             return
         # Passage à l'épisode suivant (carte « À suivre », compte à rebours ou bouton « Suivant »
         # pendant le générique) : Kodi arrête l'épisode en cours, mais il a été vu.
@@ -411,18 +410,10 @@ class Service(object):
         if not trailer.playing():
             self.freeze.sought(target, time.time())
 
-    def _one_connection_only(self, session):
-        """Bloquée puis coupée par une avance alors que la vidéo jouait : cet hébergeur n'accepte pas de
-        deuxième connexion. La relance, et les prochaines vidéos, passent par le relais."""
-        from . import hoststats
-        host = session.info.get('source_host')
-        if host and not self.relayed and not session.info.get('torrent') and self._online_now(time.time()):
-            kodi.log('Une avance bloque la vidéo : %s passera par le relais' % host)
-            hoststats.note_links({'host': host}, 1)
-
-    def _relaunch_after_cut(self, session, dead=False):
+    def _relaunch_after_cut(self, session, dead=False, suspect=''):
         """Relance au même endroit, sur l'écran de chargement (pas de passage par l'accueil). Un lien
-        qui lâche encore laisse la place à un autre ; après trois fois au même endroit, on s'arrête."""
+        qui lâche encore laisse la place à un autre ; après trois fois au même endroit, on s'arrête.
+        suspect : hébergeur dont la vidéo, lue sans le relais, s'est bloquée sur une avance."""
         if not kodi.setting_bool('auto_reconnect', True):
             return
         decision = self.cuts.decide(session.info.get('key') or session.info.get('title', ''),
@@ -437,7 +428,7 @@ class Service(object):
             info['avoid_current'] = True
         player.set_loading(info, T(32300) % player.fmt_time(position))
         self._start_reconnect(lambda: self._run_job('reconnect', info, position),
-                              stall.hosts_of([self.playing_file]))
+                              stall.hosts_of([self.playing_file]), suspect)
 
     def _tv_check_failed(self, channel, sure):
         """Attend (2 s au plus) le message « Échec de lecture » de Kodi : il est remplacé par une
@@ -647,24 +638,24 @@ class Service(object):
         except Exception:
             return []
 
-    def _start_reconnect(self, relaunch, hosts):
+    def _start_reconnect(self, relaunch, hosts, suspect=''):
         self.reconnect_cancel.set()                  # une seule attente à la fois
         cancel = self.reconnect_cancel = threading.Event()
-        worker = threading.Thread(target=self._reconnect, args=(relaunch, hosts, cancel))
+        worker = threading.Thread(target=self._reconnect, args=(relaunch, hosts, cancel, suspect))
         worker.daemon = True
         worker.start()
 
-    def _reconnect(self, relaunch, hosts, cancel):
+    def _reconnect(self, relaunch, hosts, cancel, suspect=''):
         """Attend le retour du réseau (15 min au plus), puis relance. Annulé si autre chose démarre."""
         self.reconnecting = True
         try:
-            self._wait_and_relaunch(relaunch, hosts, cancel)
+            self._wait_and_relaunch(relaunch, hosts, cancel, suspect)
         finally:
             self.reconnecting = False
             if not cancel.is_set() and not self.player.isPlaying():
                 player.clear_loading()               # rien n'est reparti : l'écran ne reste pas
 
-    def _wait_and_relaunch(self, relaunch, hosts, cancel):
+    def _wait_and_relaunch(self, relaunch, hosts, cancel, suspect=''):
         self.monitor.waitForAbort(1)
         if xbmc.getCondVisibility('Window.IsVisible(okdialog)'):
             xbmc.executebuiltin('Dialog.Close(okdialog,true)')     # « Échec de la lecture » de Kodi
@@ -686,6 +677,13 @@ class Service(object):
                         kodi.set_activity(T(33165))
                     self.monitor.waitForAbort(4)
                     continue
+                if suspect and not told:
+                    # La box a internet, et une avance a bloqué la vidéo : cet hébergeur n'accepte pas de
+                    # deuxième connexion. La relance, et ses prochaines vidéos, passent par le relais.
+                    from . import hoststats
+                    kodi.log('Une avance bloque la vidéo : %s passera par le relais' % suspect)
+                    hoststats.note_links({'host': suspect}, 1)
+                suspect = ''
                 tries += 1
                 kodi.set_activity('')
                 kodi.log('%s (essai %d)' % ('Réseau revenu : la lecture repart' if told else 'La lecture repart', tries))
@@ -1262,15 +1260,17 @@ class Service(object):
         except Exception as error:
             self.freeze_watch = None
             kodi.log('Guet de Kodi figé : %s' % error, xbmc.LOGWARNING)
+        try:
+            from . import relay
+            # Avance rapide : une seule connexion, la suite gardée d'avance. Ouvert tout de suite : après
+            # une mise à jour, une vidéo est peut-être en train de le lire.
+            self.relay = relay.start()
+        except Exception as error:
+            kodi.log('Relais vidéo : %s' % error, xbmc.LOGWARNING)
         if restarted and xbmc.getSkinDir() == 'skin.raketaflow':
             # Mise à jour : Kodi retire l'apparence le temps de l'installer. Rien n'est ouvert ni
             # relancé (TV) avant qu'elle soit revenue. (Autre apparence : pas de signe, pas d'attente.)
             self._wait_for_skin(SKIN_WAIT)
-        try:
-            from . import relay
-            self.relay = relay.start()       # avance rapide : une seule connexion, la suite gardée d'avance
-        except Exception as error:
-            kodi.log('Relais vidéo : %s' % error, xbmc.LOGWARNING)
         try:
             from . import iptvkodi
             iptvkodi.resume_pvr()            # Kodi coupé pendant une relance de la TV : rallumée
@@ -1456,6 +1456,7 @@ class Service(object):
         except Exception as error:
             kodi.log('État de la TV : %s' % error, xbmc.LOGWARNING)
         language = _republish_on_language('')        # langue au démarrage (titres déjà posés)
+        from . import downloads
         while not self.monitor.abortRequested():
             try:
                 trailer.cleanup_stale()       # bande-annonce laissée par une recherche coupée net
@@ -1465,6 +1466,7 @@ class Service(object):
             # (une erreur passagère, « can't start new thread » sur une box à court de mémoire,
             # n'arrête plus le service pour le reste de la session)
             self._guarded(self._watch_freeze)
+            self._guarded(downloads.sweep)        # réponse de vStream arrivée après un Retour
             self._guarded(_drop_dead_loading)
             self._guarded(self._watch_skin)
             if not self.session:
@@ -1477,8 +1479,7 @@ class Service(object):
                 from . import setup
                 setup.first_run_check()
                 self._guarded(lambda: _spawn(self._housekeeping))
-                from . import downloads       # téléchargements hors connexion, un à la fois
-                self._guarded(lambda: _spawn(downloads.Worker(self.monitor).run))
+                self._guarded(lambda: _spawn(downloads.Worker(self.monitor).run))    # un à la fois
             if waited >= next_pvr:
                 next_pvr = waited + 300
                 self._guarded(lambda: _spawn(_check_foreign_pvr))

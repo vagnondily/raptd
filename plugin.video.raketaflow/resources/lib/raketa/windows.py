@@ -44,7 +44,10 @@ class SkipDialog(_Base):
     """Bouton « Passer l'intro / le récap / le générique », focus direct : OK suffit. Les flèches
     restent celles de la vidéo (« +10 s », « -10 s »…) : le bouton les gardait pour lui."""
     xml = 'raketa-skip.xml'
-    ARROWS = {1: 'stepback', 2: 'stepforward', 3: 'chapterorbigstepforward', 4: 'chapterorbigstepback'}
+    # Au doigt : glisser recule ou avance, toucher la vidéo (à côté du bouton) montre les commandes.
+    ARROWS = {1: 'stepback', 2: 'stepforward', 3: 'chapterorbigstepforward', 4: 'chapterorbigstepback',
+              511: 'stepback', 521: 'stepforward'}
+    TOUCHES = (100, 101, 108, 401, 411)      # clic, clic droit, clic long, toucher, appui long
 
     label = ''
 
@@ -60,6 +63,9 @@ class SkipDialog(_Base):
         arrow = self.ARROWS.get(action.getId())
         if arrow:
             xbmc.executebuiltin('Action(%s)' % arrow)
+        elif action.getId() in self.TOUCHES:
+            if not self.closed:                  # (sur le bouton : onClick l'a déjà fermé)
+                xbmc.executebuiltin('Action(OSD,fullscreenvideo)')
         else:
             _Base.onAction(self, action)
 

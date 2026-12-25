@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fichier écrit par tools/make_loader.py : ne pas le modifier à la main.
+     Chargement « atome » : le logo Raketa au milieu, trois électrons en orbite devant et derrière lui.
+     left, top : coin ; zoom : taille en % de 200 points ; set : small_ en dessous de 60 %. -->
+<includes>
+  <include name="RaketaOrbit">
+    <param name="left">0</param>
+    <param name="top">0</param>
+    <param name="zoom">100</param>
+    <param name="set"></param>
+    <definition>
+      <control type="group">
+        <left>$PARAM[left]</left><top>$PARAM[top]</top><width>200</width><height>200</height>
+        <animation effect="zoom" start="$PARAM[zoom]" end="$PARAM[zoom]" center="$PARAM[left],$PARAM[top]" time="0" condition="true">Conditional</animation>
+        <!-- Derrière le logo. -->
+        <control type="image">
+          <left>0</left><top>0</top><width>200</width><height>200</height>
+          <texture>loader/$PARAM[set]orbits_back.png</texture>
+        </control>
+        <control type="group">
+          <left>0</left><top>0</top><width>200</width><height>200</height>
+          <animation effect="fade" start="80" end="80" time="0" condition="true">Conditional</animation>
+          <control type="image">
+            <left>0</left><top>0</top><width>200</width><height>200</height>
+            <texture colordiffuse="FF2EDEF0">loader/$PARAM[set]tail.png</texture>
+            <animation type="Conditional" condition="true" loop="true" reversible="false">
+              <effect type="rotate" start="28" end="28" center="auto" time="0" />
+              <effect type="zoom" start="100,37" end="100,37" center="auto" time="0" />
+              <effect type="rotate" start="-238" end="-598" center="auto" time="1800" />
+            </animation>
+          </control>
+          <control type="image">
+            <left>171</left><top>83</top><width>34</width><height>34</height>
+            <texture>loader/electron_cyan.png</texture>
+            <animation type="Conditional" condition="true" loop="true" reversible="false">
+              <effect type="rotate" start="28" end="28" center="100,100" time="0" />
+              <effect type="zoom" start="100,37" end="100,37" center="100,100" time="0" />
+              <effect type="rotate" start="-238" end="-598" center="100,100" time="1800" />
+              <effect type="rotate" start="238" end="598" center="auto" time="1800" />
+              <effect type="zoom" start="100,270.27" end="100,270.27" center="auto" time="0" />
+              <effect type="zoom" start="82.89" end="118" center="auto" delay="0" time="1060" tween="sine" easing="out" />
+              <effect type="zoom" start="100" end="103.61" center="auto" delay="160" time="1640" tween="sine" easing="in" />
+            </animation>
+          </control>
+          <control type="image">
+            <left>0</left><top>0</top><width>200</width><height>200</height>
+            <texture colordiffuse="FF9668FF">loader/$PARAM[set]tail.png</texture>
+            <animation type="Conditional" condition="true" loop="true" reversible="false">
+              <effect type="rotate" start="-32" end="-32" center="auto" time="0" />
+              <effect type="zoom" start="100,-37" end="100,-37" center="auto" time="0" />
+              <effect type="rotate" start="-310" end="-670" center="auto" time="1800" />
+            </animation>
+          </control>
+          <control type="image">
+            <left>171</left><top>83</top><width>34</width><height>34</height>
+            <texture>loader/electron_violet.png</texture>
+            <animation type="Conditional" condition="true" loop="true" reversible="false">
+              <effect type="rotate" start="-32" end="-32" center="100,100" time="0" />
+              <effect type="zoom" start="100,-37" end="100,-37" center="100,100" time="0" />
+              <effect type="rotate" start="-310" end="-670" center="100,100" time="1800" />
+              <effect type="rotate" start="310" end="670" center="auto" time="1800" />
+              <effect type="zoom" start="100,270.27" end="100,270.27" center="auto" time="0" />
+              <effect type="zoom" start="84.45" end="118" center="auto" delay="0" time="700" tween="sine" easing="out" />
+              <effect type="zoom" start="100" end="67.8" center="auto" delay="700" time="900" tween="sine" easing="inout" />
+              <effect type="zoom" start="100" end="105.56" center="auto" delay="1600" time="200" tween="sine" easing="in" />
+            </animation>
+          </control>
+          <control type="image">
+            <left>0</left><top>0</top><width>200</width><height>200</height>
+            <texture colordiffuse="FFFFAA3C">loader/$PARAM[set]tail.png</texture>
+            <animation type="Conditional" condition="true" loop="true" reversible="false">
+              <effect type="rotate" start="-92" end="-92" center="auto" time="0" />
+              <effect type="zoom" start="100,37" end="100,37" center="auto" time="0" />
+              <effect type="rotate" start="-382" end="-742" center="auto" time="1800" />
+            </animation>
+          </control>
+          <control type="image">
+            <left>171</left><top>83</top><width>34</width><height>34</height>
+            <texture>loader/electron_orange.png</texture>
+            <animation type="Conditional" condition="true" loop="true" reversible="false">
+              <effect type="rotate" start="-92" end="-92" center="100,100" time="0" />
+              <effect type="zoom" start="100,37" end="100,37" center="100,100" time="0" />
+              <effect type="rotate" start="-382" end="-742" center="100,100" time="1800" />
+              <effect type="rotate" start="382" end="742" center="auto" time="1800" />
+              <effect type="zoom" start="100,270.27" end="100,270.27" center="auto" time="0" />
+              <effect type="zoom" start="106.12" end="118" center="auto" delay="0" time="340" tween="sine" easing="out" />
+              <effect type="zoom" start="100" end="67.8" center="auto" delay="340" time="900" tween="sine" easing="inout" />
+              <effect type="zoom" start="100" end="132.65" center="auto" delay="1240" time="560" tween="sine" easing="in" />
+            </animation>
+          </control>
+        </control>
+        <control type="image">
+          <left>58</left><top>58</top><width>84</width><height>84</height>
+          <texture>loader/$PARAM[set]nucleus.png</texture><aspectratio>keep</aspectratio>
+          <animation effect="zoom" start="96" end="104" center="auto" time="900" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation>
+        </control>
+        <!-- Devant le logo : les mêmes, visibles seulement pendant ce passage. -->
+        <control type="image">
+          <left>0</left><top>0</top><width>200</width><height>200</height>
+          <texture>loader/$PARAM[set]orbits_front.png</texture>
+        </control>
+        <control type="group">
+          <left>0</left><top>0</top><width>200</width><height>200</height>
+          <animation type="Conditional" condition="true" loop="true" reversible="false">
+            <effect type="fade" start="0" end="100" delay="735" time="115" />
+            <effect type="fade" start="100" end="0" delay="1610" time="175" />
+            <effect type="fade" start="100" end="100" time="1800" />
+          </animation>
+          <control type="image">
+            <left>0</left><top>0</top><width>200</width><height>200</height>
+            <texture colordiffuse="FF2EDEF0">loader/$PARAM[set]tail.png</texture>
+            <animation type="Conditional" condition="true" loop="true" reversible="false">
+              <effect type="rotate" start="28" end="28" center="auto" time="0" />
+              <effect type="zoom" start="100,37" end="100,37" center="auto" time="0" />
+              <effect type="rotate" start="-238" end="-598" center="auto" time="1800" />
+            </animation>
+          </control>
+          <control type="image">
+            <left>171</left><top>83</top><width>34</width><height>34</height>
+            <texture>loader/electron_cyan.png</texture>
+            <animation type="Conditional" condition="true" loop="true" reversible="false">
+              <effect type="rotate" start="28" end="28" center="100,100" time="0" />
+              <effect type="zoom" start="100,37" end="100,37" center="100,100" time="0" />
+              <effect type="rotate" start="-238" end="-598" center="100,100" time="1800" />
+              <effect type="rotate" start="238" end="598" center="auto" time="1800" />
+              <effect type="zoom" start="100,270.27" end="100,270.27" center="auto" time="0" />
+              <effect type="zoom" start="82.89" end="118" center="auto" delay="0" time="1060" tween="sine" easing="out" />
+              <effect type="zoom" start="100" end="103.61" center="auto" delay="160" time="1640" tween="sine" easing="in" />
+            </animation>
+          </control>
+        </control>
+        <control type="group">
+          <left>0</left><top>0</top><width>200</width><height>200</height>
+          <animation type="Conditional" condition="true" loop="true" reversible="false">
+            <effect type="fade" start="0" end="100" delay="375" time="115" />
+            <effect type="fade" start="100" end="0" delay="1250" time="175" />
+            <effect type="fade" start="100" end="100" time="1800" />
+          </animation>
+          <control type="image">
+            <left>0</left><top>0</top><width>200</width><height>200</height>
+            <texture colordiffuse="FF9668FF">loader/$PARAM[set]tail.png</texture>
+            <animation type="Conditional" condition="true" loop="true" reversible="false">
+              <effect type="rotate" start="-32" end="-32" center="auto" time="0" />
+              <effect type="zoom" start="100,-37" end="100,-37" center="auto" time="0" />
+              <effect type="rotate" start="-310" end="-670" center="auto" time="1800" />
+            </animation>
+          </control>
+          <control type="image">
+            <left>171</left><top>83</top><width>34</width><height>34</height>
+            <texture>loader/electron_violet.png</texture>
+            <animation type="Conditional" condition="true" loop="true" reversible="false">
+              <effect type="rotate" start="-32" end="-32" center="100,100" time="0" />
+              <effect type="zoom" start="100,-37" end="100,-37" center="100,100" time="0" />
+              <effect type="rotate" start="-310" end="-670" center="100,100" time="1800" />
+              <effect type="rotate" start="310" end="670" center="auto" time="1800" />
+              <effect type="zoom" start="100,270.27" end="100,270.27" center="auto" time="0" />
+              <effect type="zoom" start="84.45" end="118" center="auto" delay="0" time="700" tween="sine" easing="out" />
+              <effect type="zoom" start="100" end="67.8" center="auto" delay="700" time="900" tween="sine" easing="inout" />
+              <effect type="zoom" start="100" end="105.56" center="auto" delay="1600" time="200" tween="sine" easing="in" />
+            </animation>
+          </control>
+        </control>
+        <control type="group">
+          <left>0</left><top>0</top><width>200</width><height>200</height>
+          <animation type="Conditional" condition="true" loop="true" reversible="false">
+            <effect type="fade" start="0" end="100" delay="15" time="115" />
+            <effect type="fade" start="100" end="0" delay="890" time="175" />
+            <effect type="fade" start="100" end="100" time="1800" />
+          </animation>
+          <control type="image">
+            <left>0</left><top>0</top><width>200</width><height>200</height>
+            <texture colordiffuse="FFFFAA3C">loader/$PARAM[set]tail.png</texture>
+            <animation type="Conditional" condition="true" loop="true" reversible="false">
+              <effect type="rotate" start="-92" end="-92" center="auto" time="0" />
+              <effect type="zoom" start="100,37" end="100,37" center="auto" time="0" />
+              <effect type="rotate" start="-382" end="-742" center="auto" time="1800" />
+            </animation>
+          </control>
+          <control type="image">
+            <left>171</left><top>83</top><width>34</width><height>34</height>
+            <texture>loader/electron_orange.png</texture>
+            <animation type="Conditional" condition="true" loop="true" reversible="false">
+              <effect type="rotate" start="-92" end="-92" center="100,100" time="0" />
+              <effect type="zoom" start="100,37" end="100,37" center="100,100" time="0" />
+              <effect type="rotate" start="-382" end="-742" center="100,100" time="1800" />
+              <effect type="rotate" start="382" end="742" center="auto" time="1800" />
+              <effect type="zoom" start="100,270.27" end="100,270.27" center="auto" time="0" />
+              <effect type="zoom" start="106.12" end="118" center="auto" delay="0" time="340" tween="sine" easing="out" />
+              <effect type="zoom" start="100" end="67.8" center="auto" delay="340" time="900" tween="sine" easing="inout" />
+              <effect type="zoom" start="100" end="132.65" center="auto" delay="1240" time="560" tween="sine" easing="in" />
+            </animation>
+          </control>
+        </control>
+      </control>
+    </definition>
+  </include>
+</includes>

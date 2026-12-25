@@ -5,48 +5,49 @@
      montre tout seul dès que la condition est vraie, au-dessus de l'image, sans prendre la main. -->
 <window type="dialog" id="1180">
   <depth>0.30</depth>
-  <visible>Window.IsActive(fullscreenvideo) + !Window.IsActive(videoosd) + !Window.IsVisible(DialogSettings.xml) + !Window.IsVisible(DialogSelect.xml) + !Window.IsVisible(raketa-tracks.xml) + !Window.IsVisible(raketa-resume.xml) + !Window.IsVisible(raketa-endscreen.xml)</visible>
+  <!-- Aussi sous les commandes du lecteur (le milieu de l'écran y est libre), sauf au doigt : les gros
+       boutons tactiles y sont. -->
+  <visible>Window.IsActive(fullscreenvideo) + [!Window.IsActive(videoosd) | !Skin.HasSetting(raketa_touch)] + !Window.IsVisible(DialogSettings.xml) + !Window.IsVisible(DialogSelect.xml) + !Window.IsVisible(raketa-tracks.xml) + !Window.IsVisible(raketa-resume.xml) + !Window.IsVisible(raketa-endscreen.xml)</visible>
   <visible>[Player.Caching + !Player.Paused] | !String.IsEmpty(Window(Home).Property(raketa.stall))</visible>
   <!-- Apparition après 1 s : une mise en mémoire éclair ne fait pas clignoter l'écran. -->
-  <animation effect="fade" start="0" end="100" delay="1000" time="250">WindowOpen</animation>
+  <animation effect="fade" start="0" end="100" delay="1000" time="350">WindowOpen</animation>
   <animation effect="fade" time="250">WindowClose</animation>
   <controls>
-    <!-- 2.16.4 : halo rond sans bords au lieu d'un cadre. 2.16.5 : à peine visible (« trop
-         visible ») ; c'est l'ombre des textes qui les garde lisibles sur une image claire. -->
+    <!-- 2.23.1 : l'atome Raketa, au milieu exact de l'écran (avant : de petites orbites à gauche et
+         « Chargement… » à droite, qui se perdaient dans l'image), le mot juste dessous. Toute l'image
+         baisse un peu, d'un coup : ni carré, ni halo autour. -->
     <control type="image">
-      <left>410</left><top>320</top><width>1100</width><height>440</height>
-      <texture>loader/halo.png</texture><colordiffuse>70FFFFFF</colordiffuse>
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture>white.png</texture><colordiffuse>66000000</colordiffuse>
     </control>
     <control type="group">
-      <visible>!String.IsEqual(Window(Home).Property(raketa.stall),lost)</visible>
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <animation effect="zoom" start="85" end="100" center="auto" delay="1000" time="400" tween="cubic" easing="out">WindowOpen</animation>
       <include content="RaketaOrbit">
-        <param name="left">576</param><param name="top">480</param><param name="size">120</param>
-        <param name="logo_size">48</param><param name="logo_left">36</param>
+        <param name="left">850</param><param name="top">430</param><param name="zoom">110</param>
       </include>
     </control>
-    <control type="image">
-      <left>612</left><top>516</top><width>48</width><height>48</height>
-      <texture>pill.png</texture><colordiffuse>live</colordiffuse>
-      <animation effect="fade" start="100" end="35" time="900" pulse="true" condition="true">Conditional</animation>
-      <visible>String.IsEqual(Window(Home).Property(raketa.stall),lost)</visible>
-    </control>
+    <!-- Le mot « Chargement… » (demandé), centré sous l'atome ; réseau coupé : ce qui se passe, à la place. -->
     <control type="label">
-      <left>700</left><top>470</top><width>620</width><height>140</height>
-      <aligny>center</aligny><font>font14_bold</font><textcolor>text</textcolor><shadowcolor>FF000000</shadowcolor>
+      <left>460</left><top>656</top><width>1000</width><height>50</height>
+      <align>center</align><aligny>center</aligny><font>font13</font><textcolor>text</textcolor><shadowcolor>FF000000</shadowcolor>
       <label>$LOCALIZE[31281]</label>
       <visible>!String.IsEqual(Window(Home).Property(raketa.stall),lost)</visible>
+      <animation effect="fade" start="0" end="100" time="300">Visible</animation>
     </control>
-    <control type="label">
-      <left>700</left><top>462</top><width>620</width><height>60</height>
-      <aligny>center</aligny><font>font14_bold</font><textcolor>text</textcolor><shadowcolor>FF000000</shadowcolor>
-      <label>$LOCALIZE[31282]</label>
+    <control type="group">
       <visible>String.IsEqual(Window(Home).Property(raketa.stall),lost)</visible>
-    </control>
-    <control type="textbox">
-      <left>700</left><top>522</top><width>620</width><height>100</height>
-      <font>font12</font><textcolor>E6FFFFFF</textcolor><shadowcolor>FF000000</shadowcolor>
-      <label>$LOCALIZE[31283]</label>
-      <visible>String.IsEqual(Window(Home).Property(raketa.stall),lost)</visible>
+      <animation effect="fade" start="0" end="100" time="300">Visible</animation>
+      <control type="label">
+        <left>460</left><top>656</top><width>1000</width><height>50</height>
+        <align>center</align><aligny>center</aligny><font>font13_semi</font><textcolor>text</textcolor><shadowcolor>FF000000</shadowcolor>
+        <label>$LOCALIZE[31282]</label>
+      </control>
+      <control type="label">
+        <left>260</left><top>702</top><width>1400</width><height>40</height>
+        <align>center</align><aligny>center</aligny><font>font12</font><textcolor>CCFFFFFF</textcolor><shadowcolor>FF000000</shadowcolor>
+        <label>$LOCALIZE[31283]</label>
+      </control>
     </control>
   </controls>
 </window>

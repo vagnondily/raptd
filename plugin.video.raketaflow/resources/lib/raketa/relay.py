@@ -36,12 +36,21 @@ SKIP = MB                    # trou plus petit : lu et jeté, plus rapide qu'une
 FAST = 32 * MB               # réserve remplie à pleine vitesse ; au-delà, plus doucement
 CALM_RATE = 3 * MB           # octets/s une fois cette réserve faite (la box garde du débit et du calme)
 ANSWER = 12                  # s : l'hébergeur doit répondre, puis envoyer quelque chose
+CONNECT = 4                  # s : une de ses adresses reste muette : la suivante est essayée
 PATIENCE = 45                # s : Kodi attend un morceau au plus ce temps
 TRIES = 6                    # échecs de suite avant d'abandonner
+DEAD_TRIES = 2               # rien n'a jamais répondu à cette adresse (refus, nom inconnu, TLS) : lien mort
+VERDICT = 8                  # s : Kodi redemande aussitôt un lien mort : la même réponse suffit
 BUSY = (429, 503, 509)       # « trop de connexions » : l'ancienne n'est pas encore comptée comme fermée
 YIELD = 1.5                  # s : l'ancienne lecture ne reprend la connexion que si la nouvelle ne lit plus
+LEAD = 16 * MB               # une ancienne lecture qui prend tout ça est celle que Kodi suit de nouveau
+NEAR = 4 * MB                # réserve d'une ancienne lecture qui avance, tant qu'on n'en est pas sûr
 IDLE = 1                     # s sans lecteur : la connexion est fermée (la vidéo suivante peut vouloir la sienne)
+POLL = 0.5                   # s : la porte regarde s'il faut se fermer
 KEEP = 1800                  # s : vidéo arrêtée, sa réserve reste (reprise immédiate)
+
+IN_MEMORY = 32               # blocs gardés en mémoire quand le fichier de la réserve est perdu
+FULL = (errno.ENOSPC, errno.EDQUOT, errno.EFBIG)
 
 NOT_FILES = ('mpegurl', 'dash+xml', 'text/', 'json', 'xml', 'image/')
 
@@ -58,13 +67,47 @@ class Failed(Exception):
     """Plus rien à donner à Kodi pour cette lecture."""
 
 
+class Lost(Exception):
+    """Le fichier de la réserve n'est plus lisible (clé USB retirée…)."""
+
+
+class Unwanted(OSError):
+    """Connexion coupée exprès : Kodi veut un autre endroit, ou s'arrête."""
+
+
+def _asked(parts):
+    """Chemin et options d'une adresse, codés comme un serveur les attend (accents, espaces)."""
+    return quote(parts.path or '/', safe="/%:=&~+!$,;'@()*[]") + (
+        '?' + quote(parts.query, safe="/%:=&?~+!$,;'@()*[]") if parts.query else '')
+
+
+def encoded(url):
+    parts = urlsplit(url)
+    try:
+        parts.netloc.encode('ascii')
+        host = parts.netloc
+    except UnicodeEncodeError:
+        host = parts.netloc.encode('idna').decode('ascii')
+    return '%s://%s%s' % (parts.scheme, host, _asked(parts))
+
+
+_SILENT = {}                 # famille d'adresses (IPv4, IPv6) sans réponse -> essayée en dernier jusque-là
+
+
+def _addresses(host, port):
+    """Adresses de l'hébergeur, dans l'ordre du système (celui de vStream : certains liens ne marchent que
+    pour l'adresse qui les a demandés). Une famille muette (IPv6 annoncé sans route) passe en dernier."""
+    now = time.time()
+    return sorted(socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM), key=lambda a: _SILENT.get(a[0], 0) > now)
+
+
 class Blocks(object):
     """Blocs de la vidéo, dans un fichier ou, sans la place, en mémoire."""
 
     def __init__(self, path, slots):
         self.slots = max(12, int(slots))
         self.where, self.valid = {}, {}          # bloc -> emplacement, octets reçus depuis son début
-        self.used = 0
+        self.used = self.turn = 0                # turn : change quand tout ce qui était gardé est perdu
         self.lock = threading.Lock()
         self.memory, self.file = {}, None
         if path:
@@ -123,18 +166,38 @@ class Blocks(object):
             else:
                 self.memory.setdefault(self.where[block], bytearray(BLOCK))[offset:offset + len(data)] = data
 
-    def read(self, slot, offset, count):
+    def read(self, turn, slot, offset, count):
         with self.lock:
+            if turn != self.turn:
+                raise Lost()                     # cet emplacement contient peut-être déjà autre chose
             if self.file:
-                self.file.seek(slot * BLOCK + offset)
-                return self.file.read(count)
-            return bytes(self.memory.get(slot, b'')[offset:offset + count])
+                try:
+                    self.file.seek(slot * BLOCK + offset)
+                    data = self.file.read(count)
+                except (OSError, ValueError):
+                    raise Lost()
+            else:
+                data = bytes(self.memory.get(slot, b'')[offset:offset + count])
+        if len(data) != count:
+            raise Lost()
+        return data
+
+    def forget(self):
+        """Le fichier est perdu (clé USB retirée, disque abîmé) : tout repart de zéro, en mémoire."""
+        self.close()
+        with self.lock:
+            self.where, self.valid, self.used = {}, {}, 0
+            self.slots = min(self.slots, IN_MEMORY)
+            self.turn += 1
 
     def close(self):
         with self.lock:
             self.memory = {}
             if self.file:
-                self.file.close()
+                try:
+                    self.file.close()
+                except OSError:
+                    pass
                 self.file = None
                 try:
                     os.unlink(self.path)
@@ -143,8 +206,12 @@ class Blocks(object):
 
 
 class _Reader(object):
-    def __init__(self, pos, now):
+    """Une lecture de Kodi. at : dernière demande ; took : derniers octets pris ; taken : octets pris depuis
+    qu'une lecture plus récente a avancé ; rank : la plus haute est celle que Kodi suit."""
+
+    def __init__(self, pos, now, rank):
         self.pos, self.waiting, self.at = pos, True, now
+        self.rank, self.took, self.taken = rank, now, 0
 
 
 NO_CHECK = '|verifypeer=false'                   # option de Kodi : certificat de l'hébergeur pas vérifié
@@ -174,6 +241,7 @@ class Source(object):
         self.body = self.sock = None
         self.at = 0                              # prochain octet de la connexion ouverte
         self.error, self.fails, self.nudged = '', 0, False
+        self.dead_at = 0.0                       # quand « error » a été constatée
         self.stopped, self.worker = False, None
         self.used = clock()
         self.opened, self.received = 0, 0        # pour le journal
@@ -183,21 +251,23 @@ class Source(object):
     def enter(self, pos, headers):
         """Nouvelle lecture à partir de pos ; renvoie son numéro."""
         with self.cond:
-            self.count += 1
-            self.readers[self.count] = _Reader(pos, self.clock())
+            number = self.count = self.count + 1
+            self.readers[number] = _Reader(pos, self.clock(), number)
             if headers:
                 self.headers = headers
-            self.error, self.fails, self.used = '', 0, self.clock()
+            self.used = self.clock()
+            if self.size is not None or self.used - self.dead_at > VERDICT:
+                self.error, self.fails = '', 0
             if not self.stopped and self.worker is None:
                 self.worker = threading.Thread(target=self._run, name='raketa-relais')
                 self.worker.daemon = True
                 self.worker.start()
             near = self.size is not None and self.blocks.have(pos) or 0 <= pos - self.at <= SKIP
-            if self.sock is not None and not near:
+            if not near:
                 self.nudged = True               # une réponse attendue pour rien : coupée tout de suite
                 self._shut()
             self.cond.notify_all()
-            return self.count
+            return number
 
     def leave(self, number):
         with self.cond:
@@ -208,29 +278,48 @@ class Source(object):
     def read(self, number, pos, patience=PATIENCE):
         """Octets suivants à partir de pos ; b'' à la fin de la vidéo."""
         end = self.clock() + patience
-        with self.cond:
-            reader = self.readers[number]
-            reader.pos = pos
-            while True:
-                reader.at = self.used = self.clock()
-                if self.stopped:
-                    raise Failed('arrêté')
-                if self.size is not None:
-                    if pos >= self.size:
-                        return b''
-                    count = self.blocks.have(pos)
-                    if count:
-                        reader.waiting = False
-                        slot = self.blocks.where[pos // BLOCK]
-                        self.cond.notify_all()   # la lecture avance : de la place se libère derrière
-                        break
-                if self.error or reader.at >= end:
-                    raise Failed(self.error or 'rien reçu en %d s' % patience)
-                reader.waiting = True
-                self.cond.notify_all()
-                self.cond.wait(1.0)
-        # (hors du verrou : le bloc lu est protégé tant que ce lecteur est là)
-        return self.blocks.read(slot, pos % BLOCK, min(count, CHUNK))
+        while True:
+            with self.cond:
+                reader = self.readers[number]
+                reader.pos = pos
+                while True:
+                    reader.at = self.used = self.clock()
+                    if self.stopped:
+                        raise Failed('arrêté')
+                    if self.size is not None:
+                        if pos >= self.size:
+                            return b''
+                        count = min(self.blocks.have(pos), CHUNK)
+                        if count:
+                            reader.waiting = False
+                            turn, slot = self.blocks.turn, self.blocks.where[pos // BLOCK]
+                            self._follow(reader, count)
+                            self.cond.notify_all()   # la lecture avance : de la place se libère derrière
+                            break
+                    if self.error or reader.at >= end:
+                        raise Failed(self.error or 'rien reçu en %d s' % patience)
+                    reader.waiting = True
+                    self.cond.notify_all()
+                    self.cond.wait(1.0)
+            try:
+                # (hors du verrou : le bloc lu est protégé tant que ce lecteur est là)
+                return self.blocks.read(turn, slot, pos % BLOCK, count)
+            except Lost:
+                with self.cond:
+                    if self.blocks.turn == turn:
+                        self.blocks.forget()     # redemandé à l'hébergeur, sans que Kodi le voie
+
+    def _follow(self, reader, count):
+        """Quelle lecture Kodi suit-il ? La dernière ouverte : il garde l'ancienne quelque temps. Sauf si une
+        plus ancienne avance seule : il y est revenu. (Avant, une pause juste après une avance remplissait
+        la réserve à l'ancien endroit.)"""
+        reader.took, reader.taken = self.clock(), reader.taken + count
+        for other in self.readers.values():
+            if other.rank < reader.rank:
+                other.taken = 0
+        if reader.taken > LEAD and reader.rank < self.count:
+            self.count += 1
+            reader.rank = self.count
 
     # --- côté hébergeur -------------------------------------------------------------------------
 
@@ -238,19 +327,61 @@ class Source(object):
         sock = self.sock
         if sock is not None:
             try:
-                sock.shutdown(socket.SHUT_RDWR)
+                # (pas sock.shutdown : en https, Python oublie alors le chiffrement et ce qui restait à lire
+                # arrivait tel quel, chiffré, dans la vidéo)
+                socket.socket.shutdown(sock, socket.SHUT_RDWR)
             except (OSError, ValueError):
                 pass
 
     def _cut(self):
-        body, self.body = self.body, None
         self._shut()
-        self.sock = None
-        if body is not None:
+        body, sock, self.body, self.sock = self.body, self.sock, None, None
+        for thing in (body, sock):
+            if thing is not None:
+                try:
+                    thing.close()
+                except (OSError, ValueError):
+                    pass
+
+    def _hold(self, sock):
+        """Cette connexion devient celle de la vidéo (_shut peut la couper), si elle est encore voulue."""
+        with self.cond:
+            if self.stopped or self.nudged:
+                sock.close()
+                raise Unwanted('coupée exprès')
+            self.sock = sock
+        return sock
+
+    def _plug(self, parts):
+        """Connexion à l'hébergeur. Rien n'y attend sans pouvoir être coupé : Kodi qui s'arrête, ou qui
+        avance encore, n'attend pas la fin d'un délai."""
+        secure = parts.scheme == 'https'
+        trouble, silent = OSError('aucune adresse'), set()
+        found = _addresses(parts.hostname, parts.port or (443 if secure else 80))
+        for index, (family, kind, proto, _, address) in enumerate(found):
             try:
-                body.close()
-            except (OSError, ValueError):
-                pass
+                sock = self._hold(socket.socket(family, kind, proto))
+                sock.settimeout(CONNECT if index + 1 < len(found) else ANSWER)
+                sock.connect(address)
+                break
+            except Unwanted:
+                raise
+            except OSError as error:             # (IPv6 absent de la box, adresse muette ou qui refuse…)
+                trouble = error
+                if isinstance(error, socket.timeout):
+                    silent.add(family)
+                self._cut()
+        else:
+            raise trouble
+        for other in silent - {family}:
+            _SILENT[other] = time.time() + KEEP
+        sock.settimeout(ANSWER)
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        if secure:
+            sock = self._hold(_tls(self.check).wrap_socket(sock, server_hostname=parts.hostname,
+                                                           do_handshake_on_connect=False))
+            sock.do_handshake()
+        return sock
 
     def _open(self, pos):
         """La connexion, à partir de pos. L'ancienne est fermée avant : l'hébergeur n'en voit qu'une."""
@@ -268,22 +399,19 @@ class Source(object):
         for _ in range(8):
             parts = urlsplit(url)
             if parts.scheme == 'https':
-                conn = http.client.HTTPSConnection(parts.hostname, parts.port, timeout=ANSWER,
-                                                   context=_tls(self.check))
+                conn = http.client.HTTPSConnection(parts.hostname, parts.port, context=_tls(self.check))
+            elif parts.scheme == 'http' and parts.hostname:
+                conn = http.client.HTTPConnection(parts.hostname, parts.port)
             else:
-                conn = http.client.HTTPConnection(parts.hostname, parts.port, timeout=ANSWER)
-            conn.connect()
-            self.sock = conn.sock
-            target = quote(parts.path or '/', safe="/%:=&~+!$,;'@()*[]") + (
-                '?' + quote(parts.query, safe="/%:=&?~+!$,;'@()*[]") if parts.query else '')
-            conn.request('GET', target, headers=dict(self.headers, **{
+                raise Refused('adresse illisible')
+            conn.sock = self._plug(parts)
+            conn.request('GET', _asked(parts), headers=dict(self.headers, **{
                 'Range': 'bytes=%d-' % pos, 'Accept-Encoding': 'identity', 'Connection': 'close'}))
-            body = conn.getresponse()
+            self.body = body = conn.getresponse()
             self.opened += 1
             if body.status in (301, 302, 303, 307, 308) and body.getheader('Location'):
                 url = urljoin(url, body.getheader('Location'))
-                body.close()
-                self._shut()
+                self._cut()
                 continue
             break
         else:
@@ -291,11 +419,9 @@ class Source(object):
         try:
             self._check(body, pos)
         except Refused:
-            body.close()
-            self._shut()
+            self._cut()
             raise
         self.final = url if url != self.url else ''
-        self.body = body
 
     def _check(self, body, pos):
         if body.status not in (200, 206):
@@ -320,12 +446,14 @@ class Source(object):
             self.size, self.type = size, kind or self.type
             self.cond.notify_all()
 
+    def _ranked(self):
+        return sorted(self.readers.values(), key=lambda r: r.rank, reverse=True)
+
     def _served_first(self, now):
         """Lecteurs qui attendent, le plus récent d'abord. Un ancien (Kodi en garde un ouvert) n'a son
         tour que si les plus récents ne lisent plus : sinon la connexion passerait de l'un à l'autre."""
         out, newest = [], 0.0
-        for number in sorted(self.readers, reverse=True):
-            reader = self.readers[number]
+        for reader in self._ranked():
             if reader.waiting and now - newest > YIELD:
                 out.append(reader)
             newest = max(newest, reader.at)
@@ -335,21 +463,29 @@ class Source(object):
         """(octet à télécharger, réserve déjà faite devant la lecture) ou None : rien à faire."""
         if self.error or not self.readers:
             return None
-        size = self.size
+        size, ranked = self.size, self._ranked()
+        main = ranked[0]
         if size is None:
-            block = max(self.readers.values(), key=lambda r: r.at).pos // BLOCK
+            block = main.pos // BLOCK
             self.blocks.place(block, (), block, True)
             return block * BLOCK + self.blocks.valid[block], 0
         last = (size - 1) // BLOCK
         keep = set(range(ENDS)) | set(range(last - ENDS + 1, last + 1))
-        for reader in self.readers.values():
+        for reader in ranked:
             block = reader.pos // BLOCK
             keep.update((block, block + 1))
         for reader in self._served_first(now):
             pos = self.blocks.missing(reader.pos, size)
             if pos < size and self.blocks.place(pos // BLOCK, keep, reader.pos // BLOCK, True):
                 return pos, 0
-        main = max(self.readers.values(), key=lambda r: r.at)
+        if now - main.at > YIELD:
+            # Une ancienne lecture avance pendant que la dernière ne prend rien : Kodi y est peut-être
+            # revenu (« -30 s » après « +30 s »). Un peu d'avance, sans perdre la connexion à chaque bloc.
+            for reader in ranked[1:]:
+                pos = self.blocks.missing(reader.pos, size)
+                if now - reader.took < YIELD and pos < size and pos - reader.pos < NEAR \
+                        and self.blocks.place(pos // BLOCK, keep, reader.pos // BLOCK):
+                    return pos, 0
         pos = self.blocks.missing(main.pos, size)
         ahead = pos - main.pos
         if ahead >= FAST // 2 or pos >= size:
@@ -365,6 +501,15 @@ class Source(object):
         """Quelqu'un attend un autre endroit que ce bloc."""
         return any(reader.pos // BLOCK != block for reader in self._served_first(now))
 
+    def _piece(self, count):
+        """Octets suivants de la connexion. Après une coupure exprès, plus rien n'en est gardé."""
+        data = self.body.read1(min(count, CHUNK))
+        if self.nudged or self.stopped:
+            raise Unwanted('coupée exprès')
+        if not data:
+            raise OSError('coupé')
+        return data
+
     def _advance(self, pos):
         """Télécharge à partir de pos jusqu'à la fin de son bloc, ou jusqu'à ce qu'on attende ailleurs."""
         gap = pos - self.at
@@ -372,37 +517,44 @@ class Source(object):
             self._open(pos)
             gap = 0
         while gap:
-            data = self.body.read1(min(gap, CHUNK))
-            if not data:
-                raise OSError('coupé')
+            data = self._piece(gap)
             self.at += len(data)
             gap -= len(data)
         block, offset = pos // BLOCK, pos % BLOCK
         end = min(BLOCK, self.size - block * BLOCK)
         while offset < end:
-            data = self.body.read1(min(end - offset, CHUNK))
-            if not data:
-                raise OSError('coupé')
-            try:
-                self.blocks.write(block, offset, data)
-            except OSError as error:
-                if error.errno not in (errno.ENOSPC, errno.EDQUOT, errno.EFBIG):
-                    raise
-                with self.cond:                  # box pleine : la réserve s'arrête à ce qu'elle a déjà
-                    self.blocks.where.pop(block, None)
-                    self.blocks.valid.pop(block, None)
-                    self.blocks.slots = self.blocks.used = len(self.blocks.where)
+            data = self._piece(end - offset)
+            if not self._keep(block, offset, data):
                 self._cut()
                 return
             offset += len(data)
             self.at += len(data)
             self.received += len(data)
             with self.cond:
+                if block not in self.blocks.where:
+                    return                       # réserve perdue à l'instant (clé USB retirée)
                 self.blocks.valid[block] = offset
                 self.fails = 0
                 self.cond.notify_all()
                 if self.stopped or not self.readers or self._elsewhere(block, self.clock()):
                     return
+
+    def _keep(self, block, offset, data):
+        """Range ces octets dans la réserve. Faux : plus de place (elle s'arrête à ce qu'elle a déjà), ou
+        fichier perdu (elle continue en mémoire)."""
+        try:
+            self.blocks.write(block, offset, data)
+            return True
+        except (OSError, KeyError, ValueError) as error:
+            with self.cond:
+                kept = len(self.blocks.where) - 1
+                if getattr(error, 'errno', None) in FULL and kept >= 12:
+                    self.blocks.where.pop(block, None)
+                    self.blocks.valid.pop(block, None)
+                    self.blocks.slots = self.blocks.used = kept
+                elif not isinstance(error, KeyError):       # (KeyError : déjà repartie de zéro)
+                    self.blocks.forget()
+            return False
 
     def _rest(self, seconds, over):
         """Attend `seconds` (verrou tenu), sauf arrêt ou over() ; les réveils des lecteurs ne comptent pas."""
@@ -417,8 +569,10 @@ class Source(object):
             with self.cond:
                 if self.stopped or (not self.readers and began - self.used > IDLE):
                     break
+                if self.nudged:                  # coupée exprès : ce qui en reste n'est plus lu
+                    self._cut()
+                    self.nudged = False
                 wanted = self._target(began)
-                self.nudged = False
                 if wanted is None:
                     self.cond.wait(1.0)
                     continue
@@ -431,9 +585,8 @@ class Source(object):
                     if self.nudged:
                         continue                 # coupée exprès : Kodi veut un autre endroit
                     self.fails += 1
-                    no = isinstance(error, (Refused, ssl.SSLCertVerificationError)) and self.size is None
-                    if self.fails >= (4 if isinstance(error, Crowded) else 1 if no else TRIES):
-                        self.error = str(error) or error.__class__.__name__
+                    if self.fails >= self._tries(error):
+                        self.error, self.dead_at = str(error) or error.__class__.__name__, self.clock()
                     self.cond.notify_all()
                     if not self.error:           # (une nouvelle lecture remet fails à 0 : tout de suite)
                         self._rest(min(4.0, 0.25 * 2 ** self.fails), lambda: not self.fails)
@@ -449,6 +602,16 @@ class Source(object):
                 self.worker = threading.Thread(target=self._run, name='raketa-relais')
                 self.worker.daemon = True
                 self.worker.start()
+
+    def _tries(self, error):
+        """Essais avant d'abandonner : un lien qui n'a jamais répondu ne fait pas attendre 12 s."""
+        if isinstance(error, Crowded):
+            return 4
+        if self.size is None and isinstance(error, (Refused, ssl.SSLCertVerificationError)):
+            return 1
+        if self.size is None and isinstance(error, (ConnectionRefusedError, socket.gaierror, ssl.SSLError)):
+            return DEAD_TRIES
+        return TRIES
 
     def stop(self):
         with self.cond:
@@ -479,6 +642,11 @@ class _Server(ThreadingMixIn, HTTPServer):
 
 class _Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
+
+    def setup(self):
+        # Une lecture que Kodi abandonne sans la fermer ne remplit pas des Mo de mémoire du système.
+        self.request.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 4 * CHUNK)
+        BaseHTTPRequestHandler.setup(self)
 
     def log_message(self, *args):
         pass
@@ -512,7 +680,7 @@ class _Handler(BaseHTTPRequestHandler):
             except Failed as error:
                 self.server.relay.log('Relais : rendu à Kodi (%s)' % error)
                 self.send_response(302)          # comme avant : Kodi s'adresse à l'hébergeur
-                self.send_header('Location', source.url)
+                self.send_header('Location', encoded(source.url))
                 self.send_header('Content-Length', '0')
                 self.send_header('Connection', 'close')
                 self.end_headers()
@@ -559,10 +727,14 @@ class Relay(object):
         self.sockets = set()
         self.server = self.thread = None
 
-    def start(self):
-        self.server = _Server(('127.0.0.1', 0), _Handler)
+    def start(self, port=0):
+        """Ouvre la porte, la même qu'avant si possible (port) : une vidéo est peut-être en train de la lire."""
+        try:
+            self.server = _Server(('127.0.0.1', port), _Handler)
+        except OSError:
+            self.server = _Server(('127.0.0.1', 0), _Handler)
         self.server.relay = self
-        self.thread = threading.Thread(target=self.server.serve_forever, args=(0.5,), name='raketa-relais-porte')
+        self.thread = threading.Thread(target=self.server.serve_forever, args=(POLL,), name='raketa-relais-porte')
         self.thread.daemon = True
         self.thread.start()
         return self.server.server_address[1]
@@ -590,11 +762,11 @@ class Relay(object):
     def _told(self, source):
         self.log('Relais : %d Mo reçus en %d connexion(s)' % (source.received // MB, source.opened))
 
-    def tidy(self):
-        """Vidéo arrêtée depuis longtemps : sa réserve est effacée."""
+    def tidy(self, kept=KEEP):
+        """Vidéo arrêtée depuis longtemps (ou place demandée : kept = 0) : sa réserve est effacée."""
         with self.lock:
             source = self.current[1]
-            if source is None or source.readers or self.clock() - source.used < KEEP:
+            if source is None or source.readers or self.clock() - source.used < kept:
                 return
             self.current = ('', None)
         source.close()
@@ -629,6 +801,7 @@ class Relay(object):
 # --- Dans Kodi ----------------------------------------------------------------------------------
 
 PORT = 'raketa.relay.port'                       # porte du relais, donnée par le service
+LAST_PORT = 'raketa.relay.last'                  # la même, gardée quand le service redémarre (mise à jour)
 ADDRESS = 'raketa.relay.%s'                      # adresse d'une vidéo confiée au relais
 FILES = ('mp4', 'mkv', 'avi', 'm4v', 'webm', 'mov', 'ts', 'flv', 'wmv', 'mpg')
 # Adresses que vStream complète lui-même (hosters/lien_direct.py) : laissées telles quelles.
@@ -696,7 +869,8 @@ def through(cand, path, known='', cancelled=None):
         if any(word in url for word in VSTREAM_OWN):
             return ''
     if not url and hoststats.one_connection(cand):
-        url = downloads.resolve(dict(cand, debrid=None), cancelled=cancelled)
+        # (10 s : un lien mort ne répond jamais ; vStream le dira aussi à Kodi)
+        url = downloads.resolve(dict(cand, debrid=None), 10, cancelled)
     ours = wrap(url)
     return vstream.with_media(path, ours) if ours else ''
 
@@ -712,9 +886,8 @@ def only_one(url, timeout=PROBE):
         more = {'context': _tls(NO_CHECK[1:] not in options.lower())} if parts.scheme == 'https' else {}
         conn = kind(parts.hostname, parts.port, timeout=timeout, **more)
         try:
-            conn.request('GET', quote(parts.path or '/', safe="/%:=&~+!$,;'@()*[]") + (
-                '?' + parts.query if parts.query else ''), headers=dict(headers, **{
-                    'Range': 'bytes=0-1', 'Connection': 'close'}))
+            conn.request('GET', _asked(parts), headers=dict(headers, **{
+                'Range': 'bytes=0-1', 'Connection': 'close'}))
             answer = conn.getresponse()
             if answer.status in (301, 302, 303, 307, 308) and answer.getheader('Location'):
                 base = urljoin(base, answer.getheader('Location'))
@@ -740,7 +913,8 @@ class Probe(object):
     def __init__(self, cand, settled=False):
         """settled : la vidéo passe déjà par le relais, ou vient d'être vérifiée."""
         from . import hoststats
-        self.cand, self.url, self.answer, self.thread = cand, '', None, None
+        self.cand, self.url, self.answer, self.thread, self.began = cand, '', None, None, 0.0
+        self.noted = False
         self.wanted = bool(not settled and not cand.get('offline') and ready() and hoststats.host_key(cand)
                            and hoststats.links_unknown(cand))
 
@@ -764,7 +938,7 @@ class Probe(object):
             except Exception:
                 self.answer = None
         self.thread = threading.Thread(target=ask, name='raketa-deux-connexions')
-        self.thread.daemon = True
+        self.thread.daemon, self.began = True, time.time()
         self.thread.start()
 
     def refused(self, cancelled=None):
@@ -776,23 +950,26 @@ class Probe(object):
             self._begin()
         if not self.thread:
             return False
-        began, paused = time.time(), False
-        while cancelled and self.thread.is_alive() and not cancelled() and time.time() - began < PROBE + 1:
+        paused, asked = False, time.time()
+        while cancelled and self.thread.is_alive() and not cancelled() and time.time() - self.began < PROBE + 1:
             self.thread.join(0.2)
-            if not paused and time.time() - began > 0.8 and self.thread.is_alive() \
+            if not paused and time.time() - asked > 0.8 and self.thread.is_alive() \
                     and xbmc.getCondVisibility('Player.Playing'):
                 xbmc.Player().pause()
                 paused = True
+        answer = self.answer
         if self.thread.is_alive():
-            return False
-        if self.answer is not None:
-            hoststats.note_links(self.cand, 1 if self.answer else 2)
-        if paused and not self.answer and xbmc.getCondVisibility('Player.Paused'):
-            xbmc.Player().pause()                # tout va bien : elle repart
-        return bool(self.answer)
+            # Toujours rien après tout ce temps, connexion comprise : une avance y resterait bloquée aussi.
+            answer = True if time.time() - self.began >= PROBE + 1 else None
+        if answer is not None and not self.noted:
+            self.noted = True
+            hoststats.note_links(self.cand, 1 if answer else 2)
+        if paused and not answer and xbmc.getCondVisibility('Player.Paused'):
+            xbmc.Player().pause()                # elle repart (Retour entre-temps : l'appelant l'arrête)
+        return bool(answer)
 
 
-SPARE = 700 * MB             # place toujours laissée libre sur la box
+SPARE = 900 * MB             # place toujours laissée libre (un téléchargement en demande 800)
 
 
 def _room():
@@ -820,12 +997,26 @@ def start():
     """Service : ouvre le relais. None si la box ne le permet pas (Kodi lit alors comme avant)."""
     from . import kodi
     relay = Relay(lambda ident: kodi.HOME.getProperty(ADDRESS % ident), _room, kodi.log)
-    kodi.HOME.setProperty(PORT, str(relay.start()))
+    last = kodi.HOME.getProperty(LAST_PORT)
+    port = str(relay.start(int(last) if last.isdigit() else 0))
+    kodi.HOME.setProperty(LAST_PORT, port)
+    kodi.HOME.setProperty(PORT, port)
+    _HERE['relay'] = relay
     return relay
+
+
+_HERE = {}                   # relais ouvert par ce service
+
+
+def make_room():
+    """Un téléchargement va commencer (même service) : la réserve de la dernière vidéo lui rend sa place."""
+    if _HERE.get('relay'):
+        _HERE['relay'].tidy(0)
 
 
 def stop(relay):
     from . import kodi
     kodi.HOME.clearProperty(PORT)
+    _HERE.clear()
     if relay is not None:
         relay.stop()

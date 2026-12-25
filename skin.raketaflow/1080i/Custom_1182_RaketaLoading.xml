@@ -382,8 +382,7 @@
         </control>
       </control>
       <include content="RaketaOrbit">
-        <param name="left">1700</param><param name="top">14</param><param name="size">180</param>
-        <param name="logo_size">76</param><param name="logo_left">52</param>
+        <param name="left">1700</param><param name="top">14</param><param name="zoom">90</param>
       </include>
       <!-- Téléphone : croix pour arrêter (Retour fait pareil). Cette fenêtre ne prend pas la main : la
            zone qui répond au doigt est dans DialogBusy et DialogConfirm (RaketaLoadingCancel). -->

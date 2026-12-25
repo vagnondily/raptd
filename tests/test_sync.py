@@ -128,6 +128,7 @@ def github(monkeypatch):
     monkeypatch.setattr(sync, 'http', fake)
     monkeypatch.setattr(sync, 'KDF_ROUNDS', 1000)               # rapide pour les tests
     monkeypatch.setattr(sync, '_mark_dirty', lambda now: sync._save_meta(dirty=now))
+    monkeypatch.setitem(sync._FAILED, 'at', 0)
     return fake
 
 

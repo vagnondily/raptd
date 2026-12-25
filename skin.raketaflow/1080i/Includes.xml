@@ -9,49 +9,6 @@
   <expression name="RaketaReminderCancel">Window.IsVisible(progressdialog) + String.IsEqual(Control.GetLabel(11),$LOCALIZE[222])</expression>
   <!-- Bande-annonce qui joue pendant la recherche des liens (cadre à droite du résumé). -->
   <expression name="RaketaTrailerOn">!String.IsEmpty(Window(Home).Property(raketa.trailer.shown)) + !String.IsEmpty(Window(Home).Property(raketa.trailer)) + Player.HasVideo</expression>
-  <!-- Chargement « orbites néon » (2.15.0) : trois arcs qui tournent autour du logo, à des vitesses
-       et dans des sens différents (images fixes que Kodi fait tourner : léger pour une Mi Box 2).
-       Images : tools/make_loader.py. logo_left = logo_top = (size - logo_size) / 2. -->
-  <include name="RaketaOrbit">
-    <param name="left">0</param>
-    <param name="top">0</param>
-    <param name="size">200</param>
-    <param name="logo_size">84</param>
-    <param name="logo_left">58</param>
-    <param name="logo_visible">true</param>
-    <definition>
-      <control type="group">
-        <left>$PARAM[left]</left><top>$PARAM[top]</top><width>$PARAM[size]</width><height>$PARAM[size]</height>
-        <control type="image">
-          <left>0</left><top>0</top><width>$PARAM[size]</width><height>$PARAM[size]</height>
-          <texture>loader/track.png</texture>
-          <animation effect="rotate" end="360" center="auto" time="24000" loop="true" reversible="false" condition="true">Conditional</animation>
-        </control>
-        <control type="image">
-          <left>0</left><top>0</top><width>$PARAM[size]</width><height>$PARAM[size]</height>
-          <texture>loader/orange.png</texture>
-          <animation effect="rotate" end="-360" center="auto" time="1700" loop="true" reversible="false" condition="true">Conditional</animation>
-        </control>
-        <control type="image">
-          <left>0</left><top>0</top><width>$PARAM[size]</width><height>$PARAM[size]</height>
-          <texture>loader/violet.png</texture>
-          <animation effect="rotate" end="360" center="auto" time="2700" loop="true" reversible="false" condition="true">Conditional</animation>
-        </control>
-        <control type="image">
-          <left>0</left><top>0</top><width>$PARAM[size]</width><height>$PARAM[size]</height>
-          <texture>loader/cyan.png</texture>
-          <animation effect="rotate" end="-360" center="auto" time="2200" loop="true" reversible="false" condition="true">Conditional</animation>
-        </control>
-        <control type="image">
-          <left>$PARAM[logo_left]</left><top>$PARAM[logo_left]</top>
-          <width>$PARAM[logo_size]</width><height>$PARAM[logo_size]</height>
-          <texture>logo_mark.png</texture><aspectratio>keep</aspectratio>
-          <visible>$PARAM[logo_visible]</visible>
-          <animation effect="fade" start="100" end="55" time="1400" pulse="true" condition="true">Conditional</animation>
-        </control>
-      </control>
-    </definition>
-  </include>
   <!-- Écran de chargement affiché (fenêtre 1182), et barre de progression de Kodi qui se cache dessous. -->
   <!-- (Retour : l'écran part tout de suite, Kodi peut mettre 5 s à arrêter l'extension qu'il attendait) -->
   <expression name="RaketaLoadingScreen">!String.IsEmpty(Window(Home).Property(raketa.loading.title)) + String.IsEmpty(Window(Home).Property(raketa.loading.cancel))</expression>
@@ -76,6 +33,7 @@
   </include>
   <include file="Includes_Sections.xml" />
   <include file="Includes_CardMenu.xml" />
+  <include file="Includes_Loader.xml" />
   <!-- Bande-annonce de l'écran de recherche, sur Android (MediaCodec Surface) : Kodi ne dessine la
        vidéo que pour la videowindow de la FENÊTRE active, jamais pour celle d'un dialogue (son
        RenderEx n'est appelé que sur la fenêtre active). L'écran de recherche est un dialogue

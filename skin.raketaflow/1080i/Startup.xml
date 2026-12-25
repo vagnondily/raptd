@@ -272,8 +272,7 @@
     <!-- Orbites néon à droite du pourcentage : Kodi travaille (même quand le pourcentage attend).
          Pas à gauche : elles mordaient sur le « R » du logo et sur l'étape en cours. -->
     <include content="RaketaOrbit">
-      <param name="left">1272</param><param name="top">896</param><param name="size">54</param>
-      <param name="logo_visible">false</param>
+      <param name="left">1288</param><param name="top">874</param><param name="zoom">47</param><param name="set">small_</param>
     </include>
     <control type="label">
       <left>560</left><top>940</top><width>800</width><height>40</height>

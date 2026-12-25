@@ -15,12 +15,11 @@
            l'extension YouTube y prépare la bande-annonce). -->
       <visible>!$EXP[RaketaLoadingScreen]</visible>
       <include content="RaketaOrbit">
-        <param name="left">885</param><param name="top">420</param><param name="size">150</param>
-        <param name="logo_size">60</param><param name="logo_left">45</param>
+        <param name="left">870</param><param name="top">396</param><param name="zoom">90</param>
       </include>
       <control type="label">
         <left>660</left><top>582</top><width>600</width><height>44</height>
-        <align>center</align><aligny>center</aligny><font>font12</font>
+        <align>center</align><aligny>center</aligny><font>font13</font>
         <label>$LOCALIZE[31001]</label><textcolor>text</textcolor><shadowcolor>FF000000</shadowcolor>
       </control>
     </control>

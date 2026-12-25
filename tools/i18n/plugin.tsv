@@ -786,7 +786,7 @@
 33337	Unlink this box	Délier cette box
 33338	This box will stop sharing links. Your other boxes keep sharing. Continue?	Cette box n'échangera plus de liens. Tes autres box continuent. Continuer ?
 33339	GitHub app ID (Client ID)	Identifiant de l'appli GitHub (Client ID)
-33340	Box sharing: GitHub ended this box’s access. Link it again (Link or manage my boxes…): the sharing code is not asked again	Partage entre box : GitHub a coupé l’accès de cette box. Relie-la (Relier ou gérer mes box…) : le code de partage n’est pas redemandé
+33340	Sharing stopped by GitHub. Settings → « Link or manage my boxes… » (code kept)	Partage coupé par GitHub. Réglages → « Relier ou gérer mes box… » (code gardé)
 33341	This box is no longer linked	Cette box n'est plus reliée
 33342	First time: create the Raketa Flow GitHub app (see the README, 2 minutes), then enter its ID (Client ID).	Première fois : crée l'appli GitHub de Raketa Flow (voir le README, 2 minutes), puis entre son identifiant (Client ID).
 33343	GitHub did not answer or the code expired. Please try again.	GitHub n'a pas répondu ou le code a expiré. Réessaie.
@@ -797,7 +797,7 @@
 33348	Sharing code (12 digits, shown on a box already linked)	Code de partage (12 chiffres, visible sur une box déjà reliée)
 33349	Wrong code: try again (12 digits)	Code incorrect : réessaie (12 chiffres)
 33350	Show the sharing code	Voir le code de partage
-33351	Box sharing: the sharing code was changed on another box. Link this box again: only the new code is asked	Partage entre box : le code de partage a changé sur une autre box. Relie cette box : seul le nouveau code est demandé
+33351	Sharing code changed on another box: link this box again (only the new code is asked)	Code de partage changé sur une autre box : relie celle-ci (seul le nouveau code est demandé)
 33352	This box is not linked: it needs the sharing code shown by your first box (Raketa Flow settings → Resume and memory → Link or manage my boxes… → Show the sharing code).	Cette box n'est pas reliée : il faut le code de partage affiché par ta première box (réglages de Raketa Flow → Reprise et mémoire → Relier ou gérer mes box… → Voir le code de partage).
 33353	Forgot the code? Start sharing again with a new code? Links already shared are erased and your other boxes must be linked again.	Code oublié ? Recommencer le partage avec un nouveau code ? Les liens déjà partagés seront effacés et tes autres box devront être reliées à nouveau.
 33354	Linking with GitHub failed (%s). Try again; if it happens again, send a photo of the Raketa Flow log.	Le lien avec GitHub n'a pas marché (%s). Réessaie ; si ça recommence, envoie une photo du Journal de Raketa Flow.

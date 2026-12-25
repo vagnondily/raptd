@@ -199,6 +199,21 @@ def test_a_dead_host_is_left_quickly(box, monkeypatch):
     assert clock.now - 1000 < 12
 
 
+def test_a_dead_link_is_left_quickly_even_while_the_old_video_plays(box, monkeypatch):
+    # Baisse de qualité : l'ancienne vidéo joue encore. Le lecteur ne dit rien de la nouvelle : un lien
+    # plus léger mais mort gardait l'écran de chargement 45 s.
+    clock = _Clock(monkeypatch)
+    monkeypatch.setattr(player.xbmc, 'getCondVisibility', lambda cond: 'Player.Has' in cond, raising=False)
+    outcome = {}
+    assert player._wait_for_start(_Wait(clock), 30, lambda: False, outcome, before=True) is False
+    assert clock.now - 1000 < 12 and not outcome
+    clock.now = 1000.0
+    asked = []
+    assert player._wait_for_start(_Wait(clock, 3, 9), 30, lambda: False, outcome, None,
+                                  lambda: asked.append(clock.now), before=True) is True
+    assert outcome == {'opened': True} and min(asked) >= 1003          # rien demandé sur l'ancienne
+
+
 def test_a_link_too_slow_is_told_apart_from_a_dead_one(box, monkeypatch):
     clock = _Clock(monkeypatch)
     _conds(monkeypatch, lambda: True)
@@ -499,7 +514,7 @@ def test_a_server_that_cannot_start_in_the_middle_plays_from_the_beginning(box, 
         def play(self, path, item):
             starts.append(item)
 
-    def wait(watcher, timeout, cancelled, outcome=None, on_wait=None, give_up=None):
+    def wait(watcher, timeout, cancelled, outcome=None, on_wait=None, give_up=None, before=False):
         if starts[-1][1]:
             outcome['opened'] = True                              # s'ouvre, puis s'arrête net
             return False

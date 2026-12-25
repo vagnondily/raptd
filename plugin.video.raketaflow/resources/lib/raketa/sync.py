@@ -624,8 +624,20 @@ def _link_path():
 _LINK_MEMO = {}
 
 
+def _read_link(path):
+    """Contenu de link.json, None s'il manque, est abîmé ou interdit (il sera refait). OSError si la
+    box n'a pas pu l'ouvrir cette fois (à court de fichiers, de mémoire…) : le prendre pour vide
+    ferait revenir l'ancien accès des réglages."""
+    try:
+        with open(path, 'r', encoding='utf-8') as handle:
+            data = json.load(handle)
+    except (FileNotFoundError, PermissionError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def _link():
-    """Contenu de link.json (relu seulement s'il a changé), None s'il manque ou est illisible."""
+    """Contenu de link.json (relu seulement s'il a changé), None s'il manque ou est abîmé."""
     path = _link_path()
     try:
         stat = os.stat(path)
@@ -635,25 +647,35 @@ def _link():
     with _MEMO_LOCK:
         if _LINK_MEMO.get('stamp') == stamp:
             return _LINK_MEMO['data']
-    data = _read(path, None)
-    with _MEMO_LOCK:
-        _LINK_MEMO.update(stamp=stamp, data=data)
+    try:
+        data = _read_link(path)
+    except OSError as error:                     # rien de sûr : l'échange est remis à plus tard
+        raise SyncError('lien de la box illisible pour l\'instant : %s' % error)
+    if data is not None:
+        with _MEMO_LOCK:
+            _LINK_MEMO.update(stamp=stamp, data=data)
     return data
 
 
-def _keep(values):
-    """Écrit ces valeurs dans link.json, avec celles que la box a déjà."""
+def _keep(values, unless_changed=None):
+    """Écrit ces valeurs dans link.json, avec celles que la box a déjà. False si rien n'est écrit.
+    unless_changed : (clé, valeur) attendue dans le fichier ; autre chose : box déliée ou reliée
+    entre-temps, on n'écrit pas."""
     from . import store
     path = _link_path()
     try:
         with store.locked(path):
-            saved = _read(path, None)
+            saved = _read_link(path)
             if saved is None:                    # premier passage : le lien est encore dans les réglages
                 saved = dict((key, settings._raw_get(key) or '') for key in LINK_KEYS if key not in FILE_ONLY)
+            if unless_changed and (saved.get(unless_changed[0]) or '') != unless_changed[1]:
+                return False
             saved.update(values)
             store._write(path, saved)
+        return True
     except Exception as error:
         _log('Partage, lien non enregistré : %s' % error)
+        return False
 
 
 def backup_value(key):
@@ -759,11 +781,18 @@ def _renew(used):
             return token                         # renouvelé pendant l'attente
         if not refresh:
             raise SyncError('accès GitHub terminé, rien pour le renouveler', 401, refused=True)
+        if not _keep({}):
+            # Mémoire de la box pleine : le renouvellement (une seule fois) serait perdu. On ne le
+            # demande pas ; nouvel essai dans quelques minutes.
+            raise SyncError('accès GitHub à renouveler, mais la box ne peut rien enregistrer')
         status, answer, _ = http('POST', TOKEN_URL, {'client_id': client_id(), 'grant_type': 'refresh_token',
                                                      'refresh_token': refresh}, form=True, timeout=RENEW_TIMEOUT)
         answer = answer if isinstance(answer, dict) else {}
         if answer.get('access_token'):
-            _keep(_access_values(answer))          # avant tout le reste : l'ancien ne marche déjà plus
+            # Avant tout le reste : l'ancien ne marche déjà plus.
+            if not _keep(_access_values(answer), unless_changed=('sync_refresh', refresh)) \
+                    and not _keep(_access_values(answer), unless_changed=('sync_refresh', refresh)):
+                raise SyncError('accès GitHub renouvelé mais pas gardé (box déliée entre-temps ?)')
             _log('Partage : accès GitHub renouvelé')
             return answer['access_token']
         error = answer.get('error') or 'réponse %d' % status
@@ -881,8 +910,12 @@ def gist_with_salt(salt, skip=''):
                 text, _ = read_gist(ident, forget=False)
                 if sealed_salt(text) == salt:
                     return ident
-            except SyncError:
-                continue
+            except CodeError:
+                continue                         # illisible : pas le nôtre
+            except SyncError as error:
+                if error.status == 404:
+                    continue
+                raise                            # panne passagère : le croire perdu ferait redemander le code
         if len(answer) < 100:
             break
     return ''
@@ -988,6 +1021,10 @@ def join_or_create(ask_code, tell_code, reset_ok=lambda: False, tries=3):
         _api('PATCH', 'gists/' + gist, {'files': {FILE: {'content': encode(empty(), key, salt)}}})
         settings.put('sync_gist', gist)
         tell_code(code)
+        return True
+    if key:
+        # Gist effacé sur GitHub : refait avec le code que la box a gardé (celui des autres box aussi).
+        settings.put('sync_gist', create_gist(load_shared()))
         return True
     code, salt = new_code(), os.urandom(16)
     _remember_code(code, salt)
@@ -1213,6 +1250,9 @@ def _log(message):
 
 # --- Service : quand synchroniser ---------------------------------------------------------------
 
+_FAILED = {'at': 0}     # dernier échec, aussi en mémoire (box pleine : meta.json ne peut pas le garder)
+
+
 def due(now=None, playing=False):
     """'push', 'pull' ou '' (appelé souvent par le service : ne lit qu'un petit fichier)."""
     now = int(now or time.time())
@@ -1222,10 +1262,11 @@ def due(now=None, playing=False):
     flag = kodi.HOME.getProperty(DIRTY)
     meta = _meta()
     dirty = meta.get('dirty') or (int(flag) if flag.isdigit() else 0)
-    if dirty and now - dirty >= PUSH_DELAY and now - (meta.get('failed_at') or 0) >= 300:
+    if now - max(meta.get('failed_at') or 0, _FAILED['at']) < 300:
+        return ''
+    if dirty and now - dirty >= PUSH_DELAY:
         return 'push'
-    if not playing and now - (meta.get('pulled_at') or 0) >= PULL_EVERY \
-            and now - (meta.get('failed_at') or 0) >= 300:
+    if not playing and now - (meta.get('pulled_at') or 0) >= PULL_EVERY:
         return 'pull'
     return ''
 
@@ -1240,6 +1281,7 @@ def run_due(job):
         elif job == 'push':
             push()
         kodi.HOME.clearProperty(DIRTY)
+        _FAILED['at'] = 0
         meta = _meta()
         if meta.get('refused_at') or meta.get('changed_at'):
             _save_meta(refused_at=0, changed_at=0)  # tout va bien : les alertes repartent de zéro
@@ -1247,8 +1289,13 @@ def run_due(job):
     except Exception as error:
         status = getattr(error, 'status', 0)
         now = int(time.time())
-        _save_meta(failed_at=now, error=str(error)[:120])
+        _FAILED['at'] = now
         _log('Partage entre box : %s' % error)
+        try:
+            _save_meta(failed_at=now, error=str(error)[:120])
+        except OSError as full:                  # mémoire de la box pleine : rien d'autre à noter
+            _log('Partage entre box : %s' % full)
+            return
         if status == 401 and settings.get('sync_token'):
             _refused(now)
         elif isinstance(error, CodeError):
@@ -1318,7 +1365,8 @@ def publish_state():
         elif settings.get('sync_token'):
             text = T(33456)                      # accès GitHub gardé : seul le code est à entrer
         elif (_link() or {}).get('lost_at') and _secret()[0]:
-            text = T(33502) % _when_text(_link()['lost_at'])      # et pourquoi, et quoi faire
+            lost = time.strftime('%d/%m %H:%M', time.localtime(_link()['lost_at']))
+            text = T(33502) % lost               # et pourquoi, et quoi faire
         else:
             text = T(33363)
         if settings.get('sync_state') != text:

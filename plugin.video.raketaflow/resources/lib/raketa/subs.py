@@ -409,7 +409,8 @@ class Auto(object):
         results = pick_results(items, lang, fallback)
         kodi.log('Sous-titres en ligne (%s) : %d résultats utilisables sur %d'
                  % ('API a4kSubtitles' if api is not None else 'protocole Kodi', len(results), len(items)))
-        inside = False                     # la piste de la vidéo dans la 2e langue, regardée une fois
+        inside = tell                      # la piste de la vidéo dans la 2e langue, regardée une fois
+        # (« Trouver des sous-titres » : un autre fichier est voulu, pas la piste déjà là)
         for result in results:
             if self._stale(token, filename):
                 return False

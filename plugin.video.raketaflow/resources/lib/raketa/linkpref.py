@@ -98,8 +98,8 @@ def _score(cand, pref, torrent):
         score += SITE
     if pref.get('host') and _norm(cand.get('host')) == pref['host']:
         score += HOST
-    if lang and cand.get('lang') == lang:
-        score += LANG
+    if lang and cand.get('lang') == lang and (score or pref.get('chosen')):
+        score += LANG              # seule, elle ne passe pas devant les règles (qualité, VF avant MULTI)
     return score
 
 

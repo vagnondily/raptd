@@ -5,6 +5,8 @@ import http.client
 import os
 import random
 import socket
+import ssl
+import subprocess
 import sys
 import threading
 import time
@@ -103,6 +105,11 @@ class Host(object):
     def close(self):
         self.server.shutdown()
         self.server.server_close()
+
+
+@pytest.fixture(autouse=True)
+def quick(monkeypatch):
+    monkeypatch.setattr(relay, 'POLL', 0.05)
 
 
 @pytest.fixture
@@ -407,3 +414,283 @@ def test_a_port_that_closes_never_leaves_threads(world):
     with pytest.raises(OSError):
         socket.create_connection(('127.0.0.1', gate.port), 1)
     assert before
+
+
+# --- Défauts trouvés à la relecture -----------------------------------------------------------------
+
+def _source(url, path=None, slots=64):
+    return relay.Source(url, relay.Blocks(path, slots))
+
+
+@pytest.fixture(scope='module')
+def tls(tmp_path_factory):
+    """Hébergeur en https : certificat fabriqué pour le test."""
+    folder = tmp_path_factory.mktemp('tls')
+    cert, key = str(folder / 'c.pem'), str(folder / 'k.pem')
+    try:
+        subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=test',
+                        '-keyout', key, '-out', cert], check=True, capture_output=True)
+    except (OSError, subprocess.CalledProcessError):
+        pytest.skip('openssl absent')
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(cert, key)
+
+    def build(**conf):
+        host = Host(**conf)
+        host.server.socket = context.wrap_socket(host.server.socket, server_side=True, do_handshake_on_connect=False)
+        host.url = host.url.replace('http:', 'https:') + relay.NO_CHECK
+        return host
+    return build
+
+
+def test_https_cut_on_purpose_never_gives_encrypted_bytes(tls):
+    """sock.shutdown() faisait oublier le chiffrement à Python : ce qui attendait dans la box arrivait
+    chiffré, rangé comme de la vidéo (image cassée après une avance)."""
+    host = tls()
+    source = _source(host.url)
+    try:
+        source._open(0)
+        source.sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4 * MB)
+        got = source.body.read1(1000)
+        time.sleep(0.3)                                       # la suite arrive dans la mémoire du système
+        source._shut()                                        # (comme Kodi qui avance)
+        try:
+            for _ in range(200):
+                more = source.body.read1(65536)
+                if not more:
+                    break
+                got += more
+        except OSError:
+            pass
+        assert got == VIDEO[:len(got)]
+        source._cut()
+        source._open(0)
+        source.nudged = True
+        with pytest.raises(relay.Unwanted):
+            source._piece(1000)                               # et plus rien n'en est gardé
+    finally:
+        source.close()
+        host.close()
+
+
+def test_https_video_is_right_after_many_seeks(tls, tmp_path):
+    host = tls(rate=40 * MB)
+    gate = relay.Relay(lambda ident: host.url, lambda: (str(tmp_path / 'r'), 64))
+    gate.port = gate.start()
+    try:
+        kept, rng = [], random.Random(5)
+        for spot in [0, MB + 20000, 2 * MB + 50000, 15 * MB, 3 * MB + 7] + [rng.randrange(23 * MB) for _ in range(8)]:
+            conn, got = ask(gate, spot)
+            kept.append((conn, got))                          # Kodi garde l'ancienne ouverte
+            assert got.read(300000) == VIDEO[spot:spot + 300000], spot
+        source = gate.current[1]
+        assert wait(lambda: source.blocks.missing(0, source.size) == source.size, 15)
+        conn, got = ask(gate, 0)
+        assert hashlib.md5(got.read()).digest() == hashlib.md5(VIDEO).digest()
+    finally:
+        gate.stop()
+        host.close()
+
+
+def test_pause_after_a_seek_fills_the_new_place(world):
+    """La réserve se remplissait à l'endroit quitté : l'ancienne lecture, qui attend, passait pour la bonne."""
+    gate, host = world(rate=12 * MB)
+    first, left = ask(gate, 0)
+    left.read(65536)
+    second, live = ask(gate, 12 * MB)
+    live.read(MB)                                             # puis pause : Kodi ne lit plus rien
+    source = gate.current[1]
+    assert wait(lambda: source.blocks.missing(12 * MB, source.size) == source.size, 12)
+    assert source.blocks.missing(0, source.size) < 10 * MB
+
+
+def test_going_back_to_the_old_connection_moves_the_reserve(world, monkeypatch):
+    """« -30 s » après « +30 s » : Kodi reprend son ancienne connexion. Elle redevient la lecture suivie."""
+    monkeypatch.setattr(relay, 'LEAD', 5 * MB)
+    monkeypatch.setattr(relay, 'YIELD', 0.2)
+    gate, host = world(rate=30 * MB)
+    first, old = ask(gate, 0)
+    old.read(65536)
+    second, left = ask(gate, 20 * MB)
+    left.read(65536)                                          # abandonnée là
+    data = b''
+    while len(data) < 9 * MB:
+        data += old.read(65536)
+    assert data == VIDEO[65536:65536 + len(data)]
+    source = gate.current[1]
+    assert source._ranked()[0] is source.readers[1]
+    assert wait(lambda: source.blocks.missing(0, source.size) >= 18 * MB)
+
+
+def _silent_address():
+    """Une adresse qui ne répond jamais : sa file d'attente est pleine."""
+    door = socket.socket()
+    door.bind(('127.0.0.1', 0))
+    door.listen(0)
+    held = [door]
+    for _ in range(3):
+        sock = socket.socket()
+        sock.setblocking(False)
+        try:
+            sock.connect(door.getsockname())
+        except BlockingIOError:
+            pass
+        held.append(sock)
+    return door.getsockname(), held
+
+
+def test_stop_does_not_wait_for_a_connection_that_never_opens(tmp_path):
+    address, held = _silent_address()
+    gate = relay.Relay(lambda ident: 'http://127.0.0.1:%d/film.mp4' % address[1], lambda: (None, 12))
+    gate.port = gate.start()
+
+    def play():
+        with pytest.raises((OSError, http.client.HTTPException)):
+            ask(gate, 0)
+    threading.Thread(target=play, daemon=True).start()
+    assert wait(lambda: gate.current[1] is not None and gate.current[1].sock is not None)
+    worker = gate.current[1].worker
+    time.sleep(0.3)
+    began = time.time()
+    gate.stop()
+    assert time.time() - began < 1.5 and not worker.is_alive()
+    for sock in held:
+        sock.close()
+
+
+def test_a_seek_does_not_wait_for_a_connection_that_never_opens(world, monkeypatch):
+    gate, host = world()
+    source = _source(host.url)
+    address, held = _silent_address()
+    real, silent = socket.getaddrinfo, [True]
+    monkeypatch.setattr(socket, 'getaddrinfo', lambda name, port, *a, **k: real(
+        name, address[1] if silent[0] else port, *a, **k))
+    first = source.enter(0, {})
+    assert wait(lambda: source.sock is not None)
+    time.sleep(0.2)
+    silent[0] = False
+    began = time.time()
+    second = source.enter(9 * MB, {})
+    assert source.read(second, 9 * MB)[:100] == VIDEO[9 * MB:9 * MB + 100]
+    assert time.time() - began < 1.5 and first != second
+    source.close()
+    for sock in held:
+        sock.close()
+
+
+class _Net(object):
+    """Le module socket, où « IPv6 » donne une connexion IPv4 (pas d'IPv6 sur la machine de test)."""
+
+    class socket(object):
+        shutdown = socket.socket.shutdown
+
+        def __new__(cls, family, kind, proto):
+            return socket.socket(socket.AF_INET, kind, proto)
+
+    def __init__(self, addresses):
+        self.getaddrinfo = lambda *a, **k: addresses
+
+    def __getattr__(self, name):
+        return getattr(socket, name)
+
+
+def test_a_silent_first_address_is_tried_last_next_time(world, monkeypatch):
+    """IPv6 annoncé sans route : 4 s au lieu de 12, une seule fois."""
+    monkeypatch.setattr(relay, 'CONNECT', 0.6)
+    monkeypatch.setattr(relay, '_SILENT', {})
+    gate, host = world()
+    address, held = _silent_address()
+    monkeypatch.setattr(relay, 'socket', _Net([
+        (socket.AF_INET6, socket.SOCK_STREAM, 6, '', address),
+        (socket.AF_INET, socket.SOCK_STREAM, 6, '', host.server.server_address)]))
+    source = _source(host.url)
+    began = time.time()
+    source._open(0)
+    assert 0.5 < time.time() - began < 1.5
+    began = time.time()
+    source._open(5 * MB)
+    assert time.time() - began < 0.4 and source.body.read1(50) == VIDEO[5 * MB:5 * MB + 50]
+    source.close()
+    for sock in held:
+        sock.close()
+
+
+def test_a_dead_link_is_said_at_once(world):
+    gate, host = world()
+    host.close()                                              # plus personne à cette porte
+    for limit in (2.0, 0.3):                                  # (Kodi redemande aussitôt : même réponse)
+        began = time.time()
+        conn, got = ask(gate, 0)
+        assert got.status == 302 and time.time() - began < limit
+
+
+def test_a_lost_reserve_goes_on_in_memory(world, monkeypatch):
+    """Clé USB retirée pendant le film : ni image cassée, ni arrêt."""
+    gate, host = world()
+    conn, got = ask(gate, 0)
+    data = got.read(2 * MB)
+    source = gate.current[1]
+
+    class Gone(object):
+        def __getattr__(self, name):
+            raise OSError(5, 'Input/output error')
+
+        def close(self):
+            pass
+    with source.blocks.lock:
+        source.blocks.file = Gone()
+    data += got.read()
+    assert hashlib.md5(data).digest() == hashlib.md5(VIDEO).digest()
+    assert source.blocks.file is None and source.blocks.turn == 1 and source.blocks.slots <= relay.IN_MEMORY
+
+
+def test_a_disk_full_from_the_start_goes_on_in_memory(world, monkeypatch):
+    gate, host = world()
+    write = relay.Blocks.write
+
+    def full(self, block, offset, data):
+        if self.file:
+            raise OSError(28, 'No space left on device')
+        write(self, block, offset, data)
+    monkeypatch.setattr(relay.Blocks, 'write', full)
+    conn, got = ask(gate)
+    assert hashlib.md5(got.read()).digest() == hashlib.md5(VIDEO).digest()
+
+
+def test_an_address_with_accents_is_given_back_readable(world):
+    gate, host = world(norange=True)
+    url = host.url.replace('/film.mp4', '/Amélie Poulain œuvre.mp4?t=é')
+    gate.lookup = lambda ident: url
+    conn, got = ask(gate, 0)
+    assert got.status == 302
+    assert got.getheader('Location').endswith('/Am%C3%A9lie%20Poulain%20%C5%93uvre.mp4?t=%C3%A9')
+
+
+def test_the_service_that_restarts_keeps_the_same_door(world):
+    """Mise à jour pendant une vidéo : Kodi redemande la suite à la même adresse."""
+    gate, host = world()
+    conn, got = ask(gate, 0)
+    got.read(1000)
+    port = gate.port
+    gate.stop()
+    gate.current = ('', None)
+    assert gate.start(port) == port
+    conn, got = ask(gate, 5 * MB)
+    assert got.read(1000) == VIDEO[5 * MB:5 * MB + 1000]
+    other = relay.Relay(lambda ident: '', lambda: (None, 12))
+    assert other.start(port) not in (0, port)                 # porte prise : une autre
+    other.stop()
+
+
+def test_a_download_takes_back_the_room_of_the_last_video(world):
+    gate, host = world()
+    conn, got = ask(gate, 0)
+    got.read(10)
+    gate.tidy(0)
+    assert gate.current[1] is not None                        # Kodi la lit : gardée
+    got.close()
+    conn.close()
+    source = gate.current[1]
+    assert wait(lambda: not source.readers)
+    gate.tidy(0)
+    assert gate.current[1] is None and source.blocks.file is None

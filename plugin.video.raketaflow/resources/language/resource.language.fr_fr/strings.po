@@ -3153,8 +3153,8 @@ msgid "GitHub app ID (Client ID)"
 msgstr "Identifiant de l'appli GitHub (Client ID)"
 
 msgctxt "#33340"
-msgid "Box sharing: GitHub ended this box’s access. Link it again (Link or manage my boxes…): the sharing code is not asked again"
-msgstr "Partage entre box : GitHub a coupé l’accès de cette box. Relie-la (Relier ou gérer mes box…) : le code de partage n’est pas redemandé"
+msgid "Sharing stopped by GitHub. Settings → « Link or manage my boxes… » (code kept)"
+msgstr "Partage coupé par GitHub. Réglages → « Relier ou gérer mes box… » (code gardé)"
 
 msgctxt "#33341"
 msgid "This box is no longer linked"
@@ -3197,8 +3197,8 @@ msgid "Show the sharing code"
 msgstr "Voir le code de partage"
 
 msgctxt "#33351"
-msgid "Box sharing: the sharing code was changed on another box. Link this box again: only the new code is asked"
-msgstr "Partage entre box : le code de partage a changé sur une autre box. Relie cette box : seul le nouveau code est demandé"
+msgid "Sharing code changed on another box: link this box again (only the new code is asked)"
+msgstr "Code de partage changé sur une autre box : relie celle-ci (seul le nouveau code est demandé)"
 
 msgctxt "#33352"
 msgid "This box is not linked: it needs the sharing code shown by your first box (Raketa Flow settings → Resume and memory → Link or manage my boxes… → Show the sharing code)."

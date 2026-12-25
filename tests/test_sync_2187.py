@@ -361,3 +361,124 @@ def test_an_access_without_end_is_never_renewed(tmp_path, monkeypatch, github):
     monkeypatch.setattr(sync.time, 'time', lambda: now)
     sync.pull(force=True)
     assert not _renewals(github) and sync.linked()
+
+
+# --- Relecture de la 2.23.1 -----------------------------------------------------------------------
+
+def test_a_full_box_does_not_waste_its_only_renewal(short, github, monkeypatch):
+    from raketa import store
+    real, full = store._write, [True]
+
+    def write(path, data):
+        if full[0]:
+            raise OSError(28, 'No space left on device')
+        return real(path, data)
+    monkeypatch.setattr(store, '_write', write)
+    short.clock[0] += 30000
+    with pytest.raises(sync.SyncError) as error:
+        sync._access()
+    assert not error.value.refused and not _renewals(github)      # rien demandé à GitHub
+    full[0] = False
+    assert sync._access() == 'tok-n2'
+
+
+def test_a_link_file_that_cannot_be_opened_once_changes_nothing(short, monkeypatch):
+    short.clock[0] += 30000
+    assert sync._access() == 'tok-n2'
+    import builtins
+    real = builtins.open
+
+    def busy(path, *args, **kwargs):
+        if str(path).endswith('link.json'):
+            raise OSError(24, 'Too many open files')
+        return real(path, *args, **kwargs)
+    sync._LINK_MEMO.clear()
+    monkeypatch.setattr(builtins, 'open', busy)
+    with pytest.raises(sync.SyncError):
+        sync.settings.get('sync_token')                            # jamais l'ancien, resté dans les réglages
+    sync.run_due('pull')
+    assert not sync._keep({'sync_token': 'x'}) and short.notices == []
+    monkeypatch.setattr(builtins, 'open', real)
+    assert sync.settings.get('sync_token') == 'tok-n2' and sync.settings.get('sync_refresh')
+
+
+def test_a_renewal_answered_after_unlinking_links_nothing(short, github, monkeypatch):
+    short.clock[0] += 30000
+
+    def answer(method, url, *args, **kwargs):
+        out = github(method, url, *args, **kwargs)
+        if url == sync.TOKEN_URL:
+            sync.unlink()                                         # « Délier » pendant la demande
+        return out
+    monkeypatch.setattr(sync, 'http', answer)
+    with pytest.raises(sync.SyncError):
+        sync._access()
+    assert not sync.settings.get('sync_token') and not sync.settings.get('sync_refresh')
+
+
+def test_a_gist_deleted_on_github_is_made_again_with_the_same_code(short, github):
+    code = short.box.get('sync_code')
+    github.gists.clear()
+    sync._drop_access(lost_at=1)
+    github.next_token = 'tok-b'
+    start, told = sync.start_login(), []
+    while sync.poll_login(start) is not True:
+        pass
+    assert sync.join_or_create(lambda attempt: '', told.append)
+    assert not told and short.box.get('sync_code') == code and len(github.gists) == 1
+    sync.note_link('k1', LINK % 1)
+    sync.push()
+    assert sync.unseal(next(iter(github.gists.values())), sync._secret()[0])['links']
+
+
+def test_the_day_the_access_was_cut_is_always_written(short, monkeypatch):
+    from raketa import kodi
+    monkeypatch.setattr(kodi, 'T', lambda n: '%s' if n == 33502 else 'T%d' % n)
+    sync._drop_access(lost_at=int(short.clock[0]))
+    sync.publish_state()
+    assert '/' in short.box.values['sync_state'] and ':' in short.box.values['sync_state']
+
+
+def test_a_link_file_that_is_forbidden_is_made_again(short, monkeypatch):
+    import builtins
+    real = builtins.open
+
+    def forbidden(path, mode='r', *args, **kwargs):
+        if str(path).endswith('link.json') and 'r' in mode:
+            raise PermissionError(13, 'Permission denied')
+        return real(path, mode, *args, **kwargs)
+    monkeypatch.setattr(builtins, 'open', forbidden)
+    sync._LINK_MEMO.clear()
+    assert sync._link() is None and sync._keep({'sync_token': 'tok-b'})
+    monkeypatch.setattr(builtins, 'open', real)
+    assert sync.settings.get('sync_token') == 'tok-b' and sync.linked()
+
+
+def test_a_passing_failure_while_relinking_never_asks_the_code_again(short, github, monkeypatch):
+    code, gist = short.box.get('sync_code'), next(iter(github.gists))
+    sync._drop_access(lost_at=1)
+    settings_put = sync.settings.put
+    settings_put('sync_token', 'tok-a')
+    down = [True]
+
+    def shaky(method, url, *args, **kwargs):
+        if down[0] and method == 'GET' and url.endswith('gists/' + gist):
+            raise sync.SyncError('HTTP 502', 502)
+        return github(method, url, *args, **kwargs)
+    monkeypatch.setattr(sync, 'http', shaky)
+    asked = []
+    with pytest.raises(sync.SyncError):
+        sync.join_or_create(lambda attempt: asked.append(attempt) or '', asked.append)
+    assert not asked and short.box.get('sync_code') == code
+    down[0] = False
+    assert sync.join_or_create(lambda attempt: asked.append(attempt) or '', asked.append) and not asked
+
+
+def test_a_full_box_still_waits_between_two_tries(short, github, monkeypatch):
+    from raketa import store
+    monkeypatch.setattr(store, '_write', lambda path, data: (_ for _ in ()).throw(OSError(28, 'full')))
+    short.clock[0] += 30000
+    now = int(short.clock[0])
+    assert sync.due(now) == 'pull'
+    sync.run_due('pull')                                          # aucune erreur ne sort
+    assert sync.due(now + 60) == '' and sync.due(now + 400) == 'pull'

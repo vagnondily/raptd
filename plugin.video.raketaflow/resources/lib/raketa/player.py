@@ -690,11 +690,13 @@ RESOLVING_LIMIT = 30     # s : vStream demande l'adresse à l'hébergeur (10 s p
 OPENING_LIMIT = 45       # s : le flux répond et s'ouvre (plusieurs langues sur un réseau lent : 15 à 30 s)
 
 
-def _wait_for_start(watcher, timeout, cancelled, outcome=None, on_wait=None, give_up=None):
+def _wait_for_start(watcher, timeout, cancelled, outcome=None, on_wait=None, give_up=None, before=False):
     """True dès que l'image arrive ; False si la source échoue, n'a pas de média ou traîne.
     outcome['slow'] : ni image ni échec dans le temps donné. Le lien n'est pas forcément mort.
     on_wait(secondes) : appelé pendant l'attente (la barre continue d'avancer).
-    give_up() : demandé une fois le flux ouvert ; True : inutile d'attendre l'image."""
+    give_up() : demandé une fois le flux ouvert ; True : inutile d'attendre l'image.
+    before : une vidéo jouait déjà (baisse de qualité). Tant que la nouvelle n'a pas commencé, ce que dit
+    le lecteur parle de l'ancienne : un lien mort restait 45 s à l'écran."""
     begin = time.time()
     idle_since = opened = None
     waited_for = ready = False
@@ -721,7 +723,8 @@ def _wait_for_start(watcher, timeout, cancelled, outcome=None, on_wait=None, giv
                 outcome['stopped'] = True      # touche Stop pendant l'ouverture : on n'enchaîne pas
             _note_slow(outcome, opened, now)
             return False                       # sinon : lien mort, source suivante
-        if opened is None and (watcher.begun or xbmc.getCondVisibility('Player.HasMedia')):
+        ours = watcher.begun or not before
+        if opened is None and (watcher.begun or ours and xbmc.getCondVisibility('Player.HasMedia')):
             opened = now
         if not ready and opened is not None and xbmc.getCondVisibility('Player.HasVideo'):
             ready = True                       # flux ouvert, la mémoire se remplit : il va démarrer
@@ -737,7 +740,7 @@ def _wait_for_start(watcher, timeout, cancelled, outcome=None, on_wait=None, giv
             if outcome is not None:
                 outcome['slow'] = True
             return False
-        busy = xbmc.getCondVisibility(kodi.KODI_WAITING + ' | Player.HasMedia | Player.Caching')
+        busy = xbmc.getCondVisibility(kodi.KODI_WAITING + (' | Player.HasMedia | Player.Caching' if ours else ''))
         # Plus rien ne se passe depuis 4 s (l'hébergeur n'a rien donné) : source suivante. Kodi a déjà
         # attendu vStream, puis plus rien : la réponse est « pas de vidéo », 2 s suffisent.
         if not busy and (waited_for or now - begin > 5) and (opened is not None or not _hidden_wait()):
@@ -962,7 +965,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
                                                                 source_lang=cand.get('lang') or '',
                                                                 source_host=hoststats.host_key(cand),
                                                                 source_label=T(33321) % sources.describe(cand))))
-        began = time.time()
+        began, before = time.time(), False
         if not state['resolved']:
             xbmcplugin.setResolvedUrl(handle, True, item)
             state['resolved'] = True
@@ -973,21 +976,30 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
                     state['stuck'] = True
                 return False
             hold_remote(before_play=True)
-            began = time.time()
+            began, before = time.time(), kodi.playing_video()
             watcher.play(path, item)
         # Un hébergeur qui démarre d'habitude en 4 s n'a pas besoin de 30 s d'attente.
         wait = hoststats.wait_for(host_stats, hoststats.host_key(cand), timeout)
         waited = {}
-        started = _wait_for_start(watcher, wait, dialog.iscanceled, waited, on_wait, probe.refused)
+        # (une vidéo joue encore : la vérification porterait sur elle, pas sur la nouvelle)
+        started = _wait_for_start(watcher, wait, dialog.iscanceled, waited, on_wait,
+                                  None if before else probe.refused, before)
         if not _still_mine():
             state['back'] = True               # rien à arrêter ni à noter : la suite n'est plus à lui
             return False
-        if (started or waited.get('opened')) and not dialog.iscanceled() and probe.refused(dialog.iscanceled):
+        if (started or waited.get('opened') and not before) and not dialog.iscanceled() \
+                and probe.refused(dialog.iscanceled):
             # Hébergeur nouveau qui n'accepte qu'une connexion : avancer bloquerait 20 s. Relancée tout de
             # suite par le relais, encore sous l'écran de chargement ; ensuite, elle part directement ainsi.
             kodi.log('Une seule connexion acceptée : la vidéo passe par le relais (%s)' % sources.describe(cand))
             _stop_current(settle=True)
             return attempt(cand, at, probe.url)
+        if started and dialog.iscanceled():
+            state['back'] = True               # Retour pendant cette vérification : la vidéo s'arrête aussi
+            if _still_mine():
+                clear_loading()
+                _abandon_opening()
+            return False
         if started:
             hoststats.record(cand, True, time.time() - began)
             kodi.log('Démarrage en %.1f s : %s' % (time.time() - began, sources.describe(cand)))
@@ -1242,10 +1254,11 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
     cached = cache.get(key, SOURCES_MAX_AGE) if key and not fresh else None
     pref = show_pref({'show_key': _show_key_of_work(work)})
     near = pref.get('site', '') if pref.get('kind') == 'link' else ''
+    before = None
     if cached and same_site and near and cached.get('near') != near \
             and not any(linkpref.same_site(c.get('site'), pref) for c in cached.get('ranked') or []):
         kodi.log('%s : recherche refaite, sur le site de l\'épisode en cours' % work.title)
-        cached = None
+        before, cached = cached, None
     if cached and cached.get('ranked'):
         # Sources signalées « Mauvaise source » (ici ou sur une autre box) : jamais reprises, quel
         # que soit le chemin (lecture, suite préparée, changement de qualité, reconnexion).
@@ -1261,6 +1274,11 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
                                                     should_stop=should_stop, progress=search_progress,
                                                     texts=(T(32322), T(32323), T(32935), T(32325)),
                                                     near=pref if near else None)
+    if not ranked and before:
+        # Rien cette fois (réseau, vStream) : les liens déjà prêts d'un autre site servent encore.
+        ranked = without_bad(rerank(before.get('ranked') or []), key)
+        return linkpref.same_kind_first(ranked, pref), before.get('results', []), before.get('dropped', 0), True
+    ranked = linkpref.same_kind_first(ranked, pref)      # ceux qui seront essayés d'abord : vérifiés d'abord
     if check and ranked and kodi.setting_bool('check_links', True) and not should_stop():
         progress(T(32306), SEARCH_SHARE + 3)
         linkcheck.check_all(ranked[:CHECK_TOP], budget=5.0, online=lambda: not _offline())
@@ -1514,7 +1532,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
         if mine and kodi.setting_int('elementum_fallback', 0) != 2:
             known = mine                        # déjà lu ici en torrent (animés surtout) : sans recherche
         elif kodi.setting_int('elementum_fallback', 0) == 0:
-            known = _shared_torrent(work_info)
+            known = _shared_torrent_first(work_info)
     if known:
         # Ce titre a déjà joué en torrent (ici, ou sur une autre box quand vStream n'avait rien) :
         # tout de suite, sans recherche. S'il ne démarre plus, la recherche normale suit.
@@ -3069,8 +3087,11 @@ def _same_site_ready(key, info, pref):
     if not pref.get('site') or linkpref.same_site(info.get('site'), pref):
         return False
     ready = (source_cache().get(key, SOURCES_MAX_AGE) or {}).get('ranked') or []
+    checked = kodi.setting_bool('check_links', True)
     return any(linkpref.same_site(c.get('site'), pref) and c.get('alive') != linkpref.DEAD
+               and (c.get('alive') or not checked)          # (jamais vérifié : pas mieux que le lien partagé)
                and not c.get('below_min') and not linkpref.other_language(c, pref)
+               and (pref.get('chosen') or not c.get('foreign'))    # du français ailleurs vaut mieux
                for c in without_bad(ready, key))
 
 
@@ -3124,6 +3145,19 @@ def _shared_torrent(work_info):
     if _fits_here(dict(entry, cam=cam), 'vo'):
         return entry
     return None
+
+
+def _shared_torrent_first(work_info):
+    """Torrent d'une autre box, lancé avant toute recherche. Pas si l'épisode d'avant jouait par un
+    lien et que ce site est déjà prêt, ou que le torrent n'annonce pas cette langue : il reste alors
+    en secours, quand vStream n'a rien."""
+    known = _shared_torrent(work_info)
+    pref = show_pref(work_info) if known else {}
+    if pref.get('kind') == 'link' and (
+            _same_site_ready(work_info.get('key'), {}, pref)
+            or linkpref.other_language(dict(known, lang=known.get('lang') or 'vo'), pref)):
+        return None
+    return known
 
 
 JOB_INFO = 'raketa.job.%s'          # titre et position donnés par le service
@@ -3266,8 +3300,16 @@ def reconnect(info, position, outcome=None):
     ranked = ((source_cache().get(key, 24 * 3600) or {}).get('ranked') or []) if key else []
     ranked = without_bad(ranked, key)    # jamais une source signalée « Mauvaise source »
     current = info.get('source')
-    first = [c for c in ranked if c.get('path') == current] or (
-        [{'path': current, 'host': info.get('source_host', '')}] if current else [])
+    first = [c for c in ranked if c.get('path') == current]
+    if current and not first:                # lien retenu ou partagé : pas de recherche récente
+        saved = resume_store().get(key) or {} if key else {}
+        known = saved.get('last_source_info') if saved.get('last_source') == current else None
+        first = [dict(known or {}, path=current)]
+        first[0].setdefault('host', info.get('source_host', ''))
+        if info.get('source_lang'):
+            first[0].setdefault('lang', info['source_lang'])
+        if '://' not in current:
+            first[0]['offline'] = True       # vidéo téléchargée : ni « lien retenu » ni habitude de la série
     others = [c for c in ranked if c.get('path') != current]
     if not first + others:
         return False
