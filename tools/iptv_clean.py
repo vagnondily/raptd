@@ -9,11 +9,14 @@ doublon, rangées comme sur la box (Madagascar en tête), et écrit dans --out :
   raketa-mg.m3u      seulement Madagascar
   raketa-tested.json chaque chaîne testée (empreinte de son adresse) : morte, ou qualité si elle
                      marche. La box ne reteste pas ces chaînes quand elles sont dans ses listes.
-  report.json        chiffres, sources, chaînes malgaches trouvées ou absentes
+  report.json        chiffres, sources, chaînes malgaches trouvées ou absentes, directs YouTube officiels
   README.md          la même chose, à lire sur GitHub
 
 Chaque chaîne porte raketa-checked="AAAA-MM-JJ" : la box sait qu'elle a déjà été testée et
 peut la publier tout de suite, sans tout retester (réglage « Retester la liste Raketa Flow »).
+
+Les directs YouTube officiels (plugin://…?a=yt_live, iptv/sources/madagascar-officiel.m3u) sont toujours
+gardés : la box demande l'adresse du direct au moment du clic. Le rapport dit seulement s'ils émettaient.
 
 Usage : python3 tools/iptv_clean.py --out out [--workers 48] [--timeout 10] [--max 4000]
 """
@@ -31,7 +34,7 @@ import unicodedata
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'plugin.video.raketaflow', 'resources', 'lib'))
 
-from raketa import iptv, iptvorg  # noqa: E402
+from raketa import iptv, iptvorg, ytlive  # noqa: E402
 
 RAW = 'https://raw.githubusercontent.com/vagnondily/raptd/iptv-list/'
 
@@ -163,8 +166,10 @@ def collect(config, patterns, reference, read=read_source, homonyms=()):
         for channel in found:
             if channel['url'] in seen:
                 continue
+            if iptv.official(channel) and not source.get('official'):
+                continue              # seules nos listes, tenues à la main, donnent des directs YouTube
             seen.add(channel['url'])
-            if blocked(channel, patterns):
+            if not iptv.official(channel) and blocked(channel, patterns):
                 removed.append(channel['name'])
                 continue
             channel.setdefault('attrs', {})
@@ -189,19 +194,49 @@ def collect(config, patterns, reference, read=read_source, homonyms=()):
     return channels, report, sorted(set(removed), key=str.lower), guides
 
 
+def squeezed(name):
+    """« Real TV » et « RealTV » -> « realtv »."""
+    return re.sub(r'[^a-z0-9+]', '', plain(name))
+
+
+def official_lives(channels, check=ytlive.live_state):
+    """Directs YouTube officiels de la liste : en direct cette nuit ('yes', 'no'), ou 'unknown' si YouTube
+    n'a pas répondu au serveur de GitHub. Un simple relevé : aucun n'est retiré."""
+    found = []
+    for channel in channels:
+        if iptv.official(channel):
+            channel_id = iptv.yt_live_id(channel['url'])
+            try:
+                state = check(channel_id)
+            except Exception:
+                state = 'unknown'
+            found.append({'name': channel['name'], 'id': channel_id, 'live': state,
+                          'always': (channel.get('attrs') or {}).get('raketa-live') == 'always'})
+    return found
+
+
 def madagascar_status(kept, reference, patterns):
     """Chaînes du CSV : trouvées dans la liste, absentes, ou payantes (jamais ajoutées)."""
-    keys = set(iptv.channel_key(c['name']) for c in kept if iptvorg.country_of(c) == 'mg')
+    local = [c for c in kept if iptvorg.country_of(c) == 'mg']
+    keys = set(iptv.channel_key(c['name']) for c in local)
+    # « Real TV Madagascar » est la « Real TV » du CSV : son tvg-id (RealTV.mg) le dit.
+    ids = set(squeezed(re.sub(r'\.mg$', '', (c.get('attrs') or {}).get('tvg-id', '').split('@')[0]))
+              for c in local) - {''}
     found, missing, pay = [], [], []
     for row in reference:
         if blocked({'name': row['name']}, patterns) or 'canal+' in plain(row['network']):
             pay.append(row['name'])
-        elif iptv.channel_key(row['name']) in keys:
+        elif iptv.channel_key(row['name']) in keys or squeezed(row['name']) in ids:
             found.append(row['name'])
         else:
             missing.append(row['name'])
     unique = lambda names: sorted(set(names), key=str.lower)
     return {'found': unique(found), 'missing': unique(missing), 'pay_excluded': unique(pay)}
+
+
+def proven(stats):
+    """Chaînes gardées parce que leur flux marche : sans les directs YouTube, gardés quoi qu'il arrive."""
+    return int(stats.get('kept') or 0) - int(stats.get('official') or 0)
 
 
 def readme(report):
@@ -218,8 +253,9 @@ def readme(report):
         '| Toutes les chaînes | %sraketa-clean.m3u |' % RAW,
         '| Madagascar seulement | %sraketa-mg.m3u |' % RAW,
         '',
-        '**%d chaînes qui marchent** sur %d testées (%d dans les listes, %d payantes retirées).' % (
-            stats['kept'], stats['tested'], stats['total_in_sources'], len(report['pay_removed'])),
+        '**%d chaînes qui marchent** sur %d testées (%d dans les listes, %d payantes retirées)%s.' % (
+            proven(stats), stats['tested'], stats['total_in_sources'], len(report['pay_removed']),
+            ', et %d directs officiels sur YouTube' % stats['official'] if stats.get('official') else ''),
         '',
         'Qualité : %s.' % (', '.join('%s %d' % (q, n) for q, n in sorted(stats['by_quality'].items())) or '—'),
         '',
@@ -240,9 +276,16 @@ def readme(report):
         '',
         'Payantes, jamais ajoutées : %s' % (', '.join(report['madagascar']['pay_excluded']) or '—'),
         '',
-        '## Groupes',
-        '',
     ]
+    if report.get('official'):
+        says = {'yes': 'oui', 'no': 'non'}
+        lines += ['### Directs officiels sur YouTube', '',
+                  'Toujours gardés, jamais testés comme un flux : la box demande l\'adresse du direct à YouTube au',
+                  'moment du clic.', '', '| Chaîne | Diffuse | En direct cette nuit |', '| --- | --- | --- |']
+        lines += ['| %s | %s | %s |' % (c['name'], '24 h/24' if c['always'] else 'à certaines heures',
+                                        says.get(c['live'], 'YouTube n\'a pas répondu')) for c in report['official']]
+        lines.append('')
+    lines += ['## Groupes', '']
     lines += ['- %s : %d' % (group, count) for group, count in report['groups']]
     lines += ['', '## Sources', '', '| Liste | Chaînes | Ajoutées | Lue depuis | Erreur |', '| --- | --- | --- | --- | --- |']
     for source in report['sources']:
@@ -266,7 +309,7 @@ def group_counts(channels):
 
 
 def build(config, patterns, reference, out, workers=48, timeout=10, limit=None, today=None,
-          read=read_source, test=None, log=print, homonyms=None):
+          read=read_source, test=None, log=print, homonyms=None, live=ytlive.live_state):
     today = today or time.strftime('%Y-%m-%d', time.gmtime())
     favourites = config.get('favourite_countries') or ['mg']
     lang = config.get('lang') or 'fr'
@@ -276,6 +319,10 @@ def build(config, patterns, reference, out, workers=48, timeout=10, limit=None, 
     log('%d chaînes dans les listes, %d payantes retirées' % (len(channels), len(removed)))
     limit = config.get('max_test', 4000) if limit is None else limit
     ordered, skipped = iptvorg.test_order(channels, favourites, lang, limit)
+    lives = official_lives(ordered, live)
+    for channel in ordered:
+        if iptv.official(channel):
+            channel['probe'] = iptv.probe(channel)       # sans réseau : jamais testé comme un flux
     step = max(1, len(ordered) // 20)
     iptv.probe_all(ordered, timeout=timeout, workers=workers, test=test,
                    progress=lambda done, total: log('  %d/%d testées' % (done, total)) if done % step == 0 else None)
@@ -291,15 +338,16 @@ def build(config, patterns, reference, out, workers=48, timeout=10, limit=None, 
     iptv.write_m3u(kept, os.path.join(out, 'raketa-clean.m3u'), epg)
     mg = [c for c in kept if iptvorg.country_of(c) == 'mg']
     iptv.write_m3u(mg, os.path.join(out, 'raketa-mg.m3u'), epg)
-    tested = iptv.tested_index(ordered, today)
+    tested = iptv.tested_index([c for c in ordered if not iptv.official(c)], today)
     with io.open(os.path.join(out, 'raketa-tested.json'), 'w', encoding='utf-8') as handle:
         json.dump(tested, handle, separators=(',', ':'))
-    stats = iptv.summary(ordered, kept)
+    stats = iptv.summary([c for c in ordered if not iptv.official(c)], kept)
+    stats['official'] = len([c for c in kept if iptv.official(c)])
     stats['total_in_sources'] = len(channels)
     stats['not_tested'] = len(skipped)
     report = {'date': today, 'time': int(time.time()), 'stats': stats, 'sources': sources, 'epg': epg,
               'pay_removed': removed, 'groups': group_counts(kept),
-              'madagascar': madagascar_status(kept, reference, patterns),
+              'madagascar': madagascar_status(kept, reference, patterns), 'official': lives,
               'urls': {'all': RAW + 'raketa-clean.m3u', 'mg': RAW + 'raketa-mg.m3u',
                        'tested': RAW + 'raketa-tested.json'}}
     with io.open(os.path.join(out, 'report.json'), 'w', encoding='utf-8') as handle:
@@ -325,8 +373,7 @@ def previous_report(url=RAW + 'report.json'):
 def too_small(report, before, today=None):
     """Nuit ratée (sources en panne, réseau de GitHub coupé) : la liste a perdu presque la moitié de ses
     chaînes d'un coup. Celle d'avant reste publiée ; après 3 jours, la nouvelle passe quand même."""
-    count = int(((before or {}).get('stats') or {}).get('kept') or 0)
-    if report['stats']['kept'] >= MIN_SHARE * count:
+    if proven(report['stats']) >= MIN_SHARE * proven((before or {}).get('stats') or {}):
         return False
     try:
         day = calendar.timegm(time.strptime(before.get('date') or '', '%Y-%m-%d'))
@@ -355,7 +402,8 @@ def main(argv=None):
         print('Seulement %d chaînes (%d dans la liste publiée) : la liste publiée reste.'
               % (report['stats']['kept'], before['stats']['kept']))
         return 1
-    return 0 if report['stats']['kept'] else 1
+    # Les directs YouTube sont là même quand GitHub n'a rien pu tester : ils ne font pas une liste.
+    return 0 if proven(report['stats']) > 0 else 1
 
 
 if __name__ == '__main__':

@@ -72,7 +72,8 @@ def filter_m3u(text, hidden=(), countries=(), keep=(), dead=(), home=()):
         if info['key'] in keep:
             out.extend(block)
             continue
-        if dead and info['country'] not in home and iptv.url_key(block_url(block)) in dead:
+        url = block_url(block)
+        if dead and info['country'] not in home and iptv.url_key(url) in dead and not iptv.yt_live_id(url):
             continue                     # ne marche pas depuis cette box (retestée dans 3 jours)
         if info['key'] not in hidden and (not countries or info['country'] in countries):
             out.extend(block)

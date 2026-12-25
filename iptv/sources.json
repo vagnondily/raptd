@@ -1,10 +1,11 @@
 {
-  "comment": "Listes publiques lues chaque jour par tools/iptv_clean.py. « file » : copie locale utilisée si l'adresse ne donne pas une liste M3U. « country » : pays donné aux chaînes de la liste qui n'en ont pas.",
+  "comment": "Listes publiques lues chaque jour par tools/iptv_clean.py. « file » : copie locale utilisée si l'adresse ne donne pas une liste M3U. « country » : pays donné aux chaînes de la liste qui n'en ont pas. « official » : liste tenue à la main dans ce dépôt, ses directs YouTube officiels sont toujours gardés.",
   "favourite_countries": ["mg"],
   "lang": "fr",
   "max_test": 6000,
   "epg": "",
   "sources": [
+    {"name": "Madagascar · officielles", "file": "iptv/sources/madagascar-officiel.m3u", "country": "mg", "official": true},
     {"name": "iptv-org · Madagascar", "url": "https://iptv-org.github.io/iptv/countries/mg.m3u", "country": "mg"},
     {"name": "iptv-org · France", "url": "https://iptv-org.github.io/iptv/countries/fr.m3u", "country": "fr"},
     {"name": "iptv-org · Afrique", "url": "https://iptv-org.github.io/iptv/regions/afr.m3u"},

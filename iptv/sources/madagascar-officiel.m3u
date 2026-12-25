@@ -1,0 +1,16 @@
+#EXTM3U
+# Chaînes malgaches officielles et gratuites (liste tenue à la main, lue en premier chaque nuit).
+# TVM : flux direct, testé chaque nuit comme les autres et retiré s'il ne répond pas.
+# Les autres diffusent en direct sur leur chaîne YouTube officielle : l'adresse du direct change à
+# chaque émission, Raketa Flow la demande à YouTube au moment du clic (?a=yt_live, raketa/ytlive.py).
+# raketa-live="always" : diffuse 24 h/24 d'après la chaîne ; "sometimes" : seulement à certaines heures.
+#EXTINF:-1 tvg-id="TVM.mg" tvg-country="MG" tvg-logo="https://i.imgur.com/YOgAWsP.png" group-title="Madagascar",TVM
+https://uvotv-aniview.global.ssl.fastly.net/hls/live/2120686/tvmmadagascar/playlist.m3u8
+#EXTINF:-1 tvg-id="VivaMadagascar.mg" tvg-country="MG" tvg-logo="https://i.imgur.com/G4wslmd.png" raketa-live="always" group-title="Madagascar",Viva Madagascar
+plugin://plugin.video.raketaflow/?a=yt_live&id=UCxjA5_vnrzATgAuy5yv749A
+#EXTINF:-1 tvg-id="MBS.mg" tvg-country="MG" tvg-logo="https://i.imgur.com/nez2SP8.png" raketa-live="sometimes" group-title="Madagascar",MBS TV
+plugin://plugin.video.raketaflow/?a=yt_live&id=UCj8IDT_XOQBje1L5SmAn1Zw
+#EXTINF:-1 tvg-id="RealTV.mg" tvg-country="MG" tvg-logo="https://i.imgur.com/BD6O157.png" raketa-live="sometimes" group-title="Madagascar",Real TV Madagascar
+plugin://plugin.video.raketaflow/?a=yt_live&id=UC05gqN4aAxZBJBrjPvc340Q
+#EXTINF:-1 tvg-id="RTVYahoshuah.mg" tvg-country="MG" tvg-logo="https://i.ibb.co/0mq5NXQ/log.png" raketa-live="sometimes" group-title="Madagascar",RTV Yahoshuah
+plugin://plugin.video.raketaflow/?a=yt_live&id=UCcFeZJVvexIMNaqIWftCD3w

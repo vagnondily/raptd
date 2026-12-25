@@ -3815,3 +3815,19 @@ msgstr "Listes que j’ai aimées sur Trakt"
 msgctxt "#33512"
 msgid "%d titles"
 msgstr "%d titres"
+
+msgctxt "#33513"
+msgid "Elementum is still downloading its program (about 45 MB). Raketa Flow will check again by itself, or press this button later."
+msgstr "Elementum télécharge encore son programme (environ 45 Mo). Raketa Flow vérifiera à nouveau tout seul, ou rappuie sur ce bouton plus tard."
+
+msgctxt "#33520"
+msgid "%s is not live right now"
+msgstr "%s n’est pas en direct en ce moment"
+
+msgctxt "#33521"
+msgid "YouTube did not send the live stream of %s. Try again in a moment"
+msgstr "YouTube n’a pas donné le direct de %s. Réessaie dans un instant"
+
+msgctxt "#33522"
+msgid "This channel"
+msgstr "Cette chaîne"

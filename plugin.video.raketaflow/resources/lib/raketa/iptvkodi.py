@@ -522,7 +522,7 @@ def _iptv_scan(background=False, interactive=False):
         probed = max(0, sum(1 for c in unique if 'probe' in c) - verified)
         if not xbmcgui.Dialog().yesno(kodi.NAME, T(32606) % (probed, max(0, total - verified))):
             return False
-    if not kept:
+    if not kept or iptv.only_official(kept, [c for c in unique if 'probe' in c], minimum=20):
         clear_checkpoint()
         screen.close()
         tv_gate()
@@ -1017,7 +1017,7 @@ def quick_update(force=False, interactive=False):
         ready.append(channel)
     if gone_here:
         kodi.log('Liste Raketa Flow : %d chaînes mortes sur cette box écartées' % gone_here)
-    if not ready:
+    if not ready or iptv.only_official(ready, found):
         kodi.log('Liste Raketa Flow : aucune chaîne vérifiée récemment, analyse complète nécessaire')
         return None if found or not own else _note_checked(report) or False
     ready, _ = iptvorg.test_order(ready, favourites, lang, ready_cap(), favourite_names=starred)
@@ -1315,7 +1315,10 @@ def check_channel(name, timeout=OPEN_PROBE_TIMEOUT):
 
 def protected_channel(channel, favourites=None, starred=None):
     """Chaîne principale ★ ou d'un pays favori (Madagascar) : jamais retirée sur un seul échec,
-    elle est retestée à chaque analyse (une chaîne locale peut avoir une panne passagère)."""
+    elle est retestée à chaque analyse (une chaîne locale peut avoir une panne passagère). Un direct
+    officiel sur YouTube ne l'est pas non plus : la chaîne n'émet peut-être pas à cette heure-ci."""
+    if iptv.official(channel):
+        return True
     from . import tvfav
     if favourites is None or starred is None:
         favourites, _, starred = _order_prefs()
@@ -1400,7 +1403,7 @@ def skip_known(channels, tested, dead, favourites=(), starred=()):
         return bool(starred_keys) and name_key(channel.get('name')) in starred_keys
 
     def local(channel):
-        return mine(channel) or iptvorg.country_of(channel) in countries
+        return mine(channel) or iptv.official(channel) or iptvorg.country_of(channel) in countries
     # Chaînes de la liste Raketa Flow : déjà jugées par GitHub, mais mortes depuis cette box (bloquées
     # ici) : écartées avant le choix entre adresses, pour qu'une autre adresse de la chaîne soit prise.
     before = len(channels)

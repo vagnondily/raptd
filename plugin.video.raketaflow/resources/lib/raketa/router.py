@@ -824,6 +824,46 @@ def play_channel(channel_id, name=''):
         kodi.jsonrpc('Player.Open', {'item': {'channelid': int(channel_id)}})
 
 
+TV_TOLD = 'raketa.tv.told'       # heure : Raketa Flow vient de dire pourquoi la chaîne ne s'ouvre pas (service)
+
+
+def _live_name(channel_id):
+    """Nom d'une chaîne « direct YouTube » dans la liste de la TV ('' si elle n'y est plus)."""
+    from . import iptv, iptvkodi, tvtools
+    try:
+        for channel in iptv.parse_m3u(iptvkodi._read_text(tvtools.all_path()) or ''):
+            if iptv.yt_live_id(channel['url']) == channel_id:
+                return channel['name'].lstrip(u'\u2605 ').strip()
+    except Exception as error:                      # le nom ne sert qu'au message
+        kodi.log('Nom de la chaîne : %s' % error, xbmc.LOGDEBUG)
+    return ''
+
+
+def play_live(handle, channel_id):
+    """Chaîne TV diffusée sur YouTube (Viva Madagascar, MBS…) : l'adresse du direct est demandée à YouTube
+    maintenant, et Kodi la lit comme les autres chaînes HLS (son propre lecteur, sans module en plus).
+    Réponse à Kodi en 15 s au plus, direct ou pas."""
+    from . import iptv, ytlive
+    if handle < 0:
+        # Ouverte sans que Kodi attende d'adresse (raccourci du skin) : il la redemande lui-même.
+        if ytlive.valid_channel(channel_id):
+            kodi.jsonrpc('Player.Open', {'item': {'file': iptv.YT_LIVE_URL % channel_id}})
+        return
+    found = ytlive.resolve_within(channel_id)
+    if found['hls']:
+        item = xbmcgui.ListItem(path=found['hls'])
+        item.setMimeType('application/vnd.apple.mpegurl')
+        item.setContentLookup(False)
+        kodi.log('Direct YouTube %s : %s' % (channel_id, found['title'] or found['video_id']))
+        xbmcplugin.setResolvedUrl(handle, True, item)
+        return
+    name = _live_name(channel_id) or found['author'] or T(33522)
+    kodi.log('Direct YouTube %s (%s) : pas d\'adresse (%s)' % (channel_id, name, found['status']))
+    # Avant la réponse à Kodi : le service ne doit ni compter une panne de la TV, ni ajouter son message.
+    kodi.HOME.setProperty(TV_TOLD, '%.0f' % time.time())
+    player._fail(handle, T(33520 if found['status'] == ytlive.OFFLINE else 33521) % name)
+
+
 def list_suggestions(handle, query):
     """Rangée de propositions du clavier : affiches TMDb, ou dernières recherches."""
     from . import suggest
@@ -1028,7 +1068,7 @@ def _run(argv, handle, params):
     widget = params.get('w') == '1'
     if widget and handle >= 0 and len(argv) > 2:
         _ROW.update(path='?' + argv[2].lstrip('?'), count=0)
-    if handle >= 0 and not widget and not action.startswith('info_') and action not in ('play', 'choose'):
+    if handle >= 0 and not widget and not action.startswith('info_') and action not in ('play', 'choose', 'yt_live'):
         _opening(action == 'person' and params.get('b') or '1')
     kodi.log('action=%s handle=%s' % (action or 'root', handle), xbmc.LOGDEBUG)
     if action in AFTER_SETTINGS and not close_settings():
@@ -1099,6 +1139,8 @@ def _run(argv, handle, params):
             open_page(params)
     elif action == 'tv':
         play_channel(params.get('id', ''), params.get('n', ''))
+    elif action == 'yt_live':
+        play_live(handle, params.get('id', ''))
     elif action == 'tv_fav':
         from . import tvfav
         tvfav.toggle(params.get('n', ''), params.get('i', ''))

@@ -3815,3 +3815,19 @@ msgstr ""
 msgctxt "#33512"
 msgid "%d titles"
 msgstr ""
+
+msgctxt "#33513"
+msgid "Elementum is still downloading its program (about 45 MB). Raketa Flow will check again by itself, or press this button later."
+msgstr ""
+
+msgctxt "#33520"
+msgid "%s is not live right now"
+msgstr ""
+
+msgctxt "#33521"
+msgid "YouTube did not send the live stream of %s. Try again in a moment"
+msgstr ""
+
+msgctxt "#33522"
+msgid "This channel"
+msgstr ""

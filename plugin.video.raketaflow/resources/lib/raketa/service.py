@@ -455,6 +455,8 @@ class Service(object):
         (3 jours) ; internet coupé, on le dit ; sinon on dit clairement que le flux est en panne.
 
         checked : (chaîne, résultat du test) déjà fait pendant l'ouverture (chaîne arrêtée tôt)."""
+        if _already_told():
+            return                       # direct YouTube pas commencé : déjà dit, et la TV n'y est pour rien
         from . import iptvkodi
         name = _channel_name(channel)     # numéro (lecture) ou nom (page TV) : toujours le nom
         restart, distinct, count = False, set(), 0
@@ -1768,6 +1770,22 @@ def _internet_ok(timeout=6):
         iptv.fetch(INTERNET_CHECK, timeout, max_bytes=256)
         return True
     except Exception:
+        return False
+
+
+TOLD_FOR = 10                   # s : le message de Raketa Flow (router.TV_TOLD) vaut pour cet échec-là
+
+
+def _already_told(now=None):
+    """Raketa Flow vient de répondre à Kodi qu'une chaîne « direct YouTube » n'émet pas, et l'a dit à
+    l'écran : pas de second message, et trois chaînes hors antenne ne relancent pas la TV."""
+    told = kodi.HOME.getProperty('raketa.tv.told')
+    if not told:
+        return False
+    kodi.HOME.clearProperty('raketa.tv.told')        # vaut pour un seul échec
+    try:
+        return abs((now or time.time()) - float(told)) < TOLD_FOR
+    except ValueError:
         return False
 
 

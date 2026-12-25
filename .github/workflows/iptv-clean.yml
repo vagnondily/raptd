@@ -19,6 +19,7 @@ on:
       - 'tools/iptv_clean.py'
       - 'plugin.video.raketaflow/resources/lib/raketa/iptv.py'
       - 'plugin.video.raketaflow/resources/lib/raketa/iptvorg.py'
+      - 'plugin.video.raketaflow/resources/lib/raketa/ytlive.py'
 
 permissions:
   contents: write

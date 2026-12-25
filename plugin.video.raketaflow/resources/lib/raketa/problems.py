@@ -147,7 +147,7 @@ def report(action, params, handle):
         import xbmcgui
         import xbmcplugin
         try:
-            if action in ('play', 'page_play', 'choose', 'tv'):
+            if action in ('play', 'page_play', 'choose', 'tv', 'yt_live'):
                 xbmcplugin.setResolvedUrl(handle, False, xbmcgui.ListItem())
             else:
                 xbmcplugin.endOfDirectory(handle, succeeded=False, cacheToDisc=False)

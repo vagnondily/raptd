@@ -122,6 +122,31 @@ def testable(url):
     return not re.match(r'^[a-z][a-z0-9+.-]*://', lower)
 
 
+# Direct officiel d'une chaîne sur YouTube (Viva Madagascar, MBS…) : Raketa Flow demande l'adresse du
+# direct à YouTube au moment du clic (router « yt_live », ytlive.py). Rien à tester d'avance.
+YT_LIVE_URL = 'plugin://plugin.video.raketaflow/?a=yt_live&id=%s'
+_YT_LIVE = re.compile(r'^plugin://plugin\.video\.raketaflow/\?a=yt_live&id=(UC[\w-]{22})\Z', re.ASCII)
+
+
+def yt_live_id(url):
+    """Identifiant de la chaîne YouTube d'une adresse « yt_live », sinon ''."""
+    match = _YT_LIVE.match((url or '').strip())
+    return match.group(1) if match else ''
+
+
+def official(channel):
+    """Direct officiel sur YouTube : jamais testé, jamais retiré ni renommé par les filtres (une chaîne
+    qui n'émet pas à cette heure-ci n'est pas une chaîne morte)."""
+    return bool(yt_live_id(channel.get('url')))
+
+
+def only_official(kept, others, minimum=1):
+    """Il ne reste que des directs YouTube (toujours gardés) alors qu'il y avait `minimum` autres chaînes au
+    moins : liste trop ancienne ou connexion en cause, la TV d'avant vaut mieux que ces quelques chaînes."""
+    return (all(official(c) for c in kept)
+            and sum(1 for c in others if not official(c)) >= minimum)
+
+
 class Halted(IOError):
     """Téléchargement abandonné : Kodi se ferme."""
 
@@ -359,6 +384,9 @@ def checked_probe(channel, now=None):
     son résultat est repris tel quel, la box n'a pas à la retester. None si elle doit l'être."""
     attrs = channel.get('attrs') or {}
     day = attrs.get('raketa-checked') or ''
+    if official(channel):             # direct YouTube officiel : rien à tester, même sur une vieille liste
+        return {'ok': True, 'kind': 'untested', 'height': None, 'bandwidth': 0, 'speed': None,
+                'latency': None, 'error': '', 'checked': day or 'officiel'}
     try:
         checked = time.mktime(time.strptime(day, '%Y-%m-%d'))
     except (ValueError, OverflowError):
@@ -398,7 +426,7 @@ def known_results(channels, dead=(), alive=None, day='', protect=lambda channel:
     alive = alive or {}
     kept, dropped = [], 0
     for channel in channels:
-        if 'probe' in channel or protect(channel):
+        if 'probe' in channel or official(channel) or protect(channel):
             kept.append(channel)
             continue
         key = url_key(channel.get('url'))
@@ -423,9 +451,14 @@ def _better(a, b):
 
 
 def select(channels, min_height=0, keep_unknown=True, dedupe=True, keep_failed=False):
-    """Garde les chaînes qui marchent, assez nettes, sans doublon."""
+    """Garde les chaînes qui marchent, assez nettes, sans doublon. Un direct officiel sur YouTube reste
+    toujours, et passe devant les autres adresses de la même chaîne."""
     kept = []
     for channel in channels:
+        if official(channel):
+            channel.setdefault('probe', checked_probe(channel))
+            kept.append(channel)
+            continue
         result = channel.get('probe') or {}
         if not result.get('ok') and not keep_failed:
             continue
@@ -443,12 +476,17 @@ def select(channels, min_height=0, keep_unknown=True, dedupe=True, keep_failed=F
         country = channel_country(channel)
         group = next((g for g in by_name.get(name, ())
                       if not country or not g['country'] or g['country'] == country), None)
+        if group is not None and official(channel) and official(group['channel']):
+            group = None                      # deux directs officiels du même nom : les deux restent
         if group is None:
             group = {'country': country, 'channel': channel}
             groups.append(group)
             by_name.setdefault(name, []).append(group)
             continue
         group['country'] = group['country'] or country
+        if official(channel) or official(group['channel']):
+            group['channel'] = channel if official(channel) else group['channel']
+            continue
         kept_country = channel_country(group['channel'])
         if country and not kept_country:
             group['channel'] = channel        # pays connu : c'est bien cette chaîne-là

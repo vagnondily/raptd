@@ -165,11 +165,14 @@ def distinct_names(channels, favourites=(), lang='fr'):
         name, country = iptv.channel_key(channel.get('name')), country_of(channel)
         if name and (name not in owners or (country in favourites and owners[name] not in favourites)):
             owners[name] = country
+    for channel in channels:
+        if iptv.official(channel):               # direct officiel sur YouTube : garde toujours son nom
+            owners[iptv.channel_key(channel.get('name'))] = country_of(channel)
     out = []
     for channel in channels:
         country = country_of(channel)
         owner = owners.get(iptv.channel_key(channel.get('name')))
-        if country and owner and country != owner:
+        if country and owner and country != owner and not iptv.official(channel):
             place = COUNTRY_NAMES.get(country) if lang == 'fr' else ''
             channel = dict(channel, name='%s · %s' % (channel['name'], place or country.upper()))
         out.append(channel)
@@ -333,6 +336,8 @@ def test_order(channels, favourite_countries=('mg',), lang='fr', limit=0, favour
         star = starred.get(iptv.channel_key(channel.get('name', '')))
         if star is not None:
             rank = (-1, star)      # jamais laissées de côté par le plafond
+        elif iptv.official(channel):
+            rank = (-1, len(starred))    # direct officiel sur YouTube : rien à tester, toujours gardé
         elif country in favourites:
             rank = (0, favourites.index(country))
         elif country in near:
