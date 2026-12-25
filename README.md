@@ -28,7 +28,7 @@ Kodi 21 (Omega) est nécessaire. L’installation pas à pas est dans [install/R
 Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream simulé : les affiches, les vidéos et la bande-annonce sont des images de test.
 
 <details>
-<summary><b>Voir les 47 captures</b></summary>
+<summary><b>Voir les 48 captures</b></summary>
 
 | | |
 |---|---|
@@ -41,7 +41,7 @@ Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream 
 | ![Réglages](docs/captures/14-reglages.jpg) Réglages | ![Réglages du lecteur](docs/captures/15-reglages-lecteur.jpg) Réglages du lecteur |
 | ![Installation](docs/captures/16-installation.jpg) Écran d’installation : chaque fonction montrée avec les vrais films et séries du moment (ici le film libre Big Buck Bunny, la machine de test n’ayant pas accès à TMDb) | ![Qui regarde ?](docs/captures/17-qui-regarde.jpg) « Qui regarde ? » : un profil par personne |
 | ![Profil Enfants](docs/captures/18-profil-enfants.jpg) Profil Enfants : menu réduit, rangées pour enfants | ![Code PIN](docs/captures/19-code-pin.jpg) Code à 4 chiffres pour protéger un profil |
-| ![Téléchargements](docs/captures/20-telechargements.jpg) Téléchargements hors connexion | ![Prêt](docs/captures/21-pret-et-telecharge.jpg) Petites icônes « prêt » (éclair) et « téléchargé » (flèche) sur « Continuer » |
+| ![Téléchargements](docs/captures/20-telechargements.jpg) Téléchargements hors connexion | ![Prêt](docs/captures/21-pret-et-telecharge.jpg) « Continuer à regarder » : barre d’avancement, temps restant et petite icône « téléchargé » |
 | ![Réglages premium](docs/captures/22-reglages-premium.jpg) Réglages → Premium | ![Ouverture](docs/captures/23-ouverture-accueil.jpg) Accueil préparé pendant l’écran d’ouverture |
 | ![Recherche des liens](docs/captures/24-recherche-des-liens.jpg) Recherche des liens : étapes et pourcentage | ![Calage du son](docs/captures/25-calage-du-son.jpg) Calage du son avec la vidéo de test |
 | ![Reprise des chaînes](docs/captures/26-chaines-reprise.jpg) Analyse des chaînes reprise après une coupure | ![Chargement](docs/captures/27-chargement-pendant-la-video.jpg) « Chargement… » quand la vidéo se fige |
@@ -56,6 +56,7 @@ Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream 
 | ![Menu court](docs/captures/44-menu-court.jpg) Menu court : le profil en haut, l’essentiel ensuite | ![Explorer](docs/captures/45-explorer.jpg) Rangée « Explorer » de l’accueil : les autres rubriques en tuiles |
 | ![Liste TV Time](docs/captures/46-liste-tv-time.jpg) Une liste TV Time ajoutée dans Plateformes | ![Explorer en mode tactile](docs/captures/47-explorer-tactile.jpg) « Explorer » en mode tactile |
 | ![Débit de la connexion](docs/captures/50-debit-connexion.jpg) Débit de la connexion pendant la recherche des liens, sur une ligne : note, qualité permise, réception ↓ et envoi ↑ (en orange si c’est trop juste) | ![Bande-annonce sur la page](docs/captures/51-bande-annonce-page.jpg) Page d’un film : bouton **Bande-annonce** à côté de Lecture |
+| ![Mes séries en cours](docs/captures/52-mes-series-en-cours.jpg) « Mes séries en cours » : un clic ouvre la page de la série | |
 
 </details>
 
