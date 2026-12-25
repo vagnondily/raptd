@@ -99,12 +99,17 @@ def page_path(entry):
 
 # --- Où en est-on ----------------------------------------------------------------------------------
 
+def _launched(entry):
+    """Faux pour un titre remis à « pas vu » à la main : il ne reste que le lien retenu."""
+    return isinstance(entry, dict) and any(entry.get(k) for k in ('kind', 'position', 'watched', 'updated'))
+
+
 def _episode_entries(tmdb, saved):
     """Épisodes de cette série dans la reprise : [(saison, épisode, entrée)]."""
     prefix = 'ep:tmdb%s:' % tmdb
     out = []
     for key, entry in (saved or {}).items():
-        if not key.startswith(prefix) or not isinstance(entry, dict):
+        if not key.startswith(prefix) or not _launched(entry):
             continue
         parts = key.split(':')
         if len(parts) != 4 or not parts[2].isdigit() or not parts[3].isdigit():
@@ -130,7 +135,7 @@ def show_progress(tmdb, saved):
 def movie_progress(tmdb, saved):
     """{'position', 'total', 'watched'} d'un film (quelle que soit l'année retenue), ou None."""
     prefix = 'movie:tmdb%s:' % tmdb
-    entries = [(k, e) for k, e in (saved or {}).items() if k.startswith(prefix) and isinstance(e, dict)]
+    entries = [(k, e) for k, e in (saved or {}).items() if k.startswith(prefix) and _launched(e)]
     if not entries:
         return None
     key, entry = max(entries, key=lambda item: item[1].get('updated') or 0)

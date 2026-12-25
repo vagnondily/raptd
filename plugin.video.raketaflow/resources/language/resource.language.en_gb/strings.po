@@ -448,10 +448,6 @@ msgctxt "#32341"
 msgid "Almost finished"
 msgstr ""
 
-msgctxt "#32342"
-msgid "Remove from “Continue watching”"
-msgstr ""
-
 msgctxt "#32343"
 msgid "No link in this folder started."
 msgstr ""
@@ -572,10 +568,6 @@ msgctxt "#32372"
 msgid "Results for « %s »"
 msgstr ""
 
-msgctxt "#32373"
-msgid "The saga (other films)"
-msgstr ""
-
 msgctxt "#32374"
 msgid "Movie sites: %s"
 msgstr ""
@@ -610,14 +602,6 @@ msgstr ""
 
 msgctxt "#32382"
 msgid "Search the vStream sites"
-msgstr ""
-
-msgctxt "#32383"
-msgid "« %s » is not part of a saga"
-msgstr ""
-
-msgctxt "#32384"
-msgid "This film is not part of a saga"
 msgstr ""
 
 msgctxt "#32385"
@@ -2244,10 +2228,6 @@ msgctxt "#33070"
 msgid "%d MB"
 msgstr ""
 
-msgctxt "#33071"
-msgid "Manage the download"
-msgstr ""
-
 msgctxt "#33072"
 msgid "Waiting"
 msgstr ""
@@ -3748,10 +3728,6 @@ msgctxt "#33487"
 msgid "Seasons and episodes"
 msgstr ""
 
-msgctxt "#33488"
-msgid "Remove from « My series in progress »"
-msgstr ""
-
 msgctxt "#33489"
 msgid "New episodes"
 msgstr ""
@@ -3768,14 +3744,34 @@ msgctxt "#33492"
 msgid "%d new episodes"
 msgstr ""
 
-msgctxt "#33493"
-msgid "Remove from « New episodes »"
-msgstr ""
-
 msgctxt "#33494"
 msgid "Director"
 msgstr ""
 
 msgctxt "#33495"
 msgid "No film or series found for %s"
+msgstr ""
+
+msgctxt "#33496"
+msgid "Film page"
+msgstr ""
+
+msgctxt "#33497"
+msgid "Mark as watched"
+msgstr ""
+
+msgctxt "#33498"
+msgid "Mark as not watched"
+msgstr ""
+
+msgctxt "#33499"
+msgid "Remove from this row"
+msgstr ""
+
+msgctxt "#33500"
+msgid "Marked as watched"
+msgstr ""
+
+msgctxt "#33501"
+msgid "Marked as not watched"
 msgstr ""

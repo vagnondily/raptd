@@ -109,7 +109,6 @@
 32338	Because you watched %s	Parce que tu as regardé %s
 32340	%d min left	Il reste %d min
 32341	Almost finished	Presque fini
-32342	Remove from “Continue watching”	Retirer de « Continuer »
 32343	No link in this folder started.	Aucun lien de ce dossier n’a démarré.
 32344	More…	Voir plus…
 32345	Search for a film or a series	Rechercher un film ou une série
@@ -445,7 +444,6 @@
 32370	Searching for « %s »…	Recherche de « %s »…
 32371	Nothing found for « %s » in the catalogue: try the sites below	Rien trouvé pour « %s » dans le catalogue : essaie les sites ci-dessous
 32372	Results for « %s »	Résultats pour « %s »
-32373	The saga (other films)	La saga (autres films)
 32374	Movie sites: %s	Sites de films : %s
 32375	Show sites: %s	Sites de séries : %s
 32376	Anime sites: %s	Sites d'animés : %s
@@ -455,8 +453,6 @@
 32380	Sagas (%d)	Sagas (%d)
 32381	TV channels (%d)	Chaînes TV (%d)
 32382	Search the vStream sites	Chercher sur les sites vStream
-32383	« %s » is not part of a saga	« %s » ne fait pas partie d'une saga
-32384	This film is not part of a saga	Ce film ne fait pas partie d'une saga
 32385	The %s saga	La saga %s
 32386	Movies, shows and anime	Films, séries et animés
 32387	Live	Direct
@@ -558,7 +554,6 @@
 33068	Downloaded	Téléchargé
 33069	%.1f GB	%.1f Go
 33070	%d MB	%d Mo
-33071	Manage the download	Gérer le téléchargement
 33072	Waiting	En attente
 33073	Downloading… %d %%	Téléchargement… %d %%
 33074	Paused · %d %%	En pause · %d %%
@@ -705,7 +700,7 @@
 33239	Add to TV favourites	Ajouter aux favoris TV
 33240	Remove from TV favourites	Retirer des favoris TV
 33241	★ Favourites updated when you leave TV	★ Favoris mis à jour en quittant la TV
-33242	S%d · E%d	S%d · E%d
+33242	S%d · E%d	S%d · É%d
 33250	Action	Action
 33251	Adventure	Aventure
 33252	Animation	Animation
@@ -935,11 +930,15 @@
 33485	%s is no longer in your channel list.	%s n’est plus dans ta liste de chaînes.
 33486	My anime in progress	Mes animés en cours
 33487	Seasons and episodes	Saisons et épisodes
-33488	Remove from « My series in progress »	Retirer de « Mes séries en cours »
 33489	New episodes	Nouveaux épisodes
 33490	Out yesterday	Sorti hier
 33491	Out %d days ago	Sorti il y a %d jours
 33492	%d new episodes	%d nouveaux épisodes
-33493	Remove from « New episodes »	Retirer de « Nouveaux épisodes »
 33494	Director	Réalisation
 33495	No film or series found for %s	Aucun film ni série trouvé pour %s
+33496	Film page	Page du film
+33497	Mark as watched	Marquer comme vu
+33498	Mark as not watched	Marquer comme pas vu
+33499	Remove from this row	Retirer de cette rangée
+33500	Marked as watched	Marqué comme vu
+33501	Marked as not watched	Marqué comme pas vu

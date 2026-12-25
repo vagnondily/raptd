@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Rangées lues directement (TMDB, Trakt) et priorité des dossiers ouverts.  python3 -m pytest tests"""
 import os
+import re
 import sys
 import time
 
@@ -270,4 +271,4 @@ def test_title_page_rows_load_as_rows():
                 encoding='utf-8').read()
     for name in ('InfoSeasonsPath', 'InfoEpisodesPath'):
         block = text.split('<variable name="%s">' % name)[1].split('</variable>')[0]
-        assert '&amp;w=1</value>' in block
+        assert re.search(r'&amp;w=1(&amp;pg=1.*)?</value>', block)

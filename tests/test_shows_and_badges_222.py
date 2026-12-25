@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import test_sound_and_startup  # noqa: E402,F401  (modules de Kodi factices)
 del test_sound_and_startup
 
-from raketa import kodi, marks, player, profiles, router, store, suggest, titlepage  # noqa: E402
+from raketa import cardmenu, kodi, marks, player, profiles, router, store, suggest, titlepage  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 SKIN = os.path.join(ROOT, 'skin.raketaflow')
@@ -63,6 +63,7 @@ def box(tmp_path, monkeypatch):
     monkeypatch.setattr(marks, 'saved_keys', lambda: {('show', '2010')})
     monkeypatch.setattr(marks, 'offline_keys', set)
     monkeypatch.setattr(player, 'T', lambda n: '<%d>' % n)
+    monkeypatch.setattr(kodi, 'T', lambda n: 'S%d · É%d' if n == 33242 else '<%d>' % n)
     monkeypatch.setattr(router, 'T', lambda n: 'S%d · É%d' if n == 33242 else '<%d>' % n)
     _episode(resume, '2000', 'Orbite Noire', 1, 1, 100, watched=True)
     _episode(resume, '2000', 'Orbite Noire', 1, 2, 200, watched=True)
@@ -120,14 +121,14 @@ def test_a_click_opens_the_page_of_the_series(box, monkeypatch):
     assert item.props['raketa.markline'] == 'S2 · É5' and item.art['poster'] == 'http://i/2010.jpg'
     assert item.props['raketa.saved'] == 'true' and 'raketa.saved' not in put[1][1].props
     assert 'a=browse' in url and 'an=1' in url and folder and 'IsPlayable' not in item.props
-    assert item.menu[0][0] == '<33488>' and 'a=show_off&id=2010' in item.menu[0][1]
+    menu = dict(item.menu)                                            # les rangées ont toutes le même texte
+    assert 'a=show_off&id=2010' in menu['<33499>'] and item.menu[-1][0] == '<33499>'
 
 
 def test_an_episode_offers_the_page_of_its_series(monkeypatch):
     monkeypatch.setattr(profiles, 'is_kids', lambda: True)
-    monkeypatch.setattr(router, 'T', lambda n: n)
-    menu = router._title_menu({'kind': 'episode', 'tmdb': '2000', 'tvshowtitle': 'Orbite Noire', 'season': 1,
-                               'episode': 2, 'title': 'x', 'path': 'plugin://x'})
+    menu = cardmenu.title_entries({'kind': 'episode', 'tmdb': '2000', 'tvshowtitle': 'Orbite Noire', 'season': 1,
+                                   'episode': 2, 'title': 'x', 'path': 'plugin://x'})
     assert menu[0][0] == 33487 and 'a=page&k=show&id=2000' in menu[0][1] and [m[0] for m in menu] == [33487, 32436]
 
 

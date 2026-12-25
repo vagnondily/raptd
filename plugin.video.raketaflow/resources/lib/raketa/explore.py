@@ -44,7 +44,7 @@ def tile_art(addon_path, key):
 def row(handle, widget=False):
     import xbmcgui
     import xbmcplugin
-    from . import kodi
+    from . import cardmenu, kodi
     from .catalog import plugin_url
     home = xbmcgui.Window(10000)
     texts = dict(TILES)
@@ -54,6 +54,7 @@ def row(handle, widget=False):
         item = xbmcgui.ListItem(kodi.T(texts[key]))
         item.setArt(tile_art(path, key))
         item.setProperty('raketa.tile', '1')
+        cardmenu.tile(item)
         xbmcplugin.addDirectoryItem(handle, plugin_url(a='goto', id=key), item, False)
     xbmcplugin.setContent(handle, 'videos')
     xbmcplugin.endOfDirectory(handle, cacheToDisc=False)

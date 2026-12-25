@@ -193,16 +193,21 @@ def current_name(label=''):
 
 
 def toggle_from_context():
-    """Menu contextuel d'une chaîne : favori ajouté ou retiré."""
+    """Menu de Kodi sur une chaîne (pages TV) : favori ajouté ou retiré."""
     import sys
+    import xbmc
+    item = sys.listitem
+    toggle(current_name(item.getLabel()),
+           item.getArt('thumb') or item.getArt('icon') or xbmc.getInfoLabel('ListItem.Icon'))
+
+
+def toggle(name, logo=''):
+    """Chaîne ajoutée aux favoris TV ou retirée, avec un mot à l'écran."""
     import xbmc
     from . import kodi
     from .kodi import T
-    item = sys.listitem
-    name = current_name(item.getLabel())
     if not name:
         return
-    logo = item.getArt('thumb') or item.getArt('icon') or xbmc.getInfoLabel('ListItem.Icon')
     added = favourites().toggle(name, logo)
     from . import iptvkodi
     on_tv_page = iptvkodi.tv_in_use()

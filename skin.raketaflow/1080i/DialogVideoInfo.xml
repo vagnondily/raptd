@@ -17,6 +17,10 @@
   <onunload>ClearProperty(raketa.infoseason,home)</onunload>
   <onunload>ClearProperty(raketa.infoep,home)</onunload>
   <onunload>ClearProperty(raketa.infobrowsed,home)</onunload>
+  <!-- « Marquer comme vu » depuis cette page : épisodes et boutons (infomarks) ou affiches du bas
+       (infoposters) sont relus, mr change leur adresse. -->
+  <onunload>ClearProperty(raketa.infomarks,home)</onunload>
+  <onunload>ClearProperty(raketa.infoposters,home)</onunload>
   <!-- Distribution pas reçue : Kodi garde la liste d'une page rouverte. L'adresse change, il redemande. -->
   <onunload condition="!String.IsEmpty(Window(Home).Property(raketa.castfail))">SetProperty(raketa.castretry,$INFO[System.Time(hh:mm:ss)],home)</onunload>
   <onunload>ClearProperty(raketa.castfail,home)</onunload>
@@ -38,7 +42,7 @@
       <visible>!String.IsEmpty(ListItem.Property(raketa.q))</visible>
       <itemlayout width="1" height="1" />
       <focusedlayout width="1" height="1" />
-      <content>plugin://plugin.video.raketaflow/?a=info_play&amp;$INFO[ListItem.Property(raketa.q)]</content>
+      <content>plugin://plugin.video.raketaflow/?a=info_play&amp;$INFO[ListItem.Property(raketa.q)]$INFO[Window(Home).Property(raketa.infomarks),&amp;mr=,]</content>
     </control>
     <!-- Bande-annonce de ce titre (TMDB, extension YouTube) : un élément, ou rien. Chargée comme la
          liste des boutons, sans faire attendre la page. -->
@@ -263,7 +267,7 @@
           <onup>100</onup><include>InfoDownToCast</include>
           <include content="InfoTitleClick"><param name="list" value="5030" /></include>
           <scrolltime tween="quadratic">200</scrolltime>
-          <content>plugin://plugin.video.raketaflow/?a=info_saga&amp;k=$INFO[ListItem.DBType]&amp;id=$INFO[ListItem.UniqueID(tmdb)]</content>
+          <content>plugin://plugin.video.raketaflow/?a=info_saga&amp;k=$INFO[ListItem.DBType]&amp;id=$INFO[ListItem.UniqueID(tmdb)]$INFO[Window(Home).Property(raketa.infoposters),&amp;mr=,]</content>
           <itemlayout width="240" height="340"><include content="PosterTile" /></itemlayout>
           <focusedlayout width="240" height="340">
             <include content="PosterTile"><param name="focused" value="Control.HasFocus(5030)" /></include>
@@ -325,7 +329,7 @@
           <onup condition="![$EXP[RaketaCastReady]] + !Control.IsVisible(61) + !Control.IsVisible(63)">100</onup>
           <include content="InfoTitleClick"><param name="list" value="5040" /></include>
           <scrolltime tween="quadratic">200</scrolltime>
-          <content>plugin://plugin.video.raketaflow/?a=info_similar&amp;k=$INFO[ListItem.DBType]&amp;id=$INFO[ListItem.UniqueID(tmdb)]</content>
+          <content>plugin://plugin.video.raketaflow/?a=info_similar&amp;k=$INFO[ListItem.DBType]&amp;id=$INFO[ListItem.UniqueID(tmdb)]$INFO[Window(Home).Property(raketa.infoposters),&amp;mr=,]</content>
           <itemlayout width="240" height="340"><include content="PosterTile" /></itemlayout>
           <focusedlayout width="240" height="340">
             <include content="PosterTile"><param name="focused" value="Control.HasFocus(5040)" /></include>

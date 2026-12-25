@@ -222,17 +222,6 @@ def saga_entries(saga_id):
     return profiles.kid_filter(found) if profiles.is_kids() else found     # profil Enfants
 
 
-def open_saga(tmdb, title=''):
-    """Menu « La saga » d'un film : les autres films, dans le design du skin."""
-    xbmc, catalog, kodi, _ = _kodi()
-    saga = saga_of(tmdb)
-    if not saga:
-        kodi.notify(kodi.T(32383) % title if title else kodi.T(32384), ms=4000)
-        return
-    path = catalog.plugin_url(a='browse', u=saga_path(saga['id']), n=saga.get('name') or title)
-    xbmc.executebuiltin('ActivateWindow(Videos,"%s",return)' % path)
-
-
 def publish_saga(source):
     """Rangée « La saga X » de l'accueil, d'après le dernier film regardé (lue par le skin)."""
     _, catalog, kodi, _ = _kodi()

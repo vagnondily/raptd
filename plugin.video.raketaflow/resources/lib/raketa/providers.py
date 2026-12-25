@@ -271,6 +271,7 @@ def list_row(handle, widget):
     """Rangée « Plateformes » de « Mes listes » : une tuile par plateforme et par liste Trakt."""
     import xbmcgui
     import xbmcplugin
+    from . import cardmenu
     from .catalog import plugin_url
     _, kodi = _kodi()
     for key, name, _ids, _region, _anime in PLATFORMS:
@@ -278,20 +279,21 @@ def list_row(handle, widget):
         item.setArt(tile_art(key))
         item.setProperty('raketa.platform', key)
         item.setProperty('raketa.tile', '1')
+        cardmenu.tile(item)
         xbmcplugin.addDirectoryItem(handle, plugin_url(a='platform', id=key), item, False)
     for info in trakt_lists():
         item = xbmcgui.ListItem('Trakt · %s' % info.get('name', info['path']))
         item.setArt({'icon': 'special://skin/media/icons/mylist.png',
                      'thumb': 'special://skin/media/icons/mylist.png'})
-        item.addContextMenuItems([(kodi.T(33294), 'RunPlugin(%s)' % plugin_url(a='trakt_list_remove',
-                                                                              id=info['path']))])
+        cardmenu.put(item, info.get('name') or info['path'], 'Trakt', [
+            (cardmenu.OFF_TRAKT, 'RunPlugin(%s)' % plugin_url(a='trakt_list_remove', id=info['path']))])
         xbmcplugin.addDirectoryItem(handle, plugin_url(a='platform', id=list_key(info['path'])), item, False)
     item = xbmcgui.ListItem(kodi.T(ADD_TRAKT))
     item.setArt({'icon': 'special://skin/media/icons/list.png', 'thumb': 'special://skin/media/icons/list.png'})
     # Profils suivis : pas de tuile à eux, on arrête de les suivre depuis l'appui long sur « Ajouter ».
-    item.addContextMenuItems([(kodi.T(33395) % info.get('name', info['path']),
-                               'RunPlugin(%s)' % plugin_url(a='trakt_list_remove', id=info['path']))
-                              for info in trakt_profiles()])
+    cardmenu.put(item, kodi.T(ADD_TRAKT), '', [
+        (cardmenu.OFF_USER, 'RunPlugin(%s)' % plugin_url(a='trakt_list_remove', id=info['path']),
+         info.get('name', info['path'])) for info in trakt_profiles()])
     xbmcplugin.addDirectoryItem(handle, plugin_url(a='trakt_list_add'), item, False)
     xbmcplugin.setContent(handle, 'videos')
     xbmcplugin.endOfDirectory(handle, cacheToDisc=False)

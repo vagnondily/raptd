@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Menu d'une carte : généré par tools/gen_cardmenu.py, ne pas modifier à la main. -->
+<includes>
+  <!-- Le menu ouvert est celui d'une carte Raketa Flow (et pas d'une chaîne, d'un fichier…). -->
+  <expression name="RaketaCard">String.Contains(Control.GetLabel(1001),raketa_card)</expression>
+  <variable name="CardMenuIcon0">
+    <value condition="String.Contains(Control.GetLabel(1001), 0.add;)">icons/add.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 0.check;)">icons/check.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 0.delete;)">icons/delete.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 0.download;)">icons/download.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 0.episodes;)">icons/episodes.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 0.home;)">icons/home.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 0.info;)">icons/info.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 0.mylist;)">icons/mylist.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 0.pause;)">icons/pause.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 0.play;)">icons/play.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 0.refresh;)">icons/refresh.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 0.replay;)">icons/replay.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 0.source;)">icons/source.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 0.star;)">icons/star.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 0.up;)">icons/up.png</value>
+  </variable>
+  <variable name="CardMenuIcon1">
+    <value condition="String.Contains(Control.GetLabel(1001), 1.add;)">icons/add.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 1.check;)">icons/check.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 1.delete;)">icons/delete.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 1.download;)">icons/download.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 1.episodes;)">icons/episodes.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 1.home;)">icons/home.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 1.info;)">icons/info.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 1.mylist;)">icons/mylist.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 1.pause;)">icons/pause.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 1.play;)">icons/play.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 1.refresh;)">icons/refresh.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 1.replay;)">icons/replay.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 1.source;)">icons/source.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 1.star;)">icons/star.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 1.up;)">icons/up.png</value>
+  </variable>
+  <variable name="CardMenuIcon2">
+    <value condition="String.Contains(Control.GetLabel(1001), 2.add;)">icons/add.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 2.check;)">icons/check.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 2.delete;)">icons/delete.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 2.download;)">icons/download.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 2.episodes;)">icons/episodes.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 2.home;)">icons/home.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 2.info;)">icons/info.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 2.mylist;)">icons/mylist.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 2.pause;)">icons/pause.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 2.play;)">icons/play.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 2.refresh;)">icons/refresh.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 2.replay;)">icons/replay.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 2.source;)">icons/source.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 2.star;)">icons/star.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 2.up;)">icons/up.png</value>
+  </variable>
+  <variable name="CardMenuIcon3">
+    <value condition="String.Contains(Control.GetLabel(1001), 3.add;)">icons/add.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 3.check;)">icons/check.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 3.delete;)">icons/delete.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 3.download;)">icons/download.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 3.episodes;)">icons/episodes.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 3.home;)">icons/home.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 3.info;)">icons/info.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 3.mylist;)">icons/mylist.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 3.pause;)">icons/pause.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 3.play;)">icons/play.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 3.refresh;)">icons/refresh.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 3.replay;)">icons/replay.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 3.source;)">icons/source.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 3.star;)">icons/star.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 3.up;)">icons/up.png</value>
+  </variable>
+  <variable name="CardMenuIcon4">
+    <value condition="String.Contains(Control.GetLabel(1001), 4.add;)">icons/add.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 4.check;)">icons/check.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 4.delete;)">icons/delete.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 4.download;)">icons/download.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 4.episodes;)">icons/episodes.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 4.home;)">icons/home.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 4.info;)">icons/info.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 4.mylist;)">icons/mylist.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 4.pause;)">icons/pause.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 4.play;)">icons/play.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 4.refresh;)">icons/refresh.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 4.replay;)">icons/replay.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 4.source;)">icons/source.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 4.star;)">icons/star.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 4.up;)">icons/up.png</value>
+  </variable>
+  <variable name="CardMenuIcon5">
+    <value condition="String.Contains(Control.GetLabel(1001), 5.add;)">icons/add.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 5.check;)">icons/check.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 5.delete;)">icons/delete.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 5.download;)">icons/download.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 5.episodes;)">icons/episodes.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 5.home;)">icons/home.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 5.info;)">icons/info.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 5.mylist;)">icons/mylist.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 5.pause;)">icons/pause.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 5.play;)">icons/play.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 5.refresh;)">icons/refresh.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 5.replay;)">icons/replay.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 5.source;)">icons/source.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 5.star;)">icons/star.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 5.up;)">icons/up.png</value>
+  </variable>
+  <variable name="CardMenuIcon6">
+    <value condition="String.Contains(Control.GetLabel(1001), 6.add;)">icons/add.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 6.check;)">icons/check.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 6.delete;)">icons/delete.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 6.download;)">icons/download.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 6.episodes;)">icons/episodes.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 6.home;)">icons/home.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 6.info;)">icons/info.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 6.mylist;)">icons/mylist.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 6.pause;)">icons/pause.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 6.play;)">icons/play.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 6.refresh;)">icons/refresh.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 6.replay;)">icons/replay.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 6.source;)">icons/source.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 6.star;)">icons/star.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 6.up;)">icons/up.png</value>
+  </variable>
+  <variable name="CardMenuIcon7">
+    <value condition="String.Contains(Control.GetLabel(1001), 7.add;)">icons/add.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 7.check;)">icons/check.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 7.delete;)">icons/delete.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 7.download;)">icons/download.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 7.episodes;)">icons/episodes.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 7.home;)">icons/home.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 7.info;)">icons/info.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 7.mylist;)">icons/mylist.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 7.pause;)">icons/pause.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 7.play;)">icons/play.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 7.refresh;)">icons/refresh.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 7.replay;)">icons/replay.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 7.source;)">icons/source.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 7.star;)">icons/star.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 7.up;)">icons/up.png</value>
+  </variable>
+  <variable name="CardMenuIcon8">
+    <value condition="String.Contains(Control.GetLabel(1001), 8.add;)">icons/add.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 8.check;)">icons/check.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 8.delete;)">icons/delete.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 8.download;)">icons/download.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 8.episodes;)">icons/episodes.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 8.home;)">icons/home.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 8.info;)">icons/info.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 8.mylist;)">icons/mylist.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 8.pause;)">icons/pause.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 8.play;)">icons/play.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 8.refresh;)">icons/refresh.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 8.replay;)">icons/replay.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 8.source;)">icons/source.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 8.star;)">icons/star.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 8.up;)">icons/up.png</value>
+  </variable>
+  <variable name="CardMenuIcon9">
+    <value condition="String.Contains(Control.GetLabel(1001), 9.add;)">icons/add.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 9.check;)">icons/check.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 9.delete;)">icons/delete.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 9.download;)">icons/download.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 9.episodes;)">icons/episodes.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 9.home;)">icons/home.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 9.info;)">icons/info.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 9.mylist;)">icons/mylist.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 9.pause;)">icons/pause.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 9.play;)">icons/play.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 9.refresh;)">icons/refresh.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 9.replay;)">icons/replay.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 9.source;)">icons/source.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 9.star;)">icons/star.png</value>
+    <value condition="String.Contains(Control.GetLabel(1001), 9.up;)">icons/up.png</value>
+  </variable>
+  <include name="CardMenuRows">
+    <include content="CardMenuRow"><param name="id" value="9701" /><param name="group" value="9720" /><param name="button" value="1004" />
+      <param name="up" value="9710" /><param name="down" value="9702" />
+      <param name="icon" value="$VAR[CardMenuIcon0]" /><param name="shown" value="String.Contains(Control.GetLabel(1001), 0.)" /></include>
+    <include content="CardMenuLine"><param name="id" value="9741" /><param name="shown" value="String.Contains(Control.GetLabel(1001), -1;)" /></include>
+    <include content="CardMenuRow"><param name="id" value="9702" /><param name="group" value="9721" /><param name="button" value="1005" />
+      <param name="up" value="9701" /><param name="down" value="9703" />
+      <param name="icon" value="$VAR[CardMenuIcon1]" /><param name="shown" value="String.Contains(Control.GetLabel(1001), 1.)" /></include>
+    <include content="CardMenuLine"><param name="id" value="9742" /><param name="shown" value="String.Contains(Control.GetLabel(1001), -2;)" /></include>
+    <include content="CardMenuRow"><param name="id" value="9703" /><param name="group" value="9722" /><param name="button" value="1006" />
+      <param name="up" value="9702" /><param name="down" value="9704" />
+      <param name="icon" value="$VAR[CardMenuIcon2]" /><param name="shown" value="String.Contains(Control.GetLabel(1001), 2.)" /></include>
+    <include content="CardMenuLine"><param name="id" value="9743" /><param name="shown" value="String.Contains(Control.GetLabel(1001), -3;)" /></include>
+    <include content="CardMenuRow"><param name="id" value="9704" /><param name="group" value="9723" /><param name="button" value="1007" />
+      <param name="up" value="9703" /><param name="down" value="9705" />
+      <param name="icon" value="$VAR[CardMenuIcon3]" /><param name="shown" value="String.Contains(Control.GetLabel(1001), 3.)" /></include>
+    <include content="CardMenuLine"><param name="id" value="9744" /><param name="shown" value="String.Contains(Control.GetLabel(1001), -4;)" /></include>
+    <include content="CardMenuRow"><param name="id" value="9705" /><param name="group" value="9724" /><param name="button" value="1008" />
+      <param name="up" value="9704" /><param name="down" value="9706" />
+      <param name="icon" value="$VAR[CardMenuIcon4]" /><param name="shown" value="String.Contains(Control.GetLabel(1001), 4.)" /></include>
+    <include content="CardMenuLine"><param name="id" value="9745" /><param name="shown" value="String.Contains(Control.GetLabel(1001), -5;)" /></include>
+    <include content="CardMenuRow"><param name="id" value="9706" /><param name="group" value="9725" /><param name="button" value="1009" />
+      <param name="up" value="9705" /><param name="down" value="9707" />
+      <param name="icon" value="$VAR[CardMenuIcon5]" /><param name="shown" value="String.Contains(Control.GetLabel(1001), 5.)" /></include>
+    <include content="CardMenuLine"><param name="id" value="9746" /><param name="shown" value="String.Contains(Control.GetLabel(1001), -6;)" /></include>
+    <include content="CardMenuRow"><param name="id" value="9707" /><param name="group" value="9726" /><param name="button" value="1010" />
+      <param name="up" value="9706" /><param name="down" value="9708" />
+      <param name="icon" value="$VAR[CardMenuIcon6]" /><param name="shown" value="String.Contains(Control.GetLabel(1001), 6.)" /></include>
+    <include content="CardMenuLine"><param name="id" value="9747" /><param name="shown" value="String.Contains(Control.GetLabel(1001), -7;)" /></include>
+    <include content="CardMenuRow"><param name="id" value="9708" /><param name="group" value="9727" /><param name="button" value="1011" />
+      <param name="up" value="9707" /><param name="down" value="9709" />
+      <param name="icon" value="$VAR[CardMenuIcon7]" /><param name="shown" value="String.Contains(Control.GetLabel(1001), 7.)" /></include>
+    <include content="CardMenuLine"><param name="id" value="9748" /><param name="shown" value="String.Contains(Control.GetLabel(1001), -8;)" /></include>
+    <include content="CardMenuRow"><param name="id" value="9709" /><param name="group" value="9728" /><param name="button" value="1012" />
+      <param name="up" value="9708" /><param name="down" value="9710" />
+      <param name="icon" value="$VAR[CardMenuIcon8]" /><param name="shown" value="String.Contains(Control.GetLabel(1001), 8.)" /></include>
+    <include content="CardMenuLine"><param name="id" value="9749" /><param name="shown" value="String.Contains(Control.GetLabel(1001), -9;)" /></include>
+    <include content="CardMenuRow"><param name="id" value="9710" /><param name="group" value="9729" /><param name="button" value="1013" />
+      <param name="up" value="9709" /><param name="down" value="9701" />
+      <param name="icon" value="$VAR[CardMenuIcon9]" /><param name="shown" value="String.Contains(Control.GetLabel(1001), 9.)" /></include>
+  </include>
+</includes>

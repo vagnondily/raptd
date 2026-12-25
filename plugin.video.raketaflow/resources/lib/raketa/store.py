@@ -133,6 +133,37 @@ class ResumeStore(object):
             if data.pop(key, None) is not None:
                 _write(self.path, data)
 
+    WATCHING = ('kind', 'tmdb', 'position', 'total', 'watched', 'seen', 'play_url', 'show_key', 'updated')
+
+    def mark_seen(self, key, **fields):
+        """« Marquer comme vu » à la main. Un épisode d'avant celui où l'on en est (rattrapage d'une série
+        vue ailleurs) ne fait pas reculer la série : « Continuer » reste sur le dernier lancé."""
+        def number(entry):
+            return int(entry.get('season') or 0), int(entry.get('episode') or 0)
+        with locked(self.path):
+            data = self._all()
+            mine = dict(data.get(key) or {'key': key}, **fields)
+            later = [e.get('updated') or 0 for k, e in data.items() if k != key and mine.get('kind') == 'episode'
+                     and e.get('kind') == 'episode' and str(e.get('tmdb')) == str(mine.get('tmdb'))
+                     and number(e) > number(mine)]
+            now = int(time.time())
+            mine.update(position=0, watched=True, seen=True, updated=min([now] + [one - 1 for one in later]))
+            data[key] = mine
+            _write(self.path, data)
+
+    def forget_watching(self, key):
+        """« Marquer comme pas vu » : comme si on ne l'avait jamais lancé. Le lien qui a marché reste.
+        Un film noté sous une autre année (deux catalogues ne donnent pas toujours la même) l'est aussi :
+        son icône est la même."""
+        film = key.rsplit(':', 1)[0] + ':' if key.startswith('movie:tmdb') and key.count(':') == 2 else None
+        with locked(self.path):
+            data = self._all()
+            mine = [k for k in data if k == key or (film and k.startswith(film))]
+            for one in mine:
+                data[one] = dict((k, v) for k, v in data[one].items() if k not in self.WATCHING)
+            if mine:
+                _write(self.path, data)
+
     def in_progress(self, limit=30):
         """Reprises en cours, la plus récente d'abord, un seul épisode par série.
 

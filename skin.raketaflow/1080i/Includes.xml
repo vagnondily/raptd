@@ -75,6 +75,7 @@
     </control>
   </include>
   <include file="Includes_Sections.xml" />
+  <include file="Includes_CardMenu.xml" />
   <!-- Bande-annonce de l'écran de recherche, sur Android (MediaCodec Surface) : Kodi ne dessine la
        vidéo que pour la videowindow de la FENÊTRE active, jamais pour celle d'un dialogue (son
        RenderEx n'est appelé que sur la fenêtre active). L'écran de recherche est un dialogue
@@ -261,7 +262,7 @@
     <value condition="String.IsEqual(ListItem.DBType,tvshow) + !String.Contains(ListItem.FolderPath,a=play)">$INFO[ListItem.FolderPath]</value>
   </variable>
   <variable name="InfoEpisodesPath">
-    <value condition="String.IsEqual(ListItem.DBType,tvshow) + Container(5010).ListItem.IsFolder + !String.Contains(Container(5010).ListItem.FolderPath,a=play) + String.StartsWith(Container(5010).ListItem.FolderPath,plugin://plugin.video.raketaflow/?)">$INFO[Container(5010).ListItem.FolderPath]&amp;w=1</value>
+    <value condition="String.IsEqual(ListItem.DBType,tvshow) + Container(5010).ListItem.IsFolder + !String.Contains(Container(5010).ListItem.FolderPath,a=play) + String.StartsWith(Container(5010).ListItem.FolderPath,plugin://plugin.video.raketaflow/?)">$INFO[Container(5010).ListItem.FolderPath]&amp;w=1&amp;pg=1$INFO[Window(Home).Property(raketa.infomarks),&amp;mr=,]</value>
     <value condition="String.IsEqual(ListItem.DBType,tvshow) + Container(5010).ListItem.IsFolder + !String.Contains(Container(5010).ListItem.FolderPath,a=play)">$INFO[Container(5010).ListItem.FolderPath]</value>
   </variable>
   <variable name="FocusFanart">
@@ -446,9 +447,63 @@
     </definition>
   </include>
 
-  <!-- Hauteur des boutons du menu contextuel (DialogContextMenu.xml). -->
+  <!-- Menu contextuel (DialogContextMenu.xml) : tiroir à droite, mêmes lignes pour une carte Raketa Flow
+       (Includes_CardMenu.xml) et pour les menus de Kodi (chaîne, fichier…). Plus hautes au doigt. -->
   <include name="ContextButton"><height>72</height></include>
-  <include name="ContextButtonTouch"><height>104</height></include>
+  <include name="ContextButtonTouch"><height>100</height></include>
+  <!-- Titre du menu : celui de la carte, la chaîne, ou l'élément d'un dossier (l'accueil ne le dit pas). -->
+  <variable name="ContextTitle">
+    <value condition="$EXP[RaketaCard]">$INFO[Control.GetLabel(1002)]</value>
+    <value condition="!String.IsEmpty(ListItem.ChannelName)">$INFO[ListItem.ChannelName]</value>
+    <value condition="Window.IsMedia">$INFO[ListItem.Label]</value>
+  </variable>
+  <include name="CardMenuRowBox"><width>600</width><height>72</height></include>
+  <include name="CardMenuRowBoxTouch"><width>600</width><height>100</height></include>
+  <include name="CardMenuIconBox"><left>26</left><top>18</top><width>36</width><height>36</height></include>
+  <include name="CardMenuIconBoxTouch"><left>26</left><top>32</top><width>36</width><height>36</height></include>
+  <include name="CardMenuRow">
+    <definition>
+      <control type="group" id="$PARAM[group]">
+        <visible>$PARAM[shown]</visible>
+        <include condition="Skin.HasSetting(raketa_touch)">CardMenuRowBoxTouch</include>
+        <include condition="!Skin.HasSetting(raketa_touch)">CardMenuRowBox</include>
+        <control type="button" id="$PARAM[id]">
+          <include condition="Skin.HasSetting(raketa_touch)">CardMenuRowBoxTouch</include>
+          <include condition="!Skin.HasSetting(raketa_touch)">CardMenuRowBox</include>
+          <label>$INFO[Control.GetLabel($PARAM[button])]</label>
+          <textoffsetx>86</textoffsetx>
+          <texturenofocus />
+          <!-- Kodi ferme le menu, puis lance l'action du bouton caché pressé ici. -->
+          <onclick>SendClick(10106,$PARAM[button])</onclick>
+          <onup>$PARAM[up]</onup><ondown>$PARAM[down]</ondown><onleft>Action(Back)</onleft>
+        </control>
+        <control type="image">
+          <include condition="Skin.HasSetting(raketa_touch)">CardMenuIconBoxTouch</include>
+          <include condition="!Skin.HasSetting(raketa_touch)">CardMenuIconBox</include>
+          <texture colordiffuse="dim">$PARAM[icon]</texture>
+          <visible>!Control.HasFocus($PARAM[id])</visible>
+        </control>
+        <control type="image">
+          <include condition="Skin.HasSetting(raketa_touch)">CardMenuIconBoxTouch</include>
+          <include condition="!Skin.HasSetting(raketa_touch)">CardMenuIconBox</include>
+          <texture colordiffuse="focustext">$PARAM[icon]</texture>
+          <visible>Control.HasFocus($PARAM[id])</visible>
+        </control>
+      </control>
+    </definition>
+  </include>
+  <include name="CardMenuLine">
+    <definition>
+      <control type="group" id="$PARAM[id]">
+        <width>600</width><height>17</height>
+        <visible>$PARAM[shown]</visible>
+        <control type="image">
+          <left>26</left><top>8</top><width>548</width><height>1</height>
+          <texture colordiffuse="line">white.png</texture>
+        </control>
+      </control>
+    </definition>
+  </include>
 
   <!-- Zone des rangées de l'accueil (Home.xml, grouplist 5000). -->
   <include name="HomeRowsArea">

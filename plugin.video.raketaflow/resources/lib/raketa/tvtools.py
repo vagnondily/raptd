@@ -10,7 +10,7 @@ Les chaînes principales (favoris ★) restent toujours visibles.
 import json
 import re
 
-from . import ctxmenu, iptv, iptvorg, textmatch, tvfav
+from . import cardmenu, ctxmenu, iptv, iptvorg, textmatch, tvfav
 
 UNKNOWN = '-'        # « pays inconnu » dans le filtre
 
@@ -401,10 +401,14 @@ def list_search(handle, query):
                           'path': channel['block'][-1].strip()})
     from .router import _listitem, _end
     xbmcplugin.setPluginCategory(handle, '%s : %s' % (kodi.T(33190), query))
+    favourites = tvfav.favourites()
     for entry in found:
         item = _listitem(entry)
-        item.setProperty(tvfav.NAME_PROPERTY, entry['label'].lstrip(u'★ '))
+        name = entry['label'].lstrip(u'★ ')
+        item.setProperty(tvfav.NAME_PROPERTY, name)
         item.setProperty(ctxmenu.HIDE_PROPERTY, 'true')           # un seul bouton favori (le nôtre)
+        cardmenu.put(item, name, '', cardmenu.channel_entries(
+            name, entry['path'], (entry.get('art') or {}).get('thumb') or '', favourites.has(name)))
         xbmcplugin.addDirectoryItem(handle, entry['path'], item, False)
     if not found:
         kodi.notify(kodi.T(33201) % query)

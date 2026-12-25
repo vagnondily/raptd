@@ -448,10 +448,6 @@ msgctxt "#32341"
 msgid "Almost finished"
 msgstr "Presque fini"
 
-msgctxt "#32342"
-msgid "Remove from “Continue watching”"
-msgstr "Retirer de « Continuer »"
-
 msgctxt "#32343"
 msgid "No link in this folder started."
 msgstr "Aucun lien de ce dossier n’a démarré."
@@ -572,10 +568,6 @@ msgctxt "#32372"
 msgid "Results for « %s »"
 msgstr "Résultats pour « %s »"
 
-msgctxt "#32373"
-msgid "The saga (other films)"
-msgstr "La saga (autres films)"
-
 msgctxt "#32374"
 msgid "Movie sites: %s"
 msgstr "Sites de films : %s"
@@ -611,14 +603,6 @@ msgstr "Chaînes TV (%d)"
 msgctxt "#32382"
 msgid "Search the vStream sites"
 msgstr "Chercher sur les sites vStream"
-
-msgctxt "#32383"
-msgid "« %s » is not part of a saga"
-msgstr "« %s » ne fait pas partie d'une saga"
-
-msgctxt "#32384"
-msgid "This film is not part of a saga"
-msgstr "Ce film ne fait pas partie d'une saga"
 
 msgctxt "#32385"
 msgid "The %s saga"
@@ -2244,10 +2228,6 @@ msgctxt "#33070"
 msgid "%d MB"
 msgstr "%d Mo"
 
-msgctxt "#33071"
-msgid "Manage the download"
-msgstr "Gérer le téléchargement"
-
 msgctxt "#33072"
 msgid "Waiting"
 msgstr "En attente"
@@ -2830,7 +2810,7 @@ msgstr "★ Favoris mis à jour en quittant la TV"
 
 msgctxt "#33242"
 msgid "S%d · E%d"
-msgstr "S%d · E%d"
+msgstr "S%d · É%d"
 
 msgctxt "#33250"
 msgid "Action"
@@ -3748,10 +3728,6 @@ msgctxt "#33487"
 msgid "Seasons and episodes"
 msgstr "Saisons et épisodes"
 
-msgctxt "#33488"
-msgid "Remove from « My series in progress »"
-msgstr "Retirer de « Mes séries en cours »"
-
 msgctxt "#33489"
 msgid "New episodes"
 msgstr "Nouveaux épisodes"
@@ -3768,10 +3744,6 @@ msgctxt "#33492"
 msgid "%d new episodes"
 msgstr "%d nouveaux épisodes"
 
-msgctxt "#33493"
-msgid "Remove from « New episodes »"
-msgstr "Retirer de « Nouveaux épisodes »"
-
 msgctxt "#33494"
 msgid "Director"
 msgstr "Réalisation"
@@ -3779,3 +3751,27 @@ msgstr "Réalisation"
 msgctxt "#33495"
 msgid "No film or series found for %s"
 msgstr "Aucun film ni série trouvé pour %s"
+
+msgctxt "#33496"
+msgid "Film page"
+msgstr "Page du film"
+
+msgctxt "#33497"
+msgid "Mark as watched"
+msgstr "Marquer comme vu"
+
+msgctxt "#33498"
+msgid "Mark as not watched"
+msgstr "Marquer comme pas vu"
+
+msgctxt "#33499"
+msgid "Remove from this row"
+msgstr "Retirer de cette rangée"
+
+msgctxt "#33500"
+msgid "Marked as watched"
+msgstr "Marqué comme vu"
+
+msgctxt "#33501"
+msgid "Marked as not watched"
+msgstr "Marqué comme pas vu"

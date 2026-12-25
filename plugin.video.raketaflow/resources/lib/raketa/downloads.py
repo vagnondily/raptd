@@ -564,33 +564,26 @@ def publish():
                      catalog.plugin_url(a='dl_row', w=1, v=str(int(time.time() * 10) % 100000)))
 
 
-def manage(key):
-    """Clic sur un téléchargement : lire, mettre en pause, reprendre, réessayer ou supprimer."""
-    import xbmcgui
+def actions(entry):
+    """[(numéro de texte, action)] pour ce téléchargement : lire, pause, reprendre, réessayer, supprimer."""
+    from . import cardmenu
+    first = {DONE: (cardmenu.PLAY, 'play'), RUNNING: (cardmenu.PAUSE, 'pause'), QUEUED: (cardmenu.PAUSE, 'pause'),
+             PAUSED: (cardmenu.RESUME, 'pause'), FAILED: (cardmenu.RETRY, 'pause')}.get(entry.get('state'))
+    return ([first] if first else []) + [(cardmenu.ERASE, 'remove')]
+
+
+def manage(key, action=''):
+    """Clic sur un téléchargement : le choix (action vide), puis ce qui est choisi."""
     from . import kodi
-    from .kodi import T
     entry = store().get(key)
     if not entry:
         return
-    state = entry.get('state')
-    choices = []
-    if state == DONE:
-        choices.append(('play', T(33076)))
-    elif state in (RUNNING, QUEUED):
-        choices.append(('pause', T(33077)))
-    elif state == PAUSED:
-        choices.append(('pause', T(33078)))
-    elif state == FAILED:
-        choices.append(('pause', T(33079)))
-    choices.append(('remove', T(33080)))
-    heading = entry.get('title', '')
-    line = state_label(entry)
-    if line:
-        heading = '%s · %s' % (heading, line)
-    picked = xbmcgui.Dialog().contextmenu([label for _, label in choices]) if len(choices) > 1 else 0
-    if picked is None or picked < 0:
-        return
-    action = choices[picked][0]
+    heading = state_label(entry)
+    if not action:
+        from . import cardmenu
+        action = cardmenu.ask(entry.get('title', ''), heading, actions(entry))
+        if not action:
+            return
     kodi.log('Téléchargement %s : %s (%s)' % (entry.get('title'), action, heading))
     if action == 'play' and entry.get('play_url'):
         if kodi.wait_free(30):

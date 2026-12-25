@@ -6,7 +6,7 @@ import xbmc
 import xbmcgui
 import xbmcplugin
 
-from . import kodi, store
+from . import cardmenu, kodi, store
 from .kodi import T
 
 ROWS = 6
@@ -84,9 +84,9 @@ def list_addons(handle):
         item.setArt({'icon': addon.get('thumbnail'), 'thumb': addon.get('thumbnail'),
                      'poster': addon.get('thumbnail'), 'fanart': addon.get('fanart')})
         kodi.set_info(item, {'title': addon.get('name'), 'plot': addon.get('summary')})
-        item.addContextMenuItems([(T(32411), 'RunPlugin(plugin://%s/?a=custom_add_path&path=%s&label=%s)'
-                                   % (kodi.ADDON_ID, quote('plugin://%s/' % addon['addonid']),
-                                      quote(addon.get('name') or addon['addonid'])))])
+        cardmenu.put(item, addon.get('name') or addon['addonid'], '', [
+            (cardmenu.HOME, 'RunPlugin(plugin://%s/?a=custom_add_path&path=%s&label=%s)'
+             % (kodi.ADDON_ID, quote('plugin://%s/' % addon['addonid']), quote(addon.get('name') or addon['addonid'])))])
         xbmcplugin.addDirectoryItem(handle, 'plugin://%s/' % addon['addonid'], item, True)
     for entry in partners.suggestions():
         item = xbmcgui.ListItem(T(32412) % entry['name'])

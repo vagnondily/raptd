@@ -269,7 +269,7 @@ def box(tmp_path, monkeypatch):
         return str(path)
     monkeypatch.setattr(kodi, 'profile_path', profile_path)
     monkeypatch.setattr(kodi, 'browsing_rows', lambda: False)
-    monkeypatch.setattr(kodi, 'T', lambda n: '<%d>' % n)
+    monkeypatch.setattr(kodi, 'T', lambda n: 'S%d · É%d' if n == 33242 else '<%d>' % n)
     monkeypatch.setattr(player, 'resume_store', lambda: resume)
     monkeypatch.setattr(player, 'publish_shows', lambda: None)
     monkeypatch.setattr(profiles, 'active_id', lambda: 'p1')
@@ -421,7 +421,8 @@ def test_a_card_plays_the_episode_and_can_be_removed(box, monkeypatch):
     (url, item, folder), = _cards_on_screen(monkeypatch)
     assert item.label == 'Coeur de Vanille' and item.label2 == 'il y a 2 j' and item.props['raketa.progress'] == '0'
     assert 'a=play' in url and 'id=2011' in url and 's=2' in url and 'e=3' in url and 'an=1' in url and not folder
-    assert item.menu[0][0] == '<33493>' and 'a=newep_off' in item.menu[0][1] and 'e=3' in item.menu[0][1]
+    menu = dict(item.menu)
+    assert 'a=newep_off' in menu['<33499>'] and 'e=3' in menu['<33499>']
     assert ne.dismiss('2011', '2', '3') and not ne.dismiss('x', 2, 3) and not ne.dismiss('2011', 0, 1)
     player.publish_new_episodes()
     assert box.home['raketa.newep.path'] == '' and ne.fresh_shows() == set()
@@ -645,7 +646,7 @@ def test_a_new_episode_card_still_offers_another_source(box, monkeypatch):
     monkeypatch.setattr(router, '_end', lambda *a: None)
     router.list_new_episodes(1, True)
     labels = dict(menus[-1])                                             # Kodi ne garde que le dernier menu
-    assert '<33493>' in labels and 'a=choose' in labels['<32316>'] and 'a=play' in put[0]
+    assert '<33499>' in labels and 'a=choose' in labels['<32316>'] and 'a=play' in put[0]
 
 
 def test_a_failed_read_is_remembered_even_without_a_copy(lists, monkeypatch):

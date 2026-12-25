@@ -12,7 +12,7 @@ import xbmc
 import xbmcgui
 import xbmcplugin
 
-from . import catalog, ctxmenu, kodi, listing, player, titlepage, trailer, vstream
+from . import cardmenu, catalog, ctxmenu, kodi, listing, player, titlepage, trailer, vstream
 from .catalog import plugin_url
 from .kodi import T
 
@@ -31,31 +31,6 @@ ANIME_ROWS = ('anime_popular', 'anime_news', 'anime_top', 'trakt_anime_trending'
 SPEEDS = (0.8, 0.9, 1.0, 1.1, 1.25, 1.5)
 
 
-def _title_menu(entry):
-    """Menu contextuel d'un titre : lire ensuite, ajouter à une liste, voir la saga."""
-    kind = entry.get('kind')
-    if kind not in ('movie', 'show', 'episode') or not entry.get('path'):
-        return []
-    title = entry.get('tvshowtitle') if kind == 'episode' and entry.get('tvshowtitle') else entry.get('title')
-    if kind == 'episode':
-        title = '%s S%02dE%02d' % (title, int(entry.get('season') or 0), int(entry.get('episode') or 0))
-    common = dict(k=kind, id=entry.get('tmdb') or '', t=title or entry.get('label', ''),
-                  y=entry.get('year') or '', u=entry['path'])
-    page = titlepage.page_path(dict(entry, kind='show', title=entry.get('tvshowtitle'), path='')) \
-        if kind == 'episode' and entry.get('tvshowtitle') else ''
-    menu = [(T(33487), 'RunPlugin(%s)' % page)] if page else []
-    menu += [(T(32436), 'RunPlugin(%s)' % plugin_url(a='queue_add', **common)),
-            (T(32437), 'RunPlugin(%s)' % plugin_url(a='list_add', **common))]
-    if kind == 'movie' and str(entry.get('tmdb') or '').isdigit():
-        menu.append((T(32373), 'RunPlugin(%s)' % plugin_url(a='saga', id=entry['tmdb'], t=common['t'])))
-    from . import profiles
-    if profiles.is_kids():
-        return menu[:2 if page else 1]      # profil Enfants : la page et « À regarder après » seulement
-    if kind in ('movie', 'episode') and kodi.setting_bool('dl_enabled', True):
-        menu.append((T(33060), 'RunPlugin(%s)' % plugin_url(a='dl_add', u=entry['path'])))
-    return menu
-
-
 def card_label(entry):
     """Nom écrit sous la carte. Un épisode repris s'appelle « Série S01E02 » : l'apparence écrit déjà
     « Saison 1 · Épisode 2 » dessous, le nom de la série suffit."""
@@ -66,9 +41,11 @@ def card_label(entry):
     return label
 
 
-def _listitem(entry, resume=None, near_end=False, index=None, list_name=None, mark=None, page=True):
+def _listitem(entry, resume=None, near_end=False, index=None, list_name=None, mark=None, page=True, menu=None,
+              only=None, on_page=False):
     """page : un clic sur ce film ou cette série ouvre sa page (pas dans « Continuer » ni
-    « Téléchargements », où le clic reprend la lecture)."""
+    « Téléchargements », où le clic reprend la lecture). menu : entrées en plus dans le menu de la carte
+    (appui long) ; only : ces entrées seules."""
     item = xbmcgui.ListItem(card_label(entry))
     art = catalog.clean_art(entry.get('art'))      # anciens éléments en cache : « False » écarté
     if art:
@@ -81,12 +58,8 @@ def _listitem(entry, resume=None, near_end=False, index=None, list_name=None, ma
         'season': entry.get('season'), 'episode': entry.get('episode'), 'tmdb': entry.get('tmdb'),
         'duration': entry.get('duration') or None,
     })
-    context = []
-    if entry.get('kind') in ('movie', 'episode'):
-        item.setProperty('IsPlayable', 'true')
-        manual = entry['path'].replace('?a=play', '?a=choose', 1)
-        context.append((T(32316), 'RunPlugin(%s)' % manual))
-    elif entry.get('playable'):
+    extra = list(menu or ())
+    if entry.get('kind') in ('movie', 'episode') or entry.get('playable'):
         item.setProperty('IsPlayable', 'true')
     if entry.get('kind') == 'episode':
         from . import episodes
@@ -119,13 +92,16 @@ def _listitem(entry, resume=None, near_end=False, index=None, list_name=None, ma
             item.setLabel2(T(33134))                   # épisode à peine lancé : « À commencer »
         else:
             item.setLabel2(T(32340) % left if left else T(32341))
-        context.append((T(32342), 'RunPlugin(%s)' % plugin_url(a='remove', key=entry['key'])))
-    context += _title_menu(entry) if list_name is None else []
+        extra.append((cardmenu.OFF_ROW, 'RunPlugin(%s)' % plugin_url(a='remove', key=entry['key'])))
     if list_name is not None and entry.get('list_key'):
-        context.append((T(32438), 'RunPlugin(%s)' % plugin_url(a='list_top', n=list_name, key=entry['list_key'])))
-        context.append((T(32439), 'RunPlugin(%s)' % plugin_url(a='list_remove', n=list_name, key=entry['list_key'])))
-    if context:
-        item.addContextMenuItems(context)
+        extra.append((cardmenu.TOP, 'RunPlugin(%s)' % plugin_url(a='list_top', n=list_name, key=entry['list_key'])))
+        extra.append((cardmenu.OFF_LIST,
+                      'RunPlugin(%s)' % plugin_url(a='list_remove', n=list_name, key=entry['list_key'])))
+    if only is None:
+        seen = (mark or {}).get('state') == 'watched'
+        only = cardmenu.title_entries(entry, page and _opens_page(), seen, saving=list_name is None,
+                                      queue=not resume, on_page=on_page) + extra
+    cardmenu.put(item, *(cardmenu.heading(entry) + (only,)))
     return item
 
 
@@ -133,6 +109,7 @@ _ROW = {'path': '', 'count': 0}       # rangée de l'accueil en cours de lecture
 
 
 def _put(handle, url, item, folder=False):
+    cardmenu.tile(item)
     xbmcplugin.addDirectoryItem(handle, url, item, folder)
     _ROW['count'] += 1
 
@@ -166,9 +143,10 @@ def _opens_page():
     return xbmc.getSkinDir() == 'skin.raketaflow' and not xbmc.getCondVisibility(titlepage.CLICK_PLAY)
 
 
-def _add(handle, entries, more=False, page=False):
+def _add(handle, entries, more=False, page=False, on_page=False):
     """page : dossier de la fenêtre Vidéos. Le skin n'y voit pas les clics : un film ou une série
-    y mène donc à « a=page », qui ouvre sa page (les rangées de l'accueil le font sans Python)."""
+    y mène donc à « a=page », qui ouvre sa page (les rangées de l'accueil le font sans Python).
+    on_page : épisodes de la page d'une série (elle est déjà ouverte)."""
     from . import marks
     last = len(entries) - NEAR_END if more else len(entries) + 1
     known = marks.current() if any(marks.key_of(e) for e in entries) else {}
@@ -178,7 +156,7 @@ def _add(handle, entries, more=False, page=False):
             from . import episodes
             if episodes.coming_day(entry['aired']):          # un clic dit quand il sort, sans chercher
                 entry = dict(entry, path='%s&air=%s' % (entry['path'], entry['aired'][:10]))
-        item = _listitem(entry, near_end=index >= last, index=index, mark=marks.lookup(known, entry))
+        item = _listitem(entry, near_end=index >= last, index=index, mark=marks.lookup(known, entry), on_page=on_page)
         _add_item(handle, entry, item, pages)
 
 
@@ -223,7 +201,7 @@ def list_path(handle, path, widget, params=None):
         xbmcplugin.setProperty(handle, 'raketa.more', plugin_url(
             a='browse', u=path, n=params.get('n', ''), an=params.get('an', ''), pages=pages + MORE_PAGES))
         xbmcplugin.setProperty(handle, 'raketa.count', str(len(entries)))
-    _add(handle, entries, more, page=not widget)
+    _add(handle, entries, more, page=not widget, on_page=params.get('pg') == '1')
     if not entries and not hosters and not widget:
         # Rien reçu (site lent, réseau, box occupée) : pas de dossier vide, Kodi reviendrait à
         # l'accueil. On propose de réessayer.
@@ -384,8 +362,8 @@ def list_shows(handle, which, widget):
         show = {'kind': 'show', 'tmdb': tmdb, 'title': entry['show'], 'label': entry['show'], 'art': art,
                 'anime': bool(entry.get('anime')), 'mediatype': 'tvshow', 'folder': True}
         show['path'] = titlepage.seasons_path(show)
-        item = _listitem(show, mark=marks.lookup(known, show), list_name='')
-        item.addContextMenuItems([(T(33488), 'RunPlugin(%s)' % plugin_url(a='show_off', id=tmdb))] + _title_menu(show))
+        item = _listitem(show, mark=marks.lookup(known, show),
+                         menu=[(cardmenu.OFF_ROW, 'RunPlugin(%s)' % plugin_url(a='show_off', id=tmdb))])
         _add_item(handle, show, item, _opens_page() and not widget)
     _end(handle, 'tvshows' if not widget else 'videos', widget)
 
@@ -405,14 +383,11 @@ def list_new_episodes(handle, widget):
                  'genre': card.get('genre') or [], 'art': dict((k, v) for k, v in art.items() if v),
                  'path': plugin_url(a='play', k='episode', id=tmdb, t=card['show'], s=season, e=episode,
                                     an='1' if card.get('anime') else '')}
-        item = _listitem(entry, page=False, list_name='')
+        last = card.get('latest') or (season, episode)
+        item = _listitem(entry, page=False, menu=[
+            (cardmenu.OFF_ROW, 'RunPlugin(%s)' % plugin_url(a='newep_off', id=tmdb, s=last[0], e=last[1]))])
         item.setProperty('raketa.progress', '0')     # la carte écrit « S2 · É5  ·  » puis ce texte
         item.setLabel2(T(33492) % card['count'] if card['count'] > 1 else T(33490) if days <= 1 else T(33491) % days)
-        last = card.get('latest') or (season, episode)
-        # (remplace le menu posé par _listitem : « Choisir une source » est à remettre)
-        item.addContextMenuItems([
-            (T(33493), 'RunPlugin(%s)' % plugin_url(a='newep_off', id=tmdb, s=last[0], e=last[1])),
-            (T(32316), 'RunPlugin(%s)' % entry['path'].replace('a=play', 'a=choose', 1))] + _title_menu(entry))
         _put(handle, entry['path'], item, False)
     _end(handle, 'episodes' if not widget else 'videos', widget)
 
@@ -435,9 +410,9 @@ def list_downloads(handle, widget):
                          'key': entry['key'], 'year': entry.get('year'),
                          'mediatype': 'episode' if entry.get('kind') == 'episode' else 'movie'}
         position, total = saved.get('position', 0), saved.get('total', 0)
-        item = _listitem(listing_entry, (position, total) if position and total else None, list_name='',
-                         page=False)
-        manage = 'RunPlugin(%s)' % plugin_url(a='dl_manage', key=entry['key'])
+        item = _listitem(listing_entry, (position, total) if position and total else None, page=False,
+                         only=[(text, 'RunPlugin(%s)' % plugin_url(a='dl_manage', key=entry['key'], do=do))
+                               for text, do in downloads.actions(entry)])
         if state == downloads.DONE:
             item.setProperty('raketa.offline', 'true')
             size = entry.get('size') or 0
@@ -451,7 +426,6 @@ def list_downloads(handle, widget):
             item.setLabel2(downloads.state_label(entry))
             item.setProperty('IsPlayable', 'false')
             target = plugin_url(a='dl_manage', key=entry['key'])
-        item.addContextMenuItems([(T(33071), manage)])
         _put(handle, target, item, False)
     _end(handle, 'episodes' if not widget else 'videos', widget)     # vignettes larges, avec les badges
 
@@ -794,6 +768,8 @@ def list_tv_row(handle, widget):
         item.setLabel2(now)
         item.setProperty(tvfav.NAME_PROPERTY, channel['label'])   # nom sans ★ pour « Favori TV »
         item.setProperty(ctxmenu.HIDE_PROPERTY, 'true')           # un seul bouton favori (le nôtre)
+        cardmenu.put(item, channel['label'], now, cardmenu.channel_entries(
+            channel['label'], entry['path'], logo, favourites.has(channel['label'])))
         _put(handle, entry['path'], item, False)
     _end(handle, 'videos', widget)
 
@@ -1050,9 +1026,6 @@ def _run(argv, handle, params):
         pick_suggestion(params.get('q', ''))
     elif action == 'found':
         list_found(handle, params.get('c', ''), params.get('q', ''), widget)
-    elif action == 'saga':
-        from . import discover
-        discover.open_saga(params.get('id'), params.get('t', ''))
     elif action == 'saga_row':
         list_saga(handle, params.get('id', ''), params.get('x', ''), widget)
     elif action == 'info_saga':
@@ -1066,7 +1039,7 @@ def _run(argv, handle, params):
         list_info_similar(handle, params.get('k', ''), params.get('id', ''))
     elif action == 'info_play':
         raw = argv[2][1:] if len(argv) > 2 else ''
-        list_info_play(handle, params, raw.split('&', 1)[1] if raw.startswith('a=info_play&') else '')
+        list_info_play(handle, params, raw.split('&', 1)[1].split('&mr=')[0] if raw.startswith('a=info_play&') else '')
     elif action == 'info_trailer':
         raw = argv[2][1:] if len(argv) > 2 else ''
         list_info_trailer(handle, params, raw.split('&', 1)[1] if raw.startswith('a=info_trailer&') else '')
@@ -1079,6 +1052,9 @@ def _run(argv, handle, params):
             open_page(params)
     elif action == 'tv':
         play_channel(params.get('id', ''), params.get('n', ''))
+    elif action == 'tv_fav':
+        from . import tvfav
+        tvfav.toggle(params.get('n', ''), params.get('i', ''))
     elif action == 'tv_row':
         list_tv_row(handle, widget)
     elif action == 'tv_search':
@@ -1147,7 +1123,7 @@ def _run(argv, handle, params):
         elif action == 'dl_pause':
             downloads.toggle_pause(params.get('key', ''))
         elif action == 'dl_manage':
-            downloads.manage(params.get('key', ''))
+            downloads.manage(params.get('key', ''), params.get('do', ''))
         else:
             list_downloads(handle, widget)
     elif action == 'search':
@@ -1203,6 +1179,13 @@ def _run(argv, handle, params):
             from . import newepisodes
             newepisodes.dismiss(gone.get('tmdb'), gone.get('season'), gone.get('episode'), all_out=True)
         player.bump_continue_row()
+        xbmc.executebuiltin('Container.Refresh')
+    elif action == 'seen':
+        cardmenu.mark_seen(params)
+        if xbmc.getCondVisibility('Window.IsActive(movieinformation)'):
+            # La page ouverte se relit : ses épisodes et ses boutons, ou les affiches du bas.
+            kodi.HOME.setProperty('raketa.infomarks' if params.get('k') == 'episode' else 'raketa.infoposters',
+                                  str(int(time.time() * 10)))
         xbmc.executebuiltin('Container.Refresh')
     elif action == 'show_off':
         player.resume_store().take_show_off(params.get('id', ''))

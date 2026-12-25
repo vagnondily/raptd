@@ -6,11 +6,14 @@ lui (une liste à part, que la TV de Raketa Flow n'utilise pas) : deux boutons f
 sert à rien. Sur nos propres listes, la propriété « hide_add_remove_favourite » le retire. Sur la
 TV de Kodi, aucune propriété ne peut être posée sur une chaîne : le service le cache donc dès que le
 menu s'ouvre, et renomme le nôtre « Ajouter aux favoris TV » ou « Retirer des favoris TV ».
+Une chaîne de l'accueil ou de la recherche a le menu d'une carte (cardmenu.py) : rien à y ranger.
 Sur une chaîne, les entrées de Kodi qui n'ont pas de sens pour du direct partent aussi (« Marquer
 comme vu », « Lire à partir de cet épisode », « Placer en file d'attente », « Lire ensuite »).
 Le menu apparaît en fondu (skin) : on ne voit pas les boutons disparaître.
 """
 import time
+
+from .cardmenu import PLAN
 
 CONTEXT_MENU = 10106          # fenêtre du menu contextuel
 FIRST_BUTTON = 1001           # Kodi recopie le bouton 1000 du skin en 1001, 1002…
@@ -79,7 +82,10 @@ def tidy(is_open=menu_open):
             control = window.getControl(control_id)
         except (RuntimeError, TypeError):
             break
-        buttons.append((control_id, control.getLabel()))
+        label = control.getLabel()
+        if control_id == FIRST_BUTTON and label.startswith(PLAN):
+            return True                   # carte Raketa Flow : le skin ne montre que nos entrées
+        buttons.append((control_id, label))
         by_id[control_id] = control
     if not buttons:
         return False
