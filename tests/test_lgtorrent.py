@@ -43,7 +43,7 @@ class _Monitor(object):
         return False
 
 
-def _elf(path, flags=0x5000400, loader=b'/lib/ld-linux-armhf.so.3', machine=40):
+def _elf(path, flags=0x5000400, loader=b'/lib/ld-linux-armhf.so.3', machine=40, done=True):
     """Petit programme ELF ARM 32 bits : en-tête, deux segments (LOAD, INTERP), chargeur."""
     phoff, phnum = 52, 2
     interp_at = phoff + 32 * phnum
@@ -58,6 +58,9 @@ def _elf(path, flags=0x5000400, loader=b'/lib/ld-linux-armhf.so.3', machine=40):
     interp = struct.pack('<8I', 3, interp_at, 0x10000 + interp_at, 0x10000 + interp_at, size, size, 4, 1)
     with open(path, 'wb') as handle:
         handle.write(bytes(head) + load + interp + loader + b'\0' + b'\x90' * 40)
+    if done:                          # le vrai Elementum n'écrit « version » qu'une fois tout reçu
+        with open(os.path.join(os.path.dirname(path), 'version'), 'w') as handle:
+            handle.write('0.1.120')
     return path
 
 
@@ -378,3 +381,31 @@ def test_my_list_tile_waits_for_elementum_to_work_on_lg(tv, monkeypatch):
     tv['home'].setProperty(lgtorrent.PROP, 'ok')
     service._publish_trakt()
     assert tv['home'].getProperty('raketa.trakt.elementum') == '1'
+
+
+def test_a_slow_download_is_not_a_program_that_does_not_start(tv, monkeypatch):
+    # 45 Mo sur une connexion lente : le fichier existe dès les premiers octets.
+    restarts = []
+    _elf(str(tv['dirs'][lgtorrent.SOFT] / 'elementum'), flags=0x5000200, loader=b'/lib/ld-linux.so.3', done=False)
+    monkeypatch.setattr(lgtorrent, '_answers', lambda: False)
+    monkeypatch.setattr(lgtorrent, '_restart', lambda monitor: restarts.append(1))
+    assert lgtorrent.check() == '' and restarts == []             # téléchargement pas coupé
+    state = lgtorrent.load()
+    assert state['reason'] == 'download' and tv['elementum']['enabled'] and tv['elementum']['platform'] == 'Auto'
+    assert not [c for c in tv['calls'] if c == ('note', 'T33475')]
+
+
+def test_a_slow_backup_download_goes_on_later(tv, monkeypatch):
+    _elf(str(tv['dirs'][lgtorrent.SOFT] / 'elementum'), flags=0x5000200, loader=b'/lib/ld-linux.so.3')
+    hard = str(tv['dirs'][lgtorrent.HARD] / 'elementum')
+    monkeypatch.setattr(lgtorrent, '_answers', lambda: False)
+    monkeypatch.setattr(lgtorrent, '_restart', lambda monitor: os.path.exists(hard) or _elf(hard, done=False))
+    assert lgtorrent.check() == ''
+    assert tv['elementum'] == {'platform': lgtorrent.HARD, 'enabled': True}
+
+
+def test_a_verdict_given_before_is_looked_at_once_more():
+    old = {'mode': 'failed', 'version': '0.1.120', 'reason': 'start', 'checked': 1}
+    assert lgtorrent.due(old, '0.1.120', 10 ** 9)
+    assert not lgtorrent.due(dict(old, again=True), '0.1.120', 10 ** 9)
+    assert not lgtorrent.due(dict(old, reason='runtime'), '0.1.120', 10 ** 9)

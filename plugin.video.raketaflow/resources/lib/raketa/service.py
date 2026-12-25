@@ -436,6 +436,21 @@ class Service(object):
         if not trailer.playing():
             self.freeze.sought(target, time.time())
 
+    def step(self, seconds):
+        """Boutons « −10 s » et « +10 s » du lecteur : chaque appui compte, et compte 10 s. (« Seek(10) » de
+        Kodi oubliait les appuis faits pendant que l'image se recharge ; ses flèches passent à 30 s, puis
+        1 min, dès le deuxième appui.)"""
+        try:
+            current, total = self.player.getTime(), self.player.getTotalTime()
+        except RuntimeError:
+            return                       # plus rien ne joue
+        if not total:
+            return                       # direct : pas de position
+        now = time.time()
+        target = max(0.0, min(self.freeze.from_here(current, now) + seconds, total - 1))
+        self.freeze.sought(target, now)
+        self.player.seekTime(target)
+
     def _relaunch_after_cut(self, session, dead=False, suspect=''):
         """Relance au même endroit, sur l'écran de chargement (pas de passage par l'accueil). Un lien
         qui lâche encore laisse la place à un autre ; après trois fois au même endroit, on s'arrête.
@@ -1299,6 +1314,8 @@ class Service(object):
             self.relay = relay.start()
         except Exception as error:
             kodi.log('Relais vidéo : %s' % error, xbmc.LOGWARNING)
+        kodi.ON_BUTTON.update(step_back=lambda: self.step(-10), step_forward=lambda: self.step(10))
+        kodi.HOME.setProperty(STEP_READY, '1')
         if restarted and xbmc.getSkinDir() == 'skin.raketaflow':
             # Mise à jour : Kodi retire l'apparence le temps de l'installer. Rien n'est ouvert ni
             # relancé (TV) avant qu'elle soit revenue. (Autre apparence : pas de signe, pas d'attente.)
@@ -1583,6 +1600,7 @@ class Service(object):
 
     def _finish(self):
         """Kodi s'arrête, ou relance le service (mise à jour)."""
+        kodi.HOME.clearProperty(STEP_READY)
         if self.session:
             self.session.stop.set()        # recherches de l'épisode suivant, suggestions : on arrête
             self._guarded(lambda: self._save(self.session, False))
@@ -1802,6 +1820,7 @@ def _internet_ok(timeout=6):
         return False
 
 
+STEP_READY = 'raketa.step'      # le service répond aux boutons « −10 s » / « +10 s » du lecteur
 TOLD_FOR = 10                   # s : le message de Raketa Flow (router.TV_TOLD) vaut pour cet échec-là
 
 

@@ -209,6 +209,9 @@ def quitting():
     return _QUIT.is_set()
 
 
+ON_BUTTON = {}                   # message de l'apparence -> action du service (« +10 s », « −10 s »)
+
+
 def settings_monitor():
     """Moniteur du service : relit les réglages dès que l'utilisateur les enregistre. Partagé avec
     les fils du service (voir monitor())."""
@@ -219,6 +222,10 @@ def settings_monitor():
         def onNotification(self, sender, method, data):
             if method == 'System.OnQuit':
                 _QUIT.set()
+            elif sender == 'raketaflow':             # bouton de l'apparence : NotifyAll(raketaflow,…)
+                action = ON_BUTTON.get(method.split('.')[-1])
+                if action:
+                    action()
     menu_settings_changed()                       # valeurs de départ
     return share_monitor(SettingsMonitor())
 

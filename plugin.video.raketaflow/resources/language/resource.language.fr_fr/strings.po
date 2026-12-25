@@ -3825,8 +3825,8 @@ msgid "%s is not live right now"
 msgstr "%s n’est pas en direct en ce moment"
 
 msgctxt "#33521"
-msgid "YouTube did not send the live stream of %s. Try again in a moment"
-msgstr "YouTube n’a pas donné le direct de %s. Réessaie dans un instant"
+msgid "%s: YouTube did not send the live stream. Try again in a moment"
+msgstr "%s : YouTube n’a pas donné le direct. Réessaie dans un instant"
 
 msgctxt "#33522"
 msgid "This channel"

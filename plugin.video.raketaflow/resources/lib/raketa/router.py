@@ -868,7 +868,7 @@ def play_live(handle, channel_id):
     kodi.log('Direct YouTube %s (%s) : pas d\'adresse (%s)' % (channel_id, name, found['status']))
     # Avant la réponse à Kodi : le service ne doit ni compter une panne de la TV, ni ajouter son message.
     kodi.HOME.setProperty(TV_TOLD, '%.0f' % time.time())
-    player._fail(handle, T(33520 if found['status'] == ytlive.OFFLINE else 33521) % name)
+    player._fail(handle, T(33520 if found['status'] == ytlive.OFFLINE else 33521).replace('%s', name))
 
 
 def list_suggestions(handle, query):

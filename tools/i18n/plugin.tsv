@@ -953,6 +953,6 @@
 33511	Lists I liked on Trakt	Listes que j’ai aimées sur Trakt
 33512	%d titles	%d titres
 33520	%s is not live right now	%s n’est pas en direct en ce moment
-33521	YouTube did not send the live stream of %s. Try again in a moment	YouTube n’a pas donné le direct de %s. Réessaie dans un instant
+33521	%s: YouTube did not send the live stream. Try again in a moment	%s : YouTube n’a pas donné le direct. Réessaie dans un instant
 33522	This channel	Cette chaîne
 33513	Elementum is still downloading its program (about 45 MB). Raketa Flow will check again by itself, or press this button later.	Elementum télécharge encore son programme (environ 45 Mo). Raketa Flow vérifiera à nouveau tout seul, ou rappuie sur ce bouton plus tard.

@@ -373,9 +373,10 @@
         <!-- Vidéo -->
         <item>
           <label>$LOCALIZE[31048]</label><icon>icons/back10.png</icon>
-          <!-- (StepBack / StepForward : plusieurs appuis rapides s'additionnent, comme sur la barre ;
-               « Seek(10) » perdait les appuis faits pendant que l'image se recharge) -->
-          <onclick>Action(StepBack)</onclick>
+          <!-- (Le service de Raketa Flow compte 10 s par appui, même pendant que l'image se recharge ;
+               StepBack / StepForward de Kodi, comme sur la barre, seulement s'il ne répond pas) -->
+          <onclick condition="!String.IsEmpty(Window(Home).Property(raketa.step))">NotifyAll(raketaflow,step_back)</onclick>
+          <onclick condition="String.IsEmpty(Window(Home).Property(raketa.step))">Action(StepBack)</onclick>
           <visible>!VideoPlayer.Content(livetv)</visible>
         </item>
         <!-- TV -->
@@ -390,7 +391,8 @@
         </item>
         <item>
           <label>$LOCALIZE[31050]</label><icon>icons/fwd10.png</icon>
-          <onclick>Action(StepForward)</onclick>
+          <onclick condition="!String.IsEmpty(Window(Home).Property(raketa.step))">NotifyAll(raketaflow,step_forward)</onclick>
+          <onclick condition="String.IsEmpty(Window(Home).Property(raketa.step))">Action(StepForward)</onclick>
           <visible>!VideoPlayer.Content(livetv)</visible>
         </item>
         <item>

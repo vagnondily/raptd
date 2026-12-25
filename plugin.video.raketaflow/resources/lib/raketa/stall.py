@@ -58,6 +58,14 @@ class FreezeWatch(object):
             return self.jump[0]
         return None
 
+    def from_here(self, current, now):
+        """D'où repart une nouvelle avance : l'endroit visé par la précédente si l'image n'y est pas
+        encore (l'heure affichée est alors l'ancienne), sinon la position actuelle."""
+        target = self.jumping(now)
+        if target is None or 0 <= current - target < 10:
+            return current
+        return target
+
     def reset(self):
         self.last = self.since = None
         self.moved = False
