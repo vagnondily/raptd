@@ -723,6 +723,23 @@ def test_the_relay_opens_the_same_door_after_an_update(home, monkeypatch):
     relay.make_room()
 
 
+@pytest.mark.parametrize('usb, chosen, blocks', [('refuse', 'box', 200), ('accepte', 'cle', 1024)])
+def test_the_reserve_only_goes_where_the_box_can_write(monkeypatch, tmp_path, usb, chosen, blocks):
+    from raketa import downloads, perf
+    box, key = tmp_path / 'box', tmp_path / 'cle'
+    box.mkdir()
+    key.mkdir()
+    if usb == 'refuse':
+        (key / '.raketa-reserve').mkdir()        # l'ouverture échoue, comme sur une clé en lecture seule
+    monkeypatch.setattr(kodi, 'profile_path', lambda *parts: str(box.joinpath(*parts[1:])))
+    monkeypatch.setattr(downloads, 'folder', lambda: str(key))
+    monkeypatch.setattr(downloads, 'free_space', lambda folder: relay.SPARE + (
+        200 * relay.MB if folder == str(box) else 60000 * relay.MB))
+    monkeypatch.setattr(perf, 'light_mode', lambda: True)
+    assert relay._room() == (str(tmp_path / chosen / '.raketa-reserve'), blocks)
+    assert not (box / '.raketa-reserve').exists()
+
+
 def test_a_finger_beside_the_skip_button_shows_the_controls(monkeypatch, windows):
     sent = []
     monkeypatch.setattr(windows.xbmc, 'executebuiltin', lambda text, *a: sent.append(text), raising=False)

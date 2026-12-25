@@ -35,7 +35,9 @@ BEHIND = 24                  # blocs gardés derrière la lecture (« -10 s » i
 SKIP = MB                    # trou plus petit : lu et jeté, plus rapide qu'une nouvelle connexion
 FAST = 32 * MB               # réserve remplie à pleine vitesse ; au-delà, plus doucement
 CALM_RATE = 3 * MB           # octets/s une fois cette réserve faite (la box garde du débit et du calme)
-ANSWER = 12                  # s : l'hébergeur doit répondre, puis envoyer quelque chose
+ANSWER = 12                  # s : une vidéo commencée doit continuer d'arriver
+FIRST = 17                   # s : première réponse (un hébergeur surchargé en met 14 ; Kodi, lui, attend 20 s :
+                             # il reste de quoi redemander une fois)
 CONNECT = 4                  # s : une de ses adresses reste muette : la suivante est essayée
 PATIENCE = 45                # s : Kodi attend un morceau au plus ce temps
 TRIES = 6                    # échecs de suite avant d'abandonner
@@ -117,8 +119,8 @@ class Blocks(object):
                     os.unlink(path)              # la place est rendue même si Kodi est coupé net
                 except OSError:
                     pass                         # (Windows : effacé à la fermeture)
-            except OSError:
-                self.file = None
+            except OSError:                      # (clé USB en lecture seule) : jamais 1 Go en mémoire
+                self.slots = min(self.slots, IN_MEMORY)
         self.path = path
 
     def full(self, block, size):
@@ -404,10 +406,12 @@ class Source(object):
                 conn = http.client.HTTPConnection(parts.hostname, parts.port)
             else:
                 raise Refused('adresse illisible')
-            conn.sock = self._plug(parts)
+            conn.sock = sock = self._plug(parts)
+            sock.settimeout(FIRST)
             conn.request('GET', _asked(parts), headers=dict(self.headers, **{
                 'Range': 'bytes=%d-' % pos, 'Accept-Encoding': 'identity', 'Connection': 'close'}))
             self.body = body = conn.getresponse()
+            sock.settimeout(ANSWER)
             self.opened += 1
             if body.status in (301, 302, 303, 307, 308) and body.getheader('Location'):
                 url = urljoin(url, body.getheader('Location'))
@@ -666,7 +670,8 @@ class _Handler(BaseHTTPRequestHandler):
         self.close_connection = True
         source = self.server.relay.source(self.path)
         if source is None:
-            self.send_error(404)
+            if not self.server.relay.closed:     # (qui se ferme : rien, Kodi redemandera au suivant)
+                self.send_error(404)
             return
         match = re.match(r'bytes=(\d+)-(\d*)$', (self.headers.get('Range') or '').strip())
         pos = int(match.group(1)) if match else 0
@@ -726,6 +731,7 @@ class Relay(object):
         self.current = ('', None)                # une seule vidéo gardée à la fois
         self.sockets = set()
         self.server = self.thread = None
+        self.closed = False                      # le service s'arrête : plus aucune vidéo n'est prise
 
     def start(self, port=0):
         """Ouvre la porte, la même qu'avant si possible (port) : une vidéo est peut-être en train de la lire."""
@@ -733,7 +739,7 @@ class Relay(object):
             self.server = _Server(('127.0.0.1', port), _Handler)
         except OSError:
             self.server = _Server(('127.0.0.1', 0), _Handler)
-        self.server.relay = self
+        self.server.relay, self.closed = self, False
         self.thread = threading.Thread(target=self.server.serve_forever, args=(POLL,), name='raketa-relais-porte')
         self.thread.daemon = True
         self.thread.start()
@@ -744,6 +750,8 @@ class Relay(object):
         ident = parts[1] if len(parts) > 2 and parts[0] == 'raketa' else ''
         old = None
         with self.lock:
+            if self.closed:
+                return None                      # Kodi rouvre aussitôt sa connexion coupée
             if ident and ident == self.current[0]:
                 return self.current[1]
             url = self.lookup(ident) if ident else ''
@@ -782,6 +790,7 @@ class Relay(object):
 
     def stop(self):
         with self.lock:
+            self.closed = True
             sockets, (_, source) = list(self.sockets), self.current
             self.current = ('', None)
         if source is not None:
@@ -977,6 +986,16 @@ class Probe(object):
 SPARE = 900 * MB             # place toujours laissée libre (un téléchargement en demande 800)
 
 
+def _opens(path):
+    """La box peut-elle écrire ce fichier ? (clé USB en lecture seule, ou qu'Android refuse à Kodi)"""
+    try:
+        open(path, 'wb').close()
+        os.unlink(path)
+        return True
+    except OSError:
+        return False
+
+
 def _room():
     """(fichier de la réserve, nombre de blocs) : 1 Go au plus sur une petite box, 3 Go sinon ; sur la
     box, ou sur la clé USB des téléchargements si la box est pleine ; en mémoire en dernier recours."""
@@ -991,9 +1010,10 @@ def _room():
         except Exception:
             continue
         blocks = min((1024 if small else 3072) * MB, free) // BLOCK
-        if blocks > best[1]:
-            best = (os.path.join(folder, '.raketa-reserve'), blocks)
-        if blocks >= 512:
+        path = os.path.join(folder, '.raketa-reserve')
+        if blocks > best[1] and _opens(path):
+            best = (path, blocks)
+        if best[1] >= 512:
             break
     return best if best[1] >= 64 else (None, 32 if small else 96)
 

@@ -94,11 +94,15 @@ class Host(object):
         out.send_header('Content-Type', conf.get('type', 'video/mp4'))
         out.send_header('Content-Length', str(len(data) - start))
         out.end_headers()
+        frozen = conf.get('freeze') if turn == 1 else None       # (octets envoyés, puis secondes de silence)
         stop = start + conf['cut'] if conf.get('cut') and turn <= conf.get('cuts', 1) else len(data)
         while start < min(stop, len(data)):
             piece = data[start:min(start + 65536, stop)]
             out.wfile.write(piece)
             start += len(piece)
+            if frozen and start >= frozen[0]:
+                time.sleep(frozen[1])
+                return
             if conf['rate']:
                 time.sleep(len(piece) / float(conf['rate']))
 
@@ -694,3 +698,68 @@ def test_a_download_takes_back_the_room_of_the_last_video(world):
     assert wait(lambda: not source.readers)
     gate.tidy(0)
     assert gate.current[1] is None and source.blocks.file is None
+
+
+# --- Troisième relecture ---------------------------------------------------------------------------
+
+def test_a_reserve_that_cannot_be_written_stays_small_in_memory(world, tmp_path):
+    """Clé USB en lecture seule : la réserve prévue pour le fichier (1 Go) partait entière en mémoire."""
+    refused = tmp_path / 'cle' / 'absente' / 'reserve'
+    blocks = relay.Blocks(str(refused), 1024)
+    assert blocks.file is None and blocks.slots == relay.IN_MEMORY
+    gate, _ = world()
+    gate.room = lambda: (str(refused), 1024)
+    conn, answer = ask(gate, 0)
+    assert hashlib.md5(answer.read()).digest() == hashlib.md5(VIDEO).digest()
+    assert len(gate.current[1].blocks.memory) <= relay.IN_MEMORY
+
+
+def test_kodi_that_reopens_during_the_closing_gets_nothing(world, monkeypatch):
+    """Service qui s'arrête : Kodi rouvre aussitôt la connexion coupée. Le relais en repartait pour un tour,
+    avec sa propre connexion à l'hébergeur, que plus rien n'arrêtait."""
+    gate, host = world(rate=2 * MB)
+    conn, answer = ask(gate, 0)
+    answer.read(1000)
+    real, seen = relay.Source.stop, []
+
+    def stop(self):
+        real(self)
+        if not seen:
+            seen.append('en cours')
+            try:
+                seen[0] = ask(gate, 5 * MB)[1].status
+            except (OSError, http.client.HTTPException):
+                seen[0] = 'fermé'
+    monkeypatch.setattr(relay.Source, 'stop', stop)
+    before = len(host.asked)
+    gate.stop()
+    assert seen == ['fermé'] and gate.current == ('', None) and len(host.asked) == before
+    end = time.time() + 2
+    while time.time() < end and any(t.name == 'raketa-relais' for t in threading.enumerate()):
+        time.sleep(0.02)
+    assert not any(t.name == 'raketa-relais' for t in threading.enumerate())
+
+
+def test_a_host_slow_to_answer_is_not_asked_again_and_again(world, monkeypatch):
+    """14 s avant le premier octet : redemandé toutes les 12 s, il ne donnait jamais rien."""
+    monkeypatch.setattr(relay, 'ANSWER', 0.3)
+    monkeypatch.setattr(relay, 'FIRST', 3)
+    gate, host = world(latency=0.8)
+    conn, answer = ask(gate, 0)
+    assert answer.status == 206 and answer.read(1000) == VIDEO[:1000]
+    assert len(host.asked) == 1
+
+
+def test_a_video_that_freezes_midway_is_asked_again_soon(world, monkeypatch):
+    monkeypatch.setattr(relay, 'ANSWER', 0.3)
+    monkeypatch.setattr(relay, 'FIRST', 30)
+    gate, host = world(freeze=(3 * MB, 5))
+    began = time.time()
+    conn, answer = ask(gate, 0)
+    assert hashlib.md5(answer.read()).digest() == hashlib.md5(VIDEO).digest()
+    assert time.time() - began < 4 and len(host.asked) == 2
+
+
+def test_kodi_waits_longer_than_the_relay():
+    """Kodi abandonne après 20 s sans rien recevoir : le relais doit avoir le temps de redemander."""
+    assert relay.ANSWER < relay.FIRST <= 18
