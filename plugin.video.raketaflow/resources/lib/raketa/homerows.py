@@ -63,6 +63,9 @@ def served(path, count):
     else:
         kodi.HOME.setProperty(name, '1')
         advance()
+        if 'a=row' in path:                       # rangée du catalogue : site muet, ou connexion ?
+            from . import network
+            network.row_was_empty()
 
 
 def empty_ids():

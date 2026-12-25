@@ -702,20 +702,29 @@ def reload_rows(row_ids):
     (Kodi remettrait la sélection au début). Renvoie les rangées qui restent à recharger."""
     if not row_ids:
         return set()
-    if kodi.browsing_rows():
-        return set(row_ids)            # la télécommande est dans une rangée : plus tard
+    from . import homerows
+    browsing = kodi.browsing_rows()    # la télécommande est dans une rangée : les remplies plus tard
     stamp = str(int(time.time()))
+    later = set()
     for n in range(1, SKIN_ROWS + 1):
         path = kodi.HOME.getProperty('raketa.r%d.path' % n)
-        if any('id=%s&' % row in path for row in row_ids):
+        ours = set(row for row in row_ids if 'id=%s&' % row in path)
+        if ours and browsing and not homerows.is_none(path):
+            later |= ours              # (une rangée vide n'a pas de sélection à perdre)
+        elif ours:
             base = path.split('raketa_new=')[0].rstrip('?&')
             kodi.HOME.setProperty('raketa.r%d.path' % n,
                                   base + ('&' if '?' in base else '?') + 'raketa_new=' + stamp)
-    return set()
+    return later
 
 
 REVIVE_EVERY = 600       # s entre deux essais d'une rangée affichée qui reste vide
 _REVIVE = {'next': 0.0}
+
+
+def revive_soon():
+    """La connexion est revenue : les rangées vides sont relues tout de suite."""
+    _REVIVE['next'] = 0.0
 
 
 def revive_rows(should_stop=lambda: False, now=None):
@@ -743,7 +752,8 @@ def row_properties():
     names = ['raketa.r%d.path' % n for n in range(1, SKIN_ROWS + 1)]
     names += ['raketa.lists.r%d.path' % n for n in range(1, SKIN_ROWS + 1)]
     names += ['raketa.foryou.r%d.path' % n for n in range(1, SKIN_ROWS + 1)]
-    names += ['raketa.%s.path' % one for one in ('queue', 'saga', 'because', 'downloads', 'foryou')]
+    names += ['raketa.%s.path' % one for one in ('queue', 'saga', 'because', 'downloads', 'foryou', 'shows',
+                                                 'showsanime', 'showstv')]
     return names
 
 

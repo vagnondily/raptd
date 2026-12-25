@@ -1331,3 +1331,7 @@ msgstr ""
 msgctxt "#31366"
 msgid "Pointing at a poster picks that poster. On by default on LG TVs."
 msgstr ""
+
+msgctxt "#31367"
+msgid "No Internet connection. Your downloads still play."
+msgstr ""

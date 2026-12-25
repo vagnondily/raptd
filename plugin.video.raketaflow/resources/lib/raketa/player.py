@@ -1000,11 +1000,8 @@ def _show_picture(patience=4):
 
 def _offline():
     """La box n'a plus internet : ni oubli d'un lien, ni mauvaise note d'un hébergeur."""
-    from . import stall
-    try:
-        return not stall.online(timeout=3)
-    except Exception:
-        return False
+    from . import network
+    return not network.check()
 
 
 def _tell_offline(work_info):
@@ -1189,7 +1186,7 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
                                                     texts=(T(32322), T(32323), T(32935), T(32325)))
     if check and ranked and kodi.setting_bool('check_links', True) and not should_stop():
         progress(T(32306), SEARCH_SHARE + 3)
-        linkcheck.check_all(ranked[:CHECK_TOP], budget=5.0)
+        linkcheck.check_all(ranked[:CHECK_TOP], budget=5.0, online=lambda: not _offline())
         ranked, dead = linkcheck.reorder(ranked)
         kodi.log('%s : %d liens morts repoussés' % (work.title, dead))
     if ranked and key and not should_stop():
@@ -1585,6 +1582,9 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
             kodi.notify(T(32446) % work_info['title'], ms=5000)
             return
         new_launch()                           # l'écran de chargement et la vidéo sont de nouveau à lui
+        if not candidates and _offline():
+            _tell_offline(work_info)
+            return
         if not candidates:
             told = {}                          # (Retour pendant la mise en mémoire : on s'arrête là)
             if not try_elementum(-1, work_info, resume_at, state=told) and not told.get('told'):
@@ -1593,6 +1593,12 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
             return
         kodi.notify(T(32445) % work_info['title'])
         set_loading(work_info, T(32301))
+    if not candidates and _offline():
+        # Pas d'internet : ni recherche de torrents (« faux torrents »), ni liste vide à choisir.
+        clear_loading()
+        _fail(handle, None)
+        _tell_offline(work_info)
+        return
     if not candidates and not manual:
         clear_loading()
         state = {}
@@ -2316,7 +2322,7 @@ def play_folder_sources(handle, hosters, context_label, work_info):
     if not ranked:
         return False
     if kodi.setting_bool('check_links', True):
-        linkcheck.check_all(ranked[:CHECK_TOP], budget=4.0)
+        linkcheck.check_all(ranked[:CHECK_TOP], budget=4.0, online=lambda: not _offline())
         ranked, _ = linkcheck.reorder(ranked)
     return play_candidates(None, ranked, work_info, 0)
 

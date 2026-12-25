@@ -274,6 +274,11 @@
     <value condition="!String.IsEmpty(ListItem.Title)">$INFO[ListItem.Title]</value>
     <value>$INFO[ListItem.Label]</value>
   </variable>
+  <!-- Rangée restée vide : la connexion, ou simplement rien pour l'instant. -->
+  <variable name="EmptyRowText">
+    <value condition="!String.IsEmpty(Window(Home).Property(raketa.nonet))">$LOCALIZE[31367]</value>
+    <value>$LOCALIZE[31067]</value>
+  </variable>
   <variable name="PosterArt">
     <value condition="!String.IsEmpty(ListItem.Art(poster))">$INFO[ListItem.Art(poster)]</value>
     <value condition="!String.IsEmpty(ListItem.Art(tvshow.poster))">$INFO[ListItem.Art(tvshow.poster)]</value>

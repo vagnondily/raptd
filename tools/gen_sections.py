@@ -419,7 +419,7 @@ def home_rows():
             '      <control type="label">',
             '        <left>20</left><top>140</top><width>1500</width><height>60</height>',
             '        <font>font13</font><textcolor>mute</textcolor>',
-            '        <label>%s</label>' % L(31067),
+            '        <label>$VAR[EmptyRowText]</label>',
             '        <visible>!Container(%d).IsUpdating + Integer.IsEqual(Container(%d).NumItems,0)</visible>'
             % (lid, lid),
             '      </control>',
@@ -541,7 +541,7 @@ def touch_home():
             '      <control type="label">',
             '        <left>0</left><top>%d</top><width>%d</width><height>80</height>' % (GRID_TOP + 160, GRID_W),
             '        <font>font13</font><textcolor>mute</textcolor><align>center</align>',
-            '        <label>%s</label>' % L(31067),
+            '        <label>$VAR[EmptyRowText]</label>',
             '        <visible>!Container(%d).IsUpdating + Integer.IsEqual(Container(%d).NumItems,0)</visible>'
             % (GRID, GRID),
             '      </control>',

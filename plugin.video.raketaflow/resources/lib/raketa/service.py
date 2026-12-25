@@ -1118,6 +1118,15 @@ class Service(object):
                 kodi.log('Comptes premium et vStream : %s' % error, xbmc.LOGWARNING)
             self._guarded(setup.follow_trakt_rating)     # Trakt installé ou option changée
             self._guarded(setup.follow_audio_language)   # « Langue préférée » changée
+            try:
+                from . import network
+                if self.session is None and network.came_back(monitor.abortRequested):
+                    perf.revive_soon()                   # rangées vides relues, même si on navigue
+                    to_reload |= perf.revive_rows(lambda: monitor.abortRequested() or self.session is not None
+                                                  or kodi.playing())
+                    to_reload = perf.reload_rows(to_reload)
+            except Exception as error:
+                kodi.log('Retour de la connexion : %s' % error, xbmc.LOGWARNING)
             if busy() or not kodi.setting_bool('setup_done', False) or setup.installing():
                 continue
             try:

@@ -93,7 +93,7 @@ def warm(busy, now=time.time):
         saved = store.get(key) or {}
         if saved.get('last_source'):
             media = linkcheck.media_url({'params': vstream.params_of(saved['last_source'])})
-            state = linkcheck.check(media) if media else linkcheck.UNKNOWN
+            state = linkcheck.check(media, online=stall.online) if media else linkcheck.UNKNOWN
             if state == linkcheck.DEAD:
                 kodi.log('Lecture instantanée : lien mémorisé mort pour %s' % info['title'])
                 store.update(key, touch=False, last_source='', last_source_info={}, instant=0)

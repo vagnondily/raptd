@@ -1747,7 +1747,7 @@
       <control type="label">
         <left>20</left><top>140</top><width>1500</width><height>60</height>
         <font>font13</font><textcolor>mute</textcolor>
-        <label>$LOCALIZE[31067]</label>
+        <label>$VAR[EmptyRowText]</label>
         <visible>!Container(5011).IsUpdating + Integer.IsEqual(Container(5011).NumItems,0)</visible>
       </control>
       <control type="$PARAM[rowtype]" id="5011">
@@ -1800,7 +1800,7 @@
       <control type="label">
         <left>20</left><top>140</top><width>1500</width><height>60</height>
         <font>font13</font><textcolor>mute</textcolor>
-        <label>$LOCALIZE[31067]</label>
+        <label>$VAR[EmptyRowText]</label>
         <visible>!Container(5021).IsUpdating + Integer.IsEqual(Container(5021).NumItems,0)</visible>
       </control>
       <control type="$PARAM[rowtype]" id="5021">
@@ -1854,7 +1854,7 @@
       <control type="label">
         <left>20</left><top>140</top><width>1500</width><height>60</height>
         <font>font13</font><textcolor>mute</textcolor>
-        <label>$LOCALIZE[31067]</label>
+        <label>$VAR[EmptyRowText]</label>
         <visible>!Container(5031).IsUpdating + Integer.IsEqual(Container(5031).NumItems,0)</visible>
       </control>
       <control type="$PARAM[rowtype]" id="5031">
@@ -1908,7 +1908,7 @@
       <control type="label">
         <left>20</left><top>140</top><width>1500</width><height>60</height>
         <font>font13</font><textcolor>mute</textcolor>
-        <label>$LOCALIZE[31067]</label>
+        <label>$VAR[EmptyRowText]</label>
         <visible>!Container(5041).IsUpdating + Integer.IsEqual(Container(5041).NumItems,0)</visible>
       </control>
       <control type="$PARAM[rowtype]" id="5041">
@@ -1962,7 +1962,7 @@
       <control type="label">
         <left>20</left><top>140</top><width>1500</width><height>60</height>
         <font>font13</font><textcolor>mute</textcolor>
-        <label>$LOCALIZE[31067]</label>
+        <label>$VAR[EmptyRowText]</label>
         <visible>!Container(5051).IsUpdating + Integer.IsEqual(Container(5051).NumItems,0)</visible>
       </control>
       <control type="$PARAM[rowtype]" id="5051">
@@ -2016,7 +2016,7 @@
       <control type="label">
         <left>20</left><top>140</top><width>1500</width><height>60</height>
         <font>font13</font><textcolor>mute</textcolor>
-        <label>$LOCALIZE[31067]</label>
+        <label>$VAR[EmptyRowText]</label>
         <visible>!Container(5061).IsUpdating + Integer.IsEqual(Container(5061).NumItems,0)</visible>
       </control>
       <control type="$PARAM[rowtype]" id="5061">
@@ -2070,7 +2070,7 @@
       <control type="label">
         <left>20</left><top>140</top><width>1500</width><height>60</height>
         <font>font13</font><textcolor>mute</textcolor>
-        <label>$LOCALIZE[31067]</label>
+        <label>$VAR[EmptyRowText]</label>
         <visible>!Container(5071).IsUpdating + Integer.IsEqual(Container(5071).NumItems,0)</visible>
       </control>
       <control type="$PARAM[rowtype]" id="5071">
@@ -2124,7 +2124,7 @@
       <control type="label">
         <left>20</left><top>140</top><width>1500</width><height>60</height>
         <font>font13</font><textcolor>mute</textcolor>
-        <label>$LOCALIZE[31067]</label>
+        <label>$VAR[EmptyRowText]</label>
         <visible>!Container(5081).IsUpdating + Integer.IsEqual(Container(5081).NumItems,0)</visible>
       </control>
       <control type="$PARAM[rowtype]" id="5081">
@@ -2178,7 +2178,7 @@
       <control type="label">
         <left>20</left><top>140</top><width>1500</width><height>60</height>
         <font>font13</font><textcolor>mute</textcolor>
-        <label>$LOCALIZE[31067]</label>
+        <label>$VAR[EmptyRowText]</label>
         <visible>!Container(5091).IsUpdating + Integer.IsEqual(Container(5091).NumItems,0)</visible>
       </control>
       <control type="$PARAM[rowtype]" id="5091">
@@ -2232,7 +2232,7 @@
       <control type="label">
         <left>20</left><top>140</top><width>1500</width><height>60</height>
         <font>font13</font><textcolor>mute</textcolor>
-        <label>$LOCALIZE[31067]</label>
+        <label>$VAR[EmptyRowText]</label>
         <visible>!Container(5101).IsUpdating + Integer.IsEqual(Container(5101).NumItems,0)</visible>
       </control>
       <control type="$PARAM[rowtype]" id="5101">
@@ -2286,7 +2286,7 @@
       <control type="label">
         <left>20</left><top>140</top><width>1500</width><height>60</height>
         <font>font13</font><textcolor>mute</textcolor>
-        <label>$LOCALIZE[31067]</label>
+        <label>$VAR[EmptyRowText]</label>
         <visible>!Container(5111).IsUpdating + Integer.IsEqual(Container(5111).NumItems,0)</visible>
       </control>
       <control type="$PARAM[rowtype]" id="5111">
@@ -2340,7 +2340,7 @@
       <control type="label">
         <left>20</left><top>140</top><width>1500</width><height>60</height>
         <font>font13</font><textcolor>mute</textcolor>
-        <label>$LOCALIZE[31067]</label>
+        <label>$VAR[EmptyRowText]</label>
         <visible>!Container(5121).IsUpdating + Integer.IsEqual(Container(5121).NumItems,0)</visible>
       </control>
       <control type="$PARAM[rowtype]" id="5121">
@@ -2394,7 +2394,7 @@
       <control type="label">
         <left>20</left><top>140</top><width>1500</width><height>60</height>
         <font>font13</font><textcolor>mute</textcolor>
-        <label>$LOCALIZE[31067]</label>
+        <label>$VAR[EmptyRowText]</label>
         <visible>!Container(5131).IsUpdating + Integer.IsEqual(Container(5131).NumItems,0)</visible>
       </control>
       <control type="$PARAM[rowtype]" id="5131">
@@ -2448,7 +2448,7 @@
       <control type="label">
         <left>20</left><top>140</top><width>1500</width><height>60</height>
         <font>font13</font><textcolor>mute</textcolor>
-        <label>$LOCALIZE[31067]</label>
+        <label>$VAR[EmptyRowText]</label>
         <visible>!Container(5141).IsUpdating + Integer.IsEqual(Container(5141).NumItems,0)</visible>
       </control>
       <control type="$PARAM[rowtype]" id="5141">
@@ -2502,7 +2502,7 @@
       <control type="label">
         <left>20</left><top>140</top><width>1500</width><height>60</height>
         <font>font13</font><textcolor>mute</textcolor>
-        <label>$LOCALIZE[31067]</label>
+        <label>$VAR[EmptyRowText]</label>
         <visible>!Container(5151).IsUpdating + Integer.IsEqual(Container(5151).NumItems,0)</visible>
       </control>
       <control type="$PARAM[rowtype]" id="5151">
@@ -2556,7 +2556,7 @@
       <control type="label">
         <left>20</left><top>140</top><width>1500</width><height>60</height>
         <font>font13</font><textcolor>mute</textcolor>
-        <label>$LOCALIZE[31067]</label>
+        <label>$VAR[EmptyRowText]</label>
         <visible>!Container(5161).IsUpdating + Integer.IsEqual(Container(5161).NumItems,0)</visible>
       </control>
       <control type="$PARAM[rowtype]" id="5161">
@@ -2757,7 +2757,7 @@
       <control type="label">
         <left>0</left><top>432</top><width>1750</width><height>80</height>
         <font>font13</font><textcolor>mute</textcolor><align>center</align>
-        <label>$LOCALIZE[31067]</label>
+        <label>$VAR[EmptyRowText]</label>
         <visible>!Container(5950).IsUpdating + Integer.IsEqual(Container(5950).NumItems,0)</visible>
       </control>
     </control>

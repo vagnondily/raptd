@@ -52,8 +52,11 @@ def classify(status, body):
     return UNKNOWN
 
 
-def check(url, timeout=4.0, opener=urlopen):
-    """Teste une page d'hébergeur. Renvoie ALIVE, DEAD ou UNKNOWN."""
+def check(url, timeout=4.0, opener=urlopen, online=None):
+    """Teste une page d'hébergeur. Renvoie ALIVE, DEAD ou UNKNOWN.
+
+    online() : la box a Internet. Sans connexion, aucun nom de site n'est trouvé : ce n'est pas la
+    faute du lien, il n'est pas jugé mort."""
     if not url or not url.startswith(('http://', 'https://')):
         return UNKNOWN
     request = Request(url.split('|')[0], headers={'User-Agent': USER_AGENT, 'Accept': '*/*',
@@ -74,7 +77,7 @@ def check(url, timeout=4.0, opener=urlopen):
         reason = str(getattr(error, 'reason', '') or error).lower()
         if 'name or service not known' in reason or 'nodename nor servname' in reason \
                 or 'no address associated' in reason or 'refused' in reason or 'getaddrinfo' in reason:
-            return DEAD
+            return DEAD if online is None or online() else UNKNOWN
         return UNKNOWN
 
 
@@ -84,11 +87,20 @@ def media_url(candidate):
     return candidate.get('media_url') or params.get('sMediaUrl') or ''
 
 
-def check_all(candidates, budget=5.0, workers=6, checker=check):
+def check_all(candidates, budget=5.0, workers=6, checker=check, online=None):
     """Teste les sources en parallèle dans le temps imparti ; ajoute 'alive' à chacune."""
     queue = [c for c in candidates if 'alive' not in c]
     lock = threading.Lock()
     deadline = time.time() + budget
+    asked = threading.Lock()
+    answer = []
+
+    def connected():                      # une seule vérification pour toutes les sources
+        with asked:
+            if not answer:
+                answer.append(bool(online()))
+            return answer[0]
+    extra = {'online': connected} if online else {}
 
     def worker():
         while time.time() < deadline:
@@ -97,7 +109,7 @@ def check_all(candidates, budget=5.0, workers=6, checker=check):
                     return
                 cand = queue.pop(0)
             left = max(1.0, deadline - time.time())
-            cand['alive'] = checker(media_url(cand), timeout=min(4.0, left))
+            cand['alive'] = checker(media_url(cand), timeout=min(4.0, left), **extra)
 
     threads = [threading.Thread(target=worker) for _ in range(max(1, min(workers, len(queue))))]
     for thread in threads:

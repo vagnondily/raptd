@@ -1331,3 +1331,7 @@ msgstr "Rangées pour pointeur (Magic Remote LG, souris)"
 msgctxt "#31366"
 msgid "Pointing at a poster picks that poster. On by default on LG TVs."
 msgstr "Pointer une affiche choisit cette affiche. Allumé d’office sur les TV LG."
+
+msgctxt "#31367"
+msgid "No Internet connection. Your downloads still play."
+msgstr "Pas de connexion Internet. Tes téléchargements restent lisibles."
