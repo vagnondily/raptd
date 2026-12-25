@@ -106,15 +106,13 @@
             <!-- Lecture d'abord : une fois la page fermée, Kodi ne peut plus lire l'adresse du bouton. -->
             <!-- Boutons pas encore chargés (un instant) : OK n'a pas d'effet, plutôt que de lancer
                  la page d'avant ou de fermer sans rien lancer. -->
-            <onclick condition="$EXP[RaketaPageReady]">PlayMedia($ESCINFO[Container(5005).ListItemAbsolute(0).FolderPath],noresume)</onclick>
-            <onclick condition="$EXP[RaketaPageReady]">Dialog.Close(movieinformation)</onclick>
+            <include content="RaketaLaunch"><param name="path" value="Container(5005).ListItemAbsolute(0).FolderPath" /><param name="when" value="$EXP[RaketaPageReady]" /></include>
             <visible>!String.IsEmpty(ListItem.Property(raketa.q))</visible>
           </control>
           <control type="button" id="22">
             <width>320</width><height>80</height>
             <label>$INFO[Container(5005).ListItemAbsolute(1).Label]</label><align>center</align><textoffsetx>16</textoffsetx>
-            <onclick condition="$EXP[RaketaPageReady]">PlayMedia($ESCINFO[Container(5005).ListItemAbsolute(1).FolderPath],noresume)</onclick>
-            <onclick condition="$EXP[RaketaPageReady]">Dialog.Close(movieinformation)</onclick>
+            <include content="RaketaLaunch"><param name="path" value="Container(5005).ListItemAbsolute(1).FolderPath" /><param name="when" value="$EXP[RaketaPageReady]" /></include>
             <visible>$EXP[RaketaPageReady] + Integer.IsGreater(Container(5005).NumItems,1)</visible>
           </control>
           <!-- Bande-annonce : la page se ferme, la bande-annonce passe en plein écran, puis la page
@@ -222,11 +220,11 @@
           <onleft>5010</onleft><onright>noop</onright>
           <onup>100</onup><ondown>5040</ondown>
           <scrolltime tween="quadratic">200</scrolltime>
-          <!-- Un clic sur un épisode le lance. Kodi laisserait cette page par-dessus la vidéo :
-               on la ferme d'abord. « noresume » : Raketa Flow pose seul la question « Reprendre ? ». -->
-          <onclick>Dialog.Close(movieinformation)</onclick>
+          <!-- Un clic sur un épisode le lance (et ferme cette page : Kodi la laisserait par-dessus
+               la vidéo). Raketa Flow pose seul la question « Reprendre ? ». -->
+          <onclick condition="ListItem.IsFolder">Dialog.Close(movieinformation)</onclick>
           <onclick condition="ListItem.IsFolder">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath],return)</onclick>
-          <onclick condition="!ListItem.IsFolder">PlayMedia($ESCINFO[ListItem.FolderPath],noresume)</onclick>
+          <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder" /></include>
           <content>$VAR[InfoEpisodesPath]</content>
           <itemlayout width="1280" height="152">
             <include content="EpisodeRow" />

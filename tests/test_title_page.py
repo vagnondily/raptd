@@ -108,11 +108,16 @@ def test_rows_chain_up_and_down_and_close_the_page_on_click():
     # Un clic sur une saison ouvre ses épisodes ; un clic sur un épisode le lance, page fermée d'abord.
     assert [c.text for c in controls['5010'].findall('onclick')] == ['SetFocus(5020)']
     clicks = [c.text for c in controls['5020'].findall('onclick')]
-    assert clicks[0] == 'Dialog.Close(movieinformation)'      # sinon la page reste sur la vidéo
-    assert any(c.startswith('PlayMedia(') for c in clicks) and any(c.startswith('ActivateWindow(Videos,') for c in clicks)
+    assert clicks[0] == 'Dialog.Close(movieinformation)' and clicks[1].startswith('ActivateWindow(Videos,')
+    assert [i.get('content') for i in controls['5020'].findall('include')][:1] == ['RaketaLaunch']
     # Saga et suggestions : un clic ouvre la page du titre (ou le lance, au choix dans les réglages).
     for lid in ('5030', '5040'):
         assert [i.get('content') for i in controls[lid].findall('include')] == ['InfoTitleClick']
+    launch = ET.parse(os.path.join(SKIN, 'Includes.xml')).getroot().find(".//include[@name='RaketaLaunch']/definition")
+    steps = [c.text for c in launch.findall('onclick')]
+    # L'adresse est lue avant de fermer la page ; la fenêtre du clic vient en dernier (elle attend).
+    assert steps[-3:] == ['RunPlugin($ESCINFO[$PARAM[path]])', 'Dialog.Close(movieinformation)', 'ActivateWindow(1183)']
+    assert steps[0] == 'SetProperty(raketa.click,1,home)'
     includes = open(os.path.join(SKIN, 'Includes.xml'), encoding='utf-8').read()
     block = re.search(r'<include name="InfoTitleClick">(.*?)</include>', includes, re.S).group(1)
     actions = re.findall(r'<onclick[^>]*>(.*?)</onclick>', block)
@@ -125,10 +130,11 @@ def test_play_buttons_read_their_address_before_closing_the_page():
     # Une fois la page fermée, Kodi ne peut plus lire la liste 5005 : la lecture doit partir avant.
     controls = {c.get('id'): c for c in _dialog().iter('control') if c.get('id')}
     for bid, pos in (('21', 0), ('22', 1)):
-        clicks = [c.text for c in controls[bid].findall('onclick')]
-        # « noresume » : Kodi ne pose pas sa propre question « Reprendre ? » (2.18.5)
-        assert clicks == ['PlayMedia($ESCINFO[Container(5005).ListItemAbsolute(%d).FolderPath],noresume)' % pos,
-                          'Dialog.Close(movieinformation)']
+        assert controls[bid].findall('onclick') == []
+        launch = controls[bid].find('include')
+        assert launch.get('content') == 'RaketaLaunch'
+        params = {p.get('name'): p.get('value') for p in launch.findall('param')}
+        assert params == {'path': 'Container(5005).ListItemAbsolute(%d).FolderPath' % pos, 'when': '$EXP[RaketaPageReady]'}
     # Chaque page s'ouvre sur Lecture / Continuer, jamais sur le bouton choisi la fois d'avant.
     group = controls['100'].find('defaultcontrol')
     assert group is not None and group.text == '21' and group.get('always') == 'true'

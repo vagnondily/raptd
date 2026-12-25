@@ -202,3 +202,53 @@ def test_a_launch_replaced_by_another_title_leaves_its_video_alone(monkeypatch):
                                       {'title': 'Ancien', 'key': ''}, resume_at=600, report=report)
     assert calls == [] and report['cancelled']              # ni arrêt, ni saut, ni mauvaise note, ni message
     assert home[player.PLAYING_PROPERTY] == '{"title": "Nouveau"}' and home['raketa.loading.title'] == 'Nouveau'
+
+
+def test_back_before_the_extension_starts_cancels_the_click(monkeypatch):
+    home, calls = _Home(), []
+    monkeypatch.setattr(kodi, 'HOME', home)
+    monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
+    monkeypatch.setattr(player, 'release_click', lambda: calls.append('release'))
+    monkeypatch.setattr(player, '_play_work', lambda *a: calls.append('play'))
+    home.update({player.CLICK: '1', 'raketa.loading.title': 'Dune', player.LOADING_CANCEL: '1'})
+    player.play_work(-1, {})
+    assert calls == ['release'] and not home.getProperty('raketa.loading.title') and not home.getProperty(player.CLICK)
+    # Un Retour qui date du lancement d'avant (sans clic en attente) n'annule rien.
+    home[player.LOADING_CANCEL] = '1'
+    player.play_work(-1, {})
+    assert calls[1:] == ['play', 'release']
+
+
+def test_a_click_replaces_the_launch_before_even_starting(monkeypatch):
+    home = _Home()
+    monkeypatch.setattr(kodi, 'HOME', home)
+    player.new_launch()
+    assert player._still_mine()
+    home[player.CLICK] = '1'                                 # un autre titre vient d'être cliqué
+    home['raketa.loading.title'] = 'Nouveau'
+    player.clear_loading()
+    assert not player._still_mine() and home['raketa.loading.title'] == 'Nouveau'
+
+
+def test_the_screen_of_a_click_is_removed_if_the_extension_never_starts(monkeypatch):
+    from raketa import service
+    home, closed = _Home(), []
+    monkeypatch.setattr(kodi, 'HOME', home)
+    monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
+    monkeypatch.setattr(player, 'release_click', lambda: closed.append(1))
+    home.update({player.CLICK: '1', 'raketa.loading.title': 'Dune'})
+    assert not service._drop_dead_loading()                  # affiché à l'instant : on laisse le temps
+    beat = float(home[player.LOADING_BEAT])
+    assert not service._drop_dead_loading(now=beat + 20)
+    assert service._drop_dead_loading(now=beat + 60) and closed
+    assert not home.getProperty('raketa.loading.title') and not home.getProperty(player.CLICK)
+
+
+def test_kodi_can_read_every_condition_of_the_skin():
+    """Un « ! » seul comme valeur (…,!) est pris pour une négation : la condition entière est perdue."""
+    import glob
+    import re
+    folder = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i')
+    for path in glob.glob(os.path.join(folder, '*.xml')):
+        text = re.sub(r'<!--.*?-->', '', open(path, encoding='utf-8').read(), flags=re.S)
+        assert not re.search(r',\s*!\s*\)', text), os.path.basename(path)

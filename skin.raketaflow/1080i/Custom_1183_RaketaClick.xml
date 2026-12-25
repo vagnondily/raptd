@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Entre le clic sur un titre et le démarrage de l'extension (1 à 3 s sur une petite box) : fenêtre
+     invisible qui garde la télécommande. L'écran de chargement (1182) est déjà affiché dessous.
+     Retour : annulé tout de suite. L'extension la ferme dès qu'elle a pris la main ; sinon elle se
+     ferme seule après 30 s.
+     Avant 2.22.0, le clic était un PlayMedia : Kodi attendait lui-même la réponse de l'extension.
+     Retour pendant cette attente le figeait jusqu'à 5 s, et un autre clic pendant ces 5 s le figeait
+     pour de bon (Stop garde le verrou des scripts, que l'attente du deuxième clic demande aussi). -->
+<window type="dialog" id="1183">
+  <defaultcontrol always="true">10</defaultcontrol>
+  <depth>0.10</depth>
+  <onload>AlarmClock(raketaclick,Dialog.Close(1183),00:30,silent)</onload>
+  <onunload>CancelAlarm(raketaclick,true)</onunload>
+  <controls>
+    <control type="button" id="10">
+      <left>-40</left><top>-40</top><width>20</width><height>20</height>
+      <texturefocus /><texturenofocus /><label />
+      <onback>SetProperty(raketa.loading.cancel,1,home)</onback>
+      <onback>Dialog.Close(1183)</onback>
+    </control>
+    <control type="button" id="11">
+      <left>20</left><top>20</top><width>120</width><height>120</height>
+      <texturefocus /><texturenofocus /><label />
+      <onclick>SetProperty(raketa.loading.cancel,1,home)</onclick>
+      <onclick>Dialog.Close(1183)</onclick>
+      <visible>Skin.HasSetting(raketa_touch)</visible>
+    </control>
+  </controls>
+</window>

@@ -1767,13 +1767,19 @@ def _drop_dead_loading(now=None):
     home = kodi.HOME
     if not home.getProperty('raketa.loading.title'):
         return False
+    raw = home.getProperty(player.LOADING_BEAT)
+    if not raw:                              # affiché par le clic : l'extension démarre
+        player.loading_beat()
+        return False
     try:
-        beat = float(home.getProperty(player.LOADING_BEAT) or 0)
+        beat = float(raw)
     except ValueError:
         beat = 0.0
     if (now or time.time()) - beat < LOADING_SILENT:
         return False
     kodi.log('Écran de chargement sans signe de vie : retiré', xbmc.LOGWARNING)
+    home.clearProperty(player.CLICK)
+    player.release_click()
     player.clear_loading()
     return True
 

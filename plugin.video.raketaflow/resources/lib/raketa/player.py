@@ -281,20 +281,37 @@ def set_loading(work_info, status='', measure=False):
 
 
 _LAUNCH = {'id': ''}          # celui de cet appel de l'extension
+CLICK = 'raketa.click'        # l'apparence vient de lancer un titre, l'extension n'a pas encore pris la main
+CLICK_WINDOW = 1183           # sa fenêtre invisible, qui garde la télécommande en attendant
 
 
-def new_launch():
+def new_launch(clicked=False):
     """Un titre est lancé : l'écran de chargement est à lui. Le lancement d'avant, arrêté avec Retour,
-    peut encore finir quelques secondes : il n'efface plus l'écran ni n'arrête la vidéo du nouveau."""
+    peut encore finir quelques secondes : il n'efface plus l'écran ni n'arrête la vidéo du nouveau.
+    clicked : demandé d'un clic, l'écran est déjà affiché. False : Retour a été pressé entre-temps."""
     _LAUNCH['id'] = ''
-    if back_pressed():
-        clear_loading()                          # ce Retour-là était pour le lancement d'avant
+    pending = clicked and kodi.HOME.getProperty(CLICK) == '1'
+    if clicked:
+        kodi.HOME.clearProperty(CLICK)
+    cancelled = back_pressed()
+    if cancelled:
+        clear_loading()                          # sans clic : ce Retour-là était pour le lancement d'avant
     _LAUNCH['id'] = '%.3f' % time.time()
     kodi.HOME.setProperty(LOADING_LAUNCH, _LAUNCH['id'])
+    return not (pending and cancelled)
+
+
+def release_click():
+    """L'extension a sa propre fenêtre, ou la vidéo va s'ouvrir (Kodi refuse le plein écran derrière
+    une fenêtre) : celle du clic s'en va."""
+    if xbmc.getCondVisibility('Window.IsVisible(%d)' % CLICK_WINDOW):
+        xbmc.executebuiltin('Dialog.Close(%d,true)' % CLICK_WINDOW)
 
 
 def _still_mine():
-    return not _LAUNCH['id'] or kodi.HOME.getProperty(LOADING_LAUNCH) == _LAUNCH['id']
+    """Faux dès qu'un autre titre est cliqué, avant même que son lancement ne démarre."""
+    return not _LAUNCH['id'] or (kodi.HOME.getProperty(LOADING_LAUNCH) == _LAUNCH['id']
+                                 and kodi.HOME.getProperty(CLICK) != '1')
 
 
 def _forget_playing():
@@ -338,6 +355,7 @@ class _Progress(object):
         if self.dialog:
             self.dialog.create(heading, text)
             self.shown, self.checked = (heading, text), time.time()
+        release_click()
 
     def _keep_open(self):
         """Kodi a fermé notre fenêtre (il a ouvert la bande-annonce, un flux internet) : on la rouvre,
@@ -796,6 +814,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
     dernière source n'a pas échoué mais traînait (lien gardé)."""
     if not _LAUNCH['id']:
         new_launch()                             # « Suivant », autre source… : ce lancement compte aussi
+    release_click()
     if stop_first:
         _stop_current()
     max_tries = max(1, kodi.setting_int('max_tries', 5))
@@ -1057,6 +1076,7 @@ def _saved_resume(key):
 def _ask_resume(position, total, work_info):
     """Fenêtre « Reprendre à 1:13 / Reprendre depuis le début » (image, titre, barre de progression)."""
     from .windows import ResumeDialog
+    release_click()
     title = work_info.get('show') or work_info.get('title') or ''
     sub = ''
     if work_info.get('kind') == 'episode' and work_info.get('season'):
@@ -1231,10 +1251,16 @@ _PREVIEWS = []          # bande-annonce de la recherche en cours (arrêtée mêm
 def play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=None):
     """Lecture en un clic ; l'écran de chargement est toujours retiré, même en cas d'erreur.
     resume_at : déjà choisi (reprendre ou non) : la question n'est pas reposée."""
-    new_launch()
+    if not new_launch(clicked=True):
+        kodi.log('Retour avant le lancement : rien ne part')
+        release_click()
+        _fail(handle, None)
+        _LAUNCH['id'] = ''
+        return
     try:
         _play_work(handle, params, kodi_resume_flag, manual, resume_at)
     finally:
+        release_click()
         while _PREVIEWS:
             preview = _PREVIEWS.pop()
             if not preview.done.is_set():
@@ -1897,6 +1923,7 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
     title = work_info.get('title', '')
     if not _LAUNCH['id']:
         new_launch()
+    release_click()
     for index, entry in enumerate(entries):
         if (index and not _next_torrent_pause()) or not _still_mine():
             _told(state)

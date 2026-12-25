@@ -37,13 +37,12 @@ TOUCH_MENU_ID = 1181
 # « Explorer » ou par la recherche n'y laissait pas sa marque : le menu montrait l'ancienne).
 MENU_BACK = '        <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>'
 # Titre de Raketa Flow lancé sans sa page (« Continuer à regarder », épisodes, téléchargements, ou
-# réglage « lancer dès le clic ») : PlayMedia « noresume », sans la question « Reprendre ? » de Kodi
-# (qui garde son propre point de reprise, et la pose à chaque PlayMedia sans cette option). Raketa
-# Flow pose la sienne : une seule question, pas deux.
-PLAY_DIRECT = ('        <onclick condition="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true)'
+# réglage « lancer dès le clic ») : jamais PlayMedia, qui fait attendre Kodi et peut le figer
+# (include RaketaLaunch) ; Raketa Flow pose seul la question « Reprendre ? ».
+PLAY_DIRECT = ('        <include content="RaketaLaunch"><param name="when" value="'
+               '!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true)'
                ' + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)'
-               ' + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]">'
-               'PlayMedia($ESCINFO[ListItem.FolderPath],noresume)</onclick>')
+               ' + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>')
 
 # Démarrage : « Qui regarde ? » va s'ouvrir et le profil n'est pas encore choisi (le même texte que
 # l'expression RaketaProfileWait d'Includes.xml, que les timers ne savent pas lire).

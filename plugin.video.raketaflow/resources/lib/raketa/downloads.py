@@ -593,13 +593,11 @@ def manage(key):
     action = choices[picked][0]
     kodi.log('Téléchargement %s : %s (%s)' % (entry.get('title'), action, heading))
     if action == 'play' and entry.get('play_url'):
-        import xbmc
         if kodi.wait_free(30):
-            # « noresume » : Kodi ne pose pas sa propre question « Reprendre ? », Raketa Flow la pose
-            # (st=ask : la réponse « resume:false » de Kodi ne veut pas dire « Lire du début »).
-            url = entry['play_url']
-            url += ('&' if '?' in url else '?') + 'st=ask'
-            xbmc.executebuiltin('PlayMedia("%s",noresume)' % url)
+            # Ici même, sans PlayMedia (Kodi attendrait notre réponse) ; Raketa Flow pose la question
+            # « Reprendre ? ».
+            from . import player
+            player.play_url(entry['play_url'])
     elif action == 'pause':
         toggle_pause(key)
     elif action == 'remove':

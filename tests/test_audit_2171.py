@@ -121,8 +121,9 @@ def test_buttons_of_the_previous_page_never_play_on_a_new_one():
     dialog = ET.fromstring(_skin('DialogVideoInfo.xml'))
     controls = {c.get('id'): c for c in dialog.iter('control') if c.get('id')}
     for button in ('21', '22'):
-        clicks = controls[button].findall('onclick')
-        assert clicks and all(c.get('condition') == '$EXP[RaketaPageReady]' for c in clicks)
+        launch = controls[button].find('include')
+        assert launch.get('content') == 'RaketaLaunch' and not controls[button].findall('onclick')
+        assert launch.find("param[@name='when']").get('value') == '$EXP[RaketaPageReady]'
     assert '$EXP[RaketaPageReady]' in controls['22'].findtext('visible')
     assert dialog.findtext('onunload') == 'ClearProperty(raketa.infobrowsed,home)' or \
         'ClearProperty(raketa.infobrowsed,home)' in [e.text for e in dialog.findall('onunload')]

@@ -723,7 +723,38 @@
     <onclick>Dialog.Close(movieinformation)</onclick>
     <onclick condition="!String.IsEmpty(ListItem.Property(raketa.q)) + !Skin.HasSetting(raketa_click_play)">RunPlugin(plugin://plugin.video.raketaflow/?a=page&amp;$INFO[ListItem.Property(raketa.q)])</onclick>
     <onclick condition="[String.IsEmpty(ListItem.Property(raketa.q)) | Skin.HasSetting(raketa_click_play)] + ListItem.IsFolder">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath],return)</onclick>
-    <onclick condition="[String.IsEmpty(ListItem.Property(raketa.q)) | Skin.HasSetting(raketa_click_play)] + !ListItem.IsFolder">PlayMedia($ESCINFO[ListItem.FolderPath],noresume)</onclick>
+    <onclick condition="[String.IsEmpty(ListItem.Property(raketa.q)) | Skin.HasSetting(raketa_click_play)] + !ListItem.IsFolder + !String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">PlayMedia($ESCINFO[ListItem.FolderPath],noresume)</onclick>
+    <include content="RaketaLaunch"><param name="when" value="[String.IsEmpty(ListItem.Property(raketa.q)) | Skin.HasSetting(raketa_click_play)] + !ListItem.IsFolder + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)" /></include>
+  </include>
+
+  <!-- Clic qui lance un titre de Raketa Flow : l'écran de chargement s'affiche tout de suite (image et
+       nom du titre), puis l'extension démarre à côté (RunPlugin). Jamais PlayMedia : Kodi attendrait
+       lui-même sa réponse, et Retour pendant cette attente le fige (voir Custom_1183_RaketaClick.xml).
+       path : adresse du titre ; when : condition du clic. -->
+  <variable name="RaketaLaunchTitle">
+    <value condition="!String.IsEmpty(ListItem.TVShowTitle)">$INFO[ListItem.TVShowTitle]</value>
+    <value condition="!String.IsEmpty(ListItem.Title)">$INFO[ListItem.Title]</value>
+    <value>$INFO[ListItem.Label]</value>
+  </variable>
+  <variable name="RaketaLaunchArt">
+    <value condition="!String.IsEmpty(ListItem.Art(fanart))">$INFO[ListItem.Art(fanart)]</value>
+    <value condition="!String.IsEmpty(ListItem.Art(tvshow.fanart))">$INFO[ListItem.Art(tvshow.fanart)]</value>
+    <value condition="!String.IsEmpty(ListItem.Art(landscape))">$INFO[ListItem.Art(landscape)]</value>
+  </variable>
+  <include name="RaketaLaunch">
+    <param name="path" default="ListItem.FolderPath" />
+    <param name="when" default="true" />
+    <definition>
+      <onclick condition="$PARAM[when]">SetProperty(raketa.click,1,home)</onclick>
+      <onclick condition="$PARAM[when]">ClearProperty(raketa.loading.cancel,home)</onclick>
+      <onclick condition="$PARAM[when]">SetProperty(raketa.loading.fanart,$ESCVAR[RaketaLaunchArt],home)</onclick>
+      <onclick condition="$PARAM[when]">SetProperty(raketa.loading.poster,$ESCINFO[ListItem.Art(poster)],home)</onclick>
+      <onclick condition="$PARAM[when]">SetProperty(raketa.loading.status,$LOCALIZE[31001],home)</onclick>
+      <onclick condition="$PARAM[when]">SetProperty(raketa.loading.title,$ESCVAR[RaketaLaunchTitle],home)</onclick>
+      <onclick condition="$PARAM[when]">RunPlugin($ESCINFO[$PARAM[path]])</onclick>
+      <onclick condition="$PARAM[when]">Dialog.Close(movieinformation)</onclick>
+      <onclick condition="$PARAM[when]">ActivateWindow(1183)</onclick>
+    </definition>
   </include>
 
   <!-- Épisode dans la page d'une série : image, « 3. Le retour », durée, résumé ; « Vu » ou avancement. -->

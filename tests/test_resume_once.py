@@ -83,20 +83,24 @@ def test_the_router_hands_kodis_answer_to_the_player(monkeypatch):
     assert seen == ['start']
 
 
-def test_every_playmedia_of_the_skin_skips_kodis_question():
-    """PlayMedia sans « noresume » : Kodi 21 pose sa question s'il a un point de reprise."""
+def test_the_skin_never_makes_kodi_wait_for_raketa():
+    """PlayMedia d'un titre de Raketa Flow : Kodi attend la réponse ; Retour le fige jusqu'à 5 s, et un
+    autre clic pendant ce temps le fige pour de bon. Celui des autres extensions garde « noresume »."""
     found = 0
     for path in glob.glob(os.path.join(SKIN, '*.xml')) + [GEN]:
         text = open(path, encoding='utf-8').read()
         for call in re.findall(r'PlayMedia\((.*?)\)</onclick>', text):
             found += 1
             assert call.endswith(',noresume'), (os.path.basename(path), call)
-    assert found >= 20
+        for line in text.splitlines():
+            if 'PlayMedia(' in line and '<onclick' in line:
+                assert '!String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)' in line
+    assert found == 1
 
 
 def test_raketa_titles_in_rows_are_played_without_kodis_question():
     rows = open(os.path.join(SKIN, 'Includes_Sections.xml'), encoding='utf-8').read()
-    lines = [line for line in rows.splitlines() if 'PlayMedia($ESCINFO[ListItem.FolderPath],noresume)' in line]
+    lines = [line for line in rows.splitlines() if 'content="RaketaLaunch"' in line]
     assert len(lines) >= 10
     for line in lines:
         assert 'String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)' in line
@@ -128,9 +132,7 @@ def test_the_scan_pause_includes_a_video_starting():
 
 
 def test_downloads_play_keeps_raketas_resume_question(monkeypatch):
-    """Audit 2.20.1 : Téléchargements › Lire, depuis la fenêtre Vidéos, lance un PlayMedia
-    « noresume » ; Kodi passe alors « resume:false » sur l'élément choisi, qui a son point de
-    reprise : ce n'était pas « Lire du début », Raketa Flow doit poser sa question."""
+    """Téléchargements › Lire : lancé ici même (Kodi n'attend rien), Raketa Flow pose sa question."""
     monkeypatch.setattr(player, 'resume_store', lambda: _Store())
     asked = []
     monkeypatch.setattr(player, '_ask_resume', lambda *a: asked.append(a) or 'resume')
@@ -146,6 +148,6 @@ def test_downloads_play_keeps_raketas_resume_question(monkeypatch):
         'contextmenu': lambda self, labels: 0})(), raising=False)
     monkeypatch.setattr(kodi, 'wait_free', lambda *a: True)
     monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
-    monkeypatch.setattr(xbmc, 'executebuiltin', lambda command, *a: played.append(command))
+    monkeypatch.setattr(player, 'play_url', lambda url: played.append(url))
     downloads.manage('k')
-    assert played == ['PlayMedia("%s&st=ask",noresume)' % URL]
+    assert played == [URL]
