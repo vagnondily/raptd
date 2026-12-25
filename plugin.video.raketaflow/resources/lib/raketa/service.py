@@ -18,7 +18,7 @@ import time
 
 import xbmc
 
-from . import kodi, nextup, player, stall, trailer
+from . import homerows, kodi, nextup, player, stall, trailer
 from .kodi import T
 
 SCAN_AGES = (0, 24 * 3600, 7 * 24 * 3600)   # jamais, chaque jour, chaque semaine
@@ -1068,7 +1068,8 @@ class Service(object):
 
         for job in (perf.ensure_keymap, perf.ensure_splash, perf.auto_updates, perf.check_vstream_update,
                     perf.apply_images, perf.vstream_no_upnext, perf.apply_tv, perf.pvr_gate, perf.clean_if_due,
-                    subs.configure_a4k, setup.follow_trakt_rating, audiosync.maintain):
+                    subs.configure_a4k, setup.french_first_once, setup.follow_audio_language,
+                    setup.follow_trakt_rating, audiosync.maintain):
             if monitor.abortRequested():
                 return
             try:
@@ -1107,6 +1108,7 @@ class Service(object):
             except Exception as error:
                 kodi.log('Comptes premium et vStream : %s' % error, xbmc.LOGWARNING)
             self._guarded(setup.follow_trakt_rating)     # Trakt installé ou option changée
+            self._guarded(setup.follow_audio_language)   # « Langue préférée » changée
             if busy() or not kodi.setting_bool('setup_done', False) or setup.installing():
                 continue
             try:
@@ -1157,6 +1159,7 @@ class Service(object):
                 if listing.refresh_one():
                     kodi.set_activity('')
                     continue
+                to_reload |= perf.revive_rows(busy)      # rangées affichées restées vides
                 from . import instant
                 instant.warm(busy)                   # lecture instantanée : liens préparés
                 perf.elementum_sleep_if_idle()
@@ -1405,6 +1408,8 @@ class Service(object):
             self._guarded(self._watch_freeze)
             self._guarded(_drop_dead_loading)
             self._guarded(self._watch_skin)
+            if not self.session:
+                self._guarded(homerows.advance)   # rangées vides : la touche Bas ne reste pas bloquée
             self._guarded(self.tick)
             if waited == 6.0:
                 kodi.set_activity('')

@@ -676,10 +676,13 @@ def check_news(should_stop=lambda: False):
         row_id, path = rows[_NEWS['index']]
         kodi.set_activity(T(32970) % (_NEWS['index'] + 1, len(rows)))
         try:
+            absent = listing.row_state(path, row_id in ANIME_ROWS) == 'missing'
             new = listing.check_row(path, row_id in ANIME_ROWS)
             if new:
                 _NEWS['found'] += new
                 _NEWS['rows'].add(row_id)
+            elif absent and listing.row_state(path, row_id in ANIME_ROWS) != 'missing':
+                _NEWS['rows'].add(row_id)        # elle n'avait pas répondu au démarrage : à afficher
         except Exception as error:     # un site en panne ne bloque pas les autres rangées
             kodi.log('Nouveautés de %s : %s' % (row_id, error), xbmc.LOGWARNING)
         _NEWS['index'] += 1
@@ -709,6 +712,30 @@ def reload_rows(row_ids):
             kodi.HOME.setProperty('raketa.r%d.path' % n,
                                   base + ('&' if '?' in base else '?') + 'raketa_new=' + stamp)
     return set()
+
+
+REVIVE_EVERY = 600       # s entre deux essais d'une rangée affichée qui reste vide
+_REVIVE = {'next': 0.0}
+
+
+def revive_rows(should_stop=lambda: False, now=None):
+    """Rangées affichées mais vides (site ou réseau en panne à ce moment-là) : relues au repos.
+    Renvoie celles à recharger à l'écran."""
+    from . import catalog, homerows, listing, stall
+    from .router import ANIME_ROWS
+    now = time.time() if now is None else now
+    rows = [r for r in homerows.empty_ids() if r in catalog.ROWS]
+    ready = set(r for r in rows if listing.row_state(catalog.ROWS[r], r in ANIME_ROWS) != 'missing')
+    todo = [r for r in rows if r not in ready]
+    if todo and now >= _REVIVE['next']:
+        _REVIVE['next'] = now + REVIVE_EVERY
+        if stall.online(timeout=4, should_stop=should_stop):
+            for row_id in todo:
+                if should_stop():
+                    break
+                if listing.fetch(catalog.ROWS[row_id], True, row_id in ANIME_ROWS, force=True)[0]:
+                    ready.add(row_id)
+    return ready
 
 
 def row_properties():

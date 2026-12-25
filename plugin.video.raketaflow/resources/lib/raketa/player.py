@@ -50,7 +50,7 @@ SOURCE_CHECK = 'raketa.source.check'   # « ✓ durée vérifiée » ou « ! dur
 
 def prefs_from_settings():
     prefs = sources.Prefs(
-        lang_order=kodi.setting_int('lang_order', 0),
+        lang_order=kodi.setting_int('lang_order', 1),
         min_quality=kodi.setting_int('min_quality', 2),
         max_quality=kodi.setting_int('max_quality', 0),
         allow_lower=kodi.setting_bool('allow_lower', True),
@@ -138,6 +138,9 @@ def note_pref(work_info, cand, torrent=False):
     if not show or (work_info or {}).get('kind') != 'episode':
         return
     pref = linkpref.from_source(cand, torrent)
+    before = show_pref(work_info)
+    if pref and (work_info.get('chosen') or (before.get('chosen') and before.get('lang') == pref.get('lang'))):
+        pref['chosen'] = True              # langue choisie à la main : gardée pour les épisodes suivants
     if pref:
         source_cache().put(PREF_PREFIX + show, pref)
 
@@ -362,7 +365,7 @@ def clear_loading():
 def criteria_text():
     """Rappel des réglages qui guident le choix : « MULTI › VF › VOSTFR · 1080p minimum · sans CAM »."""
     try:
-        prefs = sources.Prefs(lang_order=kodi.setting_int('lang_order', 0),
+        prefs = sources.Prefs(lang_order=kodi.setting_int('lang_order', 1),
                               min_quality=kodi.setting_int('min_quality', 2),
                               max_quality=kodi.setting_int('max_quality', 0),
                               block_cam=kodi.setting_bool('block_cam', True))
@@ -1196,6 +1199,13 @@ def play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=No
 def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=None):
     """Point d'entrée « a=play » : un film ou un épisode demandé depuis le catalogue."""
     work, work_info = work_from_params(params)
+    if params.get('air') and not manual:
+        from . import episodes
+        day = episodes.coming_day(params['air'])
+        if day:                                    # pas encore sorti : dit tout de suite, sans chercher
+            kodi.log('%s : sort le %s' % (work_info.get('title', ''), day))
+            _fail(handle, T(33483) % kodi.short_day(day))
+            return
     _gather_details(work_info)
     _complete_details(work_info)
     _find_imdb(work_info)
@@ -2143,6 +2153,7 @@ def offer_manual(work, ranked, work_info, resume_at=0):
             labels.append('%s  —  %s%s' % (sources.describe(cand), cand.get('label', ''), flag))
         choice = xbmcgui.Dialog().select(T(32316), labels)
         if choice >= 0:
+            work_info['chosen'] = True
             play_candidates(None, [ranked[choice]], work_info, resume_at)
         return
     # Rien trouvé du tout : relancer la recherche globale de vStream referait le même travail
@@ -2847,6 +2858,8 @@ def _fits_here(info, unknown_lang=None):
     if info.get('height') and ranked[0].get('below_min'):
         return False                     # sous la qualité minimale d'ici : la recherche fera mieux
     # Langue annoncée autre que la préférée d'ici : la recherche la trouvera peut-être.
+    if prefs.french_first and info.get('lang') in sources.FRENCH:
+        return True                      # VF ou MULTI : le son français y est, pas de recherche pour ça
     return not info.get('lang') or info['lang'] == prefs.langs[0]
 
 
@@ -3057,6 +3070,7 @@ def change_source():
     # Le choix est retenu pour ce titre (le prochain lancement le reprend sans recherche) et, pour
     # une série, son genre de lien passe devant aux épisodes suivants. L'écran de chargement couvre
     # le changement (plus de passage par l'accueil).
+    work_info['chosen'] = True
     if kind == 'torrent':
         set_loading(work_info, T(33317))
         rest = [e for e in torrent_list if e is not chosen]

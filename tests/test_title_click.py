@@ -89,7 +89,7 @@ def test_after_a_finished_episode_continue_goes_to_the_next_one():
     saved = {'ep:tmdb2011:1:6': {'position': 900, 'total': 900, 'watched': True, 'updated': 5}}
     asked = []
 
-    def next_for(info):
+    def next_for(info, strict=False):
         asked.append((info['season'], info['episode']))
         return {'season': 2, 'episode': 1}
     resume, restart = titlepage.play_buttons(SHOW, saved, next_for)
@@ -101,9 +101,9 @@ def test_after_a_finished_episode_continue_goes_to_the_next_one():
 
 def test_a_finished_show_or_no_network_starts_again_from_the_first_episode():
     saved = {'ep:tmdb2011:3:8': {'position': 900, 'total': 900, 'watched': True, 'updated': 5}}
-    assert [b['role'] for b in titlepage.play_buttons(SHOW, saved, lambda info: None)] == ['play']
+    assert [b['role'] for b in titlepage.play_buttons(SHOW, saved, lambda info, strict=False: None)] == ['play']
 
-    def offline(info):
+    def offline(info, strict=False):
         raise IOError('pas de réseau')
     (first,) = titlepage.play_buttons(SHOW, saved, offline)
     assert (first['season'], first['episode']) == (1, 1)

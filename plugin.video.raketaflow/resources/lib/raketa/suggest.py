@@ -220,14 +220,12 @@ def items(query):
         return []                                  # l'utilisateur a continué à taper
     import os
     cache = store.Cache(os.path.dirname(kodi.profile_path('suggest', 'x')))
-    cached = cache.get(query.lower(), 24 * 3600)
-    if cached is not None:
-        return cached
+    found = cache.get(query.lower(), 24 * 3600)      # (filtré plus bas pour le profil Enfants)
     try:
-        api_key = xbmcaddon.Addon('plugin.video.vstream').getSetting('api_tmdb')
+        api_key = xbmcaddon.Addon('plugin.video.vstream').getSetting('api_tmdb') if found is None else ''
     except RuntimeError:
         api_key = ''
-    found = []
+    found = found or []
     if api_key:
         language = xbmc.getLanguage(xbmc.ISO_639_1) or 'fr'
         try:

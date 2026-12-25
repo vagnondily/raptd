@@ -453,7 +453,7 @@ def elementum_rules():
         'filter_1080p': 'false' if max_quality == 3 else 'true',
         'filter_2k': 'false' if no_4k else 'true', 'filter_4k': 'false' if no_4k else 'true',
         'sort_by': '0' if quality_first else '3',           # résolution, sinon équilibré
-        'language_priority': BURST_LANGUAGES[min(3, max(0, kodi.setting_int('lang_order', 0)))],
+        'language_priority': BURST_LANGUAGES[min(3, max(0, kodi.setting_int('lang_order', 1)))],
         # Faux films (programmes « .exe », archives) écartés dès la recherche ; les mots que
         # l'utilisateur a déjà mis dans « Bloquer » sont gardés.
         'require_release_type': 'true', 'additional_filters': 'true', 'block': burst_block,
@@ -530,6 +530,44 @@ def apply_elementum_rules():
                 changed += 1
     if changed:
         kodi.log('Elementum / Burst : %d réglages remis aux règles de Raketa Flow' % changed)
+    return changed
+
+
+def french_first_once():
+    """« Français d'abord » devient l'ordre d'office. Les box qui avaient encore l'ancien (MULTI, puis
+    VF) y passent une fois ; un autre choix (VOSTFR ou VO d'abord) reste, et on peut revenir à MULTI."""
+    if kodi.setting_bool('french_first_done', False):
+        return False
+    changed = kodi.setting_int('lang_order', 1) == 0
+    if changed:
+        kodi.set_setting('lang_order', '1')
+        kodi.log('Langue préférée : VF, puis MULTI, puis VOSTFR')
+    kodi.set_setting('french_first_done', 'true')
+    return changed
+
+
+AUDIO_LANGUAGE = 'locale.audiolanguage'
+KODI_AUDIO_DEFAULTS = ('original', 'mediadefault', 'default', '')
+
+
+def follow_audio_language():
+    """Piste son lancée d'office par Kodi dans un fichier à plusieurs langues : le français quand il
+    est voulu en premier (VF ou MULTI), sinon la version originale. Un choix fait à la main dans les
+    réglages de Kodi reste."""
+    wanted = 'French' if kodi.setting_int('lang_order', 1) in (0, 1) else 'original'
+    applied = kodi.setting('audio_lang_applied')
+    if applied == wanted:
+        return False
+    current = (kodi.jsonrpc('Settings.GetSettingValue', {'setting': AUDIO_LANGUAGE}) or {}).get('value')
+    if current is None:
+        return False                       # Kodi pas prêt : au prochain passage
+    changed = False
+    if current != wanted and (current == applied or current in KODI_AUDIO_DEFAULTS):
+        changed = kodi.jsonrpc('Settings.SetSettingValue', {'setting': AUDIO_LANGUAGE, 'value': wanted}) is not None
+        if not changed:
+            return False
+        kodi.log('Langue du son dans Kodi : %s' % wanted)
+    kodi.set_setting('audio_lang_applied', wanted)
     return changed
 
 

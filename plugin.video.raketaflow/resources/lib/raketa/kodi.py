@@ -459,3 +459,12 @@ def set_info(listitem, info):
     if ids:
         # IMDb d'abord : c'est ce que lisent les extensions de sous-titres (VideoPlayer.IMDBNumber).
         tag.setUniqueIDs(ids, 'imdb' if 'imdb' in ids else 'tmdb')
+
+
+def short_day(day):
+    """« 03/01/2027 » (date), dans l'ordre choisi dans Kodi."""
+    form = xbmc.getRegion('dateshort') or '%d/%m/%Y'
+    if '%d' not in form or '%m' not in form:
+        form = '%d/%m/%Y'
+    return (form.replace('%d', '%02d' % day.day).replace('%m', '%02d' % day.month)
+            .replace('%Y', '%d' % day.year).replace('%y', '%02d' % (day.year % 100)))

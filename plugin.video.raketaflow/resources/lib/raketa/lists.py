@@ -189,6 +189,8 @@ def last_episode(tmdb):
     for entry in player.resume_store()._all().values():
         if entry.get('kind') != 'episode' or str(entry.get('tmdb')) != str(tmdb):
             continue
+        if str(entry.get('season')) == '0':
+            continue                   # épisode spécial : ne dit rien de l'avancement de la série
         if best is None or entry.get('updated', 0) > best.get('updated', 0):
             best = entry
     if not best:
@@ -207,9 +209,13 @@ def next_url(entry):
         try:
             from . import episodes
             found = episodes.next_for({'kind': 'episode', 'tmdb': entry['tmdb'], 'show': entry.get('title', ''),
-                                       'season': last[0], 'episode': last[1], 'anime': entry.get('anime')})
+                                       'season': last[0], 'episode': last[1], 'anime': entry.get('anime')},
+                                      strict=True)
             if found and found.get('url'):
                 return found['url']
+            return ''                  # série finie, ou suite pas encore sortie : titre suivant de la liste
+        except LookupError:
+            pass                       # liste illisible : l'épisode d'après, sans certitude
         except Exception as error:
             from . import kodi
             kodi.log('Liste, épisode suivant : %s' % error)

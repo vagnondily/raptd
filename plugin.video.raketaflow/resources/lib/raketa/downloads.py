@@ -15,6 +15,7 @@ import os
 import re
 import threading
 import time
+import zlib
 
 try:
     from http.client import HTTPException     # IncompleteRead : coupure au milieu d'une lecture
@@ -549,9 +550,14 @@ def publish():
     home = kodi.HOME
     items = store().all()
     if not items or profiles.is_kids():          # (les téléchargements de la maison, pas pour les enfants)
-        for name in ('label', 'path'):
+        for name in ('label', 'path', 'sig'):
             home.clearProperty('raketa.downloads.' + name)
         return
+    sig = '%08x' % (zlib.crc32(repr([(e.get('key'), e.get('state'), e.get('error'), percent(e))
+                                     for e in items]).encode('utf-8')) & 0xffffffff)
+    if home.getProperty('raketa.downloads.sig') == sig and home.getProperty('raketa.downloads.path'):
+        return          # rien de neuf (un titre qui attend) : la rangée se rechargeait toutes les 10 s
+    home.setProperty('raketa.downloads.sig', sig)
     done = sum(1 for e in items if e.get('state') == DONE)
     home.setProperty('raketa.downloads.label', T(33081) % (done, len(items)))
     home.setProperty('raketa.downloads.path',

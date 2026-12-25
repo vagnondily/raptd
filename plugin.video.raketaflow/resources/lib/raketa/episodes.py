@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """Saisons et épisodes d'une série (catalogue TMDB de vStream) : épisode suivant, liste du lecteur."""
+import datetime
 import re
 
 from . import catalog, listing, nextup, vstream
+from .torrents import parse_day
 
 _PREFIX = re.compile(r'^\s*S\s*\d+\s*E\s*\d+\s*[-:·]?\s*', re.I)
 
@@ -10,6 +12,16 @@ _PREFIX = re.compile(r'^\s*S\s*\d+\s*E\s*\d+\s*[-:·]?\s*', re.I)
 def episode_name(item):
     """« S1 E2 Le retour » -> « Le retour »."""
     return _PREFIX.sub('', item.get('title') or item.get('label') or '').strip()
+
+
+def coming_day(aired, today=None):
+    """Jour de sortie (date) d'un épisode pas encore sorti, sinon None."""
+    day = parse_day(aired)
+    return day if day and day > (today or datetime.date.today()) else None
+
+
+class Unreadable(LookupError):
+    """Liste des épisodes illisible (réseau) : on ne sait pas s'il y a une suite."""
 
 
 def season_path(tmdb, show, season):
@@ -21,17 +33,17 @@ def seasons_path(tmdb, show):
     return vstream.tmdb_url('showSeriesSaison', siteUrl='tv/%s' % tmdb, sMovieTitle=show, sTmdbId=tmdb, sId=tmdb)
 
 
-def season_items(tmdb, show, season, anime=False):
+def season_items(tmdb, show, season, anime=False, quick=False):
     if not tmdb or season in (None, ''):          # (la saison 0 des épisodes spéciaux existe)
         return []
-    entries, _, _ = listing.fetch(season_path(tmdb, show, season), True, anime)
+    entries, _, _ = listing.fetch(season_path(tmdb, show, season), True, anime, direct_only=quick)
     return [e for e in entries if e.get('kind') == 'episode']
 
 
-def season_numbers(tmdb, show):
+def season_numbers(tmdb, show, quick=False):
     if not tmdb:
         return []
-    entries, _, _ = listing.fetch(seasons_path(tmdb, show), True)
+    entries, _, _ = listing.fetch(seasons_path(tmdb, show), True, direct_only=quick)
     numbers = []
     for entry in entries:
         if entry.get('kind') == 'season' and entry.get('season') is not None:
@@ -39,12 +51,17 @@ def season_numbers(tmdb, show):
     return [n for n in numbers if n > 0]
 
 
-def next_for(info):
-    """Épisode suivant d'une lecture (dict de player.work_info), prêt pour le lecteur, ou None."""
+def next_for(info, strict=False):
+    """Épisode suivant d'une lecture (dict de player.work_info), prêt pour le lecteur, ou None (série
+    finie, ou suite pas encore sortie). strict (page d'une série, « Tout lire ») : lève Unreadable si
+    la liste est illisible, et n'attend que TMDB (vStream peut prendre 30 s)."""
     if info.get('kind') != 'episode' or not info.get('tmdb'):
         return None
     show, tmdb, anime = info.get('show') or info.get('title'), info['tmdb'], bool(info.get('anime'))
-    items = season_items(tmdb, show, info.get('season'), anime)
+    quick = {'quick': True} if strict else {}
+    items = season_items(tmdb, show, info.get('season'), anime, **quick)
+    if not items and strict:
+        raise Unreadable(show)
     if not items:
         # Liste de la saison illisible (TMDB et vStream injoignables) : on ne sait pas si un autre
         # épisode suit dans cette saison. Pas de saut à la saison suivante (il sautait la fin).
@@ -53,12 +70,12 @@ def next_for(info):
     if not found and str(info.get('season')) in ('0', ''):
         return None      # épisode spécial : la suite n'est pas le premier épisode de la série
     if not found:
-        found = nextup.next_episode(items, info.get('season'), info.get('episode'), season_numbers(tmdb, show))
+        found = nextup.next_episode(items, info.get('season'), info.get('episode'), season_numbers(tmdb, show, **quick))
     if not found:
         return None
     item = found['item']
     if item is None:   # première de la saison suivante
-        items = season_items(tmdb, show, found['season'], anime)
+        items = season_items(tmdb, show, found['season'], anime, **quick)
         item = next((e for e in items if int(e.get('episode') or 0) == found['episode']), None)
         if item is None:
             # Animé numéroté en continu (saison 2 = épisodes 26 à 37) : son premier épisode.
@@ -68,6 +85,8 @@ def next_for(info):
                 found = dict(found, episode=int(item['episode']))
     if item is None:
         return None
+    if coming_day(item.get('aired')):
+        return None                # pas encore sorti : ni préparé, ni proposé
     art = item.get('art') or {}
     return {
         'season': found['season'], 'episode': found['episode'],

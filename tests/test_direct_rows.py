@@ -87,7 +87,7 @@ def test_tmdb_show_opens_its_seasons_and_last_page_has_no_next():
 def test_problems_fall_back_to_vstream():
     path = vstream.tmdb_url('showMovies', siteUrl='discover/movie')
     assert direct.read(path, _conf([])[0]) is None                                   # réseau
-    assert direct.read(path, _conf([('discover', ({'results': []}, {}))])[0]) is None  # page vide
+    assert direct.read(path, _conf([('discover', ({'results': []}, {}))])[0]) == ([], None)  # vide, pas une panne
     assert direct.read(path, None) is None                                            # pas de clé
     assert direct.read(vstream.url(site='cHome', function='callpluging'), _conf([])[0]) is None
 

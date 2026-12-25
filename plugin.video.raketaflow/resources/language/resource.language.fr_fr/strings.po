@@ -3727,3 +3727,7 @@ msgstr "La vidéo s'arrête toujours au même endroit. Relance-la et change de s
 msgctxt "#33482"
 msgid "Ask for a Trakt rating after each video"
 msgstr "Demander une note Trakt après chaque vidéo"
+
+msgctxt "#33483"
+msgid "Out on %s"
+msgstr "Sort le %s"

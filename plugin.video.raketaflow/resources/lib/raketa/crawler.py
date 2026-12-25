@@ -16,6 +16,7 @@ MAX_LISTINGS = 14        # dossiers ouverts par résultat
 ENOUGH_GOOD = 4          # on s'arrête quand on a assez de bonnes sources
 SOFT_BUDGET = 12         # s : passé ce délai, une bonne source suffit pour lancer la lecture
 HARD_BUDGET = 35         # s : passé ce délai, n'importe quelle source suffit
+FOREIGN_WAIT = 8         # s de plus pour trouver le son français quand il est voulu en premier
 QUICK_BUDGET = 3         # s : une source idéale (1re langue, bonne qualité, hébergeur fiable) suffit
 
 
@@ -53,8 +54,9 @@ def _season_episode(item):
     return season, episode
 
 
-def pick_results(work, items):
-    """Garde les résultats de recherche qui ressemblent à l'œuvre, du plus sûr au moins sûr."""
+def pick_results(work, items, prefs=None):
+    """Garde les résultats de recherche qui ressemblent à l'œuvre, du plus sûr au moins sûr. À titre
+    égal, ceux de la langue voulue d'abord : leurs sites sont fouillés en premier."""
     picked = []
     for order, item in enumerate(items):
         if not item.get('folder'):
@@ -76,14 +78,22 @@ def pick_results(work, items):
                     continue
                 season_ok = 1
         year_ok = 1 if (work.year and year == work.year) else 0
-        picked.append((-season_ok, -sim, -year_ok, order, item))
+        picked.append((-season_ok, -sim, -year_ok, _lang_place(item, prefs), order, item))
     if picked and min(entry[1] for entry in picked) <= -1.0:
         # Le titre exact existe : on n'explore pas les titres seulement proches (« Fear the
         # Walking Dead » pour « The Walking Dead »), dont les liens passeraient sinon devant
         # par la langue ou la qualité.
         picked = [entry for entry in picked if entry[1] <= -0.9]
-    picked.sort(key=lambda entry: entry[:4])
+    picked.sort(key=lambda entry: entry[:5])
     return [entry[-1] for entry in picked[:MAX_RESULTS]]
+
+
+def _lang_place(item, prefs):
+    if prefs is None or not prefs.french_first:
+        return 0
+    lang = textmatch.detect_lang((item.get('params') or {}).get('sLang', '')) \
+        or textmatch.detect_lang(item.get('label', ''))
+    return sources.lang_rank({'lang': lang}, prefs)
 
 
 def _int(value):
@@ -191,7 +201,7 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
             items = []
         for item in items:
             item['params'] = item.get('params') or vstream.params_of(item.get('path'))
-        results = pick_results(work, items)
+        results = pick_results(work, items, prefs)
         if results or should_stop():
             break
     finished = threading.Event()        # résultat rendu : les fils arrêtent de fouiller vStream
@@ -223,7 +233,10 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
 
     def good_enough():
         ranked, _ = sources.rank(explorer.found, prefs)
-        return sum(1 for c in ranked if not c['below_min']) >= ENOUGH_GOOD
+        good = [c for c in ranked if not c['below_min']]
+        if prefs.french_first and len(good) < 3 * ENOUGH_GOOD:
+            good = [c for c in good if not c['foreign']]      # 4 versions sous-titrées ne suffisent pas
+        return len(good) >= ENOUGH_GOOD
 
     def worker(queue):
         while not over() and not good_enough():
@@ -254,9 +267,11 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
         ranked, _ = sources.rank(explorer.found, prefs)
         good = sum(1 for c in ranked if not c['below_min'])
         waited = clock() - begin
-        if (waited > soft_budget and good) or (waited > hard_budget and ranked):
+        # Rien en français pour l'instant : quelques secondes de plus pour le trouver.
+        patience = FOREIGN_WAIT if ranked and ranked[0]['foreign'] else 0
+        if (waited > soft_budget + patience and good) or (waited > hard_budget and ranked):
             break                     # assez attendu : on lance avec ce qu'on a
-        if waited > quick_budget and ranked and sources.is_ideal(ranked[0], prefs):
+        if waited > quick_budget and ranked and sources.is_ideal(ranked[0], prefs, near=waited > 2 * quick_budget):
             break                     # la source idéale est là : inutile d'attendre les sites lents
         if results:
             progress(status(len(ranked)), pct())      # sites en cours, sources trouvées, pourcentage

@@ -24,6 +24,7 @@ FIRST_PAGES = 2           # pages vStream chargées d'un coup en navigation
 MORE_PAGES = 2            # pages ajoutées à chaque fin de liste atteinte
 NEAR_END = 12             # éléments « presque à la fin » qui déclenchent la suite
 SKIN_ROWS = 16            # emplacements de rangées du skin (comme discover.ROWS)
+PAGE_WAIT = 2.0            # s : attente au plus de la fiche TMDB avant d'ouvrir une page
 ANIME_ROWS = ('anime_popular', 'anime_news', 'anime_top', 'trakt_anime_trending', 'trakt_anime_popular',
               'trakt_anime_movies', 'anime_action', 'anime_films', 'kids_anime', 'anime_comedy',
               'anime_fantasy', 'anime_drama', 'anime_mystery', 'anime_family')
@@ -76,7 +77,11 @@ def _listitem(entry, resume=None, near_end=False, index=None, list_name=None, ma
         item.setProperty('IsPlayable', 'true')
     if entry.get('kind') == 'episode':
         from . import episodes
-        item.setProperty('raketa.epname', episodes.episode_name(entry))   # page : « 3. Le retour »
+        day = episodes.coming_day(entry.get('aired'))
+        name = episodes.episode_name(entry)
+        if day:                                         # pas encore sorti : dit avant de cliquer
+            name = '%s · %s' % (name, T(33483) % kodi.short_day(day)) if name else T(33483) % kodi.short_day(day)
+        item.setProperty('raketa.epname', name)         # page : « 3. Le retour »
     query = titlepage.page_query(entry)
     if query:
         item.setProperty(titlepage.QUERY, query)          # boutons de la page, page d'une suggestion
@@ -110,9 +115,20 @@ def _listitem(entry, resume=None, near_end=False, index=None, list_name=None, ma
     return item
 
 
+_ROW = {'path': '', 'count': 0}       # rangée de l'accueil en cours de lecture (cet appel)
+
+
+def _put(handle, url, item, folder=False):
+    xbmcplugin.addDirectoryItem(handle, url, item, folder)
+    _ROW['count'] += 1
+
+
 def _end(handle, content, widget, succeeded=True):
     xbmcplugin.setContent(handle, content)
     xbmcplugin.endOfDirectory(handle, succeeded=succeeded, cacheToDisc=False)
+    if widget and _ROW['path']:
+        from . import homerows
+        homerows.served(_ROW['path'], _ROW['count'])      # vide : les rangées d'après se chargent
     if succeeded and not widget and xbmc.getSkinDir() == 'skin.raketaflow' and content in VIEWS:
         xbmc.executebuiltin('Container.SetViewMode(%d)' % VIEWS[content])
 
@@ -130,6 +146,10 @@ def _add(handle, entries, more=False, page=False):
     known = marks.current() if any(marks.key_of(e) for e in entries) else {}
     pages = page and _opens_page()
     for index, entry in enumerate(entries):
+        if entry.get('aired'):
+            from . import episodes
+            if episodes.coming_day(entry['aired']):          # un clic dit quand il sort, sans chercher
+                entry = dict(entry, path='%s&air=%s' % (entry['path'], entry['aired'][:10]))
         item = _listitem(entry, near_end=index >= last, index=index, mark=marks.lookup(known, entry))
         _add_item(handle, entry, item, pages)
 
@@ -139,9 +159,9 @@ def _add_item(handle, entry, item, pages=False):
     target = titlepage.page_path(entry) if pages else ''
     if target:
         item.setProperty('IsPlayable', 'false')         # Kodi lance l'adresse comme une commande
-        xbmcplugin.addDirectoryItem(handle, target, item, False)
+        _put(handle, target, item, False)
     else:
-        xbmcplugin.addDirectoryItem(handle, entry['path'], item, bool(entry.get('folder')))
+        _put(handle, entry['path'], item, bool(entry.get('folder')))
 
 
 def list_path(handle, path, widget, params=None):
@@ -178,11 +198,11 @@ def list_path(handle, path, widget, params=None):
         item = xbmcgui.ListItem(T(33400))
         item.setArt({'icon': 'special://skin/media/icons/refresh.png'})
         kodi.set_info(item, {'plot': T(33401)})
-        xbmcplugin.addDirectoryItem(handle, plugin_url(a='refresh'), item, False)
+        _put(handle, plugin_url(a='refresh'), item, False)
     if next_page and not more and not widget:
         item = xbmcgui.ListItem(T(32344))
         item.setArt({'icon': 'special://skin/media/icons/next.png'})
-        xbmcplugin.addDirectoryItem(handle, plugin_url(a='browse', u=next_page, n=params.get('n', ''),
+        _put(handle, plugin_url(a='browse', u=next_page, n=params.get('n', ''),
                                                        an=params.get('an', '')), item, True)   # animés : saut d'intro
     _end(handle, catalog.content_type(entries), widget)
 
@@ -248,7 +268,7 @@ def list_anime_genres(handle, widget):
         item = xbmcgui.ListItem(label)
         item.setArt(art)
         kodi.set_info(item, {'title': label})
-        xbmcplugin.addDirectoryItem(handle, plugin_url(a='browse', u=path, n=label, an='1'), item, True)
+        _put(handle, plugin_url(a='browse', u=path, n=label, an='1'), item, True)
     _end(handle, 'videos', widget)
 
 
@@ -277,7 +297,7 @@ def list_continue(handle, widget):
             item.setProperty('raketa.offline', 'true')    # badge « Téléchargé » : sur la box, même sans internet
         elif instant.is_ready(entry, cache.stamp(entry['key'])):
             item.setProperty('raketa.ready', 'true')      # badge « Prêt » : la lecture part tout de suite
-        xbmcplugin.addDirectoryItem(handle, url, item, False)
+        _put(handle, url, item, False)
         entries.append(listing_entry)
     player.publish_continue_flag(bool(entries))
     _end(handle, 'movies' if not widget else 'videos', widget)
@@ -318,7 +338,7 @@ def list_downloads(handle, widget):
             item.setProperty('IsPlayable', 'false')
             target = plugin_url(a='dl_manage', key=entry['key'])
         item.addContextMenuItems([(T(33071), manage)])
-        xbmcplugin.addDirectoryItem(handle, target, item, False)
+        _put(handle, target, item, False)
     _end(handle, 'episodes' if not widget else 'videos', widget)     # vignettes larges, avec les badges
 
 
@@ -440,7 +460,7 @@ def list_info_play(handle, params, page_q=''):
             item.setProperty('raketa.season', str(where['season']))
             item.setProperty('raketa.seasonpos', str(where['seasonpos']))
             item.setProperty('raketa.epos', str(where['epos']))
-        xbmcplugin.addDirectoryItem(handle, button['url'], item, False)
+        _put(handle, button['url'], item, False)
     _end(handle, 'videos', True)
 
 
@@ -451,7 +471,7 @@ def list_info_trailer(handle, params, page_q=''):
     if trailer.for_page(kind, params.get('id')):
         item = xbmcgui.ListItem(T(33449))
         item.setProperty('raketa.for', page_q)
-        xbmcplugin.addDirectoryItem(handle, plugin_url(**dict(params, a='page_trailer')), item, False)
+        _put(handle, plugin_url(**dict(params, a='page_trailer')), item, False)
     _end(handle, 'videos', True)
 
 
@@ -488,16 +508,25 @@ def open_page(params):
     tmdb = str(params.get('id') or '')
     if not tmdb.isdigit() or not params.get('t'):
         return
-    details = None
+    found = {}
     conf = direct.kodi_config()
-    if conf:
+
+    def read():
         try:
             info = direct.details(conf, 'tv' if kind == 'show' else 'movie', tmdb)
-            made = info and (direct._show_item(conf, info) if kind == 'show' else direct._movie_item(conf, info))
-            details = made or None
+            found['details'] = info and (direct._show_item(conf, info) if kind == 'show'
+                                         else direct._movie_item(conf, info))
         except Exception as error:      # pas de réseau : la page s'ouvre quand même, sans résumé
             kodi.log('Page %s : fiche TMDB absente (%s)' % (tmdb, error), xbmc.LOGWARNING)
-    entry = titlepage.page_entry(params, details)
+    if conf:
+        # TMDB lent : la page s'ouvre après 2 s au plus, sans résumé (il attendait 8 s sans rien montrer).
+        # La fiche arrivée après est gardée pour la prochaine fois.
+        import threading
+        reader = threading.Thread(target=read)
+        reader.daemon = True
+        reader.start()
+        reader.join(PAGE_WAIT)
+    entry = titlepage.page_entry(params, found.get('details') or None)
     from . import marks
     item = _listitem(entry, mark=marks.lookup(marks.current(), entry))
     item.setPath(entry['path'])
@@ -519,7 +548,7 @@ def list_list(handle, name, widget):
     pages = not widget and not queue and _opens_page()
     if items and name != lists.QUEUE:
         play_all = xbmcgui.ListItem(T(32440))        # tuile sans image : le texte s'affiche en grand
-        xbmcplugin.addDirectoryItem(handle, plugin_url(a='list_play', n=name), play_all, False)
+        _put(handle, plugin_url(a='list_play', n=name), play_all, False)
     for saved in items:
         entry = {'label': saved.get('title', ''), 'title': saved.get('title', ''), 'art': saved.get('art') or {},
                  'path': saved.get('url', ''), 'kind': saved.get('kind'), 'tmdb': saved.get('tmdb'),
@@ -540,7 +569,7 @@ def list_manage_row(handle, widget):
         item = xbmcgui.ListItem(label)
         item.setArt({'icon': 'special://skin/media/icons/%s.png' % icon,
                      'thumb': 'special://skin/media/icons/%s.png' % icon})
-        xbmcplugin.addDirectoryItem(handle, path, item, False)
+        _put(handle, path, item, False)
     _end(handle, 'videos', widget)
 
 
@@ -569,7 +598,7 @@ def list_tv_row(handle, widget):
         item.setLabel2(now)
         item.setProperty(tvfav.NAME_PROPERTY, channel['label'])   # nom sans ★ pour « Favori TV »
         item.setProperty(ctxmenu.HIDE_PROPERTY, 'true')           # un seul bouton favori (le nôtre)
-        xbmcplugin.addDirectoryItem(handle, entry['path'], item, False)
+        _put(handle, entry['path'], item, False)
     _end(handle, 'videos', widget)
 
 
@@ -592,7 +621,7 @@ def list_suggestions(handle, query):
             item.setArt({'poster': entry.get('poster', ''), 'thumb': entry.get('poster', '')})
         pick = plugin_url(a='suggest_pick', q=entry['title'])
         item.setProperty('pick', pick)
-        xbmcplugin.addDirectoryItem(handle, pick, item, False)
+        _put(handle, pick, item, False)
     xbmcplugin.endOfDirectory(handle, cacheToDisc=False)
 
 
@@ -622,7 +651,7 @@ def root(handle):
     for label, path, icon in menu:
         item = xbmcgui.ListItem(label)
         item.setArt({'icon': 'special://skin/media/icons/%s.png' % icon, 'thumb': kodi.ICON})
-        xbmcplugin.addDirectoryItem(handle, path, item, True)
+        _put(handle, path, item, True)
     _end(handle, 'files', False)
 
 
@@ -674,7 +703,7 @@ def trakt_menu(handle):
         if folder and path.startswith(ELEMENTUM):
             # Liste lue par Raketa Flow : ses titres suivent tes règles (vStream puis Elementum).
             path = plugin_url(a='browse', u=path, n=label)
-        xbmcplugin.addDirectoryItem(handle, path, item, folder)
+        _put(handle, path, item, folder)
     _end(handle, 'files', False)
 
 
@@ -765,6 +794,8 @@ def _run(argv, handle, params):
     action = params.get('a', '')
     resume_flag = player.kodi_answer(argv, handle) if action in ('play', 'choose') else None
     widget = params.get('w') == '1'
+    if widget and handle >= 0 and len(argv) > 2:
+        _ROW.update(path='?' + argv[2].lstrip('?'), count=0)
     kodi.log('action=%s handle=%s' % (action or 'root', handle), xbmc.LOGDEBUG)
 
     if action == 'play':

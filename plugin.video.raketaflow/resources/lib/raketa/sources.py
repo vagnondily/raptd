@@ -11,6 +11,7 @@ LANG_ORDERS = (
     ('vostfr', 'multi', 'vf', 'vo'),
     ('vo', 'vostfr', 'multi', 'vf'),
 )
+FRENCH = ('vf', 'multi')       # une source avec le son français (un fichier MULTI l'a aussi)
 # Qualité minimale souhaitée (index du réglage -> hauteur).
 MIN_HEIGHTS = (0, 480, 720, 1080)
 # Qualité maximale (index du réglage -> hauteur, 0 = sans limite).
@@ -26,6 +27,8 @@ class Prefs(object):
                  quality_first=False, prefer_hosts='', avoid_hosts='', unknown_lang='vf', debrid_names=None,
                  debrid_first=True, prefer_hdr=False, prefer_surround=False):
         self.langs = LANG_ORDERS[lang_order] if 0 <= lang_order < len(LANG_ORDERS) else LANG_ORDERS[0]
+        # « Français d'abord » : le son français passe avant la qualité et avant toute version sous-titrée.
+        self.french_first = self.langs[0] == 'vf'
         self.min_height = MIN_HEIGHTS[min_quality] if 0 <= min_quality < len(MIN_HEIGHTS) else 720
         self.max_height = MAX_HEIGHTS[max_quality] if 0 <= max_quality < len(MAX_HEIGHTS) else 0
         self.allow_lower = allow_lower
@@ -61,12 +64,32 @@ def describe(candidate):
     return ' · '.join(parts)
 
 
-def is_ideal(cand, prefs):
+def lang_rank(cand, prefs):
+    """Place de la langue d'une source. Sans langue annoncée, un lien d'un site français est sans doute
+    en français : après ceux qui le disent (VF, MULTI), avant les versions sous-titrées."""
+    lang = cand.get('lang')
+    if lang:
+        return prefs.langs.index(lang) if lang in prefs.langs else len(prefs.langs)
+    if prefs.unknown_lang == 'vf' and prefs.french_first:
+        return max(prefs.langs.index(one) for one in FRENCH) + 0.5
+    return prefs.langs.index(prefs.unknown_lang) if prefs.unknown_lang in prefs.langs else len(prefs.langs)
+
+
+def is_foreign(cand, prefs):
+    """Pas de son français alors que l'utilisateur le veut en premier."""
+    return prefs.french_first and (cand.get('lang') or prefs.unknown_lang) not in FRENCH
+
+
+def is_ideal(cand, prefs, near=False):
     """Source qui remplit toutes les règles (première langue voulue, bonne qualité, hébergeur
-    fiable) : inutile d'attendre les sites lents, on lance."""
+    fiable) : inutile d'attendre les sites lents, on lance. near : « français d'abord », un fichier
+    MULTI (son français compris) suffit aussi."""
     if not cand or cand.get('below_min') or cand.get('cam'):
         return False
-    if (cand.get('lang') or prefs.unknown_lang) != prefs.langs[0]:
+    if prefs.french_first:
+        if cand.get('lang') != 'vf' and not (near and cand.get('lang') in FRENCH):
+            return False
+    elif (cand.get('lang') or prefs.unknown_lang) != prefs.langs[0]:
         return False
     wanted = min(1080, prefs.max_height or 1080)
     if (cand.get('height') or 0) < max(wanted, prefs.min_height):
@@ -169,8 +192,8 @@ def rank(candidates, prefs):
         if below and not prefs.allow_lower:
             dropped += 1
             continue
-        lang = cand.get('lang') or prefs.unknown_lang
-        lang_rank = prefs.langs.index(lang) if lang in prefs.langs else len(prefs.langs)
+        place = lang_rank(cand, prefs)
+        foreign = is_foreign(cand, prefs)
         if premium and prefs.debrid_first:
             host_rank = 0                        # compte premium : lien direct, rapide, sans pub
         else:
@@ -184,12 +207,14 @@ def rank(candidates, prefs):
             prefs.host_stats, hoststats.host_key(cand)) else 0
         # Toujours d'abord « respecte la qualité minimale », puis langue/qualité selon le réglage.
         if prefs.quality_first:
-            key = (below, -height, shaky, -extra, lang_rank, host_rank, cand.get('order', 0))
+            key = (0, below, -height, shaky, -extra, place, host_rank, cand.get('order', 0))
         else:
-            key = (below, lang_rank, shaky, -height, -extra, host_rank, cand.get('order', 0))
+            # « Français d'abord » : une VF en 480p passe avant une version sous-titrée en 1080p.
+            key = (int(foreign), below, place, shaky, -height, -extra, host_rank, cand.get('order', 0))
         cand = dict(cand)
         cand['score_key'] = key
         cand['below_min'] = below
+        cand['foreign'] = foreign and not prefs.quality_first
         cand['debrid'] = premium
         kept.append(cand)
     kept.sort(key=lambda c: c['score_key'])

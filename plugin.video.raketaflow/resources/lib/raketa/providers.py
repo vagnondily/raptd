@@ -305,6 +305,9 @@ def _text(text_id, genre_text):
     return label
 
 
+LIST_PAGES = 5               # pages Trakt d'une de « Mes listes » (100 titres par rangée)
+
+
 def rows_for(key):
     """[(titre, adresse, style)] des rangées d'une plateforme ou d'une liste Trakt."""
     from . import profiles, vstream
@@ -317,7 +320,8 @@ def rows_for(key):
         rows = []
         for text_id, kind, cat in ((LIST_MOVIES, 'movie', '1'), (LIST_SERIES, 'show', '2')):
             path = vstream.url(site='cTrakt', function='getTrakt', siteUrl=trakt_items_path(info, kind), sCat=cat)
-            rows.append((kodi.T(text_id), plugin_url(a='browse', u=path, w=1), 'poster'))
+            # (une page Trakt = 20 titres : la rangée s'arrêtait là, sans rien dire)
+            rows.append((kodi.T(text_id), plugin_url(a='browse', u=path, w=1, pages=LIST_PAGES), 'poster'))
         return info.get('name') or info['path'], rows
     entry = platform(key)
     if not entry:

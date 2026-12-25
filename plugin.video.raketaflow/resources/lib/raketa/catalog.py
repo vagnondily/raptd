@@ -257,6 +257,8 @@ def convert(item, widget=False, anime=False):
                        path=plugin_url(a='play', k='episode', id=tmdb, t=show,
                                        s=params['sSeason'], e=params['sEpisode'], an=an))
             out['title'] = _first(item.get('title'), label)
+            if item.get('aired'):
+                out['aired'] = item['aired']
             return out
         if function == 'searchMovie' and site_url.startswith('tv/'):
             title = _first(params.get('sMovieTitle'), params.get('searchtext'), label)

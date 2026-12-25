@@ -821,6 +821,10 @@
     </definition>
   </include>
 
+  <variable name="TileTitle">
+    <value condition="!String.IsEmpty(ListItem.TVShowTitle)">$INFO[ListItem.TVShowTitle]</value>
+    <value>$INFO[ListItem.Label]</value>
+  </variable>
   <include name="WideTile">
     <param name="focused" default="false" />
     <definition>
@@ -837,7 +841,9 @@
       <control type="label">
         <left>40</left><top>14</top><width>344</width><height>216</height>
         <font>font14_bold</font><textcolor>dim</textcolor><align>center</align><aligny>center</aligny>
-        <label>$INFO[ListItem.Label]</label>
+        <!-- Sans image : le titre sur plusieurs lignes, sans défiler (il est déjà écrit sous la carte). -->
+        <wrapmultiline>true</wrapmultiline><scroll>false</scroll>
+        <label>$VAR[TileTitle]</label>
         <visible>[!String.IsEmpty(ListItem.ChannelName) + !String.Contains(ListItem.Icon,%2f)] | [String.IsEmpty(ListItem.ChannelName) + [String.IsEmpty(ListItem.Icon) | String.StartsWith(ListItem.Icon,Default)] + String.IsEmpty(ListItem.Art(fanart)) + String.IsEmpty(ListItem.Art(landscape))]</visible>
       </control>
       <control type="image">
@@ -864,6 +870,12 @@
         <control type="image">
           <left>0</left><top>0</top><width>164</width><height>34</height>
           <texture border="12">rounded.png</texture><colordiffuse>focus</colordiffuse>
+          <visible>!String.IsEqual(ListItem.Property(raketa.ready),true) | String.IsEqual(ListItem.Property(raketa.offline),true) | !String.IsEmpty(ListItem.Property(raketa.dl.state))</visible>
+        </control>
+        <control type="image">
+          <left>0</left><top>0</top><width>104</width><height>34</height>
+          <texture border="12">rounded.png</texture><colordiffuse>focus</colordiffuse>
+          <visible>String.IsEqual(ListItem.Property(raketa.ready),true) + !String.IsEqual(ListItem.Property(raketa.offline),true) + String.IsEmpty(ListItem.Property(raketa.dl.state))</visible>
         </control>
         <control type="image">
           <left>8</left><top>5</top><width>24</width><height>24</height>

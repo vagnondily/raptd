@@ -32,6 +32,9 @@ def _epoch():
         return 0.0
 
 
+failed = set()          # listes demandées dans cet appel et jamais arrivées (site ou réseau lent)
+
+
 def refresh_queue():
     return store.JsonDict(kodi.profile_path('cache', 'refresh_queue.json'))
 
@@ -79,6 +82,8 @@ def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False, dir
                 kodi.log('Liste abandonnée (plus affichée ou box occupée) : %s' % path)
                 return (_unpack(cached) if cached is not None else ([], [], None))
             items = kodi.list_directory(path)
+        if not items:
+            failed.add(path)
     for item in items:
         item['params'] = vstream.params_of(item['path'])
         if vstream.is_hoster(item['params']):

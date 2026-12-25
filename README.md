@@ -127,7 +127,7 @@ Captures prises dans Kodi 21.2 (Omega), interface en français, avec un vStream 
 
 On clique sur un film ou un épisode, et ça se lance. Raketa Flow cherche le titre dans vStream, rassemble les liens et les classe selon tes réglages :
 
-1. la langue (par défaut : MULTI, puis VF, puis VOSTFR) ;
+1. la langue (par défaut : VF, puis MULTI, puis VOSTFR ; le son français passe avant la qualité) ;
 2. la qualité (par défaut : 720p au minimum, sans limite haute) ;
 3. jamais de version filmée en salle (CAM, TS), sauf si tu l’autorises ;
 4. tes hébergeurs préférés devant, ceux à éviter derrière.

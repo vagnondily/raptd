@@ -184,7 +184,9 @@ def play_buttons(params, saved, next_for=None):
         try:
             following = next_for({'kind': 'episode', 'tmdb': tmdb, 'show': title, 'title': title,
                                   'season': state['season'], 'episode': state['episode'],
-                                  'anime': bool(anime)})
+                                  'anime': bool(anime)}, strict=True)
+        except LookupError:        # liste illisible (TMDB lent) : la suite est sûrement l'épisode d'après
+            following = {'season': state['season'], 'episode': int(state['episode']) + 1}
         except Exception:          # pas de réseau : on repart du début plutôt que de ne rien proposer
             following = None
     if not following:

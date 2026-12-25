@@ -17,6 +17,7 @@ P = 'plugin://plugin.video.raketaflow/?'
 E = 'plugin://plugin.video.elementum/'
 ROWS = 16
 LOOKAHEAD = 3             # « rangée suivante » cherchée parmi les 3 rangées qui suivent
+HOME_FIRST = 8            # Accueil : première rangée jamais vide après les rangées perso (À suivre, Pour toi…)
 ROW_HEIGHT = 400          # titre 50 + tuiles 344 : toutes les rangées ont la même hauteur
 EAGER_ROWS = 3            # rangées chargées tout de suite ; les suivantes quand on s'en approche
 CUSTOM = 6                # rangées « Mes extensions » (ajoutées par le menu contextuel)
@@ -822,7 +823,9 @@ def row_content_vars():
     out.append('  <variable name="NextRowLabel">')
     for n in range(1, ROWS):
         # 3 rangées d'avance suffisent (une rangée vide est cachée) : le fichier reste léger pour la box.
-        for m in range(n + 1, min(n + LOOKAHEAD, ROWS) + 1):
+        # Au premier jour, les rangées perso de l'Accueil sont toutes vides : on regarde jusqu'à la 8e.
+        last = max(n + LOOKAHEAD, HOME_FIRST) if n in (2, 3, 4) else n + LOOKAHEAD
+        for m in range(n + 1, min(last, ROWS) + 1):
             cond = 'Control.HasFocus(%d) + %s' % (list_id(n), row_visible(m))
             cond += ''.join(' + ![%s]' % row_visible(k) for k in range(n + 1, m))
             conds.append(cond)

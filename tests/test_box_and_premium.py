@@ -53,7 +53,7 @@ class _SlowExplorer(object):
 
 def test_search_stops_waiting_for_slow_sites_once_a_good_source_exists(monkeypatch):
     monkeypatch.setattr(crawler, 'Explorer', _SlowExplorer)
-    monkeypatch.setattr(crawler, 'pick_results', lambda work, items: [{'label': 's%d' % i} for i in range(4)])
+    monkeypatch.setattr(crawler, 'pick_results', lambda work, items, prefs=None: [{'label': 's%d' % i} for i in range(4)])
     stop = threading.Event()
     begin = time.time()
     ranked, results, _ = crawler.find_sources(crawler.Work('movie', 'Dune'), lambda path: [{}],

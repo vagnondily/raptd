@@ -256,6 +256,8 @@ def _read_tmdb(params, conf):
         return None
     data = answer[0]
     make = _movie_item if kind == 'movie' else _show_item
+    if data.get('results') == []:
+        return [], None               # réponse valable, sans titre : vStream n'en trouverait pas plus
     items = [i for i in (make(conf, r) for r in data.get('results') or [] if isinstance(r, dict)) if i]
     if not items:
         return None
@@ -312,7 +314,10 @@ def _read_series(params, conf):
                 item['art'].update(thumb=still, landscape=still)
             item['folder'] = False
             item['title'] = name
+            item['aired'] = entry.get('air_date') or ''       # pas encore sorti : « Sort le … »
             items.append(item)
+    if not items and data.get('seasons' if kind == 'seasons' else 'episodes') == []:
+        return [], None
     return (items, None) if items else None
 
 
@@ -347,9 +352,13 @@ def _read_trakt(params, conf):
         tmdb = (obj.get('ids') or {}).get('tmdb')
         if kind in ('movie', 'show') and tmdb:
             wanted.append(('movie' if kind == 'movie' else 'tv', str(tmdb), obj))
+    if not data:
+        return [], None               # liste Trakt vide : ce n'est pas une panne
     if not wanted:
         return None
     found = details_many(conf, [(k, t) for k, t, _ in wanted])
+    if any((k, t) not in found for k, t, _ in wanted):
+        conf.incomplete = True        # titres sans affiche : liste relue au repos, pas gardée telle quelle
     items = []
     for kind, tmdb, obj in wanted:
         info = found.get((kind, tmdb)) or {'id': tmdb, 'title': obj.get('title'), 'name': obj.get('title'),

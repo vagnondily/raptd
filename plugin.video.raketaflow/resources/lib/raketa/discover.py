@@ -196,7 +196,11 @@ def search(query):
             kodi.notify(T(32371) % query, ms=4000)
             return
     elif len(plan) == 1:                                       # seulement « sur les sites »
-        kodi.notify(T(32371) % query, ms=4000)
+        # Rien trouvé, ou rien reçu ? « Aucun résultat » était dit même quand le réseau était lent.
+        from . import listing
+        paths = search_paths(query)
+        lost = any(paths[name] in listing.failed for name in ('movies', 'shows'))
+        kodi.notify(T(33401) if lost else T(32371) % query, ms=4000)
     show_rows(T(32372) % query, 'search', plan,
               lambda cat: catalog.plugin_url(a='found', c=cat, q=query, w=1))
 
