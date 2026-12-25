@@ -269,15 +269,21 @@
       <label>$INFO[Window(Home).Property(raketa.boot.pct),, %]</label>
     </control>
 
-    <!-- Orbites néon à droite du pourcentage : Kodi travaille (même quand le pourcentage attend).
-         Pas à gauche : elles mordaient sur le « R » du logo et sur l'étape en cours. -->
-    <include content="RaketaOrbit">
-      <param name="left">1288</param><param name="top">874</param><param name="zoom">47</param><param name="set">small_</param>
-    </include>
-    <control type="label">
-      <left>560</left><top>940</top><width>800</width><height>40</height>
-      <align>center</align><aligny>center</aligny><font>font12</font><textcolor>mute</textcolor>
-      <label>$VAR[RaketaBootStep]</label>
+    <!-- L'étape en cours, avec l'atome devant : Kodi travaille, même quand le pourcentage attend.
+         (Zone haute exprès : Kodi coupe les images d'un grouplist à leur taille d'avant le zoom.) -->
+    <control type="grouplist">
+      <left>410</left><top>802</top><width>1100</width><height>320</height>
+      <orientation>horizontal</orientation><align>center</align><itemgap>10</itemgap>
+      <control type="group">
+        <width>80</width><height>320</height>
+        <include content="RaketaOrbit">
+          <param name="left">0</param><param name="top">120</param><param name="zoom">40</param><param name="set">small_</param>
+        </include>
+      </control>
+      <control type="label">
+        <width>auto</width><height>320</height><aligny>center</aligny><font>font12</font><textcolor>mute</textcolor>
+        <label>$VAR[RaketaBootStep]</label>
+      </control>
     </control>
     <!-- OK (ou Retour) : ouvrir l'accueil tout de suite ; la préparation continue en arrière-plan.
          « Qui regarde ? » pas encore répondu : l'accueil attend ce choix (sinon on cliquait sur un
