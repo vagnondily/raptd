@@ -574,7 +574,7 @@
     <focusedlayout height="60" width="480">
       <control type="image">
         <left>26</left><top>4</top><width>420</width><height>52</height>
-        <texture border="32">pill.png</texture><colordiffuse>focus</colordiffuse>
+        <texture border="26">pill_52.png</texture><colordiffuse>focus</colordiffuse>
         <visible>Control.HasFocus(9000)</visible>
       </control>
       <control type="image">
@@ -913,7 +913,7 @@
       </control>
       <control type="image">
         <left>296</left><top>24</top><width>32</width><height>16</height>
-        <texture>pill.png</texture><colordiffuse>live</colordiffuse>
+        <texture border="8">pill_16.png</texture><colordiffuse>live</colordiffuse>
         <visible>ListItem.IsPlaying</visible>
       </control>
       <control type="progress">

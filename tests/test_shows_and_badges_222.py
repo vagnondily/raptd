@@ -320,3 +320,18 @@ def test_the_search_bar_keeps_moving_and_never_goes_back():
     assert pct.told('Analyse : 2/5', 35) == 35
     now[0] += 300
     assert 35 < pct.drift() <= 47                     # jamais plus loin que l'étape en cours
+
+
+def test_every_pill_is_round_at_its_height():
+    """« EN DIRECT » avait les bouts pointus : la bordure doit être la moitié de la hauteur de l'image."""
+    folder = os.path.join(ROOT, 'skin.raketaflow', '1080i')
+    for name in sorted(os.listdir(folder)):
+        text = open(os.path.join(folder, name), encoding='utf-8').read()
+        for block in re.findall(r'<control type="image"[^>]*>(.*?)</control>', text, re.S):
+            sized = re.search(r'border="(\d+)">pill(?:_(\d+))?\.png', block)
+            if not sized:
+                continue
+            border, image = int(sized.group(1)), int(sized.group(2) or 64)
+            height = int(re.search(r'<height>(\d+)</height>', block).group(1))
+            assert border * 2 == image, (name, block[:120])
+            assert height >= image, (name, block[:120])

@@ -78,7 +78,7 @@
       </control>
       <control type="image">
         <left>400</left><top>4</top><width>150</width><height>40</height>
-        <texture border="20">pill.png</texture><colordiffuse>live</colordiffuse>
+        <texture border="20">pill_40.png</texture><colordiffuse>live</colordiffuse>
       </control>
       <control type="label">
         <left>400</left><top>4</top><width>150</width><height>40</height>
@@ -124,7 +124,7 @@
       <itemlayout width="340" height="72">
         <control type="image">
           <left>10</left><top>6</top><width>320</width><height>60</height>
-          <texture border="30">pill.png</texture><colordiffuse>panel2</colordiffuse>
+          <texture border="30">pill_60.png</texture><colordiffuse>panel2</colordiffuse>
         </control>
         <control type="label">
           <left>30</left><top>6</top><width>280</width><height>60</height>
@@ -135,12 +135,12 @@
       <focusedlayout width="340" height="72">
         <control type="image">
           <left>10</left><top>6</top><width>320</width><height>60</height>
-          <texture border="30">pill.png</texture><colordiffuse>focus</colordiffuse>
+          <texture border="30">pill_60.png</texture><colordiffuse>focus</colordiffuse>
           <visible>Control.HasFocus(11)</visible>
         </control>
         <control type="image">
           <left>10</left><top>6</top><width>320</width><height>60</height>
-          <texture border="30">pill.png</texture><colordiffuse>line</colordiffuse>
+          <texture border="30">pill_60.png</texture><colordiffuse>line</colordiffuse>
           <visible>!Control.HasFocus(11)</visible>
         </control>
         <control type="label">

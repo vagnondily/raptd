@@ -82,6 +82,13 @@ def save(image, *parts):
     print('écrit', os.path.relpath(path, ROOT))
 
 
+def make_pills():
+    """Pastilles plus basses que pill.png : Kodi ne réduit pas une bordure, l'arrondi doit donc être
+    exactement la moitié de la hauteur affichée (sinon les bouts deviennent pointus)."""
+    for height in (16, 40, 52, 60):
+        save(white_alpha(rounded_mask((height, height), height // 2)), MEDIA, 'pill_%d.png' % height)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--symbols', required=True)
@@ -97,6 +104,7 @@ def main():
     # Textures d'interface (blanches, teintées par colordiffuse dans le skin).
     save(white_alpha(rounded_mask((64, 64), 14)), MEDIA, 'rounded.png')
     save(white_alpha(rounded_mask((64, 64), 32)), MEDIA, 'pill.png')
+    make_pills()
     big = Image.new('L', (256, 256), 0)
     draw = ImageDraw.Draw(big)
     draw.rounded_rectangle([0, 0, 255, 255], radius=64, fill=255)
