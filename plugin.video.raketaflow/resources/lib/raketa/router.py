@@ -282,6 +282,9 @@ def list_row(handle, row_id, widget, limit=''):
 PLATFORM_PAGES = 3           # pages Trakt par rangée de plateforme (30 à 60 titres)
 
 
+PLATFORM_PATIENCE = 5        # s : au-delà, la liste n'est pas vide ou supprimée, c'est Trakt qui ne répond pas
+
+
 def list_platform(handle, params, widget):
     """Page d'une plateforme : films ou séries de sa liste Trakt (la première qui en a), ou ses listes."""
     from . import homerows, platlists, providers
@@ -297,8 +300,9 @@ def list_platform(handle, params, widget):
     for info in platlists.for_kind(key, platlists.lists_of(key), kind):
         path = vstream.url(site='cTrakt', function='getTrakt', siteUrl=providers.trakt_items_path(info, kind),
                            sCat='2' if kind == 'show' else '1')
+        begin = time.time()
         entries, _, next_page = listing.fetch_pages(path, PLATFORM_PAGES if widget else 1, True, anime)
-        if entries or path in listing.failed:
+        if entries or time.time() - begin > PLATFORM_PATIENCE:
             break                    # (Trakt ne répond pas : inutile d'essayer deux autres listes)
     if entries and not widget:
         # Tuile « Plus… » de la rangée : la même liste, mais en entier (défilement continu).

@@ -485,6 +485,8 @@ def select(channels, min_height=0, keep_unknown=True, dedupe=True, keep_failed=F
         if group is None and base:
             # Direct officiel sous un autre nom (« MBS TV » / « MBS (720p) ») : même identifiant tvg-id.
             group = next((g for g in by_id.get(base, ()) if official(channel) or official(g['channel'])), None)
+            if group is not None:
+                by_name.setdefault(name, []).append(group)      # les autres adresses de ce nom la rejoignent
         if group is not None and official(channel) and official(group['channel']):
             group = None                      # deux directs officiels du même nom : les deux restent
         if group is None:

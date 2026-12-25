@@ -402,8 +402,7 @@ class Service(object):
             'erreur' if error else 'fin' if finished else 'arrêt', session.position, session.total,
             ', saut vers %d s' % jump if jump is not None else '', ', réseau figé' if stalled else ''))
         if stuck or stall.interrupted(finished, error, session.position, session.total, stalled,
-                                      # (la durée d'une série sur TMDB est celle d'un épisode type)
-                                      0 if session.info.get('kind') == 'episode' else session.info.get('runtime') or 0):
+                                      session.info.get('runtime') or 0):
             # Coupure (pas la vraie fin, pas Retour) : position gardée, pas « vu », et la même vidéo
             # repart au même endroit.
             kodi.log('Lecture coupée à %ds/%ds%s' % (session.position, session.total,

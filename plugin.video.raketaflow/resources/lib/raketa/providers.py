@@ -476,6 +476,13 @@ def _vstream_trakt_key():
         return ''
 
 
+_GONE = set()            # adresses que Trakt dit supprimées ou privées : une réponse, pas une panne
+
+
+def is_gone(path):
+    return path.split('?')[0] in _GONE
+
+
 def _api(path, timeout=10):
     """Réponse JSON de l'API Trakt (clé de vStream, sans compte), ou None."""
     try:
@@ -489,8 +496,12 @@ def _api(path, timeout=10):
         'Content-Type': 'application/json', 'trakt-api-key': key, 'trakt-api-version': '2',
         'User-Agent': 'RaketaFlow (Kodi)'})
     try:
-        return json.loads(urlopen(request, timeout=timeout).read().decode('utf-8'))
-    except Exception:
+        found = json.loads(urlopen(request, timeout=timeout).read().decode('utf-8'))
+        _GONE.discard(path.split('?')[0])
+        return found
+    except Exception as error:
+        if getattr(error, 'code', 0) in (401, 403, 404, 410):
+            _GONE.add(path.split('?')[0])
         return None
 
 
@@ -635,14 +646,18 @@ def refresh_lists(now=None, resolve_one=None, resolve_many=None, should_stop=lam
             break
         if item.get('profile'):
             found = resolve_many(key)
+            silent = 0 if found is not None or is_gone(key) else silent + 1
             if found is None:
-                silent += 1
                 continue
             skip = set(item.get('skip') or [])
             for n, info in enumerate(found):
                 if info['id'] in skip:
                     continue
                 fresh.add('lists/%s' % info['id'])
+                known = data.get('lists/%s' % info['id']) or {}
+                if known and ((info.get('name') and info['name'] != known.get('name'))
+                              or info.get('count') != known.get('count')):
+                    changed = True
                 if _store_list(data, info, origin=key, when=now + n / 1000.0):
                     changed = True
             item['checked'] = now
@@ -650,10 +665,9 @@ def refresh_lists(now=None, resolve_one=None, resolve_many=None, should_stop=lam
         if not str(item.get('id') or '').isdigit():
             continue
         info = resolve_one('lists/%s' % item['id'])
+        silent = 0 if info is not None or is_gone('lists/%s' % item['id']) else silent + 1
         if info is None:
-            silent += 1
             continue
-        silent = 0
         if (info.get('name') and info['name'] != item.get('name')) or info.get('count') != item.get('count'):
             changed = True
         item.update(name=info.get('name') or item.get('name'), count=info.get('count', 0), checked=now)

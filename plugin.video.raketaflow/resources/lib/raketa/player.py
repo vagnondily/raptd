@@ -1550,7 +1550,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
             _hide_kodi_failure()
             handle = -1                    # Kodi a déjà eu sa réponse : la suite lance elle-même
     known = None
-    if not remembered and not manual and kodi.setting_bool('autoplay', True):
+    if not remembered and not tried and not manual and kodi.setting_bool('autoplay', True):
         mine = _known_torrent(work_info, shared_too=False)
         if mine and kodi.setting_int('elementum_fallback', 0) != 2:
             known = mine                        # déjà lu ici en torrent (animés surtout) : sans recherche

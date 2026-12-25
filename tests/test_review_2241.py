@@ -153,7 +153,6 @@ def test_the_parent_show_is_not_the_spin_off(title, year, label):
     work = crawler.Work('episode', title, year=year, season=1, episode=1)
     assert not crawler.pick_results(work, [_folder(label), _folder(label + ' - Saison 1')])
     assert crawler.pick_results(work, [_folder(title)])
-    assert [t for t, _ in work.searches()] == [title] * 2           # pas de deuxième recherche, trop large
 
 
 def test_the_first_film_is_not_the_third():
@@ -241,11 +240,15 @@ def _infos(*ids):
 def test_one_failed_search_keeps_the_known_lists(tmp_path, monkeypatch, home):
     data = store.JsonDict(str(tmp_path / 'p.json'))
     monkeypatch.setattr(providers, 'trakt_lists', lambda: [])
-    data.set('netflix', {'time': 0, 'ok': True, 'lists': _infos('1', '2', '3')})
+    data.set('netflix', {'time': time.time() - 90000, 'ok': True, 'lists': _infos('1', '2', '3')})
     platlists.lists_of('netflix', data=data)
     platlists.refresh_due(api=lambda *a: None, profile=lambda name: _infos('9'), data=data)
     saved = data.get('netflix')
-    assert [i['id'] for i in saved['lists']] == ['1', '2', '3', '9'] and saved['ok'] is False      # redemandé bientôt
+    assert [i['id'] for i in saved['lists']] == ['9', '1', '2', '3'] and saved['ok'] is False      # redemandé bientôt
+    data.set('netflix', dict(saved, time=0, whole=time.time() - 8 * 86400))
+    platlists.lists_of('netflix', data=data)
+    platlists.refresh_due(api=lambda *a: None, profile=lambda name: _infos('9'), data=data)
+    assert [i['id'] for i in data.get('netflix')['lists']] == ['9']         # listes disparues : une semaine au plus
 
 
 def test_a_slow_trakt_does_not_hold_the_page(tmp_path, monkeypatch, home):
@@ -300,3 +303,98 @@ def test_the_same_list_opened_twice_still_goes_back_to_its_platform(monkeypatch,
     for key in ('netflix', 'trakt:lists/20', 'trakt:lists/20'):
         providers.open_page(key)
     assert home.getProperty(providers.PREFIX + 'parent') == 'netflix'
+
+
+# --- Défauts trouvés dans ces corrections (2.24.2) -----------------------------------------------------------
+
+def test_a_wrong_duration_still_ends_the_episode(monkeypatch):
+    session = _Session(2600, 6000)                   # épisode de 45 min, l'hébergeur annonce 1 h 40
+    session.info.update(kind='episode', runtime=45)
+    svc = _service(monkeypatch, session)
+    svc.ended(True)
+    assert svc.saved == [True] and not svc.reconnects
+
+
+def test_deleted_lists_do_not_stop_the_others(tmp_path, monkeypatch, home):
+    lists = store.JsonDict(str(tmp_path / 'l.json'))
+    monkeypatch.setattr(providers, 'trakt_store', lambda: lists)
+    monkeypatch.setattr(providers, '_GONE', set('lists/%d' % n for n in range(4)))
+    for n in range(7):
+        lists.set('lists/%d' % n, {'id': str(n), 'name': 'old', 'count': 1, 'path': 'lists/%d' % n})
+    providers.refresh_lists(resolve_one=lambda path: None if providers.is_gone(path) else
+                            {'id': path[6:], 'name': 'new', 'count': 2})
+    assert [lists.get('lists/%d' % n)['name'] for n in range(7)] == ['old'] * 4 + ['new'] * 3
+    assert time.time() - lists.get(providers._META)['refreshed'] < 60
+
+
+def test_a_renamed_list_of_a_followed_profile_is_shown(tmp_path, monkeypatch, home):
+    lists = store.JsonDict(str(tmp_path / 'l.json'))
+    monkeypatch.setattr(providers, 'trakt_store', lambda: lists)
+    lists.set('users/a/lists', {'profile': True, 'name': 'a'})
+    lists.set('lists/1', {'id': '1', 'name': 'old', 'count': 40, 'path': 'lists/1', 'origin': 'users/a/lists'})
+    assert providers.refresh_lists(resolve_one=lambda path: None, resolve_many=lambda path: _infos('1'))
+    assert not providers.refresh_lists(resolve_one=lambda path: None, resolve_many=lambda path: _infos('1'))
+
+
+def test_a_deleted_account_counts_as_an_answer(tmp_path, monkeypatch, home):
+    data = store.JsonDict(str(tmp_path / 'p.json'))
+    monkeypatch.setattr(providers, 'trakt_lists', lambda: [])
+    monkeypatch.setattr(providers, '_GONE', {'users/gagnes/lists/netflix', 'users/streamlists/lists', 'users/gagnes/lists'})
+    answer = [{'list': {'name': 'Netflix', 'item_count': 50, 'likes': 1, 'ids': {'trakt': 5}}}]
+    platlists.lists_of('netflix', data=data, api=lambda path, t=0: answer if path.startswith('search') else None,
+                       profile=lambda n: None)
+    assert data.get('netflix')['ok'] is True
+
+
+@pytest.mark.parametrize('order', [(0, 1, 2), (1, 0, 2), (1, 2, 0)])
+def test_two_addresses_and_an_official_live_are_one_channel(order):
+    trio = [_live('MBS TV', 'MBS.mg', 'sometimes'), _tested('MBS (720p)', 'MBS.mg@SD'),
+            _tested('MBS (576p)', 'MBS.mg@SD', 'http://a.example/2.m3u8')]
+    assert len(iptv.select([trio[n] for n in order])) == 1
+
+
+def test_a_slow_link_goes_to_the_search_not_to_a_shared_torrent():
+    text = open(os.path.join(os.path.dirname(__file__), '..', 'plugin.video.raketaflow', 'resources', 'lib',
+                             'raketa', 'player.py'), encoding='utf-8').read()
+    assert "if not remembered and not tried and not manual and kodi.setting_bool('autoplay', True):" in text
+
+
+def _searched(kind, title, year, label, **more):
+    """Liens trouvés quand le site n'a que « label », avec un vStream qui exige presque tous les mots."""
+    def lister(path):
+        q = vstream.params_of(path)
+        if q.get('site') == 'globalSearch':
+            asked = textmatch.title_words(q['searchtext'])
+            hit = len(set(asked) & set(textmatch.title_words(label)))
+            return [dict(_folder(label, sourceName='Site', **more), path='p')] if asked and hit >= 0.75 * len(asked) else []
+        if path == 'p':
+            q = {'site': 'cHosterGui', 'function': 'play', 'realHoster': 'uqload', 'sLang': 'VF', 'sMediaUrl': 'u',
+                 'sourceName': 'Site'}
+            return [{'label': 'film 1080p', 'path': vstream.url(**q), 'folder': False, 'params': q}]
+        return []
+    return crawler.find_sources(crawler.Work(kind, title, year=year), lister, sources.Prefs(), parallel=1)[0]
+
+
+@pytest.mark.parametrize('title, year, label', [
+    ('Rogue One : A Star Wars Story', 2016, 'Rogue One'), ('Furiosa : Une saga Mad Max', 2024, 'Furiosa'),
+    ('Glass Onion : Une histoire à couteaux tirés', 2022, 'Glass Onion'), ('Dune : Première partie', 2021, 'Dune')])
+def test_a_film_listed_without_its_subtitle_is_found(title, year, label):
+    assert _searched('movie', title, year, label, sYear=str(year))
+    assert not _searched('movie', title, year, label, sYear=str(year - 20))
+
+
+@pytest.mark.parametrize('title, label, right', [
+    ('La Reine Charlotte : Un chapitre Bridgerton', 'La Reine Charlotte', True),
+    ('Dahmer - Monstre : L\'histoire de Jeffrey Dahmer', 'Dahmer', True),
+    ('Fargo - La série', 'Fargo', True),
+    ('The Walking Dead : Daryl Dixon', 'The Walking Dead', False),
+    ('Star Wars : Visions', 'Star Wars : The Bad Batch', False)])
+def test_only_an_empty_subtitle_may_be_missing(title, label, right):
+    work = crawler.Work('episode', title, year=2022, season=1, episode=1)
+    assert bool(crawler.pick_results(work, [_folder(label)])) is right
+
+
+@pytest.mark.parametrize('wanted, label', [('La Mission', 'Rambo II : La Mission'), ('Le Retour', 'Les Visiteurs 2 : Le Retour')])
+def test_a_short_title_is_not_a_numbered_film(wanted, label):
+    work = crawler.Work('movie', wanted, year=2020)
+    assert not crawler.pick_results(work, [_folder(label)])

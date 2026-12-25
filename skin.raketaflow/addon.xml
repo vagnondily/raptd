@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="skin.raketaflow" name="Raketa Flow" version="2.24.1" provider-name="Raketa Flow">
+<addon id="skin.raketaflow" name="Raketa Flow" version="2.24.2" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
     <!-- Version minimale basse, jamais celle de la version publiée : pendant une mise à jour, Kodi
@@ -12,7 +12,8 @@
     <res width="1920" height="1080" aspect="16:9" default="true" folder="1080i" />
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.24.1 :
+    <news>2.24.2 : corrections de l'extension (recherche des liens, listes Trakt).
+2.24.1 :
 • Page d'un titre : le bouton « Fermer » ferme la page (il ouvrait « Choisir une image »).
 2.24.0 : plateformes en premier dans « Mes listes » et en 4e rangée de l'accueil ; Retour remonte page par page ; page d'un titre sans saisons du titre d'avant ; boutons ±10 s exacts ; vrais boutons dans le menu du guide TV ; jeu de polices pour le chinois, le japonais, l'arabe et l'hébreu.
 2.23.1 : chargement refait en atome autour du logo ; menu de l'appui long court et rangé ; bouton « Passer l'intro » au-dessus de la barre de temps ; coins arrondis partout.

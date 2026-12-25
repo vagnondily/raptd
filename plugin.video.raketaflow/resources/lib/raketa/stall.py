@@ -122,7 +122,7 @@ def interrupted(finished, error, position, total, stalled, runtime=0):
 
     Kodi annonce une simple « fin » quand un lien lâche au milieu, souvent sans image figée avant :
     l'épisode était alors noté « vu », sa position perdue, et le suivant démarrait. runtime (minutes,
-    TMDB, films) : une durée très exagérée par l'hébergeur ne fait pas prendre la vraie fin pour une
+    TMDB) : une durée très exagérée par l'hébergeur ne fait pas prendre la vraie fin pour une
     coupure. Seulement dans ce cas : un lien qui lâche dans le dernier quart d'heure reste une coupure."""
     if not finished and not error:
         return False                 # Retour

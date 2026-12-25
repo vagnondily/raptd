@@ -25,6 +25,7 @@ NAMES = {
 SEEDS = {'netflix': ('users/gagnes/lists/netflix',), 'prime': ('lists/32385660',)}
 PROFILES = ('streamlists', 'gagnes')
 MAX_AGE = 24 * 3600
+KEEP_OLD = 7 * 24 * 3600     # réponses incomplètes : les listes déjà connues restent une semaine
 RETRY = 300                  # s : Trakt n'a pas répondu, on ne le redemande pas à chaque rangée
 READ_FOR = 8                 # s au plus pour la première lecture, demandes faites en même temps
 DUE = 'raketa.platlists.due'  # plateformes affichées dont le choix est à relire (service)
@@ -114,8 +115,11 @@ def _read(key, api, profile):
     known = [info for found in answers[len(paths):-1] for info in found or []]
     data = answers[-1] if isinstance(answers[-1], list) else None
     results = [providers.list_info((item or {}).get('list')) for item in data or [] if isinstance(item, dict)]
+    asked = list(paths) + ['users/%s/lists' % name for name in PROFILES]
+    # (une liste ou un compte supprimés : Trakt a répondu)
     return (choose(key, seeds, known, [r for r in results if r]),
-            data is not None and all(answer is not None for answer in answers))
+            data is not None and all(answer is not None or providers.is_gone(path)
+                                     for path, answer in zip(asked, answers)))
 
 
 def lists_of(key, now=None, api=None, profile=None, data=None):
@@ -202,10 +206,11 @@ def _refresh(key, data, saved, now, api, profile):
             # Réponse incomplète : les listes connues restent, et on redemandera bientôt (une seule recherche
             # ratée ne laissait qu'une liste sur vingt-cinq pendant un jour).
             kodi.log('Listes Trakt de %s : réponse incomplète (%d)' % (key, len(found)))
-            old = saved.get('lists') or []
-            ids = set(i.get('id') for i in old)
-            found = old + [i for i in found if i['id'] not in ids]
-        _keep(data, key, {'time': now, 'ok': bool(answered and found), 'lists': found[:MAX_LISTS]})
+            if not found or now - float(saved.get('whole') or saved.get('time') or now) < KEEP_OLD:
+                ids = set(i['id'] for i in found)
+                found = found + [i for i in saved.get('lists') or [] if i.get('id') not in ids]
+        whole = now if answered else saved.get('whole') or saved.get('time') or now
+        _keep(data, key, {'time': now, 'ok': bool(answered and found), 'lists': found[:MAX_LISTS], 'whole': whole})
         kodi.log('Listes Trakt de %s : %d' % (key, len(found)))
         return found
     finally:

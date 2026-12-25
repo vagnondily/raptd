@@ -19,6 +19,7 @@ ENOUGH_GOOD = 4          # on s'arrête quand on a assez de bonnes sources
 SOFT_BUDGET = 12         # s : passé ce délai, une bonne source suffit pour lancer la lecture
 HARD_BUDGET = 35         # s : passé ce délai, n'importe quelle source suffit
 FOREIGN_WAIT = 8         # s de plus pour trouver le son français quand il est voulu en premier
+DUB_WAIT = 10            # s au plus pour la recherche en plus de la version française d'un animé
 NEAR_WAIT = 10           # s laissées au site de l'épisode précédent avant de lancer avec un autre
 QUICK_BUDGET = 3         # s : une source idéale (1re langue, bonne qualité, hébergeur fiable) suffit
 
@@ -54,12 +55,12 @@ class Work(object):
 
     def searches(self):
         """(titre, catégorie) à demander, dans l'ordre, tant qu'aucun lien n'est trouvé : le titre
-        complet, puis, pour un animé, sans son sous-titre (« Demon Slayer: Kimetsu no Yaiba » → « Demon
-        Slayer »), car vStream écarte lui-même les résultats qui n'ont pas presque tous les mots demandés.
-        (Pas pour les autres : « The Walking Dead : Daryl Dixon » n'est pas « The Walking Dead ».)"""
+        complet, puis sans son sous-titre (« Rogue One : A Star Wars Story » → « Rogue One »), car vStream
+        écarte lui-même les résultats qui n'ont pas presque tous les mots demandés. (« The Walking Dead »
+        trouvé pour « The Walking Dead : Daryl Dixon » est refusé ensuite : voir pick_results.)"""
         titles = [self.title]
         short = _SUBTITLE.split(self.title or '')[0].strip()
-        if self.is_episode and self.anime and short != self.title and len(re.sub(r'[^A-Za-z]', '', textmatch.fold(short))) >= 4:
+        if short != self.title and len(re.sub(r'[^A-Za-z]', '', textmatch.fold(short))) >= 4:
             titles.append(short)
         return [(title, cat) for title in titles for cat in self.search_cats()]
 
@@ -84,15 +85,27 @@ def _season_episode(item):
     return season, episode
 
 
+# Sous-titres qui ne désignent pas une autre œuvre : les sites les laissent souvent de côté.
+_EMPTY = re.compile(r'^(?:la serie|the series|premiere partie|premier volet|partie (?:1|un)|part (?:1|one)|'
+                    r'a star wars story|une saga .+|un chapitre .+|une histoire .+|l histoire .+)$')
+
+
+def _empty_subtitle(title):
+    return bool(_EMPTY.match(textmatch.fold(_SUBTITLE.split(title or '')[-1]).strip()))
+
+
 def _only_the_short_title(work, label):
     """Le site n'a écrit que le début du titre (« Avatar » pour « Avatar : De feu et de cendres », « NCIS »
     pour « NCIS : Los Angeles ») : c'est souvent une autre œuvre."""
     parts = _SUBTITLE.split(work.title or '')
-    if len(parts) < 2:
+    if len(parts) < 2 or _empty_subtitle(work.title):
         return False
-    words = set(textmatch.title_words(parts[-1])) - set(textmatch.title_words(parts[0]))
-    if not words or 2 * len(words & set(textmatch.title_words(label))) >= len(words):
-        return False
+    theirs = set(textmatch.title_words(label))
+    # Film : seule la fin compte (« Mission : Impossible » n'est pas « Mission : Impossible - Fallout »).
+    for part in parts[1:] if work.is_episode else parts[-1:]:
+        words = set(textmatch.title_words(part)) - set(textmatch.title_words(parts[0]))
+        if not words or 2 * len(words & theirs) >= len(words):
+            return False
     # Film numéroté (« Rocky III : L'Œil du tigre » / « Rocky 3 ») : le numéro suffit.
     return work.is_episode or not (textmatch.title_numbers(work.title)
                                    and textmatch.title_numbers(work.title) == textmatch.title_numbers(label))
@@ -279,13 +292,13 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
     explorer = Explorer(work, lister, over)
     results, known, begun, ranked = [], set(), clock(), []
     for title, cat in work.searches():
-        if should_stop() or (results and clock() - begun > hard_budget) or (ranked and title != work.title):
+        late = clock() - begun > hard_budget
+        if should_stop() or (ranked and (late or title != work.title)) or (late and title != work.title):
             break
         progress(texts[0] % title, 5)
-        try:
-            items = lister(vstream.search_url(title, cat))
-        except Exception:
-            items = []
+        more = bool(ranked)               # déjà de quoi lancer : la version française, si elle vient vite
+        items = _within(DUB_WAIT, lister, vstream.search_url(title, cat)) if more \
+            else _listed(lister, vstream.search_url(title, cat))
         for item in items:
             item['params'] = item.get('params') or vstream.params_of(item.get('path'))
         fresh = [r for r in pick_results(work, items, prefs, near) if r.get('path') not in known]
@@ -294,7 +307,7 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
         known.update(r.get('path') for r in fresh)
         results += fresh
         _explore_all(fresh, explorer, prefs, near, over, should_stop, progress, parallel, texts,
-                     soft_budget, hard_budget, clock, sleep, quick_budget)
+                     0 if more else soft_budget, hard_budget, clock, sleep, quick_budget)
         ranked = sources.rank(list(explorer.found), prefs)[0]
         if _enough(work, ranked, prefs, near):
             break                 # sinon : autre catégorie (animé rangé ailleurs), puis titre court
@@ -303,12 +316,31 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
     return ranked, results, dropped
 
 
+def _listed(lister, url):
+    try:
+        return lister(url) or []
+    except Exception:
+        return []
+
+
+def _within(seconds, lister, url):
+    """Résultats d'une recherche s'ils arrivent à temps, sinon rien."""
+    found = []
+    thread = threading.Thread(target=lambda: found.extend(_listed(lister, url)))
+    thread.daemon = True
+    thread.start()
+    thread.join(seconds)
+    return [] if thread.is_alive() else found
+
+
 def _enough(work, ranked, prefs, near):
     """Faut-il aussi demander l'autre catégorie ? Les sites d'animés passent les premiers et n'ont souvent que
     des versions sous-titrées ; la version française est chez les sites de séries, comme parfois le site
     de l'épisode précédent."""
     if not ranked or not work.anime:
         return bool(ranked)
+    if near and near.get('lang') and near['lang'] not in linkpref.FRENCH:
+        return True                       # l'épisode précédent n'existait qu'en version sous-titrée
     if near and near.get('site'):
         return any(linkpref.same_site(c.get('site'), near) and not linkpref.other_language(c, near) for c in ranked)
     return not ranked[0]['foreign']
@@ -341,9 +373,11 @@ def _explore_all(results, explorer, prefs, near, over, should_stop, progress, pa
     def pct():
         return 10 + int(80 * done[0] / max(1, len(results)))
 
+    before = set(c['path'] for c in list(explorer.found))      # trouvés par la recherche d'avant
+
     def good_enough():
         ranked, _ = sources.rank(explorer.found, prefs)
-        good = [c for c in ranked if not c['below_min']]
+        good = [c for c in ranked if not c['below_min'] and c['path'] not in before]
         if prefs.french_first and len(good) < 3 * ENOUGH_GOOD:
             good = [c for c in good if not c['foreign']]      # 4 versions sous-titrées ne suffisent pas
         return len(good) >= ENOUGH_GOOD

@@ -85,7 +85,9 @@ def _after_the_number(plain, numbered):
     devant. (« Rocky » et « Rocky 2 » : le titre est avant le numéro, c'est un autre film.)"""
     a, b = plain.split(), numbered.split()
     spots = [i for i, w in enumerate(b) if w.isdigit()]
-    return len(a) >= 2 and bool(spots) and not any(w.isdigit() for w in a) and b[spots[-1] + 1:] == a
+    if len(a) < 2 or (len(a) == 2 and a[0] in ('le', 'la', 'les', 'l', 'un', 'une', 'the', 'a')):
+        return False                      # « La Mission » n'est pas « Rambo II : La Mission »
+    return bool(spots) and not any(w.isdigit() for w in a) and b[spots[-1] + 1:] == a
 
 
 def title_words(text):
