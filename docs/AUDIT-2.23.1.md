@@ -11,6 +11,7 @@ même fournisseur pour l'épisode suivant, écran de chargement.
 | Avancer de 10 s ou passer l'intro : la vidéo reste figée, puis s'arrête | À chaque avance hors de sa mémoire, Kodi ouvre une deuxième connexion en gardant la première. Un hébergeur qui n'en accepte qu'une ne répond pas : Kodi attend 20 s, puis abandonne | Un relais dans la box (`relay.py`) lit la vidéo par **une seule** connexion et garde la suite d'avance. Avancer part de cette réserve |
 | Kodi parfois figé 30 s au lancement d'une vidéo | La fenêtre qui retient la télécommande pouvait s'ouvrir pendant que Kodi attendait la vidéo : les deux attentes s'emboîtaient | Elle s'ouvre avant le lancement, ou une fois la vidéo ouverte |
 | Clic sur un film, Retour, autre film : le premier partait sous le nom du second | vStream répond dans la liste de lecture commune de Kodi | Chaque demande porte une marque, et une réponse en retard est jetée |
+| « Recommencer » pouvait repartir de l'ancienne position (41:00 par exemple). Pareil pour un titre jamais lancé avec ce profil, ou remis à « pas vu » | vStream garde aussi sa position, la même pour tous les profils, et la donne à Kodi, qui l'applique d'office | La position choisie dans Raketa Flow passe toujours avant : 0:00, ou l'endroit où le profil s'est arrêté |
 | La question « Reprendre la lecture » de vStream par-dessus celle de Raketa Flow (« Depuis le début », ou reprise sur un nouvel hébergeur) | vStream garde aussi sa position et demande dès que la vidéo s'ouvre avant 3 min | Elle est cachée et fermée toute seule. Elle reste quand la vidéo est lancée depuis les menus de vStream |
 
 Le relais ne sert que pour les fichiers vidéo : liens directs, et hébergeurs reconnus « une seule connexion ». Chaque
@@ -47,6 +48,7 @@ elle le connaît encore.
 - L'écran de recherche s'efface proprement quand la vidéo est prête : ses étapes revenaient au début un court instant.
 - Le message interne de vStream (« Liste de lecture ») ne s'affiche plus au lancement.
 - Dégradés du lecteur : plus de bande sombre au bord droit.
+- Une affiche verticale montrée dans une carte large garde ses coins arrondis.
 
 ## Menu d'une carte
 
@@ -88,14 +90,17 @@ titre sans passer par Raketa Flow.
 
 ## Essais
 
-- **Tests automatiques** : 1269, tous passent, plus la vérification du code en Python 3.11 (celui de Kodi sur Android).
+- **Tests automatiques** : 1273, tous passent, plus la vérification du code en Python 3.11 (celui de Kodi sur Android).
 - **Dans Kodi 21 sur PC**, avec un vStream, un GitHub et des hébergeurs simulés :
   - avance de 10 s, saut à 15 min et reprise sur un hébergeur normal, un hébergeur à une seule connexion et un hébergeur
     qui ne répond plus ;
+  - « Recommencer » et reprise à 2:00 alors que vStream garde une autre position (confirmé avec le vrai vStream 4.3.4) ;
   - clic, Retour, autre film : c'est le bon film qui part ;
   - épisode 2 trouvé sur le même site que l'épisode 1 ;
   - bouton « Passer l'intro » filmé : fixe, au-dessus de la barre, flèches et OK bons ;
   - accès GitHub qui expire : renouvelé ; mise à jour de l'extension : la box reste reliée ;
+  - relais arrêté pendant un film, comme lors d'une mise à jour : la vidéo repart (37 essais sur 37, avec la bibliothèque
+    réseau de Kodi) ;
   - chargement filmé au démarrage, pendant la recherche, sur la vidéo et pendant une coupure ;
   - menu d'une carte : télécommande, souris (comme la Magic Remote), mode tactile à la souris, profil Enfants, français
     et anglais, apparence d'origine de Kodi, chaque entrée lancée pour de vrai.

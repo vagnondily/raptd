@@ -115,3 +115,18 @@ def test_the_search_steps_leave_with_their_texts():
              and any(label.findtext('label') == '$VAR[LoadingStep1]' for label in one.findall('control/control'))]
     assert len(steps) == 1
     assert steps[0].findtext('visible') == '!String.IsEmpty(Window(Home).Property(raketa.loading.title))'
+
+
+def test_rounded_pictures_stay_rounded():
+    """Une affiche recadrée dans une carte large perdait ses coins ronds : Kodi recadrait aussi le masque."""
+    places = glob.glob(os.path.join(XML, '*.xml'))
+    places += glob.glob(os.path.join(ROOT, 'plugin.video.raketaflow', 'resources', 'skins', '**', '*.xml'), recursive=True)
+    seen = 0
+    for path in places:
+        for control in ET.parse(path).iter('control'):
+            texture, aspect = control.find('texture'), control.find('aspectratio')
+            if texture is None or not texture.get('diffuse') or aspect is None or aspect.text != 'scale':
+                continue
+            seen += 1
+            assert aspect.get('scalediffuse') == 'false', (os.path.basename(path), texture.text)
+    assert seen >= 9

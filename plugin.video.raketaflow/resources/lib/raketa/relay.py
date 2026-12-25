@@ -21,6 +21,7 @@ import os
 import re
 import socket
 import ssl
+import struct
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -666,11 +667,22 @@ class _Handler(BaseHTTPRequestHandler):
         skip = ('host', 'connection', 'range', 'accept-encoding', 'icy-metadata', 'content-length', 'keep-alive')
         return dict((name, value) for name, value in self.headers.items() if name.lower() not in skip)
 
+    def _drop(self):
+        """Coupée net : Kodi redemande la suite (au service suivant). Fermée sans réponse, ou avec une
+        erreur 404, il abandonnerait la vidéo."""
+        try:
+            self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('ii', 1, 0))
+            socket.close(self.connection.detach())
+        except OSError:
+            pass
+
     def _answer(self, with_body):
         self.close_connection = True
         source = self.server.relay.source(self.path)
         if source is None:
-            if not self.server.relay.closed:     # (qui se ferme : rien, Kodi redemandera au suivant)
+            if self.server.relay.closed:
+                self._drop()
+            else:
                 self.send_error(404)
             return
         match = re.match(r'bytes=(\d+)-(\d*)$', (self.headers.get('Range') or '').strip())
@@ -789,6 +801,11 @@ class Relay(object):
             self.sockets.discard(sock)
 
     def stop(self):
+        if self.server is not None:
+            # La porte d'abord : Kodi rouvre aussitôt une connexion coupée. Refusé, il réessaie, et trouve
+            # le service suivant à la même porte (mise à jour pendant un film).
+            self.server.shutdown()
+            self.server.server_close()
         with self.lock:
             self.closed = True
             sockets, (_, source) = list(self.sockets), self.current
@@ -800,9 +817,6 @@ class Relay(object):
                 sock.shutdown(socket.SHUT_RDWR)
             except OSError:
                 pass
-        if self.server is not None:
-            self.server.shutdown()
-            self.server.server_close()
         if source is not None:
             source.close()
 
@@ -881,10 +895,8 @@ def through(cand, path, known='', cancelled=None):
             return ''
     if not url and hoststats.one_connection(cand):
         # (10 s : un lien mort ne répond jamais ; vStream le dira aussi à Kodi)
+        # Flux en morceaux : lu directement. La note reste : le même hébergeur donne aussi des fichiers.
         url = downloads.resolve(dict(cand, debrid=None), 10, cancelled)
-        if url and not fits(url):
-            # Flux en morceaux : le relais n'y peut rien. Ne plus demander ce lien deux fois à vStream.
-            hoststats.note_links(cand, 2)
     ours = wrap(url)
     return vstream.with_media(path, ours) if ours else ''
 

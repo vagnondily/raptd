@@ -714,9 +714,22 @@ def test_a_reserve_that_cannot_be_written_stays_small_in_memory(world, tmp_path)
     assert len(gate.current[1].blocks.memory) <= relay.IN_MEMORY
 
 
-def test_kodi_that_reopens_during_the_closing_gets_nothing(world, monkeypatch):
-    """Service qui s'arrête : Kodi rouvre aussitôt la connexion coupée. Le relais en repartait pour un tour,
-    avec sa propre connexion à l'hébergeur, que plus rien n'arrêtait."""
+def _reopen(port):
+    """Comme la libcurl de Kodi : 'vide' (réponse vide) est la seule fin qu'il ne réessaie jamais."""
+    try:
+        with socket.create_connection(('127.0.0.1', port), 5) as sock:
+            sock.sendall(b'GET /raketa/abc/film.mp4 HTTP/1.1\r\nHost: x\r\nRange: bytes=5000000-\r\n\r\n')
+            data = sock.recv(100)
+            return data.split(b'\r\n')[0].decode() if data else 'vide'
+    except ConnectionRefusedError:
+        return 'refusé'
+    except ConnectionResetError:
+        return 'coupé'
+
+
+def test_kodi_that_reopens_during_the_closing_tries_again_later(world, monkeypatch):
+    """Mise à jour pendant un film : Kodi rouvre aussitôt la connexion coupée. L'ancien relais en repartait
+    pour un tour (et gardait la seule connexion de l'hébergeur), ou répondait du vide : Kodi abandonnait."""
     gate, host = world(rate=2 * MB)
     conn, answer = ask(gate, 0)
     answer.read(1000)
@@ -724,20 +737,23 @@ def test_kodi_that_reopens_during_the_closing_gets_nothing(world, monkeypatch):
 
     def stop(self):
         real(self)
-        if not seen:
-            seen.append('en cours')
-            try:
-                seen[0] = ask(gate, 5 * MB)[1].status
-            except (OSError, http.client.HTTPException):
-                seen[0] = 'fermé'
+        seen.append(_reopen(gate.port))
     monkeypatch.setattr(relay.Source, 'stop', stop)
     before = len(host.asked)
     gate.stop()
-    assert seen == ['fermé'] and gate.current == ('', None) and len(host.asked) == before
+    assert set(seen) == {'refusé'} and gate.current == ('', None) and len(host.asked) == before
     end = time.time() + 2
     while time.time() < end and any(t.name == 'raketa-relais' for t in threading.enumerate()):
         time.sleep(0.02)
     assert not any(t.name == 'raketa-relais' for t in threading.enumerate())
+
+
+def test_a_request_already_inside_when_it_closes_is_cut_short(world):
+    gate, host = world()
+    gate.closed = True
+    assert _reopen(gate.port) == 'coupé' and not host.asked
+    gate.closed = False
+    assert _reopen(gate.port).startswith('HTTP/1.1 206')
 
 
 def test_a_host_slow_to_answer_is_not_asked_again_and_again(world, monkeypatch):

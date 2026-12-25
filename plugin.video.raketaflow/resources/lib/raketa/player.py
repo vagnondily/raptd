@@ -798,7 +798,11 @@ def _listitem(work_info, path, start=0, resolved=False):
     (setResolvedUrl), qui oublie StartOffset mais suit un point de reprise."""
     item = xbmcgui.ListItem(work_info.get('title', ''), path=path)
     offset = max(0, start - 5)
-    if offset and not resolved:
+    if not offset:
+        # vStream garde aussi sa position et la donne à Kodi, qui l'applique d'office : « Recommencer »
+        # repartait de 41:00. Cette propriété passe avant (Kodi 21, CApplication::PlayFile).
+        item.setProperty('StartPercent', '0')
+    elif not resolved:
         item.setProperty('StartOffset', str(offset))
     art = catalog.clean_art(work_info.get('art'))
     if art:
@@ -821,12 +825,16 @@ def fmt_time(seconds):
         else '%d:%02d' % (seconds // 60, seconds % 60)
 
 
+NEARBY = 30      # s : la position gardée par vStream suit la nôtre à quelques secondes près
+
+
 def _seek_to(position, patience=45):
     """Vérifie que la vidéo est bien partie à l'endroit voulu ; sinon UN saut, puis on attend.
 
     Le lien s'ouvre directement au bon endroit (_listitem) : d'habitude il n'y a rien à faire. Avant,
     la vidéo s'ouvrait à 0:00 et le saut était redemandé toutes les 2,5 s : sur un flux lent, chaque
     demande relançait le téléchargement de zéro, et au bout de 20 s sans image Kodi arrêtait tout.
+    Ouverte bien plus loin (vStream a donné sa propre position à Kodi) : elle revient aussi.
     patience : secondes laissées au saut (un torrent doit d'abord recevoir ce morceau du fichier).
     False : arrêtée, ou restée loin de l'endroit voulu."""
     player = xbmc.Player()
@@ -840,7 +848,7 @@ def _seek_to(position, patience=45):
             return None
 
     begin = time.time()
-    jumped = None                                # heure du saut demandé
+    jumped = opened_at = None                    # heure du saut demandé, et d'où
     wrong, wrong_since = None, None              # la vidéo joue ailleurs qu'à l'endroit voulu
     while time.time() - begin < patience:
         if monitor.abortRequested() or not _still_mine():
@@ -853,7 +861,8 @@ def _seek_to(position, patience=45):
         if not player.isPlayingVideo():
             return False
         current = now()
-        if current is not None and current >= target - 15:      # (plus loin : l'utilisateur a avancé)
+        if current is not None and current >= target - 15 and (
+                current <= target + NEARBY or jumped and opened_at < target):    # (l'utilisateur a avancé)
             kodi.log('Reprise à %ds (%s)' % (position, 'après un saut' if jumped else 'directe'))
             return True
         caching = xbmc.getCondVisibility('Player.Caching | Player.Seeking')
@@ -866,7 +875,7 @@ def _seek_to(position, patience=45):
             except RuntimeError:                 # vidéo arrêtée entre-temps (Retour, flux coupé)
                 kodi.log('Reprise : la vidéo s\'est arrêtée avant le saut')
                 return False
-            jumped = time.time()
+            jumped, opened_at = time.time(), current
         elif wrong_since is None:
             wrong, wrong_since = current, time.time()
         elif time.time() - wrong_since > 8 and current > wrong + 4:

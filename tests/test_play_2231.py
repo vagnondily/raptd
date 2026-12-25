@@ -399,17 +399,16 @@ def test_direct_links_and_one_connection_hosts_go_through_the_relay(home, settin
 
 
 def test_a_stream_in_pieces_never_goes_through_the_relay(home, settings, tmp_path, monkeypatch):
-    """Noté « une seule connexion » après une coupure, un hébergeur de flux en morceaux faisait demander
-    son lien deux fois à vStream (jusqu'à 10 s de plus à chaque lancement, pendant deux semaines)."""
+    """Un hébergeur donne tantôt un fichier, tantôt un flux en morceaux (uqload) : une seule vidéo en
+    morceaux effaçait la note, et avancer dans la suivante bloquait de nouveau 20 s."""
     from raketa import downloads
     home[relay.PORT] = '4567'
     monkeypatch.setattr(kodi, 'profile_path', lambda *parts: str(tmp_path / parts[-1]))
-    asked, cand = [], {'host': 'filelions', 'path': OTHER}
-    monkeypatch.setattr(downloads, 'resolve', lambda *a: asked.append(1) or 'https://cdn.test/hls/master.m3u8')
+    links, cand = ['https://cdn.test/hls/master.m3u8', 'https://cdn.test/film.mp4'], {'host': 'uqload', 'path': OTHER}
+    monkeypatch.setattr(downloads, 'resolve', lambda *a: links.pop(0))
     hoststats.note_links(cand, 1)
-    assert relay.through(cand, OTHER) == '' and len(asked) == 1
-    assert not hoststats.one_connection(cand)                    # la note fausse est corrigée tout de suite
-    assert relay.through(cand, OTHER) == '' and len(asked) == 1
+    assert relay.through(cand, OTHER) == ''
+    assert '4567' in relay.through(cand, OTHER) and not links
 
 
 def test_okru_keeps_the_address_vstream_recognises():

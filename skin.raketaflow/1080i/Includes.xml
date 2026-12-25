@@ -663,7 +663,7 @@
       <control type="image">
         <left>20</left><top>14</top><width>200</width><height>300</height>
         <texture diffuse="mask_poster.png" background="true">$VAR[PosterArt]</texture>
-        <aspectratio>scale</aspectratio>
+        <aspectratio scalediffuse="false">scale</aspectratio>
       </control>
       <!-- Saisons : même affiche pour toutes, le numéro s'affiche en bas. -->
       <control type="group">
@@ -874,7 +874,7 @@
       <control type="image">
         <left>12</left><top>12</top><width>228</width><height>128</height>
         <texture diffuse="mask_landscape.png" background="true">$VAR[WideArt]</texture>
-        <aspectratio>scale</aspectratio>
+        <aspectratio scalediffuse="false">scale</aspectratio>
       </control>
       <control type="progress">
         <left>24</left><top>126</top><width>204</width><height>6</height>
@@ -923,7 +923,7 @@
       <control type="image">
         <left>20</left><top>14</top><width>384</width><height>216</height>
         <texture diffuse="mask_landscape.png" background="true">$VAR[WideArt]</texture>
-        <aspectratio>scale</aspectratio>
+        <aspectratio scalediffuse="false">scale</aspectratio>
         <visible>String.IsEmpty(ListItem.ChannelName) + [!String.IsEmpty(ListItem.Art(fanart)) | !String.IsEmpty(ListItem.Art(landscape)) | String.IsEqual(ListItem.DBType,episode)]</visible>
       </control>
       <!-- Sans image : le titre sur plusieurs lignes, sans défiler (il est déjà écrit sous la carte). -->

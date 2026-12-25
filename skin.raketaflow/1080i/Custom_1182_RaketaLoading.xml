@@ -80,7 +80,7 @@
 
       <control type="image">
         <left>1460</left><top>200</top><width>340</width><height>510</height>
-        <aspectratio>scale</aspectratio><fadetime>300</fadetime>
+        <aspectratio scalediffuse="false">scale</aspectratio><fadetime>300</fadetime>
         <texture background="true" diffuse="mask_poster.png">$INFO[Window(Home).Property(raketa.loading.poster)]</texture>
         <visible>!String.IsEmpty(Window(Home).Property(raketa.loading.poster)) + !$EXP[RaketaTrailerOn]</visible>
         <animation effect="fade" start="0" end="100" time="500" delay="150">WindowOpen</animation>

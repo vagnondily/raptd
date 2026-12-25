@@ -74,7 +74,7 @@
         <control type="image">
           <left>130</left><top>80</top><width>270</width><height>405</height>
           <texture diffuse="mask_poster.png" background="true">$VAR[PosterArt]</texture>
-          <aspectratio>scale</aspectratio>
+          <aspectratio scalediffuse="false">scale</aspectratio>
         </control>
         <control type="label">
           <left>450</left><top>70</top><width>1340</width><height>90</height>

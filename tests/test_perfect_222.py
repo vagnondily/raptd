@@ -96,10 +96,11 @@ def test_resume_opens_the_stream_at_the_right_place(monkeypatch):
     assert item.resume[0] == 595 and item.resume[1] > 595 and 'StartOffset' not in item.props
     # Player.play : StartOffset.
     item = player._listitem({'title': 'T'}, 'http://x', 600)
-    assert item.props['StartOffset'] == '595' and item.resume is None
-    # « Recommencer » : rien du tout.
-    item = player._listitem({'title': 'T'}, 'http://x', 0, resolved=True)
-    assert item.resume is None and 'StartOffset' not in item.props
+    assert item.props == {'StartOffset': '595'} and item.resume is None
+    # « Recommencer » : du début, même si vStream donne à Kodi la position qu'il a gardée.
+    for resolved in (True, False):
+        item = player._listitem({'title': 'T'}, 'http://x', 0, resolved=resolved)
+        assert item.resume is None and item.props == {'StartPercent': '0'}
 
 
 class _Stream(object):
@@ -135,6 +136,25 @@ def test_no_jump_when_the_stream_already_opened_there(box, monkeypatch):
     monkeypatch.setattr(player.xbmc, 'Player', stream, raising=False)
     monkeypatch.setattr(player.xbmc, 'getCondVisibility', lambda cond: False, raising=False)
     assert player._seek_to(600) is True and stream.seeks == []
+
+
+def test_a_stream_opened_too_far_comes_back(box, monkeypatch):
+    """« Recommencer », deux minutes, Retour, « Reprendre à 2:00 » : vStream rouvrait à 41:00."""
+    clock = _Clock(monkeypatch)
+    stream = _Stream(clock, 2460, jump_takes=3)
+    monkeypatch.setattr(player.xbmc, 'Player', stream, raising=False)
+    monkeypatch.setattr(player.xbmc, 'getCondVisibility', lambda cond: False, raising=False)
+    assert player._seek_to(125) is True
+    assert [value for value, _ in stream.seeks] == [120] and stream.getTime() < 135
+
+
+def test_vstreams_own_position_a_few_seconds_away_is_fine(box, monkeypatch):
+    clock = _Clock(monkeypatch)
+    for opened in (582, 610, 624):
+        stream = _Stream(clock, opened)
+        monkeypatch.setattr(player.xbmc, 'Player', stream, raising=False)
+        monkeypatch.setattr(player.xbmc, 'getCondVisibility', lambda cond: False, raising=False)
+        assert player._seek_to(600) is True and stream.seeks == [], opened
 
 
 def test_a_slow_jump_is_asked_only_once(box, monkeypatch):
