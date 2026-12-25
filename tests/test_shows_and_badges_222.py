@@ -335,3 +335,11 @@ def test_every_pill_is_round_at_its_height():
             height = int(re.search(r'<height>(\d+)</height>', block).group(1))
             assert border * 2 == image, (name, block[:120])
             assert height >= image, (name, block[:120])
+
+
+def test_a_resumed_episode_is_not_numbered_twice():
+    """« Dark S01E02 » au-dessus de « Saison 1 · Épisode 2 » : le même numéro écrit deux fois."""
+    entry = {'kind': 'episode', 'tvshowtitle': 'Dark', 'season': 1, 'episode': 2, 'title': 'Dark S01E02'}
+    assert router.card_label(entry) == 'Dark'
+    assert router.card_label(dict(entry, label='S01E02 - Mensonges')) == 'S01E02 - Mensonges'
+    assert router.card_label({'kind': 'movie', 'title': 'Dune'}) == 'Dune'

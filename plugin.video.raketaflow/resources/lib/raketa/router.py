@@ -56,10 +56,20 @@ def _title_menu(entry):
     return menu
 
 
+def card_label(entry):
+    """Nom écrit sous la carte. Un épisode repris s'appelle « Série S01E02 » : l'apparence écrit déjà
+    « Saison 1 · Épisode 2 » dessous, le nom de la série suffit."""
+    label, show = entry.get('label') or entry.get('title', ''), entry.get('tvshowtitle') or ''
+    if entry.get('kind') == 'episode' and show and entry.get('season') is not None and entry.get('episode'):
+        if label.strip() == '%s S%02dE%02d' % (show, int(entry['season'] or 0), int(entry['episode'])):
+            return show
+    return label
+
+
 def _listitem(entry, resume=None, near_end=False, index=None, list_name=None, mark=None, page=True):
     """page : un clic sur ce film ou cette série ouvre sa page (pas dans « Continuer » ni
     « Téléchargements », où le clic reprend la lecture)."""
-    item = xbmcgui.ListItem(entry.get('label') or entry.get('title', ''))
+    item = xbmcgui.ListItem(card_label(entry))
     art = catalog.clean_art(entry.get('art'))      # anciens éléments en cache : « False » écarté
     if art:
         item.setArt(art)

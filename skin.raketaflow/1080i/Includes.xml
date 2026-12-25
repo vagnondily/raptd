@@ -290,7 +290,7 @@
   <!-- Ligne d'infos sous le titre : année · genre · durée · note, ou programme en cours pour une chaîne. -->
   <variable name="MetaLine">
     <value condition="!String.IsEmpty(ListItem.ChannelName)">$INFO[ListItem.StartTime]$INFO[ListItem.EndTime, – ]$INFO[ListItem.Title,   ]</value>
-    <value condition="String.IsEqual(ListItem.DBType,episode)">$INFO[ListItem.TVShowTitle]$INFO[ListItem.Season,   $LOCALIZE[31054] ]$INFO[ListItem.Episode, · $LOCALIZE[31055] ]$INFO[ListItem.Duration(mins),   , min]</value>
+    <value condition="String.IsEqual(ListItem.DBType,episode)">$INFO[ListItem.Season,$LOCALIZE[31054] , · ]$INFO[ListItem.Episode,$LOCALIZE[31055] ]$INFO[ListItem.Duration(mins),   , min]</value>
     <value>$INFO[ListItem.Year]$INFO[ListItem.Genre,   ]$INFO[ListItem.Duration(mins),   , min]$INFO[ListItem.Rating,   ★ ]</value>
   </variable>
   <!-- Mode tactile : les mêmes, lues sur l'affiche choisie dans la grille de l'accueil. -->
@@ -308,7 +308,7 @@
   </variable>
   <variable name="TouchMetaLine">
     <value condition="!String.IsEmpty(Container(5950).ListItem.ChannelName)">$INFO[Container(5950).ListItem.StartTime]$INFO[Container(5950).ListItem.EndTime, – ]$INFO[Container(5950).ListItem.Title,   ]</value>
-    <value condition="String.IsEqual(Container(5950).ListItem.DBType,episode)">$INFO[Container(5950).ListItem.TVShowTitle]$INFO[Container(5950).ListItem.Season,   $LOCALIZE[31054] ]$INFO[Container(5950).ListItem.Episode, · $LOCALIZE[31055] ]$INFO[Container(5950).ListItem.Duration(mins),   , min]</value>
+    <value condition="String.IsEqual(Container(5950).ListItem.DBType,episode)">$INFO[Container(5950).ListItem.Season,$LOCALIZE[31054] , · ]$INFO[Container(5950).ListItem.Episode,$LOCALIZE[31055] ]$INFO[Container(5950).ListItem.Duration(mins),   , min]</value>
     <value>$INFO[Container(5950).ListItem.Year]$INFO[Container(5950).ListItem.Genre,   ]$INFO[Container(5950).ListItem.Duration(mins),   , min]$INFO[Container(5950).ListItem.Rating,   ★ ]</value>
   </variable>
   <variable name="TileSubLine">
