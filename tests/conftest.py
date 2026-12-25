@@ -10,4 +10,4 @@ def _one_launch_per_test():
     yield
     player = sys.modules.get('raketa.player')
     if player is not None and hasattr(player, '_LAUNCH'):
-        player._LAUNCH['id'] = ''
+        player._LAUNCH.update({'id': '', 'held': 0.0})

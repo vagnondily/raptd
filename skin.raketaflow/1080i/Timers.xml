@@ -18,6 +18,13 @@
     <onstop condition="Window.IsActive(Home) + [String.IsEmpty(System.CurrentControlId) | [Control.HasFocus(7000) + System.HasAddon(plugin.video.vstream)]] + Skin.HasSetting(raketa_touch)">SetFocus(9095)</onstop>
   </timer>
   <timer>
+    <name>raketa_click_orphan</name>
+    <description>La fenêtre invisible du lancement ne reste jamais sans son écran de chargement</description>
+    <start reset="true">Window.IsVisible(1183) + String.IsEmpty(Window(Home).Property(raketa.loading.title))</start>
+    <stop>!Window.IsVisible(1183) | !String.IsEmpty(Window(Home).Property(raketa.loading.title)) | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_click_orphan),0)</stop>
+    <onstop condition="Window.IsVisible(1183) + String.IsEmpty(Window(Home).Property(raketa.loading.title))">Dialog.Close(1183,true)</onstop>
+  </timer>
+  <timer>
     <name>raketa_touch_grid</name>
     <description>Focus sur la grille de l'accueil tactile</description>
     <start reset="true">Window.IsActive(Home) + Skin.HasSetting(raketa_touch) + Control.HasFocus(5900) + String.IsEmpty(Window(Home).Property(raketa.pills)) + Integer.IsGreater(Container(5950).NumItems,0)</start>

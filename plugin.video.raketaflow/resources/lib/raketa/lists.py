@@ -340,6 +340,7 @@ def play_all(name):
         if url:
             entries.append(dict(entry, url=url, key=play_key(url)))
     if not entries:
+        player.drop_click()
         kodi.notify(kodi.T(32428))
         return
     lists().replace(QUEUE, entries[1:])

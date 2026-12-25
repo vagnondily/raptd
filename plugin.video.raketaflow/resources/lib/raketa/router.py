@@ -601,6 +601,8 @@ def list_list(handle, name, widget):
     pages = not widget and not queue and _opens_page()
     if items and name != lists.QUEUE:
         play_all = xbmcgui.ListItem(T(32440))        # tuile sans image : le texte s'affiche en grand
+        if widget:                                   # l'écran de chargement s'affiche dès le clic
+            play_all.setProperty('IsPlayable', 'true')
         _put(handle, plugin_url(a='list_play', n=name), play_all, False)
     for saved in items:
         entry = {'label': saved.get('title', ''), 'title': saved.get('title', ''), 'art': saved.get('art') or {},

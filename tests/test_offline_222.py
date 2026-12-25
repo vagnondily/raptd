@@ -6,7 +6,6 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(__file__))
-import test_sound_and_startup  # noqa: E402,F401  (modules de Kodi factices)
 from test_french_and_rows_222 import _Home  # noqa: E402
 
 from raketa import homerows, kodi, linkcheck, network, perf, player, stall  # noqa: E402

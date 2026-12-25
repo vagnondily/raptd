@@ -44,6 +44,14 @@ PLAY_DIRECT = ('        <include content="RaketaLaunch"><param name="when" value
                ' + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)'
                ' + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>')
 
+# Tuile de Raketa Flow qui n'est pas un titre (Explorer, plateforme, chaîne, « Nouvelle liste »…) :
+# une commande. Le clic par défaut de Kodi est un PlayMedia : il attendait l'extension lui-même, et
+# Retour pendant ce temps (une question ouverte, une recherche) le figeait jusqu'à 5 s.
+TILE_RUN = ('        <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true)'
+            ' + String.IsEmpty(ListItem.Property(raketa.page))'
+            ' + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">'
+            'RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>')
+
 # Démarrage : « Qui regarde ? » va s'ouvrir et le profil n'est pas encore choisi (le même texte que
 # l'expression RaketaProfileWait d'Includes.xml, que les timers ne savent pas lire).
 PROFILE_WAIT = ('Skin.HasSetting(raketa_profile_ask) + String.IsEmpty(Window(Home).Property(raketa.profile.done))'
@@ -360,6 +368,7 @@ def tile_list(n):
         # « Téléchargements » n'ont pas raketa.page : le clic y reprend la lecture.
         '        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>',
         PLAY_DIRECT,
+        TILE_RUN,
     ] + ROW_NAV + [
         # Chargement progressif : atteindre la rangée n charge les rangées jusqu'à n + 2.
         '        <onfocus condition="Integer.IsLess(%s,%d)">SetProperty(raketa.depth,%d,home)</onfocus>'
@@ -524,6 +533,7 @@ def touch_home():
             '        <onleft>9093</onleft>',
             '        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>',
             PLAY_DIRECT,
+            TILE_RUN,
             '        <onfocus>ClearProperty(raketa.pills,home)</onfocus>'] + TOUCH_BACK + [
             # pendant le chargement d'un autre catalogue, les anciennes affiches s'estompent
             '        <animation effect="fade" start="100" end="25" time="150" condition="Container(%d).IsUpdating">'

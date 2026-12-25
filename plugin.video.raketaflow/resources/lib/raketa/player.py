@@ -285,7 +285,7 @@ def set_loading(work_info, status='', measure=False):
         kodi.HOME.setProperty('raketa.loading.' + key, values.get(key) or '')
 
 
-_LAUNCH = {'id': ''}          # celui de cet appel de l'extension
+_LAUNCH = {'id': '', 'held': 0.0}     # celui de cet appel de l'extension ; heure de hold_remote
 CLICK = 'raketa.click'        # l'apparence vient de lancer un titre, l'extension n'a pas encore pris la main
 CLICK_WINDOW = 1183           # sa fenêtre invisible, qui garde la télécommande en attendant
 
@@ -307,10 +307,34 @@ def new_launch(clicked=False):
 
 
 def release_click():
-    """L'extension a sa propre fenêtre, ou la vidéo va s'ouvrir (Kodi refuse le plein écran derrière
-    une fenêtre) : celle du clic s'en va."""
-    if xbmc.getCondVisibility('Window.IsVisible(%d)' % CLICK_WINDOW):
+    """L'extension a sa propre fenêtre, une question s'affiche, ou la vidéo est là : la fenêtre
+    invisible qui garde la télécommande s'en va."""
+    held, _LAUNCH['held'] = _LAUNCH['held'], 0.0
+    # (tenue à l'instant : Kodi ne l'a peut-être pas encore ouverte, la fermeture passe après)
+    if held or xbmc.getCondVisibility('Window.IsVisible(%d)' % CLICK_WINDOW):
         xbmc.executebuiltin('Dialog.Close(%d,true)' % CLICK_WINDOW)
+
+
+def hold_remote():
+    """Un lien s'ouvre et aucune fenêtre ne reçoit la télécommande : Retour ouvrait le menu de
+    l'accueil, caché sous l'écran de chargement, et la vidéo partait quand même. La fenêtre
+    invisible du clic la garde jusqu'à l'image."""
+    if back_pressed() or not _still_mine() or not own_skin() or time.time() - _LAUNCH['held'] < 1:
+        return
+    if not kodi.HOME.getProperty('raketa.loading.title') \
+            or xbmc.getCondVisibility('System.HasActiveModalDialog'):
+        return                                   # pas d'écran de chargement, ou une fenêtre l'a déjà
+    _LAUNCH['held'] = time.time()
+    xbmc.executebuiltin('ActivateWindow(%d)' % CLICK_WINDOW)
+
+
+def drop_click():
+    """Un clic a affiché l'écran de chargement, mais il n'y a rien à lancer ici : il s'en va."""
+    if kodi.HOME.getProperty(CLICK) == '1' or xbmc.getCondVisibility('Window.IsVisible(%d)' % CLICK_WINDOW):
+        new_launch(clicked=True)
+        clear_loading()
+        release_click()
+        _LAUNCH['id'] = ''
 
 
 def _still_mine():
@@ -460,6 +484,7 @@ def clear_loading():
         kodi.HOME.clearProperty('raketa.loading.' + key)
     for name in (LOADING_BEAT, LOADING_CANCEL):
         kodi.HOME.clearProperty(name)
+    release_click()
 
 
 def criteria_text():
@@ -659,6 +684,7 @@ def _wait_for_start(watcher, timeout, cancelled, outcome=None, on_wait=None):
             return True
         if watcher.error or monitor.abortRequested() or cancelled():
             return False
+        hold_remote()
         if on_wait:
             on_wait(now - begin)
         if xbmc.getCondVisibility('Window.IsVisible(okdialog)'):
@@ -791,6 +817,7 @@ def _seek_to(position, patience=45):
         if monitor.abortRequested() or not _still_mine():
             return False                         # (un autre titre joue : pas de saut dans sa vidéo)
         loading_beat()
+        hold_remote()
         if back_pressed():
             _abandon_opening()
             return False
@@ -851,7 +878,6 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
     dernière source n'a pas échoué mais traînait (lien gardé)."""
     if not _LAUNCH['id']:
         new_launch()                             # « Suivant », autre source… : ce lancement compte aussi
-    release_click()
     if stop_first:
         _stop_current()
     max_tries = max(1, kodi.setting_int('max_tries', 5))
@@ -860,7 +886,9 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
     if not kodi.HOME.getProperty('raketa.loading.title'):
         set_loading(work_info, T(32301))
     dialog = _Progress(opening=True)
-    dialog.create(kodi.NAME, T(32301))
+    if dialog.dialog:
+        dialog.create(kodi.NAME, T(32301))       # (autre apparence : la fenêtre de Kodi)
+    hold_remote()
     state = {'resolved': handle is None or handle < 0}
     winner = None
     host_stats = hoststats.load()
@@ -1984,7 +2012,6 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
     title = work_info.get('title', '')
     if not _LAUNCH['id']:
         new_launch()
-    release_click()
     for index, entry in enumerate(entries):
         if (index and not _next_torrent_pause()) or not _still_mine():
             _told(state)
@@ -2196,6 +2223,7 @@ def _wait_for_torrent(watcher, timeout=TORRENT_TIMEOUT, outcome=None):
     monitor = kodi.monitor()
     while time.time() - begin < timeout:
         loading_beat()
+        hold_remote()
         if not _still_mine():
             return False
         if watcher.started or watcher.is_running():
@@ -2230,6 +2258,7 @@ def play_url(url, behind=False, auto=False, go=False):
     behind : si une vidéo joue, elle continue pendant que la suite se prépare (petite jauge)."""
     params = dict(parse_qsl(urlsplit(url).query))
     if params.get('a') != 'play':
+        drop_click()
         if kodi.wait_free(30):
             xbmc.executebuiltin('PlayMedia(%s)' % url)
         return

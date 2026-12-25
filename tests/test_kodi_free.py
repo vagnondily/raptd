@@ -132,3 +132,34 @@ def test_back_or_busy_kodi_after_the_tries_opens_nothing_else(monkeypatch):
     assert seen == ['T33418']                           # sources gardées, on le dit
     player._after_all_tried(None, [], {'key': 'k'}, 0, {})
     assert seen[-1] == 'failed'
+
+
+def test_tiles_that_are_not_titles_never_make_kodi_wait():
+    # « Tout lire », Explorer, plateformes, chaînes… : le clic par défaut de Kodi est un PlayMedia,
+    # qui attend l'extension ; Retour pendant ce temps le figeait jusqu'à 5 s.
+    import xml.etree.ElementTree as ET
+    path = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i', 'Includes_Sections.xml')
+    rows = [c for c in ET.parse(path).getroot().iter('control')
+            if (c.find('content') is not None and (c.find('content').text or '').startswith('$VAR['))]
+    assert len(rows) == 17                                   # 16 rangées et la grille tactile
+    for row in rows:
+        run = [o for o in row.findall('onclick') if (o.text or '') == 'RunPlugin($ESCINFO[ListItem.FolderPath])']
+        assert len(run) == 1, row.get('id')
+        condition = run[0].get('condition')
+        assert '!String.IsEqual(ListItem.Property(IsPlayable),true)' in condition
+        assert 'String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)' in condition
+
+
+def test_an_empty_list_takes_the_loading_screen_away(monkeypatch):
+    from raketa import lists
+    done = []
+
+    class _Empty(object):
+        def items(self, name):
+            return []
+    monkeypatch.setattr(lists, 'lists', lambda: _Empty())
+    monkeypatch.setattr(player, 'drop_click', lambda: done.append('écran'))
+    monkeypatch.setattr(kodi, 'notify', lambda *a, **k: done.append('message'))
+    monkeypatch.setattr(kodi, 'T', lambda n: str(n))
+    lists.play_all('Soirée')
+    assert done == ['écran', 'message']

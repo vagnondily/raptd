@@ -212,11 +212,37 @@ def test_back_before_the_extension_starts_cancels_the_click(monkeypatch):
     monkeypatch.setattr(player, '_play_work', lambda *a: calls.append('play'))
     home.update({player.CLICK: '1', 'raketa.loading.title': 'Dune', player.LOADING_CANCEL: '1'})
     player.play_work(-1, {})
-    assert calls == ['release'] and not home.getProperty('raketa.loading.title') and not home.getProperty(player.CLICK)
+    assert set(calls) == {'release'} and not home.getProperty('raketa.loading.title') and not home.getProperty(player.CLICK)
     # Un Retour qui date du lancement d'avant (sans clic en attente) n'annule rien.
+    del calls[:]
     home[player.LOADING_CANCEL] = '1'
     player.play_work(-1, {})
-    assert calls[1:] == ['play', 'release']
+    assert [c for c in calls if c != 'release'] == ['play'] and calls[-1] == 'release'
+
+
+def test_the_remote_is_held_while_a_link_opens(monkeypatch):
+    # Lien déjà connu : aucune fenêtre de Kodi pendant 10 s ; Retour ouvrait le menu de l'accueil.
+    home, done, modal = _Home(), [], [False]
+    monkeypatch.setattr(kodi, 'HOME', home)
+    monkeypatch.setattr(player, 'own_skin', lambda: True)
+    monkeypatch.setattr(player.xbmc, 'getCondVisibility', lambda c: modal[0] if 'Modal' in c else False)
+    monkeypatch.setattr(player.xbmc, 'executebuiltin', lambda c, *a: done.append(c))
+    player.hold_remote()
+    assert not done                                             # pas d'écran de chargement : rien
+    home['raketa.loading.title'] = 'Dune'
+    modal[0] = True
+    player.hold_remote()
+    assert not done                                             # une fenêtre de Kodi reçoit déjà Retour
+    modal[0] = False
+    player.hold_remote()
+    player.hold_remote()
+    assert done == ['ActivateWindow(1183)']                     # demandée une fois
+    player.clear_loading()                                      # pas encore ouverte par Kodi : fermée quand même
+    assert done[-1] == 'Dialog.Close(1183,true)' and player._LAUNCH['held'] == 0.0
+    home.update({'raketa.loading.title': 'Dune', player.LOADING_CANCEL: '1'})
+    del done[:]
+    player.hold_remote()
+    assert not done                                             # Retour déjà pressé
 
 
 def test_a_click_replaces_the_launch_before_even_starting(monkeypatch):
