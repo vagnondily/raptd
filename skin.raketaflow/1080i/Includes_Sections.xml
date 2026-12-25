@@ -1762,7 +1762,9 @@
         <onleft>9000</onleft>
         <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),1)">SetProperty(raketa.depth,1,home)</onfocus>
-        <ondown>5021</ondown>
+        <onfocus condition="!String.IsEqual(Window(Home).Property(raketa.rowof.1),Window(Home).Property(raketa.section))">SetProperty(raketa.rowof.1,$INFO[Window(Home).Property(raketa.section)],home)</onfocus>
+        <ondown condition="Control.IsVisible(5021) + !String.IsEqual(Window(Home).Property(raketa.rowof.2),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5021).CurrentItem,1)">SetFocus(5021,0,absolute)</ondown>
+        <ondown condition="![Control.IsVisible(5021) + !String.IsEqual(Window(Home).Property(raketa.rowof.2),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5021).CurrentItem,1)]">5021</ondown>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r1.style),wide)" width="424" height="344">
           <include content="WideTile" />
         </itemlayout>
@@ -1816,8 +1818,10 @@
         <onleft>9000</onleft>
         <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),2)">SetProperty(raketa.depth,2,home)</onfocus>
+        <onfocus condition="!String.IsEqual(Window(Home).Property(raketa.rowof.2),Window(Home).Property(raketa.section))">SetProperty(raketa.rowof.2,$INFO[Window(Home).Property(raketa.section)],home)</onfocus>
         <onup>5011</onup>
-        <ondown>5031</ondown>
+        <ondown condition="Control.IsVisible(5031) + !String.IsEqual(Window(Home).Property(raketa.rowof.3),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5031).CurrentItem,1)">SetFocus(5031,0,absolute)</ondown>
+        <ondown condition="![Control.IsVisible(5031) + !String.IsEqual(Window(Home).Property(raketa.rowof.3),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5031).CurrentItem,1)]">5031</ondown>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r2.style),wide)" width="424" height="344">
           <include content="WideTile" />
         </itemlayout>
@@ -1871,8 +1875,10 @@
         <onleft>9000</onleft>
         <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),3)">SetProperty(raketa.depth,3,home)</onfocus>
+        <onfocus condition="!String.IsEqual(Window(Home).Property(raketa.rowof.3),Window(Home).Property(raketa.section))">SetProperty(raketa.rowof.3,$INFO[Window(Home).Property(raketa.section)],home)</onfocus>
         <onup>5021</onup>
-        <ondown>5041</ondown>
+        <ondown condition="Control.IsVisible(5041) + !String.IsEqual(Window(Home).Property(raketa.rowof.4),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5041).CurrentItem,1)">SetFocus(5041,0,absolute)</ondown>
+        <ondown condition="![Control.IsVisible(5041) + !String.IsEqual(Window(Home).Property(raketa.rowof.4),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5041).CurrentItem,1)]">5041</ondown>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r3.style),wide)" width="424" height="344">
           <include content="WideTile" />
         </itemlayout>
@@ -1926,8 +1932,10 @@
         <onleft>9000</onleft>
         <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),4)">SetProperty(raketa.depth,4,home)</onfocus>
+        <onfocus condition="!String.IsEqual(Window(Home).Property(raketa.rowof.4),Window(Home).Property(raketa.section))">SetProperty(raketa.rowof.4,$INFO[Window(Home).Property(raketa.section)],home)</onfocus>
         <onup>5031</onup>
-        <ondown>5051</ondown>
+        <ondown condition="Control.IsVisible(5051) + !String.IsEqual(Window(Home).Property(raketa.rowof.5),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5051).CurrentItem,1)">SetFocus(5051,0,absolute)</ondown>
+        <ondown condition="![Control.IsVisible(5051) + !String.IsEqual(Window(Home).Property(raketa.rowof.5),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5051).CurrentItem,1)]">5051</ondown>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r4.style),wide)" width="424" height="344">
           <include content="WideTile" />
         </itemlayout>
@@ -1981,8 +1989,10 @@
         <onleft>9000</onleft>
         <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),5)">SetProperty(raketa.depth,5,home)</onfocus>
+        <onfocus condition="!String.IsEqual(Window(Home).Property(raketa.rowof.5),Window(Home).Property(raketa.section))">SetProperty(raketa.rowof.5,$INFO[Window(Home).Property(raketa.section)],home)</onfocus>
         <onup>5041</onup>
-        <ondown>5061</ondown>
+        <ondown condition="Control.IsVisible(5061) + !String.IsEqual(Window(Home).Property(raketa.rowof.6),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5061).CurrentItem,1)">SetFocus(5061,0,absolute)</ondown>
+        <ondown condition="![Control.IsVisible(5061) + !String.IsEqual(Window(Home).Property(raketa.rowof.6),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5061).CurrentItem,1)]">5061</ondown>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r5.style),wide)" width="424" height="344">
           <include content="WideTile" />
         </itemlayout>
@@ -2036,8 +2046,10 @@
         <onleft>9000</onleft>
         <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),6)">SetProperty(raketa.depth,6,home)</onfocus>
+        <onfocus condition="!String.IsEqual(Window(Home).Property(raketa.rowof.6),Window(Home).Property(raketa.section))">SetProperty(raketa.rowof.6,$INFO[Window(Home).Property(raketa.section)],home)</onfocus>
         <onup>5051</onup>
-        <ondown>5071</ondown>
+        <ondown condition="Control.IsVisible(5071) + !String.IsEqual(Window(Home).Property(raketa.rowof.7),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5071).CurrentItem,1)">SetFocus(5071,0,absolute)</ondown>
+        <ondown condition="![Control.IsVisible(5071) + !String.IsEqual(Window(Home).Property(raketa.rowof.7),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5071).CurrentItem,1)]">5071</ondown>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r6.style),wide)" width="424" height="344">
           <include content="WideTile" />
         </itemlayout>
@@ -2091,8 +2103,10 @@
         <onleft>9000</onleft>
         <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),7)">SetProperty(raketa.depth,7,home)</onfocus>
+        <onfocus condition="!String.IsEqual(Window(Home).Property(raketa.rowof.7),Window(Home).Property(raketa.section))">SetProperty(raketa.rowof.7,$INFO[Window(Home).Property(raketa.section)],home)</onfocus>
         <onup>5061</onup>
-        <ondown>5081</ondown>
+        <ondown condition="Control.IsVisible(5081) + !String.IsEqual(Window(Home).Property(raketa.rowof.8),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5081).CurrentItem,1)">SetFocus(5081,0,absolute)</ondown>
+        <ondown condition="![Control.IsVisible(5081) + !String.IsEqual(Window(Home).Property(raketa.rowof.8),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5081).CurrentItem,1)]">5081</ondown>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r7.style),wide)" width="424" height="344">
           <include content="WideTile" />
         </itemlayout>
@@ -2146,8 +2160,10 @@
         <onleft>9000</onleft>
         <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),8)">SetProperty(raketa.depth,8,home)</onfocus>
+        <onfocus condition="!String.IsEqual(Window(Home).Property(raketa.rowof.8),Window(Home).Property(raketa.section))">SetProperty(raketa.rowof.8,$INFO[Window(Home).Property(raketa.section)],home)</onfocus>
         <onup>5071</onup>
-        <ondown>5091</ondown>
+        <ondown condition="Control.IsVisible(5091) + !String.IsEqual(Window(Home).Property(raketa.rowof.9),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5091).CurrentItem,1)">SetFocus(5091,0,absolute)</ondown>
+        <ondown condition="![Control.IsVisible(5091) + !String.IsEqual(Window(Home).Property(raketa.rowof.9),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5091).CurrentItem,1)]">5091</ondown>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r8.style),wide)" width="424" height="344">
           <include content="WideTile" />
         </itemlayout>
@@ -2201,8 +2217,10 @@
         <onleft>9000</onleft>
         <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),9)">SetProperty(raketa.depth,9,home)</onfocus>
+        <onfocus condition="!String.IsEqual(Window(Home).Property(raketa.rowof.9),Window(Home).Property(raketa.section))">SetProperty(raketa.rowof.9,$INFO[Window(Home).Property(raketa.section)],home)</onfocus>
         <onup>5081</onup>
-        <ondown>5101</ondown>
+        <ondown condition="Control.IsVisible(5101) + !String.IsEqual(Window(Home).Property(raketa.rowof.10),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5101).CurrentItem,1)">SetFocus(5101,0,absolute)</ondown>
+        <ondown condition="![Control.IsVisible(5101) + !String.IsEqual(Window(Home).Property(raketa.rowof.10),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5101).CurrentItem,1)]">5101</ondown>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r9.style),wide)" width="424" height="344">
           <include content="WideTile" />
         </itemlayout>
@@ -2256,8 +2274,10 @@
         <onleft>9000</onleft>
         <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),10)">SetProperty(raketa.depth,10,home)</onfocus>
+        <onfocus condition="!String.IsEqual(Window(Home).Property(raketa.rowof.10),Window(Home).Property(raketa.section))">SetProperty(raketa.rowof.10,$INFO[Window(Home).Property(raketa.section)],home)</onfocus>
         <onup>5091</onup>
-        <ondown>5111</ondown>
+        <ondown condition="Control.IsVisible(5111) + !String.IsEqual(Window(Home).Property(raketa.rowof.11),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5111).CurrentItem,1)">SetFocus(5111,0,absolute)</ondown>
+        <ondown condition="![Control.IsVisible(5111) + !String.IsEqual(Window(Home).Property(raketa.rowof.11),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5111).CurrentItem,1)]">5111</ondown>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r10.style),wide)" width="424" height="344">
           <include content="WideTile" />
         </itemlayout>
@@ -2311,8 +2331,10 @@
         <onleft>9000</onleft>
         <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),11)">SetProperty(raketa.depth,11,home)</onfocus>
+        <onfocus condition="!String.IsEqual(Window(Home).Property(raketa.rowof.11),Window(Home).Property(raketa.section))">SetProperty(raketa.rowof.11,$INFO[Window(Home).Property(raketa.section)],home)</onfocus>
         <onup>5101</onup>
-        <ondown>5121</ondown>
+        <ondown condition="Control.IsVisible(5121) + !String.IsEqual(Window(Home).Property(raketa.rowof.12),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5121).CurrentItem,1)">SetFocus(5121,0,absolute)</ondown>
+        <ondown condition="![Control.IsVisible(5121) + !String.IsEqual(Window(Home).Property(raketa.rowof.12),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5121).CurrentItem,1)]">5121</ondown>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r11.style),wide)" width="424" height="344">
           <include content="WideTile" />
         </itemlayout>
@@ -2366,8 +2388,10 @@
         <onleft>9000</onleft>
         <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),12)">SetProperty(raketa.depth,12,home)</onfocus>
+        <onfocus condition="!String.IsEqual(Window(Home).Property(raketa.rowof.12),Window(Home).Property(raketa.section))">SetProperty(raketa.rowof.12,$INFO[Window(Home).Property(raketa.section)],home)</onfocus>
         <onup>5111</onup>
-        <ondown>5131</ondown>
+        <ondown condition="Control.IsVisible(5131) + !String.IsEqual(Window(Home).Property(raketa.rowof.13),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5131).CurrentItem,1)">SetFocus(5131,0,absolute)</ondown>
+        <ondown condition="![Control.IsVisible(5131) + !String.IsEqual(Window(Home).Property(raketa.rowof.13),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5131).CurrentItem,1)]">5131</ondown>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r12.style),wide)" width="424" height="344">
           <include content="WideTile" />
         </itemlayout>
@@ -2421,8 +2445,10 @@
         <onleft>9000</onleft>
         <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),13)">SetProperty(raketa.depth,13,home)</onfocus>
+        <onfocus condition="!String.IsEqual(Window(Home).Property(raketa.rowof.13),Window(Home).Property(raketa.section))">SetProperty(raketa.rowof.13,$INFO[Window(Home).Property(raketa.section)],home)</onfocus>
         <onup>5121</onup>
-        <ondown>5141</ondown>
+        <ondown condition="Control.IsVisible(5141) + !String.IsEqual(Window(Home).Property(raketa.rowof.14),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5141).CurrentItem,1)">SetFocus(5141,0,absolute)</ondown>
+        <ondown condition="![Control.IsVisible(5141) + !String.IsEqual(Window(Home).Property(raketa.rowof.14),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5141).CurrentItem,1)]">5141</ondown>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r13.style),wide)" width="424" height="344">
           <include content="WideTile" />
         </itemlayout>
@@ -2476,8 +2502,10 @@
         <onleft>9000</onleft>
         <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),14)">SetProperty(raketa.depth,14,home)</onfocus>
+        <onfocus condition="!String.IsEqual(Window(Home).Property(raketa.rowof.14),Window(Home).Property(raketa.section))">SetProperty(raketa.rowof.14,$INFO[Window(Home).Property(raketa.section)],home)</onfocus>
         <onup>5131</onup>
-        <ondown>5151</ondown>
+        <ondown condition="Control.IsVisible(5151) + !String.IsEqual(Window(Home).Property(raketa.rowof.15),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5151).CurrentItem,1)">SetFocus(5151,0,absolute)</ondown>
+        <ondown condition="![Control.IsVisible(5151) + !String.IsEqual(Window(Home).Property(raketa.rowof.15),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5151).CurrentItem,1)]">5151</ondown>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r14.style),wide)" width="424" height="344">
           <include content="WideTile" />
         </itemlayout>
@@ -2531,8 +2559,10 @@
         <onleft>9000</onleft>
         <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),15)">SetProperty(raketa.depth,15,home)</onfocus>
+        <onfocus condition="!String.IsEqual(Window(Home).Property(raketa.rowof.15),Window(Home).Property(raketa.section))">SetProperty(raketa.rowof.15,$INFO[Window(Home).Property(raketa.section)],home)</onfocus>
         <onup>5141</onup>
-        <ondown>5161</ondown>
+        <ondown condition="Control.IsVisible(5161) + !String.IsEqual(Window(Home).Property(raketa.rowof.16),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5161).CurrentItem,1)">SetFocus(5161,0,absolute)</ondown>
+        <ondown condition="![Control.IsVisible(5161) + !String.IsEqual(Window(Home).Property(raketa.rowof.16),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5161).CurrentItem,1)]">5161</ondown>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r15.style),wide)" width="424" height="344">
           <include content="WideTile" />
         </itemlayout>
@@ -2586,6 +2616,7 @@
         <onleft>9000</onleft>
         <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),16)">SetProperty(raketa.depth,16,home)</onfocus>
+        <onfocus condition="!String.IsEqual(Window(Home).Property(raketa.rowof.16),Window(Home).Property(raketa.section))">SetProperty(raketa.rowof.16,$INFO[Window(Home).Property(raketa.section)],home)</onfocus>
         <onup>5151</onup>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r16.style),wide)" width="424" height="344">
           <include content="WideTile" />

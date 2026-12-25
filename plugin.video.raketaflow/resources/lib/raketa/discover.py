@@ -170,6 +170,8 @@ def show_rows(title, section, plan, path_for):
         else:
             for part in ('label', 'path', 'style'):
                 home.clearProperty('raketa.r%d.%s' % (n, part))
+    from . import homerows
+    homerows.from_the_start()                  # même rubrique, autre contenu
     home.setProperty('raketa.section', section)
     home.setProperty('raketa.jump', '1')
     xbmc.executebuiltin('ActivateWindow(Home)')

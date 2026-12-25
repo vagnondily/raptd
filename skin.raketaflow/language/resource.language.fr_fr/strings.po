@@ -1335,3 +1335,7 @@ msgstr "Pointer une affiche choisit cette affiche. Allumé d’office sur les TV
 msgctxt "#31367"
 msgid "No Internet connection. Your downloads still play."
 msgstr "Pas de connexion Internet. Tes téléchargements restent lisibles."
+
+msgctxt "#31368"
+msgid "E"
+msgstr "É"

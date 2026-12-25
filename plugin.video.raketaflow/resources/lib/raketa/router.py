@@ -368,11 +368,11 @@ def list_downloads(handle, widget):
     for entry in items:
         state = entry.get('state')
         url = entry.get('play_url') or ''
+        saved = resume.get(entry['key']) or {}
         listing_entry = {'label': entry.get('title', ''), 'title': entry.get('title', ''),
-                         'art': entry.get('art') or {}, 'path': url, 'kind': entry.get('kind'),
+                         'art': entry.get('art') or saved.get('art') or {}, 'path': url, 'kind': entry.get('kind'),
                          'key': entry['key'], 'year': entry.get('year'),
                          'mediatype': 'episode' if entry.get('kind') == 'episode' else 'movie'}
-        saved = resume.get(entry['key']) or {}
         position, total = saved.get('position', 0), saved.get('total', 0)
         item = _listitem(listing_entry, (position, total) if position and total else None, list_name='',
                          page=False)

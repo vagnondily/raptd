@@ -369,3 +369,49 @@ def test_a_resumed_episode_is_not_numbered_twice():
     assert router.card_label(entry) == 'Dark'
     assert router.card_label(dict(entry, label='S01E02 - Mensonges')) == 'S01E02 - Mensonges'
     assert router.card_label({'kind': 'movie', 'title': 'Dune'}) == 'Dune'
+
+
+def test_a_new_page_starts_at_the_first_title(monkeypatch):
+    # « Accueil », 5e affiche, puis « Films » : la première rangée s'ouvrait au 5e titre.
+    import xml.etree.ElementTree as ET
+    from raketa import homerows
+    skin = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i')
+    lists = dict((c.get('id'), c) for c in ET.parse(os.path.join(skin, 'Includes_Sections.xml')).getroot().iter('control')
+                 if c.get('id'))
+    for n in range(1, homerows.SKIN_ROWS + 1):
+        row = lists[str(5001 + 10 * n)]
+        # Jamais de SetFocus dans l'onfocus d'une rangée : elle se redonne la main sans fin, Kodi se fige.
+        assert not [f.text for f in row.findall('onfocus') if 'SetFocus' in f.text]
+        assert [f for f in row.findall('onfocus') if f.text.startswith('SetProperty(raketa.rowof.%d,' % n)]
+        down = [(d.get('condition'), d.text) for d in row.findall('ondown')]
+        if n < homerows.SKIN_ROWS:
+            assert [text for _c, text in down] == ['SetFocus(%d,0,absolute)' % (5011 + 10 * n), str(5011 + 10 * n)]
+            assert down[1][0] == '![%s]' % down[0][0] and 'raketa.rowof.%d)' % (n + 1) in down[0][0]
+    jump = [t for t in ET.parse(os.path.join(skin, 'Timers.xml')).getroot().iter('timer')
+            if t.findtext('name') == 'raketa_section_jump'][0]
+    assert 'SetFocus(5011,0,absolute)' in [a.text for a in jump.findall('onstart')]
+    assert 'SetProperty(raketa.fresh,1,home)' in [a.text for a in jump.findall('onstart')]
+    fresh = [t for t in ET.parse(os.path.join(skin, 'Timers.xml')).getroot().iter('timer')
+             if t.findtext('name') == 'raketa_fresh_row'][0]
+    assert '!Container(5011).IsUpdating' in fresh.findtext('start')     # jamais avant la fin du chargement
+    assert fresh.findall('onstart')[-1].text == 'ClearProperty(raketa.fresh,home)'      # une seule fois
+
+    home = _Home()
+    home.update({'raketa.rowof.1': 'platform', 'raketa.rowof.16': 'platform'})
+    monkeypatch.setattr(kodi, 'HOME', home)
+    homerows.from_the_start()                                   # Netflix puis Prime Video
+    assert not home.getProperty('raketa.rowof.1') and not home.getProperty('raketa.rowof.16')
+
+
+def test_continue_cards_show_where_you_are():
+    # La barre et « Il reste 10 min » manquaient pour les épisodes : la carte ne lisait que Kodi.
+    path = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i', 'Includes.xml')
+    with open(path, encoding='utf-8') as handle:
+        text = handle.read()
+    tile = text[text.index('<include name="WideTile">'):]
+    tile = tile[:tile.index('</definition>')]
+    assert 'Integer.IsGreater(ListItem.Property(raketa.progress),0)' in tile
+    line = text[text.index('<variable name="TileSubLine">'):]
+    line = line[:line.index('</variable>')]
+    assert 'raketa.progress' in line and '$INFO[ListItem.Label2,  ·  ]' in line
+    assert line.count('!String.IsEmpty(ListItem.Season)') == 2       # téléchargement : pas de saison

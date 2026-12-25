@@ -318,7 +318,9 @@
   </variable>
   <variable name="TileSubLine">
     <value condition="!String.IsEmpty(ListItem.ChannelName)">$INFO[ListItem.Title]</value>
-    <value condition="String.IsEqual(ListItem.DBType,episode)">$INFO[ListItem.Season,$LOCALIZE[31054] , · ]$INFO[ListItem.Episode,$LOCALIZE[31055] ]</value>
+    <!-- « Continuer à regarder » : S1 · É2  ·  Il reste 10 min -->
+    <value condition="String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.Season) + !String.IsEmpty(ListItem.Property(raketa.progress)) + !String.IsEmpty(ListItem.Label2)">$INFO[ListItem.Season,S]$INFO[ListItem.Episode, · $LOCALIZE[31368]]$INFO[ListItem.Label2,  ·  ]</value>
+    <value condition="String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.Season)">$INFO[ListItem.Season,$LOCALIZE[31054] , · ]$INFO[ListItem.Episode,$LOCALIZE[31055] ]</value>
     <value>$INFO[ListItem.Label2]</value>
   </variable>
 
@@ -851,12 +853,13 @@
       <control type="progress">
         <left>36</left><top>212</top><width>352</width><height>6</height>
         <info>ListItem.PercentPlayed</info>
-        <visible>String.IsEmpty(ListItem.ChannelName) + Integer.IsGreater(ListItem.PercentPlayed,0)</visible>
+        <visible>String.IsEmpty(ListItem.ChannelName) + String.IsEmpty(ListItem.Property(raketa.progress)) + Integer.IsGreater(ListItem.PercentPlayed,0)</visible>
       </control>
       <control type="progress">
         <left>36</left><top>212</top><width>352</width><height>6</height>
         <info>ListItem.Property(raketa.progress)</info>
-        <visible>!String.IsEmpty(ListItem.Property(raketa.dl.state))</visible>
+        <!-- Téléchargement en cours, ou « Continuer à regarder » : où l'on en est. -->
+        <visible>!String.IsEmpty(ListItem.Property(raketa.dl.state)) | Integer.IsGreater(ListItem.Property(raketa.progress),0)</visible>
       </control>
       <control type="image">
         <left>32</left><top>26</top><width>38</width><height>38</height>

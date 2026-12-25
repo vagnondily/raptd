@@ -364,6 +364,8 @@ def open_page(key):
     home.setProperty('raketa.title', title)
     home.setProperty('raketa.depth', '1')
     home.clearProperty('raketa.touchmax')
+    from . import homerows
+    homerows.from_the_start()                  # même rubrique, autre plateforme
     home.setProperty('raketa.section', SECTION)
     home.setProperty('raketa.jump', '1')
     xbmc.executebuiltin('ActivateWindow(Home)')

@@ -347,6 +347,19 @@ def list_id(n):
 POINTER_SETTING = 'raketa_pointer'
 
 
+def row_down(n):
+    """Bas : va à la rangée n. Vue en dernier sur une autre page, elle repart de son premier titre.
+
+    Kodi garde la position d'une rangée quand son contenu change : « Films » s'ouvrait au 5e titre,
+    les premiers cachés à gauche. Jamais dans l'onfocus de la rangée : Kodi garde la réponse d'une
+    condition pendant toute une image, la rangée se redonnait la main sans fin et Kodi se figeait."""
+    lid = list_id(n)
+    stale = ('Control.IsVisible(%d) + !String.IsEqual(%s,%s) + Integer.IsGreater(Container(%d).CurrentItem,1)'
+             % (lid, prop('rowof.%d' % n), prop('section'), lid))
+    return ['        <ondown condition="%s">SetFocus(%d,0,absolute)</ondown>' % (stale, lid),
+            '        <ondown condition="![%s]">%d</ondown>' % (stale, lid)]
+
+
 def tile_list(n):
     """Une seule liste par rangée : la mise en page (affiche ou vignette) suit raketa.rN.style.
 
@@ -373,11 +386,14 @@ def tile_list(n):
         # Chargement progressif : atteindre la rangée n charge les rangées jusqu'à n + 2.
         '        <onfocus condition="Integer.IsLess(%s,%d)">SetProperty(raketa.depth,%d,home)</onfocus>'
         % (prop('depth'), n, n),
+        # La page où cette rangée a été vue en dernier (voir row_down).
+        '        <onfocus condition="!String.IsEqual(%s,%s)">SetProperty(raketa.rowof.%d,$INFO[%s],home)</onfocus>'
+        % (prop('rowof.%d' % n), prop('section'), n, prop('section')),
     ]
     if n > 1:
         lines.append('        <onup>%d</onup>' % list_id(n - 1))
     if n < ROWS:
-        lines.append('        <ondown>%d</ondown>' % list_id(n + 1))
+        lines += row_down(n + 1)
     lines += [
         '        <itemlayout condition="%s" width="424" height="344">' % wide,
         '          <include content="WideTile" />',
@@ -625,12 +641,26 @@ def timers():
                'SetFocus(9000,%d,absolute)</onstart>' % (prop('section'), lists_at))
     for n in range(1, ROWS + 1):
         cond = row_visible(n) + ''.join(' + ![%s]' % row_visible(k) for k in range(1, n))
-        out.append('    <onstart condition="%s">SetFocus(%d)</onstart>' % (escape(cond), list_id(n)))
+        out.append('    <onstart condition="%s">SetFocus(%d,0,absolute)</onstart>' % (escape(cond), list_id(n)))
     # Mode tactile : première pastille, puis haut de la grille (la grille garde sinon la
     # position qu'elle avait dans le catalogue d'avant).
     out += ['    <onstart condition="%s">SetFocus(%d,0,absolute)</onstart>' % (TOUCH, PILLS),
             '    <onstart condition="%s">SetFocus(%d,0,absolute)</onstart>' % (TOUCH, GRID),
+            '    <onstart condition="!%s">SetProperty(raketa.fresh,1,home)</onstart>' % TOUCH,
             '    <onstart>ClearProperty(raketa.jump,home)</onstart>',
+            '  </timer>']
+    # Kodi reprend le titre choisi avant s'il est aussi dans la nouvelle rangée : elle s'ouvrait dessus,
+    # les premiers titres cachés à gauche. Une fois chargée, elle repart du début (une seule fois).
+    loaded = ' | '.join('[Control.HasFocus(%d) + !Container(%d).IsUpdating + Integer.IsGreater(Container(%d).NumItems,0)]'
+                        % (list_id(n), list_id(n), list_id(n)) for n in range(1, ROWS + 1))
+    out += ['  <timer>',
+            '    <name>raketa_fresh_row</name>',
+            '    <description>Nouvelle page chargée : premier titre de la rangée</description>',
+            '    <start reset="true">Window.IsActive(Home) + String.IsEqual(%s,1) + [%s]</start>' % (prop('fresh'), loaded),
+            '    <stop>String.IsEmpty(%s)</stop>' % prop('fresh')]
+    out += ['    <onstart condition="Control.HasFocus(%d) + Integer.IsGreater(Container(%d).CurrentItem,1)">'
+            'SetFocus(%d,0,absolute)</onstart>' % ((list_id(n),) * 3) for n in range(1, ROWS + 1)]
+    out += ['    <onstart>ClearProperty(raketa.fresh,home)</onstart>',
             '  </timer>']
     # Une rangée apparaît ou disparaît (« Continuer », chaînes TV) ou l'accueil se rouvre :
     # on redonne le focus à la rangée active pour que la liste défile jusqu'à elle.

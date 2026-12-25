@@ -76,3 +76,10 @@ def empty_ids():
         if params.get('a') == 'row' and params.get('id') and is_none(path):
             out.append(params['id'])
     return out
+
+
+def from_the_start():
+    """Une autre page s'affiche dans la même rubrique (plateforme, recherche) : ses rangées repartent
+    de leur premier titre. L'apparence le fait seule quand la rubrique change (raketa.rowof.N)."""
+    for n in range(1, SKIN_ROWS + 1):
+        kodi.HOME.clearProperty('raketa.rowof.%d' % n)
