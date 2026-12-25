@@ -193,8 +193,14 @@ def _anime_numbers(name):
     found = _DASH_NUMBER.search(name or '')
     if not found:
         return None
+    rest = name[found.end():]
+    if re.match(r'\.[01]\b|\s*\S{0,2}pisodes?\b|\s+(?:sur|of)\s+\d', rest, re.I):
+        return None                          # son 5.1, « 13 épisodes » (taille du lot)
     low = int(found.group(1))
     high = int(found.group(2)) if found.group(2) else low
+    more = re.match(r'\s+(?:\u00e0|a|au|to)\s+(\d{1,4})\b', rest, re.I)      # « 01 à 35 »
+    if more:
+        high = int(more.group(1))
     if 1900 <= low <= 2099 or high < low:
         return None
     return low, high
@@ -208,9 +214,10 @@ def _wrong_episode(flat, season, episode, name=''):
     if seasons:
         if season not in seasons:
             return True
-        # « Titre S2 - 08 » : la bonne saison, mais un autre épisode (au-delà de 100, numéro absolu).
+        # « Titre S2 - 08 » : la bonne saison, mais un autre épisode. Un grand numéro peut compter depuis
+        # le début de la série (« Titre S3 - 38 » pour S3E1), plus d'une saison habituelle (24 épisodes).
         numbers = _anime_numbers(name)
-        return bool(numbers and episode is not None and numbers[1] < 100
+        return bool(numbers and episode is not None and numbers[1] < (100 if season == 1 else 25)
                     and not numbers[0] <= episode <= numbers[1])
     numbers = _anime_numbers(name)
     if numbers is None or episode is None:

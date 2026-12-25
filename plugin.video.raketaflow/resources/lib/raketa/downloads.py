@@ -980,6 +980,7 @@ class Worker(object):
             kodi.notify(T(33066) % job.get('title', ''), ms=5000)
             kodi.log('Téléchargé : %s (%d Mo)' % (path, size // (1024 * 1024)))
             return
-        if dead:                             # liens morts : « Réessayer » en cherche d'autres
+        # Liens morts : « Réessayer » en cherche d'autres. Box sans internet : rien ne dit qu'ils le sont.
+        if dead and not player._offline():
             player.source_cache().put(key, {'ranked': []})
         store().carry_on(key, state=FAILED, error=last_error[:120] or T(33065))

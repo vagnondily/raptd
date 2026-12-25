@@ -402,7 +402,8 @@ class Service(object):
             'erreur' if error else 'fin' if finished else 'arrêt', session.position, session.total,
             ', saut vers %d s' % jump if jump is not None else '', ', réseau figé' if stalled else ''))
         if stuck or stall.interrupted(finished, error, session.position, session.total, stalled,
-                                      session.info.get('runtime') or 0):
+                                      # (la durée d'une série sur TMDB est celle d'un épisode type)
+                                      0 if session.info.get('kind') == 'episode' else session.info.get('runtime') or 0):
             # Coupure (pas la vraie fin, pas Retour) : position gardée, pas « vu », et la même vidéo
             # repart au même endroit.
             kodi.log('Lecture coupée à %ds/%ds%s' % (session.position, session.total,
@@ -450,7 +451,7 @@ class Service(object):
             return                       # direct : pas de position
         now = time.time()
         target = max(0.0, min(self.freeze.from_here(current, now) + seconds, total - 1))
-        self.freeze.sought(target, now)
+        self.freeze.aim(target, now)
         self.player.seekTime(target)
 
     def _relaunch_after_cut(self, session, dead=False, suspect=''):
@@ -842,6 +843,8 @@ class Service(object):
         affichée dans les commandes du lecteur. Beaucoup trop courte (extrait, bande-annonce, faux) :
         Raketa Flow le dit et propose une autre source (choisie seule si c'est flagrant)."""
         from . import sources
+        if session.is_episode and str(session.info.get('season')) == '0':
+            return                           # épisode spécial : souvent très court, c'est normal
         verdict = sources.duration_verdict(session.total, session.info.get('runtime'), session.info.get('kind'))
         if verdict == 'ok':
             kodi.HOME.setProperty(player.SOURCE_CHECK, T(33328))
@@ -1260,8 +1263,9 @@ class Service(object):
                     except InterruptedError:         # une vidéo a démarré : on réessaiera
                         guide_next = time.time() + 600
                 try:
-                    from . import providers
-                    providers.refresh_lists_if_due()     # listes Trakt / TV Time : une fois par jour
+                    from . import platlists, providers
+                    providers.refresh_lists_if_due(busy)     # listes Trakt / TV Time : une fois par jour
+                    platlists.refresh_due()                  # plateforme affichée : son choix de listes
                 except Exception as error:
                     kodi.log('Listes Trakt : %s' % error, xbmc.LOGWARNING)
                 if listing.refresh_one():

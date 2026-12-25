@@ -1397,9 +1397,10 @@ def _play_queue_head():
 _PREVIEWS = []          # bande-annonce de la recherche en cours (arrêtée même si la recherche plante)
 
 
-def play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=None):
+def play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=None, skip_link=None):
     """Lecture en un clic ; l'écran de chargement est toujours retiré, même en cas d'erreur.
-    resume_at : déjà choisi (reprendre ou non) : la question n'est pas reposée."""
+    resume_at : déjà choisi (reprendre ou non) : la question n'est pas reposée.
+    skip_link : lien retenu qui vient d'échouer : pas réessayé dans la foulée."""
     if not new_launch(clicked=True):
         kodi.log('Retour avant le lancement : rien ne part')
         release_click()
@@ -1410,7 +1411,7 @@ def play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=No
         if params.get('a') == 'page_play':
             params = _page_target(params)
         if params is not None:
-            _play_work(handle, params, kodi_resume_flag, manual, resume_at)
+            _play_work(handle, params, kodi_resume_flag, manual, resume_at, skip_link)
         else:
             _fail(handle, T(32307))
     finally:
@@ -1437,7 +1438,7 @@ def _page_target(params):
     return dict(parse_qsl(urlsplit(buttons[0]['url']).query)) if buttons else None
 
 
-def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=None):
+def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=None, skip_link=None):
     """Point d'entrée « a=play » : un film ou un épisode demandé depuis le catalogue."""
     work, work_info = work_from_params(params)
     if params.get('air') and not manual:
@@ -1500,6 +1501,8 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
         if shared:
             remembered, remembered_info = shared['path'], shared['info']
     tried = None
+    if remembered and skip_link and remembered == skip_link:
+        tried, remembered = remembered, None       # trop lent à l'instant : la recherche, sans le refaire
     if remembered and source_id(dict(remembered_info, path=remembered)) in bad_sources(key):
         # Signalé « Mauvaise source » (ici ou sur une autre box) : jamais relancé tout seul.
         kodi.log('%s : lien retenu signalé mauvais, recherche' % work.title)
@@ -3011,7 +3014,8 @@ def _play_behind(params, auto=False, player=None, sleep=None, go=False):
             return
         if not outcome.get('slow'):
             _forget_instant(key, instant)
-        play_work(-1, params, resume_at=resume_at)   # lien mémorisé mort : recherche normale, sans reposer la question
+        # lien mémorisé mort ou trop lent : recherche normale, sans reposer la question ni le réessayer
+        play_work(-1, params, resume_at=resume_at, skip_link=instant.get('path'))
         return
     outcome = {}
     if not play_candidates(-1, ranked, work_info, resume_at, stop_first=True, report=outcome):

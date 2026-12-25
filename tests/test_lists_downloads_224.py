@@ -503,7 +503,7 @@ def test_trakt_lists_are_checked_after_a_clock_in_the_future(box, monkeypatch):
     monkeypatch.setattr(providers, 'trakt_store', lambda: types.SimpleNamespace(
         all=lambda: {'lists/1': {}}, get=lambda key: {'refreshed': refreshed[0]}))
     monkeypatch.setattr(providers, 'refresh_row', lambda: None)
-    monkeypatch.setattr(providers, 'refresh_lists', lambda: True)
+    monkeypatch.setattr(providers, 'refresh_lists', lambda **k: True)
     assert providers.refresh_lists_if_due()
     refreshed[0] = time.time() - 60
     assert not providers.refresh_lists_if_due()

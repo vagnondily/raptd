@@ -89,6 +89,11 @@ def empty_ids():
 def reread_empty():
     """La connexion est revenue : les rangées vides qui ne sont pas du catalogue (plateforme, liste Trakt,
     « Pour toi »…) changent d'adresse, Kodi les relit. Celles du catalogue : perf.revive_rows."""
+    try:
+        from . import platlists
+        platlists.forget_failures()               # sinon la relecture ne redemandait rien à Trakt
+    except Exception as error:
+        kodi.log('Listes Trakt : %s' % error)
     stamp = str(int(time.time()))
     count = 0
     for n in range(1, SKIN_ROWS + 1):

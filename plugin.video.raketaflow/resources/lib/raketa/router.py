@@ -298,8 +298,8 @@ def list_platform(handle, params, widget):
         path = vstream.url(site='cTrakt', function='getTrakt', siteUrl=providers.trakt_items_path(info, kind),
                            sCat='2' if kind == 'show' else '1')
         entries, _, next_page = listing.fetch_pages(path, PLATFORM_PAGES if widget else 1, True, anime)
-        if entries:
-            break
+        if entries or path in listing.failed:
+            break                    # (Trakt ne répond pas : inutile d'essayer deux autres listes)
     if entries and not widget:
         # Tuile « Plus… » de la rangée : la même liste, mais en entier (défilement continu).
         list_path(handle, path, False, {'an': '1' if anime else '', 'pages': PLATFORM_PAGES})

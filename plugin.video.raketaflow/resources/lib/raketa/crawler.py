@@ -23,6 +23,9 @@ NEAR_WAIT = 10           # s laissées au site de l'épisode précédent avant d
 QUICK_BUDGET = 3         # s : une source idéale (1re langue, bonne qualité, hébergeur fiable) suffit
 
 
+_SUBTITLE = re.compile(r'\s*:\s*|\s+[-\u2013]\s+')      # « Titre : sous-titre », « Titre - sous-titre »
+
+
 class Work(object):
     """L'œuvre à lire : un film ou un épisode."""
 
@@ -51,11 +54,12 @@ class Work(object):
 
     def searches(self):
         """(titre, catégorie) à demander, dans l'ordre, tant qu'aucun lien n'est trouvé : le titre
-        complet, puis sans son sous-titre (« Demon Slayer: Kimetsu no Yaiba » → « Demon Slayer »), car
-        vStream écarte lui-même les résultats qui n'ont pas presque tous les mots demandés."""
+        complet, puis, pour un animé, sans son sous-titre (« Demon Slayer: Kimetsu no Yaiba » → « Demon
+        Slayer »), car vStream écarte lui-même les résultats qui n'ont pas presque tous les mots demandés.
+        (Pas pour les autres : « The Walking Dead : Daryl Dixon » n'est pas « The Walking Dead ».)"""
         titles = [self.title]
-        short = re.split(r'\s*:\s*|\s+[-\u2013]\s+', self.title or '')[0].strip()
-        if short != self.title and len(re.sub(r'[^A-Za-z]', '', textmatch.fold(short))) >= 4:
+        short = _SUBTITLE.split(self.title or '')[0].strip()
+        if self.is_episode and self.anime and short != self.title and len(re.sub(r'[^A-Za-z]', '', textmatch.fold(short))) >= 4:
             titles.append(short)
         return [(title, cat) for title in titles for cat in self.search_cats()]
 
@@ -78,6 +82,20 @@ def _season_episode(item):
     if episode is None and str(params.get('sEpisode', '')).isdigit():
         episode = int(params['sEpisode'])
     return season, episode
+
+
+def _only_the_short_title(work, label):
+    """Le site n'a écrit que le début du titre (« Avatar » pour « Avatar : De feu et de cendres », « NCIS »
+    pour « NCIS : Los Angeles ») : c'est souvent une autre œuvre."""
+    parts = _SUBTITLE.split(work.title or '')
+    if len(parts) < 2:
+        return False
+    words = set(textmatch.title_words(parts[-1])) - set(textmatch.title_words(parts[0]))
+    if not words or 2 * len(words & set(textmatch.title_words(label))) >= len(words):
+        return False
+    # Film numéroté (« Rocky III : L'Œil du tigre » / « Rocky 3 ») : le numéro suffit.
+    return work.is_episode or not (textmatch.title_numbers(work.title)
+                                   and textmatch.title_numbers(work.title) == textmatch.title_numbers(label))
 
 
 def pick_results(work, items, prefs=None, near=None):
@@ -103,6 +121,14 @@ def pick_results(work, items, prefs=None, near=None):
         theirs = str(params.get('sTmdbId') or '')
         if str(work.tmdb or '').isdigit() and theirs.isdigit() and int(theirs) and theirs != str(work.tmdb):
             continue          # même titre, autre œuvre : « One Piece » (animé, ou série avec acteurs)
+        same = theirs.isdigit() and int(theirs) and theirs == str(work.tmdb or '')
+        if not same and _only_the_short_title(work, label):
+            # Gardé seulement si l'année confirme ; pour un animé, si elle ne dit pas le contraire.
+            close = bool(work.year and year and abs(year - work.year) <= 1)
+            if not close and not (work.is_episode and work.anime and not (work.year and year)):
+                continue
+        if work.anime and not work.is_episode and any(n is not None for n in _season_episode(item)):
+            continue          # film d'animation cherché aussi chez les animés : pas un épisode de la série
         season_ok = 0
         if work.is_episode:
             season, _ = _season_episode(item)
@@ -174,6 +200,8 @@ class Explorer(object):
                 child['params'] = params
                 label = child.get('label', '')
                 if vstream.is_hoster(params):
+                    if self.work.anime and not self.work.is_episode and _season_episode(child)[1] is not None:
+                        continue              # un épisode, pas le film
                     if self.work.is_episode and not episode_ok:
                         season, episode = _season_episode(child)
                         if episode != self.work.episode or (season is not None and season != self.work.season):
@@ -181,6 +209,8 @@ class Explorer(object):
                     self._add(child, context, result_rank, depth, order)
                     continue
                 if not child.get('folder') or depth + 1 > MAX_DEPTH:
+                    continue
+                if self.work.anime and not self.work.is_episode and _season_episode(child)[1] is not None:
                     continue
                 if vstream.is_navigation(label) \
                         and textmatch.title_similarity(self.work.title, label) < MIN_SIMILARITY:
@@ -247,9 +277,9 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
         return finished.is_set() or should_stop()
 
     explorer = Explorer(work, lister, over)
-    results, known, begun = [], set(), clock()
+    results, known, begun, ranked = [], set(), clock(), []
     for title, cat in work.searches():
-        if should_stop() or (title != work.title and clock() - begun > hard_budget):
+        if should_stop() or (results and clock() - begun > hard_budget) or (ranked and title != work.title):
             break
         progress(texts[0] % title, 5)
         try:
@@ -265,11 +295,23 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
         results += fresh
         _explore_all(fresh, explorer, prefs, near, over, should_stop, progress, parallel, texts,
                      soft_budget, hard_budget, clock, sleep, quick_budget)
-        if sources.rank(list(explorer.found), prefs)[0]:
+        ranked = sources.rank(list(explorer.found), prefs)[0]
+        if _enough(work, ranked, prefs, near):
             break                 # sinon : autre catégorie (animé rangé ailleurs), puis titre court
     finished.set()
     ranked, dropped = sources.rank(list(explorer.found), prefs)
     return ranked, results, dropped
+
+
+def _enough(work, ranked, prefs, near):
+    """Faut-il aussi demander l'autre catégorie ? Les sites d'animés passent les premiers et n'ont souvent que
+    des versions sous-titrées ; la version française est chez les sites de séries, comme parfois le site
+    de l'épisode précédent."""
+    if not ranked or not work.anime:
+        return bool(ranked)
+    if near and near.get('site'):
+        return any(linkpref.same_site(c.get('site'), near) and not linkpref.other_language(c, near) for c in ranked)
+    return not ranked[0]['foreign']
 
 
 def _explore_all(results, explorer, prefs, near, over, should_stop, progress, parallel, texts,

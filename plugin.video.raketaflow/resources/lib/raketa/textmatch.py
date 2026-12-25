@@ -80,6 +80,23 @@ def _numbered_subtitle(a, b):
     return len(wa) >= 3 and wa == wb and not last_a and not last_b
 
 
+def _after_the_number(plain, numbered):
+    """« Le Retour du Jedi » et « Star Wars : Episode VI - Le Retour du Jedi » : le site a écrit la saga
+    devant. (« Rocky » et « Rocky 2 » : le titre est avant le numéro, c'est un autre film.)"""
+    a, b = plain.split(), numbered.split()
+    spots = [i for i, w in enumerate(b) if w.isdigit()]
+    return len(a) >= 2 and bool(spots) and not any(w.isdigit() for w in a) and b[spots[-1] + 1:] == a
+
+
+def title_words(text):
+    """Mots d'un titre, sans année ni mots techniques."""
+    return _alike(core_title(text)).split()
+
+
+def title_numbers(text):
+    return _numbers(text)
+
+
 def find_year(text, title=''):
     """Année écrite dans un libellé. title : œuvre cherchée, dont l'année fait partie du titre
     (« Blade Runner 2049 », « 2012 ») ne compte pas."""
@@ -105,6 +122,8 @@ def title_similarity(wanted, candidate, numbers=False):
         if na != nb:
             if na and nb:
                 return 0.0
+            if _after_the_number(a, b) or _after_the_number(b, a):
+                return _plain_similarity(a, b)
             return 0.9 if _numbered_subtitle(a, b) else min(0.5, _plain_similarity(a, b))
     return _plain_similarity(a, b)
 

@@ -434,7 +434,8 @@ def open_page(key, name=''):
         home.setProperty(PREFIX + 'origin', came_from if came_from in ('home', 'lists') else 'lists')
         before = ''
     # Retour depuis une liste : la page de la plateforme où on l'a choisie.
-    home.setProperty(PREFIX + 'parent', before if platform(before) and key.startswith('trakt:') else '')
+    if before != key:                          # (même tuile choisie deux fois : la page d'où l'on vient reste)
+        home.setProperty(PREFIX + 'parent', before if platform(before) and key.startswith('trakt:') else '')
     home.setProperty(PREFIX + 'key', key)
     _set_rows(title, rows, copy=True)
     # Comme un clic sur une rubrique du menu (tools/gen_sections.py, section_actions).
@@ -613,8 +614,9 @@ def remove_trakt_list(path):
         refresh_row()
 
 
-def refresh_lists(now=None, resolve_one=None, resolve_many=None):
-    """Nom et nombre de titres de chaque liste, et nouvelles listes des profils suivis.
+def refresh_lists(now=None, resolve_one=None, resolve_many=None, should_stop=lambda: False):
+    """Nom et nombre de titres de chaque liste, et nouvelles listes des profils suivis. S'arrête si une vidéo
+    démarre ou si Trakt ne répond plus : la suite dans une heure.
 
     Renvoie True si la rangée « Plateformes » doit être relue."""
     now = time.time() if now is None else now
@@ -623,18 +625,24 @@ def refresh_lists(now=None, resolve_one=None, resolve_many=None):
     lists = trakt_store()
     data = lists.all()
     before = set(data)
-    changed = False
-    for key, item in list(data.items()):
-        if key == _META or not isinstance(item, dict):
+    changed, fresh, silent, stopped = False, set(), 0, False
+    # Les profils d'abord : leur réponse donne déjà le nom et le nombre de titres de toutes leurs listes.
+    for key, item in sorted(data.items(), key=lambda pair: not (pair[1] or {}).get('profile')):
+        if key == _META or not isinstance(item, dict) or 'lists/%s' % item.get('id') in fresh:
             continue
+        if should_stop() or silent >= 3:
+            stopped = True
+            break
         if item.get('profile'):
             found = resolve_many(key)
             if found is None:
+                silent += 1
                 continue
             skip = set(item.get('skip') or [])
             for n, info in enumerate(found):
                 if info['id'] in skip:
                     continue
+                fresh.add('lists/%s' % info['id'])
                 if _store_list(data, info, origin=key, when=now + n / 1000.0):
                     changed = True
             item['checked'] = now
@@ -643,16 +651,18 @@ def refresh_lists(now=None, resolve_one=None, resolve_many=None):
             continue
         info = resolve_one('lists/%s' % item['id'])
         if info is None:
+            silent += 1
             continue
+        silent = 0
         if (info.get('name') and info['name'] != item.get('name')) or info.get('count') != item.get('count'):
             changed = True
         item.update(name=info.get('name') or item.get('name'), count=info.get('count', 0), checked=now)
-    data[_META] = {'refreshed': now}
+    data[_META] = {'refreshed': now - REFRESH_EVERY + 3600 if stopped else now}
     lists.merge(data, new_keys=(set(data) - before) | {_META})
     return changed
 
 
-def refresh_lists_if_due():
+def refresh_lists_if_due(should_stop=lambda: False):
     """Une fois par jour, au repos (service) : listes et profils Trakt vérifiés."""
     lists = trakt_store()
     if not any(key != _META for key in lists.all()):
@@ -660,7 +670,7 @@ def refresh_lists_if_due():
     ago = time.time() - float((lists.get(_META) or {}).get('refreshed') or 0)
     if -60 < ago < REFRESH_EVERY:        # (date future : l'horloge de la box était en avance)
         return False
-    if refresh_lists():
+    if refresh_lists(should_stop=should_stop):
         refresh_row()
         return True
     return False

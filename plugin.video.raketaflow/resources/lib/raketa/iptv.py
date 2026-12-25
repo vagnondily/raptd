@@ -50,6 +50,8 @@ def parse_m3u(text, source_name=''):
         if line.startswith('#EXTINF'):
             head, name = split_extinf(line)
             attrs = dict(_ATTR.findall(head))
+            if current is not None:
+                extras = []                  # la chaîne d'avant n'a pas d'adresse : ses options partent avec elle
             current = {'name': name.strip() or attrs.get('tvg-name', ''), 'attrs': attrs, 'source': source_name}
             # (extras n'est pas vidé ici : certaines listes mettent leurs #KODIPROP avant #EXTINF, comme
             # IPTV Simple l'accepte ; il l'est après chaque adresse)
@@ -64,6 +66,8 @@ def parse_m3u(text, source_name=''):
             current['extras'] = extras
             channels.append(current)
             current, extras = None, []
+        else:
+            extras = []                      # adresse sans #EXTINF (secours de la chaîne d'avant) : ignorée
     return channels
 
 
@@ -452,7 +456,8 @@ def _better(a, b):
 
 def select(channels, min_height=0, keep_unknown=True, dedupe=True, keep_failed=False):
     """Garde les chaînes qui marchent, assez nettes, sans doublon. Un direct officiel sur YouTube reste
-    toujours, et passe devant les autres adresses de la même chaîne."""
+    toujours, et passe devant les autres adresses de la même chaîne ; sauf s'il n'émet qu'à certaines
+    heures et qu'une autre adresse vient de marcher."""
     kept = []
     for channel in channels:
         if official(channel):
@@ -470,22 +475,32 @@ def select(channels, min_height=0, keep_unknown=True, dedupe=True, keep_failed=F
         return kept
     # Même nom = même chaîne, sauf deux pays différents connus (TVM Madagascar / TVM Malte) ;
     # une version sans pays rejoint celle du même nom.
-    groups, by_name = [], {}
+    groups, by_name, by_id = [], {}, {}
     for channel in kept:
         name = channel_key(channel['name']) or channel['url']
         country = channel_country(channel)
         group = next((g for g in by_name.get(name, ())
                       if not country or not g['country'] or g['country'] == country), None)
+        base = channel.get('attrs', {}).get('tvg-id', '').split('@')[0].strip().lower()
+        if group is None and base:
+            # Direct officiel sous un autre nom (« MBS TV » / « MBS (720p) ») : même identifiant tvg-id.
+            group = next((g for g in by_id.get(base, ()) if official(channel) or official(g['channel'])), None)
         if group is not None and official(channel) and official(group['channel']):
             group = None                      # deux directs officiels du même nom : les deux restent
         if group is None:
             group = {'country': country, 'channel': channel}
             groups.append(group)
             by_name.setdefault(name, []).append(group)
+            if base:
+                by_id.setdefault(base, []).append(group)
             continue
         group['country'] = group['country'] or country
         if official(channel) or official(group['channel']):
-            group['channel'] = channel if official(channel) else group['channel']
+            live, other = (channel, group['channel']) if official(channel) else (group['channel'], channel)
+            probe = other.get('probe') or {}
+            works = probe.get('ok') and probe.get('kind') != 'untested'
+            sometimes = live.get('attrs', {}).get('raketa-live') == 'sometimes'
+            group['channel'] = other if works and sometimes else live
             continue
         kept_country = channel_country(group['channel'])
         if country and not kept_country:

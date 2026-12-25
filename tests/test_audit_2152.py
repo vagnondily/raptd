@@ -289,7 +289,8 @@ def test_torrent_loop_stops_without_trying_the_next_after_back(home, monkeypatch
 def test_resume_question_is_not_asked_twice():
     text = open(os.path.join(LIB, 'player.py'), encoding='utf-8').read()
     assert 'play_work(-1, params, resume_at=resume_at)' in text
-    assert re.search(r'def _play_work\(handle, params, kodi_resume_flag=False, manual=False, resume_at=None\)', text)
+    assert re.search(r'def _play_work\(handle, params, kodi_resume_flag=False, manual=False, resume_at=None, '
+                     r'skip_link=None\)', text)
 
 
 # --- Extension TV étrangère : pas éteinte pour des échecs anciens ---------------------------

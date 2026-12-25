@@ -78,7 +78,7 @@ def test_the_trailer_is_stopped_when_the_search_fails(monkeypatch):
         def stop(self, wait=True):
             stopped.append(wait)
 
-    def search_that_fails(handle, params, flag, manual, resume_at=None):
+    def search_that_fails(handle, params, flag, manual, resume_at=None, skip_link=None):
         player._PREVIEWS.append(_Preview())          # la bande-annonce est déjà partie
         raise TypeError("'NoneType' object is not callable")
     monkeypatch.setattr(player, '_play_work', search_that_fails)

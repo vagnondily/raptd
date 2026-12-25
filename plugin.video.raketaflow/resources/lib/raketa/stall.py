@@ -40,9 +40,15 @@ class FreezeWatch(object):
     def sought(self, target, now):
         """Avance, retour ou reprise : la vidéo saute à target (s). (Kodi recale aussi le son et
         l'image en « sautant » là où il est déjà : ce n'est pas une avance.)"""
-        if self.last is not None and abs(float(target or 0) - self.last) < 3:
-            return
-        self.jump, self.jump_played = (float(target or 0), now), 0.0
+        target = float(target or 0)
+        if self.last is not None and abs(target - self.last) < 3 and not (
+                self.jump and abs(self.jump[0] - target) >= 3):
+            return                       # (−10 s puis +10 s ramène ici : l'ancien saut ne compte plus)
+        self.aim(target, now)
+
+    def aim(self, target, now):
+        """Saut demandé par Raketa Flow (boutons ±10 s) : toujours retenu, même s'il ramène où l'on était."""
+        self.jump, self.jump_played = (float(target), now), 0.0
         self.since, self.state = now, ''
         self.track = []
 
@@ -116,14 +122,16 @@ def interrupted(finished, error, position, total, stalled, runtime=0):
 
     Kodi annonce une simple « fin » quand un lien lâche au milieu, souvent sans image figée avant :
     l'épisode était alors noté « vu », sa position perdue, et le suivant démarrait. runtime (minutes,
-    TMDB) : une durée mal annoncée par l'hébergeur ne fait pas prendre la vraie fin pour une coupure."""
+    TMDB, films) : une durée très exagérée par l'hébergeur ne fait pas prendre la vraie fin pour une
+    coupure. Seulement dans ce cas : un lien qui lâche dans le dernier quart d'heure reste une coupure."""
     if not finished and not error:
         return False                 # Retour
     if error and stalled:
         return True
     if not total or position >= total - EARLY_END:
         return False
-    if finished and runtime and position >= float(runtime) * 60 * 0.85:
+    expected = float(runtime or 0) * 60
+    if finished and expected and total > expected * 1.25 and abs(position - expected) <= expected * 0.05:
         return False
     return True
 

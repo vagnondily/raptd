@@ -269,7 +269,7 @@ def test_the_page_never_shows_nor_opens_the_lists_of_the_title_before():
 
 def test_the_page_of_a_series_from_elsewhere_always_has_a_button():
     buttons = _control(_page(), '100')
-    close = [c for c in buttons.findall('control') if c.get('id') == '12'][0]
+    close = [c for c in buttons.findall('control') if c.get('id') == '24'][0]
     assert close.find('onclick').text == 'Dialog.Close(movieinformation)'
     assert close.find('pulseonselect').text == 'false' and close.find('label').text == '$LOCALIZE[31336]'
     for kind in ('tvshow', 'season'):

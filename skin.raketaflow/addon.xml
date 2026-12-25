@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="skin.raketaflow" name="Raketa Flow" version="2.24.0" provider-name="Raketa Flow">
+<addon id="skin.raketaflow" name="Raketa Flow" version="2.24.1" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
     <!-- Version minimale basse, jamais celle de la version publiée : pendant une mise à jour, Kodi
@@ -12,11 +12,9 @@
     <res width="1920" height="1080" aspect="16:9" default="true" folder="1080i" />
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.24.0 :
-• Plateformes en premier dans « Mes listes » et en 4e rangée de l'accueil ; Retour remonte page par page.
-• Page d'un titre : plus de saisons ni de suggestions du titre d'avant pendant le chargement.
-• Boutons ±10 s exacts ; guide TV : menu de côté avec de vrais boutons.
-• Chinois, japonais, arabe, hébreu : jeu de polices en plus (réglages de l'apparence).
+    <news>2.24.1 :
+• Page d'un titre : le bouton « Fermer » ferme la page (il ouvrait « Choisir une image »).
+2.24.0 : plateformes en premier dans « Mes listes » et en 4e rangée de l'accueil ; Retour remonte page par page ; page d'un titre sans saisons du titre d'avant ; boutons ±10 s exacts ; vrais boutons dans le menu du guide TV ; jeu de polices pour le chinois, le japonais, l'arabe et l'hébreu.
 2.23.1 : chargement refait en atome autour du logo ; menu de l'appui long court et rangé ; bouton « Passer l'intro » au-dessus de la barre de temps ; coins arrondis partout.
 2.23.0 : rangée « Nouveaux épisodes » et cloche sur les affiches ; distribution sur la page d'un titre et films d'un acteur ; Retour pendant le chargement d'un dossier ramène où tu étais ; l'accueil se refait bien après une mise à jour automatique (plus de rangées « @… ») ; la petite fenêtre « Démarrage du gestionnaire… » de la TV ne clignote plus.
 2.22.0 : chaque page s’ouvre au premier titre ; barre d’avancement dans « Continuer à regarder » ; écran de chargement dès le clic et dans sa propre fenêtre (l'accueil ne réapparaît plus pendant l'ouverture), Retour toujours pris en compte ; marqueurs en petites icônes sans texte ; rangée « Mes séries en cours » ; épisodes pas encore sortis annoncés ; box sans Internet dite clairement ; pastilles vraiment arrondies. 2.21.1 : mode tactile (téléphone) : la grille des chaînes TV ne passe plus sous la barre de gauche (le cadre de la chaîne choisie était coupé). 2.21.0 : version alignée sur l'extension (torrents sur TV LG). 2.20.1 : les touches de couleur attendent la fermeture de la page d'un titre avant d'ouvrir une rubrique. 2.20.0 : TV LG : rangées pour la Magic Remote (pointer une affiche la choisit, molette entre les rangées), réglage dans l'apparence ; touches de couleur. 2.19.0 : version accordée à l'extension (TV LG : modules de la TV publiés pour Kodi 21 sur webOS). 2.18.7 : même version que l'extension (partage entre box qui ne se perd plus après une mise à jour). 2.18.6 : même version que l'extension (journal et analyse des chaînes). 2.18.5 : titres des rangées et de la page d'un titre lancés sans la question « Reprendre ? » de Kodi ; écran d'ouverture qui attend le choix du profil. 2.18.4 : audit, 29 défauts corrigés. Lecture : Retour pendant un torrent reconnu, vStream cherché quand les torrents sont sous ta qualité minimale, la source qui jouait gardée en baissant la qualité, reconnexion d’un torrent sans faux « réseau revenu », lien retenu qui respecte tes réglages actuels, bons numéros d’épisodes des animés. Bande-annonce de la page : vidéo en cours arrêtée proprement avant, Retour l’arrête, plus de bande-annonce qui part en retard derrière la page, barre « Volume » qui revient. Débit : mesure arrêtée avec l’écran, dernière bonne mesure gardée. TV : guide allégé gardé si le guide est injoignable, TVM Madagascar plus remplacée par un homonyme. Mode tactile utilisable avec une télécommande. Service arrêté avec Kodi, mise à jour qui remet l’ancienne extension en cas d’erreur. Détail : docs/AUDIT-2.18.4.md

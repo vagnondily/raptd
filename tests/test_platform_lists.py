@@ -13,7 +13,10 @@ from test_player_features import _fake_kodi_modules  # noqa: E402
 
 _fake_kodi_modules()
 import gen_sections  # noqa: E402
+from test_french_and_rows_222 import home  # noqa: E402,F401
 from raketa import lists, platlists, providers  # noqa: E402
+
+FIXTURES = (home,)
 
 
 def _rows(key):
@@ -32,8 +35,8 @@ def test_my_lists_opens_on_the_platforms():
 
 
 def test_platforms_are_on_the_home_page_too():
-    home = _rows('home')
-    assert any('a=providers' in r[1] for r in home[:4]) and len(home) <= gen_sections.ROWS
+    first = _rows('home')
+    assert any('a=providers' in r[1] for r in first[:4]) and len(first) <= gen_sections.ROWS
 
 
 def test_a_platform_page_starts_with_its_trakt_lists(monkeypatch):
@@ -81,7 +84,7 @@ def _answers():
                 {'list': item(22, 'Netflix courte', 3, 999)}, {'list': item(23, 'Sans rapport', 80, 500)}]}
 
 
-def test_lists_are_found_ranked_and_kept_one_day(monkeypatch, tmp_path):
+def test_lists_are_found_ranked_and_kept_one_day(monkeypatch, tmp_path, home):
     from raketa import store
     data = store.JsonDict(str(tmp_path / 'p.json'))
     monkeypatch.setattr(providers, 'trakt_lists', lambda: [])
@@ -102,10 +105,15 @@ def test_lists_are_found_ranked_and_kept_one_day(monkeypatch, tmp_path):
     # Trakt muet le lendemain : le dernier choix reste, et on ne redemande pas à chaque rangée
     down = lambda *a, **k: asked.append('x') and None               # noqa: E731
     later = now + 25 * 3600
-    assert [i['id'] for i in platlists.lists_of('netflix', now=later, api=down, profile=down, data=data)] == ['7', '9', '21', '20']
+    keep = ['7', '9', '21', '20']
     count = len(asked)
-    platlists.lists_of('netflix', now=later + 60, api=down, profile=down, data=data)
-    assert len(asked) == count
+    assert [i['id'] for i in platlists.lists_of('netflix', now=later, api=down, profile=down, data=data)] == keep
+    assert len(asked) == count                                      # affichées tout de suite ; le service relira
+    assert platlists.refresh_due(api=down, profile=down, data=data, now=later) and len(asked) > count
+    assert not platlists.refresh_due(api=down, profile=down, data=data, now=later)
+    count = len(asked)
+    assert [i['id'] for i in platlists.lists_of('netflix', now=later + 60, api=down, profile=down, data=data)] == keep
+    assert not platlists.refresh_due(api=down, profile=down, data=data, now=later + 60) and len(asked) == count
     assert platlists.lists_of('inconnu') == []
 
 

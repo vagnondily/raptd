@@ -156,8 +156,9 @@
             <visible>String.IsEmpty(ListItem.Property(raketa.q)) + !String.IsEmpty(ListItem.Trailer)</visible>
           </control>
           <!-- Série ou saison venue d'ailleurs : aucun des boutons au-dessus n'est là, et sans rien à
-               choisir les flèches ne faisaient plus rien (saisons hors d'atteinte). -->
-          <control type="button" id="12">
+               choisir les flèches ne faisaient plus rien (saisons hors d'atteinte). Numéro 24 : Kodi garde
+               de 3 à 15 pour ses propres boutons (12 ouvrait « Choisir une image »). -->
+          <control type="button" id="24">
             <width>300</width><height>80</height>
             <label>$LOCALIZE[31336]</label><align>center</align><textoffsetx>10</textoffsetx>
             <pulseonselect>false</pulseonselect>

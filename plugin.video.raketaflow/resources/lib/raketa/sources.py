@@ -173,8 +173,11 @@ def analyse(label, params=None, context='', title=''):
         hdr, audio = hdr or hdr_around, audio or audio_around
     lang = (textmatch.detect_lang(params.get('sLang', '')) or textmatch.detect_lang(own)
             or textmatch.detect_lang(around))
-    return {'height': height, 'cam': cam, 'lang': lang, 'host': real_host(params, label), 'hdr': hdr,
-            'audio': audio}
+    found = {'height': height, 'cam': cam, 'lang': lang, 'host': real_host(params, label), 'hdr': hdr,
+             'audio': audio}
+    if (params.get('sHosterIdentifier') or '').lower() in DEBRIDERS:
+        found['unlocked'] = True             # compte premium réglé dans vStream : ce lien passe par lui
+    return found
 
 
 def _host_matches(host, names):
@@ -194,7 +197,7 @@ def rank(candidates, prefs):
             dropped += 1
             continue
         premium = bool(prefs.debrid_names) and debrid.host_name(cand) in prefs.debrid_names
-        if _host_matches(cand.get('host', ''), prefs.avoid_hosts) and not premium:
+        if _host_matches(cand.get('host', ''), prefs.avoid_hosts) and not premium and not cand.get('unlocked'):
             dropped += 1
             continue
         height = cand.get('height') or UNKNOWN_HEIGHT
