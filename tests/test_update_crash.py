@@ -268,7 +268,7 @@ def test_the_question_now_says_everything_is_already_applied(monkeypatch):
     asked, shown, applied = [], [], []
 
     class _Dialog(object):
-        answers = [True, False]                          # « Nouveautés » (Oui) puis « OK » (Non)
+        answers = [True]                                 # « Nouveautés » (Oui)
 
         def yesno(self, heading, message, nolabel='', yeslabel='', defaultbutton=None):
             asked.append((message, nolabel, yeslabel))
@@ -282,6 +282,7 @@ def test_the_question_now_says_everything_is_already_applied(monkeypatch):
     monkeypatch.setattr(updater, 'T', lambda n: '<%d>' % n + (' %s → %s' if n == 33435 else ''))
     assert updater.ask_restart() is True
     assert asked[0] == ('<33435> 2.17.1 → 2.17.2', '<33437>', '<33219>')       # OK = Non : Retour ferme
+    assert len(asked) == 1                           # (2.24) la question ne revient pas après les nouveautés
     assert shown == ['2.17.2 : écran noir réparé.'] and applied == [False]
 
 

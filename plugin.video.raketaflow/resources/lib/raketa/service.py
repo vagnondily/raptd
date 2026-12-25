@@ -1104,7 +1104,8 @@ class Service(object):
             kodi.log('Saga indisponible : %s' % error, xbmc.LOGWARNING)
             following = None
         if following:
-            session.recos = [dict(following, label=T(32390) % following.get('title', ''),
+            session.recos = [dict(following, name=following.get('title', ''),
+                                  label=T(32390) % following.get('title', ''),
                                   title=T(32390) % following.get('title', ''))] + \
                 [e for e in session.recos if str(e.get('tmdb')) != str(following.get('tmdb'))]
 
@@ -1124,10 +1125,22 @@ class Service(object):
         choice = screen.result
         del screen
         if isinstance(choice, dict) and choice.get('path'):
-            if choice.get('folder'):
-                xbmc.executebuiltin('ActivateWindow(Videos,"%s",return)' % choice['path'])
-            else:
-                xbmc.executebuiltin('RunPlugin(%s)' % choice['path'])
+            self._open_choice(choice, entries)
+
+    @staticmethod
+    def _open_choice(choice, entries):
+        """Suggestion choisie en fin de vidéo : sa page, comme partout ailleurs. Une série s'ouvrait en
+        simple dossier « Saison 1 », et un film partait sans passer par sa page."""
+        from . import titlepage
+        entry = next((e for e in entries if e.get('path') == choice['path']), {})
+        # (« La suite : … » n'est que le texte de la tuile : la page garde le vrai titre)
+        page = titlepage.page_path(dict(entry, title=entry.get('name') or entry.get('title')))
+        if page and (choice.get('folder') or not xbmc.getCondVisibility(titlepage.CLICK_PLAY)):
+            xbmc.executebuiltin('RunPlugin(%s)' % page)
+        elif choice.get('folder'):
+            xbmc.executebuiltin('ActivateWindow(Videos,"%s",return)' % choice['path'])
+        else:
+            xbmc.executebuiltin('RunPlugin(%s)' % choice['path'])
 
     # --- Boucle principale -------------------------------------------------------------------
 

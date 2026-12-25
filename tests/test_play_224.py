@@ -154,3 +154,34 @@ def test_ten_seconds_buttons_add_up():
     assert osd.count('Property(raketa.step)') == 4 and service.STEP_READY == 'raketa.step'
     assert '<onclick>Seek(' not in osd
     assert 'Player.TempoEnabled' in osd
+
+
+# --- Fin d'une vidéo : suggestion choisie ---------------------------------------------------------------
+
+def _choose(monkeypatch, entry, click_play=False):
+    done = []
+    monkeypatch.setattr(service.xbmc, 'executebuiltin', lambda b, *a: done.append(b), raising=False)
+    monkeypatch.setattr(service.xbmc, 'getCondVisibility', lambda c: click_play, raising=False)
+    service.Service._open_choice({'path': entry['path'], 'folder': entry.get('folder', False)}, [entry])
+    assert len(done) == 1
+    return done[0]
+
+
+def test_a_suggested_series_opens_its_page_not_a_folder(monkeypatch):
+    show = {'kind': 'show', 'tmdb': '2011', 'title': 'Coeur de Vanille', 'folder': True,
+            'path': 'plugin://plugin.video.raketaflow/?a=browse&u=x'}
+    for click_play in (False, True):                 # « un clic lance la lecture » ne concerne que les films
+        done = _choose(monkeypatch, show, click_play)
+        assert done.startswith('RunPlugin(') and 'a=page&k=show&id=2011' in done
+
+
+def test_a_suggested_film_follows_the_click_setting(monkeypatch):
+    film = {'kind': 'movie', 'tmdb': '5', 'title': 'La suite : Dune 2', 'name': 'Dune 2',
+            'path': 'plugin://plugin.video.raketaflow/?a=play&k=movie&id=5'}
+    assert 'a=page&k=movie&id=5&t=Dune+2' in _choose(monkeypatch, film)
+    assert _choose(monkeypatch, film, True) == 'RunPlugin(%s)' % film['path']
+
+
+def test_a_suggestion_without_a_page_still_opens(monkeypatch):
+    folder = {'kind': 'folder', 'title': 'X', 'folder': True, 'path': 'plugin://x/?a=1'}
+    assert _choose(monkeypatch, folder) == 'ActivateWindow(Videos,"plugin://x/?a=1",return)'

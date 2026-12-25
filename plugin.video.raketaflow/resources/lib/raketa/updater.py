@@ -409,12 +409,9 @@ def ask_restart(after=None, before=None, reload_skin=False):
         # Tout est déjà appliqué par Kodi : on l'annonce, sans rien recharger.
         message = T(33435) % (before, after) if before and before != after else T(33436) % after
         no = getattr(xbmcgui, 'DLG_YESNO_NO_BTN', 10)
-        # « OK » est le bouton Non : Retour (qui répond Non) ferme la question au lieu d'ouvrir les
-        # nouveautés en boucle. « Nouveautés » (Oui) les montre, puis la question revient.
-        while news:
-            if not dialog.yesno(kodi.NAME, message, nolabel=T(33437), yeslabel=T(33219),
-                                defaultbutton=no):
-                break
+        # « OK » est le bouton Non : Retour (qui répond Non) ferme la question. « Nouveautés » (Oui) les
+        # montre, puis c'est fini : la question revenait, alors qu'il n'y a plus rien à répondre.
+        if news and dialog.yesno(kodi.NAME, message, nolabel=T(33437), yeslabel=T(33219), defaultbutton=no):
             dialog.textviewer(T(33219) + ' — ' + kodi.NAME + ' ' + after, news)
         if not news:
             dialog.ok(kodi.NAME, message)
