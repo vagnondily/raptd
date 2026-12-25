@@ -1343,3 +1343,7 @@ msgstr ""
 msgctxt "#31369"
 msgid "Cast"
 msgstr ""
+
+msgctxt "#31370"
+msgid "Trakt lists"
+msgstr ""

@@ -16,6 +16,7 @@ from . import store
 
 QUEUE = '__queue__'        # la file « À suivre » est une liste comme les autres, cachée
 MAX_LISTS = 6              # rangées « Mes listes » du skin
+FIRST_ROW = 5              # leur première rangée dans la rubrique (tools/gen_sections.py)
 MAX_ITEMS = 200
 
 
@@ -248,8 +249,8 @@ def publish():
         # Rubrique affichée : ses rangées (copiées au clic) reprennent les nouvelles adresses.
         for k in range(1, MAX_LISTS + 1):
             for part in ('label', 'path'):
-                # r1 = Téléchargements, r2 = À suivre, puis les listes (voir gen_sections).
-                home.setProperty('raketa.r%d.%s' % (k + 2, part),
+                # Plateformes, Listes Trakt, Téléchargements, À suivre, puis les listes (voir gen_sections).
+                home.setProperty('raketa.r%d.%s' % (k + FIRST_ROW - 1, part),
                                  home.getProperty('raketa.lists.r%d.%s' % (k, part)))
 
 

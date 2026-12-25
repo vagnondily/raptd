@@ -160,8 +160,9 @@ def test_back_on_a_phone_returns_home_instead_of_the_hidden_menu():
     assert '<include condition="%s">HomeTouchGrid</include>' % TOUCH in home
     grid = re.search(r'<include name="HomeTouchGrid">(.*?)\n  </include>', _read('Includes_Sections.xml'), re.S).group(1)
     assert '9000' not in grid
-    back = ('<onback condition="!String.IsEqual(Window(Home).Property(raketa.section),home)">'
-            'SetFocus(9099)</onback>')
+    # (page d'une plateforme : Retour revient à la page d'où l'on vient)
+    back = ('<onback condition="!String.IsEqual(Window(Home).Property(raketa.section),home) + '
+            '!String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9099)</onback>')
     assert grid.count(back) == 2           # pastilles et grille
     timers = _read('Timers.xml')
     assert '+ %s">SetFocus(9095)</onstop>' % TOUCH in timers

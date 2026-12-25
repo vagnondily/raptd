@@ -1343,3 +1343,7 @@ msgstr "É"
 msgctxt "#31369"
 msgid "Cast"
 msgstr "Distribution"
+
+msgctxt "#31370"
+msgid "Trakt lists"
+msgstr "Listes Trakt"

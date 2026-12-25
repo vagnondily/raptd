@@ -4,8 +4,10 @@
 Le parcours ne dépend pas de Kodi : il reçoit une fonction `lister(adresse)` qui renvoie
 les éléments d'un dossier sous forme de dicts {'label', 'path', 'folder'}.
 """
+import re
 import threading
 import time
+from urllib.parse import parse_qsl, urlsplit
 
 from . import linkpref, sources, textmatch, vstream
 
@@ -24,7 +26,7 @@ QUICK_BUDGET = 3         # s : une source idéale (1re langue, bonne qualité, h
 class Work(object):
     """L'œuvre à lire : un film ou un épisode."""
 
-    def __init__(self, kind, title, year=None, season=None, episode=None, tmdb=None, cat=None):
+    def __init__(self, kind, title, year=None, season=None, episode=None, tmdb=None, cat=None, anime=False):
         self.kind = kind                    # 'movie' ou 'episode'
         self.title = title
         self.year = int(year) if str(year or '').isdigit() else None
@@ -32,6 +34,7 @@ class Work(object):
         self.episode = int(episode) if str(episode or '').isdigit() else None
         self.tmdb = tmdb
         self.cat = cat
+        self.anime = bool(anime)
 
     @property
     def is_episode(self):
@@ -41,12 +44,33 @@ class Work(object):
         if self.cat:
             return [self.cat]
         if self.is_episode:
-            return [vstream.CAT_SERIES, vstream.CAT_ANIMES]
-        return [vstream.CAT_MOVIES]
+            # Animé connu comme tel : ses sites d'abord (une série au même titre passait avant lui).
+            return [vstream.CAT_ANIMES, vstream.CAT_SERIES] if self.anime else [vstream.CAT_SERIES, vstream.CAT_ANIMES]
+        return [vstream.CAT_MOVIES, vstream.CAT_ANIMES] if self.anime else [vstream.CAT_MOVIES]
+
+    def searches(self):
+        """(titre, catégorie) à demander, dans l'ordre, tant qu'aucun lien n'est trouvé : le titre
+        complet, puis sans son sous-titre (« Demon Slayer: Kimetsu no Yaiba » → « Demon Slayer »), car
+        vStream écarte lui-même les résultats qui n'ont pas presque tous les mots demandés."""
+        titles = [self.title]
+        short = re.split(r'\s*:\s*|\s+[-\u2013]\s+', self.title or '')[0].strip()
+        if short != self.title and len(re.sub(r'[^A-Za-z]', '', textmatch.fold(short))) >= 4:
+            titles.append(short)
+        return [(title, cat) for title in titles for cat in self.search_cats()]
+
+
+def _site_numbers(params):
+    """(saison, épisode) écrits dans l'adresse du site (« …&season=2&episode=3 », Coflix), ou None."""
+    query = dict(parse_qsl(urlsplit(str(params.get('siteUrl') or '')).query))
+    season, episode = str(query.get('season', '')), str(query.get('episode', ''))
+    return (int(season), int(episode)) if season.isdigit() and episode.isdigit() else None
 
 
 def _season_episode(item):
     params = item.get('params') or {}
+    exact = _site_numbers(params)
+    if exact:
+        return exact              # épisode appelé par son nom (« Pilote »), ou saison 1 imposée par vStream
     season, episode = textmatch.season_episode(item.get('label', ''))
     if season is None and str(params.get('sSeason', '')).isdigit():
         season = int(params['sSeason'])
@@ -69,9 +93,15 @@ def pick_results(work, items, prefs=None, near=None):
             continue
         if sim < 0.9 and vstream.is_navigation(label):
             continue          # « Page suivante », « Recherche »… (mais « Searching », « Search Party » restent)
-        year = textmatch.find_year(label) or _int(item.get('params', {}).get('sYear'))
+        params = item.get('params') or {}
+        # L'année donnée par le site d'abord ; sinon celle du libellé, sans prendre un nombre du titre pour
+        # une année (« Blade Runner 2049 », « 2012 », « Wonder Woman 1984 » étaient toujours écartés).
+        year = _int(params.get('sYear')) or textmatch.find_year(label, work.title)
         if work.year and year and abs(year - work.year) > 1 and not work.is_episode:
             continue
+        theirs = str(params.get('sTmdbId') or '')
+        if str(work.tmdb or '').isdigit() and theirs.isdigit() and int(theirs) and theirs != str(work.tmdb):
+            continue          # même titre, autre œuvre : « One Piece » (animé, ou série avec acteurs)
         season_ok = 0
         if work.is_episode:
             season, _ = _season_episode(item)
@@ -149,8 +179,11 @@ class Explorer(object):
                             continue
                     self._add(child, context, result_rank, depth, order)
                     continue
-                if not child.get('folder') or depth + 1 > MAX_DEPTH or vstream.is_navigation(label):
+                if not child.get('folder') or depth + 1 > MAX_DEPTH:
                     continue
+                if vstream.is_navigation(label) \
+                        and textmatch.title_similarity(self.work.title, label) < MIN_SIMILARITY:
+                    continue      # (les dossiers de « Search Party » répètent son titre : ils restent)
                 child_season_ok, child_episode_ok = season_ok, episode_ok
                 if self.work.is_episode:
                     season, episode = _season_episode(child)
@@ -158,7 +191,11 @@ class Explorer(object):
                         if episode != self.work.episode:
                             continue
                         if season is not None and season != self.work.season:
-                            continue
+                            # vStream écrit « saison 1 » quand le site ne donne que le numéro d'épisode : le
+                            # dossier parent dit la vraie saison, et au-delà de 100 le numéro est absolu
+                            # (« One Piece » 1071). Sans cela, tout animé après la saison 1 était écarté.
+                            if season != 1 or not (season_ok or self.work.episode >= 100):
+                                continue
                         if season is None and not season_ok:
                             continue
                         child_episode_ok = True
@@ -203,24 +240,40 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
                  clock=time.time, sleep=time.sleep, quick_budget=QUICK_BUDGET, near=None):
     """Cherche, explore et classe les sources. Renvoie (sources triées, résultats retenus, écartées).
     near : genre de lien de l'épisode précédent ; on attend un peu la réponse de son site."""
-    results = []
-    for cat in work.search_cats():
-        progress(texts[0] % work.title, 5)
-        try:
-            items = lister(vstream.search_url(work.title, cat))
-        except Exception:
-            items = []
-        for item in items:
-            item['params'] = item.get('params') or vstream.params_of(item.get('path'))
-        results = pick_results(work, items, prefs, near)
-        if results or should_stop():
-            break
     finished = threading.Event()        # résultat rendu : les fils arrêtent de fouiller vStream
 
     def over():
         return finished.is_set() or should_stop()
 
     explorer = Explorer(work, lister, over)
+    results, known, begun = [], set(), clock()
+    for title, cat in work.searches():
+        if should_stop() or (title != work.title and clock() - begun > hard_budget):
+            break
+        progress(texts[0] % title, 5)
+        try:
+            items = lister(vstream.search_url(title, cat))
+        except Exception:
+            items = []
+        for item in items:
+            item['params'] = item.get('params') or vstream.params_of(item.get('path'))
+        fresh = [r for r in pick_results(work, items, prefs, near) if r.get('path') not in known]
+        if not fresh:
+            continue
+        known.update(r.get('path') for r in fresh)
+        results += fresh
+        _explore_all(fresh, explorer, prefs, near, over, should_stop, progress, parallel, texts,
+                     soft_budget, hard_budget, clock, sleep, quick_budget)
+        if sources.rank(list(explorer.found), prefs)[0]:
+            break                 # sinon : autre catégorie (animé rangé ailleurs), puis titre court
+    finished.set()
+    ranked, dropped = sources.rank(list(explorer.found), prefs)
+    return ranked, results, dropped
+
+
+def _explore_all(results, explorer, prefs, near, over, should_stop, progress, parallel, texts,
+                 soft_budget, hard_budget, clock, sleep, quick_budget):
+    """Fouille les résultats d'une recherche, plusieurs à la fois, jusqu'à avoir de quoi lancer."""
     done = [0]
     awaited = set(i for i, item in enumerate(results) if _near(item, near))   # même site que l'épisode d'avant
     if near and prefs.french_first and not near.get('chosen') and sources.is_foreign(near, prefs):
@@ -298,6 +351,3 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
         if results:
             progress(status(len(ranked)), pct())      # sites en cours, sources trouvées, pourcentage
         sleep(0.5)
-    finished.set()
-    ranked, dropped = sources.rank(list(explorer.found), prefs)
-    return ranked, results, dropped

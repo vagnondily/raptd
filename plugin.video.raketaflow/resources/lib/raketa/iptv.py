@@ -51,7 +51,8 @@ def parse_m3u(text, source_name=''):
             head, name = split_extinf(line)
             attrs = dict(_ATTR.findall(head))
             current = {'name': name.strip() or attrs.get('tvg-name', ''), 'attrs': attrs, 'source': source_name}
-            extras = []
+            # (extras n'est pas vidé ici : certaines listes mettent leurs #KODIPROP avant #EXTINF, comme
+            # IPTV Simple l'accepte ; il l'est après chaque adresse)
         elif line.startswith(('#KODIPROP', '#EXTVLCOPT', '#EXTHTTP')):
             extras.append(line)
         elif line.startswith('#EXTGRP:') and current is not None:
@@ -476,6 +477,18 @@ def drop_missing_modules(extras, missing_modules=()):
     return kept
 
 
+_VLC_HEADER = re.compile(r'^#EXTVLCOPT:\s*(http-user-agent|http-referrer)\s*=\s*(\S.*)$', re.I)
+
+
+def whole_option(line):
+    """IPTV Simple coupe « #EXTVLCOPT:… » au premier espace : le lecteur n'envoyait que « Mozilla/5.0 »,
+    alors que la chaîne avait été testée avec l'en-tête entier. « #KODIPROP:… » est lu jusqu'au bout."""
+    match = _VLC_HEADER.match(line.strip())
+    if match and ' ' in match.group(2).strip():
+        return '#KODIPROP:%s=%s' % (match.group(1).lower(), match.group(2).strip())
+    return line
+
+
 def write_m3u(channels, path, epg_url='', missing_modules=()):
     header = '#EXTM3U'
     if epg_url:
@@ -494,8 +507,9 @@ def write_m3u(channels, path, epg_url='', missing_modules=()):
         if channel.get('source'):
             attrs['raketa-source'] = channel['source']      # liste injoignable un jour : chaînes reprises
         attr_text = ' '.join('%s="%s"' % (k, v.replace('"', "'")) for k, v in sorted(attrs.items()))
-        lines.append('#EXTINF:-1 %s,%s' % (attr_text, channel['name']))
-        lines.extend(drop_missing_modules(channel.get('extras'), missing_modules))
+        # Pas de guillemet dans le nom : Kodi le coupait à la virgule suivante (« ON » pour une chaîne).
+        lines.append('#EXTINF:-1 %s,%s' % (attr_text, channel['name'].replace('"', "'")))
+        lines.extend(whole_option(line) for line in drop_missing_modules(channel.get('extras'), missing_modules))
         lines.append(channel['url'])
     write_text(path, '\n'.join(lines) + '\n')
 

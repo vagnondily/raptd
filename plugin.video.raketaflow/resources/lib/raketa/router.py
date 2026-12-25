@@ -262,6 +262,31 @@ def list_row(handle, row_id, widget, limit=''):
     list_path(handle, path, widget, params)
 
 
+PLATFORM_PAGES = 3           # pages Trakt par rangée de plateforme (30 à 60 titres)
+
+
+def list_platform(handle, params, widget):
+    """Page d'une plateforme : films ou séries de sa liste Trakt (la première qui en a), ou ses listes."""
+    from . import homerows, platlists, providers
+    key, kind = params.get('id', ''), params.get('k', '')
+    if kind == 'lists':
+        count = providers.lists_row(handle, key)
+        if _ROW['path']:
+            homerows.served(_ROW['path'], count)
+        return
+    entry = providers.platform(key)
+    anime = bool(entry and entry[4])
+    entries = []
+    for info in platlists.for_kind(key, platlists.lists_of(key), kind):
+        path = vstream.url(site='cTrakt', function='getTrakt', siteUrl=providers.trakt_items_path(info, kind),
+                           sCat='2' if kind == 'show' else '1')
+        entries, _, _ = listing.fetch_pages(path, PLATFORM_PAGES, widget, anime)
+        if entries:
+            break
+    _add(handle, entries, page=not widget)
+    _end(handle, catalog.content_type(entries), widget)
+
+
 def list_anime_genres(handle, widget):
     """Tuiles « Par genre » des Animés : chacune ouvre la liste complète du genre. Image : un titre
     du genre déjà chargé sur la box (rien n'est téléchargé pour ces tuiles)."""
@@ -944,22 +969,38 @@ def skip_forward(seconds=85):
         player.intro_memory().remember(info['show_key'], position, position + seconds)
 
 
-def _open_downloads(wait=8.0):
-    """« Ouvrir mes téléchargements » (réglages de l'extension). Les réglages sont une fenêtre
-    modale : la liste s'ouvrait derrière eux et rien ne semblait se passer. On les ferme d'abord
-    (OK : les changements sont gardés), puis on montre la liste, ou on dit pourquoi elle est vide."""
-    from . import downloads
+def close_settings(wait=8.0):
+    """Ferme la fenêtre des réglages avec OK (les changements sont gardés). True si elle est fermée.
+
+    Tant qu'elle est ouverte, ce qui vient d'y être changé n'est pas encore enregistré, et Kodi refuse
+    d'ouvrir une page derrière elle."""
+    if not kodi.settings_window_open():
+        return True
+    xbmc.executebuiltin('SendClick(addonsettings,28)')
+    end = time.time() + wait
+    watch = kodi.monitor()
+    while kodi.settings_window_open() and time.time() < end:
+        if watch.waitForAbort(0.1):
+            return False
     if kodi.settings_window_open():
-        xbmc.executebuiltin('SendClick(addonsettings,28)')
-        end = time.time() + wait
-        watch = kodi.monitor()
-        while kodi.settings_window_open() and time.time() < end:
-            if watch.waitForAbort(0.1):
-                return
-        if kodi.settings_window_open():
-            # Box très occupée : la liste s'ouvrirait encore derrière les réglages.
-            kodi.notify(T(33417), ms=5000)
-            return
+        # Box très occupée : la page s'ouvrirait encore derrière les réglages.
+        kodi.notify(T(33417), ms=5000)
+        return False
+    kodi.reload_settings()
+    return True
+
+
+# Boutons des réglages qui utilisent les valeurs de la fenêtre (mémoire tampon, listes TV, torrents) ou
+# qui ouvrent autre chose à l'écran (profil, extensions, essai du son) : elle est enregistrée et fermée avant.
+AFTER_SETTINGS = ('audiocal', 'cache_apply', 'iptv_pick', 'iptv_scan', 'iptv_check', 'elementum_apply', 'profiles',
+                  'addons_open', 'a4k_settings')
+
+
+def _open_downloads(wait=8.0):
+    """« Ouvrir mes téléchargements » (réglages de l'extension) : la liste, ou pourquoi elle est vide."""
+    from . import downloads
+    if not close_settings(wait):
+        return
     if not kodi.setting_bool('dl_enabled', True):
         xbmcgui.Dialog().ok(T(33090), T(33414))
         return
@@ -990,6 +1031,8 @@ def _run(argv, handle, params):
     if handle >= 0 and not widget and not action.startswith('info_') and action not in ('play', 'choose'):
         _opening(action == 'person' and params.get('b') or '1')
     kodi.log('action=%s handle=%s' % (action or 'root', handle), xbmc.LOGDEBUG)
+    if action in AFTER_SETTINGS and not close_settings():
+        return
 
     if action in ('play', 'page_play'):
         player.play_work(handle, params, resume_flag)
@@ -1081,12 +1124,16 @@ def _run(argv, handle, params):
     elif action == 'goto':
         from . import explore
         explore.goto(params.get('id', ''))
-    elif action in ('providers', 'platform', 'trakt_list_add', 'trakt_list_remove'):
+    elif action == 'plat':
+        list_platform(handle, params, widget)
+    elif action in ('providers', 'trakt_lists', 'platform', 'trakt_list_add', 'trakt_list_remove'):
         from . import providers
         if action == 'providers':
             providers.list_row(handle, widget)
+        elif action == 'trakt_lists':
+            providers.trakt_row(handle, widget)
         elif action == 'platform':
-            providers.open_page(params.get('id', ''))
+            providers.open_page(params.get('id', ''), params.get('n', ''))
         elif action == 'trakt_list_add':
             providers.add_trakt_list()
         else:
@@ -1134,6 +1181,10 @@ def _run(argv, handle, params):
         search(handle, params.get('q', ''))
     elif action == 'trakt':
         trakt_menu(handle)
+    elif action == 'addons_open':
+        xbmc.executebuiltin('ActivateWindow(Videos,%s,return)' % plugin_url(a='addons'))
+    elif action == 'a4k_settings':
+        xbmc.executebuiltin('Addon.OpenSettings(service.subtitles.a4ksubtitles)')
     elif action == 'addons':
         from . import extensions
         extensions.list_addons(handle)

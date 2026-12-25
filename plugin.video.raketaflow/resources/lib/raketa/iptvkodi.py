@@ -1604,6 +1604,18 @@ def tv_gate():
 
 
 TV_WINDOWS = ('TVChannels', 'TVGuide')
+TV_WAITING = 'raketa.tv.waiting'
+
+
+def _where():
+    """Page affichée : fenêtre et rubrique de l'accueil."""
+    return xbmcgui.getCurrentWindowId(), kodi.HOME.getProperty('raketa.section')
+
+
+def _busy_screen():
+    """Vidéo en cours, lancement en cours, dernier appui sur « TV »."""
+    return (bool(xbmc.getCondVisibility('Player.HasMedia')), kodi.HOME.getProperty('raketa.loading.title'),
+            kodi.HOME.getProperty(TV_WAITING))
 
 
 def tv_wait(window='TVChannels', wait=20):
@@ -1618,10 +1630,19 @@ def tv_wait(window='TVChannels', wait=20):
         kodi.notify(T(33181), ms=4000)
         monitor = kodi.monitor()
         aborted = False
+        kodi.HOME.setProperty(TV_WAITING, '%f' % time.time())
+        where, busy_screen = _where(), _busy_screen()
+
+        def moved_on():
+            # Parti ailleurs, vidéo lancée, ou autre appui sur « TV » : la page TV ne s'ouvre plus toute
+            # seule (elle arrivait jusqu'à 40 s après, et arrêtait le film commencé entre-temps).
+            return _where() != where or _busy_screen() != busy_screen
         for attempt in range(2):
             for _ in range(wait * 2):
                 if xbmc.getCondVisibility('PVR.HasTVChannels'):
                     break
+                if moved_on():
+                    return 'left'
                 if monitor.waitForAbort(0.5):
                     aborted = True
                     break
@@ -1633,6 +1654,8 @@ def tv_wait(window='TVChannels', wait=20):
             if not _restart_allowed(m3u_ready=_paths()[0]):
                 continue
             restart_tv('aucune chaîne après %d s' % wait)
+        if moved_on():
+            return 'left'
         xbmc.executebuiltin('ActivateWindow(%s)' % window)
         return 'opened'
     if pvr_has_own_list() and kodi.addon_enabled(PVR_ID):

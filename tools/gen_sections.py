@@ -35,7 +35,16 @@ TOUCH_MENU_ID = 1181
 # n'exécute pas les actions d'un bouton du skin), sinon Kodi le traite.
 # Retour remet la sélection du menu sur la rubrique affichée (une rubrique ouverte par une tuile
 # « Explorer » ou par la recherche n'y laissait pas sa marque : le menu montrait l'ancienne).
-MENU_BACK = '        <onback>SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>'
+# Page d'une plateforme ou d'une liste Trakt : Retour revient à la page d'avant (la plateforme, puis
+# « Mes listes » ou l'Accueil), comme partout ailleurs ; Gauche ouvre toujours le menu.
+ON_PLATFORM = 'String.IsEqual(Window(Home).Property(raketa.section),platform)'
+_PARENT = 'Window(Home).Property(raketa.platform.parent)'
+PLATFORM_BACK = ['        <onback condition="%s + !String.IsEmpty(%s)">RunPlugin(plugin://plugin.video.raketaflow/'
+                 '?a=platform&amp;id=$INFO[%s])</onback>' % (ON_PLATFORM, _PARENT, _PARENT),
+                 '        <onback condition="%s + String.IsEmpty(%s)">SetProperty(raketa.goto,'
+                 '$INFO[Window(Home).Property(raketa.platform.origin)],home)</onback>' % (ON_PLATFORM, _PARENT)]
+MENU_BACK = '\n'.join(['        <onback condition="!%s">SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>' % ON_PLATFORM]
+                      + PLATFORM_BACK)
 # Titre de Raketa Flow lancé sans sa page (« Continuer à regarder », épisodes, téléchargements, ou
 # réglage « lancer dès le clic ») : jamais PlayMedia, qui fait attendre Kodi et peut le figer
 # (include RaketaLaunch) ; Raketa Flow pose seul la question « Reprendre ? ».
@@ -63,8 +72,8 @@ ROW_NAV = ['        <onleft>9000</onleft>', MENU_BACK]
 PILLS, GRID = 5900, 5950
 PILL_ROW = 'Container(%d).ListItem.Property(row)' % PILLS
 # Retour au doigt : d'une rubrique, on revient à l'Accueil (sur l'Accueil, Kodi ne fait rien).
-TOUCH_BACK = ['        <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),home)">'
-              'SetFocus(9099)</onback>']
+TOUCH_BACK = ['        <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),home) + !%s">'
+              'SetFocus(9099)</onback>' % ON_PLATFORM] + PLATFORM_BACK
 
 
 def row(rid, extra=''):
@@ -117,6 +126,7 @@ SECTIONS = [
         (L(31120), P + 'a=continue&w=1', 'wide'),
         ('@newep', '@newep', 'wide'),            # clic : l'épisode, comme dans « Continuer »
         ('@shows', '@shows', 'poster'),          # clic : la page de la série, pas l'épisode
+        (L(31344), P + 'a=providers&w=1', 'wide'),       # Netflix, Prime Video… et leurs listes Trakt
         # Rubriques sorties du menu de gauche, en tuiles (voir EXPLORE)
         (L(31345), P + 'a=explore&w=1', 'wide'),
         ('@downloads', '@downloads', 'wide'),
@@ -189,10 +199,11 @@ SECTIONS = [
         (L(31129), row('anime_top'), 'poster'),
     ]),
     ('lists', L(31225), 'list',
-     [('@downloads', '@downloads', 'wide'), ('@queue', '@queue', 'poster')]
-     + [listrow(k) for k in range(1, LISTS + 1)]
-     # Plateformes (Netflix, Prime Video…) : catalogues TMDB et listes Trakt, puis genres.
-     + [(L(31344), P + 'a=providers&w=1', 'wide'), (L(31226), P + 'a=lists_row&w=1', 'wide')]),
+     # Plateformes (Netflix, Prime Video…) et listes Trakt en premier : tout en bas, personne ne les trouvait.
+     [(L(31344), P + 'a=providers&w=1', 'wide'), (L(31370), P + 'a=trakt_lists&w=1', 'wide'),
+      ('@downloads', '@downloads', 'wide'), ('@queue', '@queue', 'poster')]
+     + [listrow(k) for k in range(1, LISTS + 1)]             # raketa/lists.py, FIRST_ROW
+     + [(L(31226), P + 'a=lists_row&w=1', 'wide')]),
     ('docs', L(31104), 'docs', [
         (L(31244), row('trakt_docs'), 'poster'),
         (L(31134), row('docs_movies'), 'poster'),
@@ -282,8 +293,8 @@ PROFILE = ('profile', '$INFO[Window(Home).Property(raketa.profile.label),,]', 'p
 SIDEBAR = ('profile', 'search', 'home', 'movies', 'series', 'anime', 'lists', 'livetv', 'settings', 'power')
 EXPLORE = ('foryou', 'docs', 'replay', 'guide', 'vstream', 'extensions', 'mylist')
 # Rubriques que raketa.goto sait ouvrir : tuiles « Explorer », plus TV en direct et Mes listes
-# (touches rouge et bleue de la télécommande, voir remote.py).
-GOTO = EXPLORE + ('livetv', 'lists')
+# (touches rouge et bleue de la télécommande, voir remote.py), et l'Accueil (Retour d'une plateforme).
+GOTO = EXPLORE + ('livetv', 'lists', 'home')
 
 
 def prop(name):
@@ -298,16 +309,23 @@ def leading_personal(rows):
     for _label, path, _style in rows:
         # Les emplacements « Mes listes » aussi : souvent vides (moins de 6 listes), ils ne doivent
         # pas bloquer « Plateformes » et « Gérer mes listes » qui les suivent.
-        if path in SPECIAL or 'a=continue' in path or 'raketa.lists.r' in path or 'a=explore' in path:
+        if path in SPECIAL or any(part in path for part in ('a=continue', 'raketa.lists.r', 'a=explore',
+                                                            'a=providers')):
             count += 1
         else:
             break
     return count
 
 
+def first_depth(key, rows):
+    """Rangées chargées à l'ouverture. « Mes listes » : toutes (lues sur la box, souvent vides) ; les
+    emplacements vides cacheraient sinon « Gérer mes listes », jamais atteinte donc jamais chargée."""
+    return len(rows) if key == 'lists' else 1 + leading_personal(rows)
+
+
 def section_actions(key, title, rows, go_home=True):
     actions = ['SetProperty(raketa.title,"%s",home)' % title,
-               'SetProperty(raketa.depth,%d,home)' % (1 + leading_personal(rows))]
+               'SetProperty(raketa.depth,%d,home)' % first_depth(key, rows)]
     if key in TOUCH_FULL:
         actions.append('ClearProperty(raketa.touchmax,home)')
     else:
@@ -849,6 +867,7 @@ def timers():
             '    <onstop condition="Window.IsActive(startup)">ReplaceWindow($INFO[System.StartupWindow])</onstop>',
             '  </timer>']
     out += goto_timer()
+    out += tv_empty_timer()
     out.append('</timers>')
     return out
 
@@ -908,9 +927,10 @@ def row_content_vars():
     out.append('  <variable name="NextRowLabel">')
     for n in range(1, ROWS):
         # 3 rangées d'avance suffisent (une rangée vide est cachée) : le fichier reste léger pour la box.
-        # Au premier jour, les rangées perso de l'Accueil sont toutes vides : on regarde jusqu'à la 8e.
-        last = max(n + LOOKAHEAD, home_first()) if n in (2, 3, 4) else n + LOOKAHEAD
-        for m in range(n + 1, min(last, ROWS) + 1):
+        # Rangées perso toutes vides (premier jour, petite liste) : on regarde jusqu'à la première rangée
+        # jamais vide de chaque page, sinon la page semblait finie avant « Top 10 » ou « Plateformes ».
+        near = set(m for m in range(n + 1, n + LOOKAHEAD + 1) if m <= ROWS)
+        for m in sorted(near | next_sure(n)):
             cond = 'Control.HasFocus(%d) + %s' % (list_id(n), row_visible(m))
             cond += ''.join(' + ![%s]' % row_visible(k) for k in range(n + 1, m))
             conds.append(cond)
@@ -928,11 +948,13 @@ def layout():
     return '%x' % (zlib.crc32(repr(rows).encode('utf-8')) & 0xffffffff)
 
 
-def home_first():
-    """Accueil : première rangée jamais vide après « Explorer » (les rangées perso sont vides au début)."""
-    rows = [row[1] for row in SECTIONS[0][3]]
-    explore = next(n for n, path in enumerate(rows) if 'explore' in path)
-    return next(n for n, path in enumerate(rows, 1) if n > explore + 1 and not path.startswith('@'))
+def next_sure(n):
+    """Pour chaque page, sa première rangée jamais vide après la n-ième."""
+    def sure(path):
+        return path and not path.startswith(('@', '$INFO[')) and 'a=continue' not in path and 'a=tv_row' not in path
+    pages = [section[3] for section in SECTIONS] + list(KIDS_SECTIONS.values())
+    found = (next((m for m, row in enumerate(rows, 1) if m > n and sure(row[1])), 0) for rows in pages)
+    return set(m for m in found if m)
 
 
 def default_section():
@@ -1003,6 +1025,21 @@ def goto_timer():
     out += ['    <onstart>ClearProperty(raketa.goto,home)</onstart>',
             '  </timer>']
     return out
+
+
+def tv_empty_timer():
+    """Kodi rouvre la TV sur le dernier groupe utilisé, et garde les groupes disparus de la liste :
+    « Madagascar » sans chaîne qui marche, la page s'ouvrait vide. Restée vide 1 s avec la sélection
+    dans la grille : « Toutes les chaînes ». (Sur les pastilles, l'utilisateur choisit : rien ne bouge.)"""
+    empty = ('Window.IsActive(TVChannels) + PVR.HasTVChannels + Control.HasFocus(50)'
+             ' + !Container(50).IsUpdating + !Integer.IsGreater(Container(50).NumItems,0)')
+    return ['  <timer>',
+            '    <name>raketa_tv_empty</name>',
+            '    <description>Groupe de chaînes vide : toutes les chaînes</description>',
+            '    <start reset="true">%s</start>' % empty,
+            '    <stop>![%s] | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_tv_empty),0)</stop>' % empty,
+            '    <onstop condition="%s">ActivateWindow(TVChannels,pvr://channels/tv/*/)</onstop>' % escape(empty),
+            '  </timer>']
 
 
 def section_includes():

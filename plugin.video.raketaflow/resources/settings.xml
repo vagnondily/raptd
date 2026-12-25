@@ -54,7 +54,7 @@
     <setting id="subs_os_pass" type="text" label="32732" default="" option="hidden" />
     <setting id="subs_subdl_key" type="text" label="32733" default="" />
     <setting id="subs_subsource_key" type="text" label="32734" default="" />
-    <setting type="action" label="32735" action="Addon.OpenSettings(service.subtitles.a4ksubtitles)" />
+    <setting type="action" label="32735" action="RunPlugin(plugin://plugin.video.raketaflow/?a=a4k_settings)" visible="System.HasAddon(service.subtitles.a4ksubtitles)" />
     <setting type="lsep" label="33140" />
     <setting type="action" label="33141" action="RunPlugin(plugin://plugin.video.raketaflow/?a=audiocal)" />
     <setting id="audio_offset_ms" type="slider" option="int" range="-2000,25,2000" label="33142" default="0" />
@@ -214,7 +214,7 @@
     <setting type="action" label="32987" action="RunPlugin(plugin://plugin.video.raketaflow/?a=update)" />
     <setting type="action" label="32886" action="RunPlugin(plugin://plugin.video.raketaflow/?a=repair)" />
     <setting type="action" label="32760" action="RunPlugin(plugin://plugin.video.raketaflow/?a=language)" />
-    <setting type="action" label="32761" action="ActivateWindow(Videos,plugin://plugin.video.raketaflow/?a=addons,return)" />
+    <setting type="action" label="32761" action="RunPlugin(plugin://plugin.video.raketaflow/?a=addons_open)" />
     <setting type="action" label="32407" action="RunPlugin(plugin://plugin.video.raketaflow/?a=custom_rows)" />
     <setting type="action" label="32102" action="RunPlugin(plugin://plugin.video.raketaflow/?a=vstream_views)" />
     <setting type="action" label="32762" action="RunPlugin(plugin://plugin.video.raketaflow/?a=estuary)" />

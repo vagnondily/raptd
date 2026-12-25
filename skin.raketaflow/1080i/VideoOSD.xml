@@ -404,7 +404,9 @@
         <item>
           <label>$LOCALIZE[31078]</label><icon>icons/guide.png</icon>
           <!-- Guide ouvert depuis une chaîne : on quitte le plein écran sans « Retour », la chaîne
-               continue (raketa.nobackstop, voir VideoFullScreen.xml). -->
+               continue (raketa.nobackstop, voir VideoFullScreen.xml). Commandes fermées d'abord : Kodi
+               refuse d'ouvrir une page derrière une fenêtre modale (rien ne se passait). -->
+          <onclick>Dialog.Close(videoosd,true)</onclick>
           <onclick>SetProperty(raketa.nobackstop,1,home)</onclick>
           <onclick>ActivateWindow(TVGuide)</onclick>
           <visible>VideoPlayer.Content(livetv)</visible>

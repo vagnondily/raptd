@@ -5,8 +5,9 @@ Les titres viennent de TMDB (« discover » filtré par plateforme et par pays, 
 ce qu'une plateforme propose, la lecture passe ensuite par les sources habituelles de Raketa Flow.
 Les noms des plateformes ne servent qu'à nommer les catalogues : aucun logo n'est fourni.
 
+La page d'une plateforme commence par ses listes Trakt (raketa/platlists.py).
 On peut aussi ajouter ses listes Trakt ou TV Time (ex. trakt.tv/users/gagnes/lists/netflix,
-tvtime.trakt.tv/lists/32385660) : chacune devient une tuile de la rangée, qui ouvre une page
+tvtime.trakt.tv/lists/32385660) : chacune devient une tuile de « Listes Trakt », qui ouvre une page
 « Films de la liste » / « Séries de la liste ». L'adresse d'un profil ajoute toutes ses listes.
 Les titres sont relus à chaque mise à jour des rangées ; nom, nombre de titres et nouvelles listes
 d'un profil sont vérifiés une fois par jour (refresh_lists_if_due).
@@ -32,7 +33,8 @@ PLATFORMS = (
 )
 REGIONS = ('FR', 'BE', 'CH', 'CA', 'US', 'GB', 'DE', 'ES', 'IT', 'MG')
 DEFAULT_REGION = 'FR'
-ROWS = 12
+ROWS = 14
+TMDB_ROWS = 11             # rangées TMDB d'une page, après celles de Trakt
 SKIN_ROWS = 16             # rangées du skin (tools/gen_sections.py, ROWS)
 PREFIX = 'raketa.platform.'
 SECTION = 'platform'
@@ -41,6 +43,7 @@ SECTION = 'platform'
 POPULAR_MOVIES, POPULAR_SERIES, NEW_MOVIES, TOP_MOVIES = 33280, 33281, 33282, 33283
 MOVIES_OF, SERIES_OF, TRAKT_LISTS_OF, ADD_TRAKT = 33284, 33285, 33286, 33287
 LIST_MOVIES, LIST_SERIES, NEW_SERIES = 33292, 33293, 33296
+TRAKT_MOVIES, TRAKT_SERIES, TRAKT_ANIME = 33507, 33508, 33509
 POPULAR_ANIME, NEW_ANIME, TOP_ANIME, ANIME_MOVIES, ANIME_OF = 33297, 33298, 33299, 33300, 33301
 
 # Genres des rangées (clés de taste.GENRES) : (type, genre)
@@ -148,7 +151,7 @@ def plan(key, region=DEFAULT_REGION, kids=False, today=None):
             add(ANIME_OF, _genre_text(genre), 'show', ('with_genres=16,%s' % ids,) + POPULAR)
         add(POPULAR_SERIES, 0, 'show', ('without_genres=16',) + POPULAR)
         add(POPULAR_MOVIES, 0, 'movie', ('without_genres=16',) + POPULAR)
-        return rows[:ROWS - 1]
+        return rows[:TMDB_ROWS]
     add(POPULAR_MOVIES, 0, 'movie', POPULAR)
     add(POPULAR_SERIES, 0, 'show', POPULAR)
     add(NEW_MOVIES, 0, 'movie', _new('movie', today))
@@ -158,7 +161,7 @@ def plan(key, region=DEFAULT_REGION, kids=False, today=None):
         add(MOVIES_OF, _genre_text(genre), 'movie', ('with_genres=%s' % _genre_ids(genre, 'movie'),) + POPULAR)
     for genre in SERIES_GENRES:
         add(SERIES_OF, _genre_text(genre), 'show', ('with_genres=%s' % _genre_ids(genre, 'show'),) + POPULAR)
-    return rows[:ROWS - 1]          # la dernière rangée : les listes Trakt de la plateforme
+    return rows[:TMDB_ROWS]
 
 
 # --- Listes Trakt -------------------------------------------------------------------------------
@@ -268,12 +271,11 @@ def tile_art(key):
 
 
 def list_row(handle, widget):
-    """Rangée « Plateformes » de « Mes listes » : une tuile par plateforme et par liste Trakt."""
+    """Rangée « Plateformes » (Accueil, Mes listes) : une tuile par plateforme."""
     import xbmcgui
     import xbmcplugin
     from . import cardmenu
     from .catalog import plugin_url
-    _, kodi = _kodi()
     for key, name, _ids, _region, _anime in PLATFORMS:
         item = xbmcgui.ListItem(name)
         item.setArt(tile_art(key))
@@ -281,13 +283,43 @@ def list_row(handle, widget):
         item.setProperty('raketa.tile', '1')
         cardmenu.tile(item)
         xbmcplugin.addDirectoryItem(handle, plugin_url(a='platform', id=key), item, False)
+    xbmcplugin.setContent(handle, 'videos')
+    xbmcplugin.endOfDirectory(handle, cacheToDisc=False)
+
+
+def _account_linked():
+    """Compte Trakt relié dans vStream ? (jamais le jeton lui-même)"""
+    try:
+        import xbmcaddon
+        from . import vstream
+        return bool(xbmcaddon.Addon(vstream.ADDON_ID).getSetting('bstoken'))
+    except Exception:
+        return False
+
+
+def trakt_row(handle, widget):
+    """Rangée « Listes Trakt » de « Mes listes » : les listes ajoutées, celles du compte, « Ajouter »."""
+    import xbmcgui
+    import xbmcplugin
+    from . import cardmenu, profiles, vstream
+    from .catalog import plugin_url
+    _, kodi = _kodi()
     for info in trakt_lists():
-        item = xbmcgui.ListItem('Trakt · %s' % info.get('name', info['path']))
+        item = xbmcgui.ListItem(info.get('name') or info['path'])
         item.setArt({'icon': 'special://skin/media/icons/mylist.png',
                      'thumb': 'special://skin/media/icons/mylist.png'})
         cardmenu.put(item, info.get('name') or info['path'], 'Trakt', [
             (cardmenu.OFF_TRAKT, 'RunPlugin(%s)' % plugin_url(a='trakt_list_remove', id=info['path']))])
         xbmcplugin.addDirectoryItem(handle, plugin_url(a='platform', id=list_key(info['path'])), item, False)
+    if _account_linked() and not profiles.is_kids():
+        # Listes de ton compte Trakt et listes que tu y as aimées : ouvertes comme des dossiers.
+        for text_id, site_url in ((33510, 'users/me/lists'), (33511, 'users/likes/lists')):
+            item = xbmcgui.ListItem(kodi.T(text_id))
+            item.setArt({'icon': 'special://skin/media/icons/person.png',
+                         'thumb': 'special://skin/media/icons/person.png'})
+            cardmenu.tile(item)
+            path = vstream.url(site='cTrakt', function='getLists', siteUrl=site_url, sCat='1')
+            xbmcplugin.addDirectoryItem(handle, plugin_url(a='browse', u=path, n=kodi.T(text_id)), item, True)
     item = xbmcgui.ListItem(kodi.T(ADD_TRAKT))
     item.setArt({'icon': 'special://skin/media/icons/list.png', 'thumb': 'special://skin/media/icons/list.png'})
     # Profils suivis : pas de tuile à eux, on arrête de les suivre depuis l'appui long sur « Ajouter ».
@@ -307,20 +339,54 @@ def _text(text_id, genre_text):
     return label
 
 
+def lists_row(handle, key):
+    """Rangée « Listes Trakt : Netflix » : une tuile par liste trouvée, la meilleure d'abord."""
+    import xbmcgui
+    import xbmcplugin
+    from . import cardmenu, platlists
+    from .catalog import plugin_url
+    found = platlists.lists_of(key)
+    for info in found:
+        count = info.get('count') or 0
+        item = xbmcgui.ListItem(info.get('name') or info['id'], _kodi()[1].T(33512).replace('%d', str(count)) if count else '')
+        item.setArt({'icon': 'special://skin/media/icons/mylist.png',
+                     'thumb': 'special://skin/media/icons/mylist.png'})
+        cardmenu.tile(item)
+        xbmcplugin.addDirectoryItem(handle, plugin_url(a='platform', id=list_key('lists/%s' % info['id']),
+                                                       n=info.get('name') or ''), item, False)
+    xbmcplugin.setContent(handle, 'videos')
+    xbmcplugin.endOfDirectory(handle, cacheToDisc=False)
+    return len(found)
+
+
 LIST_PAGES = 5               # pages Trakt d'une de « Mes listes » (100 titres par rangée)
 
 
-def rows_for(key):
+def _named(text, name):
+    """« Trakt · Films %s » avec le nom. Juste après une mise à jour, Kodi ne connaît pas encore les
+    nouveaux textes : la page s'ouvre quand même (« not all arguments converted » l'en empêchait)."""
+    return text.replace('%s', name) if '%s' in (text or '') else name
+
+
+def rows_for(key, name=''):
     """[(titre, adresse, style)] des rangées d'une plateforme ou d'une liste Trakt."""
     from . import profiles, vstream
     from .catalog import plugin_url
     _, kodi = _kodi()
     if key.startswith('trakt:'):
-        info = trakt_store().get(key[len('trakt:'):])
+        path = key[len('trakt:'):]
+        info = trakt_store().get(path)
         if not info:
-            return '', []
+            # Liste trouvée pour une plateforme : pas dans « Mes listes », son numéro suffit.
+            number = re.match(r'^lists/(\d+)$', path)
+            if not number:
+                return '', []
+            info = {'path': path, 'id': number.group(1), 'name': name}
         rows = []
-        for text_id, kind, cat in ((LIST_MOVIES, 'movie', '1'), (LIST_SERIES, 'show', '2')):
+        order = ((LIST_MOVIES, 'movie', '1'), (LIST_SERIES, 'show', '2'))
+        if re.search(r'\b(?:shows?|s[eé]ries?|animes?)\b', info.get('name') or '', re.I):
+            order = order[::-1]                 # « Netflix Shows » : ses séries d'abord
+        for text_id, kind, cat in order:
             path = vstream.url(site='cTrakt', function='getTrakt', siteUrl=trakt_items_path(info, kind), sCat=cat)
             # (une page Trakt = 20 titres : la rangée s'arrêtait là, sans rien dire)
             rows.append((kodi.T(text_id), plugin_url(a='browse', u=path, w=1, pages=LIST_PAGES), 'poster'))
@@ -329,13 +395,16 @@ def rows_for(key):
     if not entry:
         return '', []
     rows = []
+    if not profiles.is_kids():
+        # Les listes Trakt de la plateforme d'abord : elles étaient en 12e rangée, hors de portée.
+        kinds = ((TRAKT_ANIME, 'show'),) if entry[4] else ((TRAKT_SERIES, 'show'), (TRAKT_MOVIES, 'movie'))
+        for text_id, kind in kinds:
+            rows.append((_named(kodi.T(text_id), entry[1]), plugin_url(a='plat', id=key, k=kind, w=1), 'poster'))
+        rows.append((_named(kodi.T(TRAKT_LISTS_OF), entry[1]), plugin_url(a='plat', id=key, k='lists', w=1), 'wide'))
     for text_id, genre_text, kind, site, term in plan(key, region(), profiles.is_kids()):
         function = 'showSeries' if kind == 'show' else 'showMovies'
         path = vstream.tmdb_url(function, siteUrl=site, term=term)
         rows.append((_text(text_id, genre_text), plugin_url(a='browse', u=path, w=1), 'poster'))
-    if not profiles.is_kids():
-        search = vstream.url(site='cTrakt', function='searchList', searchtext=entry[1], sCat='1')
-        rows.append((kodi.T(TRAKT_LISTS_OF) % entry[1], plugin_url(a='browse', u=search, w=1), 'wide'))
     return entry[1], rows
 
 
@@ -352,14 +421,20 @@ def _set_rows(title, rows, copy):
                 home.setProperty('raketa.r%d.%s' % (k, part), value)
 
 
-def open_page(key):
+def open_page(key, name=''):
     """Ouvre la page d'une plateforme (ou d'une liste Trakt) dans le design de l'accueil."""
     xbmc, kodi = _kodi()
-    title, rows = rows_for(key)
+    title, rows = rows_for(key, name)
     if not rows:
         kodi.notify(kodi.T(33291), ms=4000)
         return
     home = kodi.HOME
+    before, came_from = home.getProperty(PREFIX + 'key'), home.getProperty('raketa.section')
+    if came_from != SECTION:
+        home.setProperty(PREFIX + 'origin', came_from if came_from in ('home', 'lists') else 'lists')
+        before = ''
+    # Retour depuis une liste : la page de la plateforme où on l'a choisie.
+    home.setProperty(PREFIX + 'parent', before if platform(before) and key.startswith('trakt:') else '')
     home.setProperty(PREFIX + 'key', key)
     _set_rows(title, rows, copy=True)
     # Comme un clic sur une rubrique du menu (tools/gen_sections.py, section_actions).
@@ -380,7 +455,7 @@ def publish():
     key = home.getProperty(PREFIX + 'key')
     if not key or home.getProperty('raketa.section') != SECTION:
         return
-    title, rows = rows_for(key)
+    title, rows = rows_for(key, home.getProperty(PREFIX + 'name'))
     if rows:
         _set_rows(title, rows, copy=True)
         home.setProperty('raketa.title', title)
@@ -411,7 +486,7 @@ def _api(path, timeout=10):
         return None
     request = Request('https://api.trakt.tv/' + path, headers={
         'Content-Type': 'application/json', 'trakt-api-key': key, 'trakt-api-version': '2',
-        'User-Agent': 'RaketaFlow/2.13 (Kodi)'})
+        'User-Agent': 'RaketaFlow (Kodi)'})
     try:
         return json.loads(urlopen(request, timeout=timeout).read().decode('utf-8'))
     except Exception:
@@ -427,7 +502,7 @@ def list_info(data):
         return None
     user = ((data.get('user') or {}).get('ids') or {}).get('slug') or ''
     return {'id': str(ids['trakt']), 'name': data.get('name') or '', 'count': data.get('item_count') or 0,
-            'slug': ids.get('slug') or '', 'user': user}
+            'likes': data.get('likes') or 0, 'slug': ids.get('slug') or '', 'user': user}
 
 
 def resolve(path, timeout=10):
@@ -435,12 +510,21 @@ def resolve(path, timeout=10):
     return list_info(_api(path, timeout))
 
 
+PROFILE_LIMIT, PROFILE_PAGES = 100, 5
+
+
 def resolve_profile(path, timeout=10):
     """Listes publiques d'un profil (users/<compte>/lists), ou None si illisible."""
-    data = _api(path, timeout)
-    if not isinstance(data, list):
-        return None
-    return [info for info in (list_info(item) for item in data) if info]
+    found = []
+    for page in range(1, PROFILE_PAGES + 1):
+        # Trakt pagine ces listes : sans « limit », il n'en rend que les premières (10 en général).
+        data = _api('%s?page=%d&limit=%d' % (path, page, PROFILE_LIMIT), timeout)
+        if not isinstance(data, list):
+            return found or None
+        found += [info for info in (list_info(item) for item in data) if info]
+        if len(data) < PROFILE_LIMIT:
+            break
+    return found
 
 
 def _store_list(lists, info, origin='', when=None):
@@ -583,11 +667,11 @@ def refresh_lists_if_due():
 
 
 def refresh_row():
-    """Recharge la rangée « Plateformes » de la rubrique affichée (nouvelle adresse = Kodi la relit)."""
+    """Recharge la rangée « Listes Trakt » de la rubrique affichée (nouvelle adresse = Kodi la relit)."""
     from .catalog import plugin_url
     _, kodi = _kodi()
     home = kodi.HOME
-    path = plugin_url(a='providers', w=1, v=int(time.time() * 10) % 100000)
+    path = plugin_url(a='trakt_lists', w=1, v=int(time.time() * 10) % 100000)
     for k in range(1, SKIN_ROWS + 1):
-        if 'a=providers' in home.getProperty('raketa.r%d.path' % k):
+        if 'a=trakt_lists' in home.getProperty('raketa.r%d.path' % k):
             home.setProperty('raketa.r%d.path' % k, path)

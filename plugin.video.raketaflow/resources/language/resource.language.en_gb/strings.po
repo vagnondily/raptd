@@ -3791,3 +3791,27 @@ msgstr ""
 msgctxt "#33506"
 msgid "English, then French"
 msgstr ""
+
+msgctxt "#33507"
+msgid "Trakt · %s movies"
+msgstr ""
+
+msgctxt "#33508"
+msgid "Trakt · %s series"
+msgstr ""
+
+msgctxt "#33509"
+msgid "Trakt · %s anime"
+msgstr ""
+
+msgctxt "#33510"
+msgid "My Trakt account's lists"
+msgstr ""
+
+msgctxt "#33511"
+msgid "Lists I liked on Trakt"
+msgstr ""
+
+msgctxt "#33512"
+msgid "%d titles"
+msgstr ""

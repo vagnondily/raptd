@@ -11,9 +11,20 @@ def strip_tags(text):
     return _TAGS.sub('', text or '').replace('[CR]', ' ').strip()
 
 
+_CURLY = re.compile(u'[\u2018\u2019\u02bc\xb4`\xb7\u2010-\u2015\u2026]')
+_POWERS = re.compile(u'([\xb2\xb3\xb9])')
+
+
 def fold(text):
-    """Minuscules, sans accents, ponctuation remplacée par des espaces."""
-    text = unicodedata.normalize('NFKD', strip_tags(text)).encode('ascii', 'ignore').decode('ascii')
+    """Minuscules, sans accents, ponctuation remplacée par des espaces.
+
+    L'apostrophe courbe (« L’Odyssée »), les tirets longs et « ³ » (« Alien³ ») deviennent des espaces ou
+    des chiffres à part : retirés, ils collaient les mots et le bon titre n'était pas reconnu."""
+    text = _CURLY.sub(' ', strip_tags(text))
+    text = _POWERS.sub(r' \1', text)
+    for letter, plain in ((u'\u0153', 'oe'), (u'\u0152', 'oe'), (u'\xe6', 'ae'), (u'\xc6', 'ae')):
+        text = text.replace(letter, plain)
+    text = unicodedata.normalize('NFKD', text).encode('ascii', 'ignore').decode('ascii')
     text = text.lower().replace('&', ' et ')
     text = re.sub(r"[^a-z0-9]+", ' ', text)
     return re.sub(r'\s+', ' ', text).strip()
@@ -38,20 +49,45 @@ def core_title(text):
 def _loose_core(text):
     """Titre fait d'une année ou d'un mot « technique » (« 2012 », « 1984 », « Cam ») : on garde
     le premier mot, on retire les années et mots techniques qui suivent."""
-    words = fold(text).split()
+    # « S01 1923 » : la saison écrite devant par le site n'est pas le premier mot du titre.
+    words = re.sub(r'^s\d{1,2}(?:e\d{1,3})? ', '', fold(text)).split()
     return ' '.join(w for i, w in enumerate(words)
                     if i == 0 or not (_YEAR.fullmatch(w) or _NOISE.fullmatch(w)))
 
 
+_ROMAN = {'ii': '2', 'iii': '3', 'iv': '4', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9'}
+
+
+def _alike(core):
+    """Écritures différentes d'un même titre : « and » / « & », « Rocky II » / « Rocky 2 »."""
+    return ' '.join('et' if w == 'and' else _ROMAN.get(w, w) for w in core.split())
+
+
 def _numbers(text):
     """Numéros d'un titre (« Toy Story 2 » -> {'2'}), années et saisons à part."""
-    text = _NOISE.sub(' ', _YEAR.sub(' ', fold(text)))
+    text = _alike(_NOISE.sub(' ', _YEAR.sub(' ', fold(text))))
     return set(re.findall(r'\b\d{1,3}\b', text))
 
 
-def find_year(text):
-    match = _YEAR.search(strip_tags(text or ''))
-    return int(match.group(1)) if match else None
+def _numbered_subtitle(a, b):
+    """« Avatar 2 : La Voie de l'eau » et « Avatar : La Voie de l'eau » : même film, un site a ajouté le
+    numéro au milieu. (« Retour vers le futur 2 » finit par son numéro : c'est un autre film.)"""
+    def bare(core):
+        words = core.split()
+        spots = [i for i, w in enumerate(words) if w.isdigit()]
+        return [w for w in words if not w.isdigit()], bool(spots) and spots[-1] == len(words) - 1
+    (wa, last_a), (wb, last_b) = bare(a), bare(b)
+    return len(wa) >= 3 and wa == wb and not last_a and not last_b
+
+
+def find_year(text, title=''):
+    """Année écrite dans un libellé. title : œuvre cherchée, dont l'année fait partie du titre
+    (« Blade Runner 2049 », « 2012 ») ne compte pas."""
+    mine = set(_YEAR.findall(fold(title))) if title else ()
+    years = [y for y in _YEAR.findall(strip_tags(text or '')) if y not in mine]
+    if not years:
+        return None
+    return int(years[-1] if title else years[0])
 
 
 def title_similarity(wanted, candidate, numbers=False):
@@ -61,12 +97,15 @@ def title_similarity(wanted, candidate, numbers=False):
     « Dune » n'est pas « Dune 2 »."""
     a = core_title(wanted) or _loose_core(wanted)
     b = core_title(candidate) or _loose_core(candidate)
+    a, b = _alike(a), _alike(b)
     if not a or not b:
         return 0.0
     if numbers:
         na, nb = _numbers(wanted), _numbers(candidate)
         if na != nb:
-            return 0.0 if (na and nb) else min(0.5, _plain_similarity(a, b))
+            if na and nb:
+                return 0.0
+            return 0.9 if _numbered_subtitle(a, b) else min(0.5, _plain_similarity(a, b))
     return _plain_similarity(a, b)
 
 
