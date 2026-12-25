@@ -89,6 +89,8 @@ def test_next_source_is_never_started_while_kodi_still_waits(monkeypatch):
     monkeypatch.setattr(player, '_Watcher', _Watcher)
     monkeypatch.setattr(player, '_listitem', lambda *a, **k: None)
     monkeypatch.setattr(player, 'clear_loading', lambda: None)
+    monkeypatch.setattr(player, 'set_loading', lambda *a, **k: None)
+    monkeypatch.setattr(player, '_offline', lambda: False)
     monkeypatch.setattr(player, 'T', lambda n: _Text('texte'))
     monkeypatch.setattr(player, 'set_progress', lambda *a, **k: 0)
     monkeypatch.setattr(player, '_wait_for_start', lambda *a, **k: False)
@@ -98,6 +100,7 @@ def test_next_source_is_never_started_while_kodi_still_waits(monkeypatch):
     monkeypatch.setattr(player.kodi, 'setting_int', lambda key, default=0: default)
     monkeypatch.setattr(player.kodi, 'log', lambda *a, **k: None)
     monkeypatch.setattr(player.kodi, 'HOME', type('H', (), {'setProperty': lambda *a: None,
+                                                          'getProperty': lambda *a: '',
                                                           'clearProperty': lambda *a: None})())
     monkeypatch.setattr(player.xbmc, 'Player', lambda: type('P', (), {'isPlaying': lambda s: False,
                                                                      'isPlayingVideo': lambda s: False})())

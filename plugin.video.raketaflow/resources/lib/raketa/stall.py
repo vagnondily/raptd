@@ -12,8 +12,14 @@ le flux, Raketa Flow relance la même vidéo au même endroit dès que le résea
 # Player.Caching, s'affiche tout de suite).
 SLOW_AFTER = 5.0          # s sans que la vidéo avance : « Chargement… »
 LOST_AFTER = 15.0         # s : « Connexion perdue · la vidéo reprendra toute seule »
+LOST_AFTER_JUMP = 60.0    # s : après une avance ou une reprise, le flux recharge : pas une coupure
+JUMP_LIMIT = 120.0        # s : une fin de lecture dans ce délai, sans que la vidéo soit repartie, vient du saut
+JUMP_DONE = 4.0           # s de vidéo jouées après le saut : il a réussi
 RECENT = 90.0             # s : une coupure vue dans ce délai explique une fin de lecture soudaine
 EARLY_END = 120.0         # s avant la fin : en deçà, une « fin » de lecture n'est pas la vraie fin
+STUCK_FOR = 45.0          # s presque sans image alors que la box a internet : ce lien ne répond plus
+STUCK_TORRENT = 150.0     # s : un torrent peut attendre des partages plus longtemps
+STUCK_PLAYED = 4.0        # s de vidéo au plus pendant ce temps (Kodi recale l'image de temps en temps)
 PROPERTY = 'raketa.stall'  # '' (rien), 'slow' ou 'lost' : lu par VideoFullScreen.xml
 
 
@@ -26,11 +32,37 @@ class FreezeWatch(object):
         self.moved = False           # la vidéo a déjà avancé une fois (sinon : démarrage)
         self.last_stall = None       # dernière fois qu'une coupure a été vue
         self.state = ''
+        self.jump = None             # (position voulue, heure) d'un saut pas encore réussi
+        self.jump_played = 0.0       # secondes jouées depuis ce saut
+        self.track = []              # (heure, secondes jouées) : pour voir un lien qui ne répond plus
+        self.played = 0.0
+
+    def sought(self, target, now):
+        """Avance, retour ou reprise : la vidéo saute à target (s). (Kodi recale aussi le son et
+        l'image en « sautant » là où il est déjà : ce n'est pas une avance.)"""
+        if self.last is not None and abs(float(target or 0) - self.last) < 3:
+            return
+        self.jump, self.jump_played = (float(target or 0), now), 0.0
+        self.since, self.state = now, ''
+        self.track = []
+
+    def stuck(self, now, limit=STUCK_FOR):
+        """Presque rien n'a joué depuis `limit` s (hors pause et avance) : le lien ne répond plus. Le
+        temps « figé » seul ne suffit pas : Kodi avance l'image d'un cran de temps en temps."""
+        old = [played for at, played in self.track if now - at >= limit]
+        return bool(self.moved and old and self.played - old[-1] <= STUCK_PLAYED)
+
+    def jumping(self, now):
+        """Position voulue si un saut n'a pas encore abouti (l'image n'est pas repartie), sinon None."""
+        if self.jump and now - self.jump[1] <= JUMP_LIMIT:
+            return self.jump[0]
+        return None
 
     def reset(self):
         self.last = self.since = None
         self.moved = False
         self.state = ''
+        self.track, self.played = [], 0.0
 
     def update(self, playing, paused, position, now):
         if not playing or position is None:
@@ -39,15 +71,24 @@ class FreezeWatch(object):
         if paused:
             # En pause, rien n'avance et c'est normal ; à la reprise, on repart de zéro.
             self.last, self.since, self.state = position, now, ''
+            self.track = []
             return self.state
+        if self.last is not None and 0 < position - self.last < 3:
+            self.played += position - self.last
+        if not self.track or now - self.track[-1][0] >= 3:
+            self.track = [item for item in self.track if now - item[0] <= STUCK_TORRENT + 10] + [(now, self.played)]
         if self.last is None or abs(position - self.last) > 0.05:
+            if self.jump and self.last is not None and 0 < position - self.last < 3:
+                self.jump_played += position - self.last       # elle avance normalement
+                if self.jump_played >= JUMP_DONE:
+                    self.jump = None
             self.moved = self.moved or self.last is not None or position > 0
             self.last, self.since, self.state = position, now, ''
             return self.state
         if not self.moved:
             return ''                # le flux n'a pas encore démarré : l'écran de chargement s'en occupe
         frozen = now - self.since
-        self.state = 'lost' if frozen >= LOST_AFTER else 'slow' if frozen >= SLOW_AFTER else ''
+        self.state = 'lost' if frozen >= (LOST_AFTER_JUMP if self.jump else LOST_AFTER) else 'slow' if frozen >= SLOW_AFTER else ''
         if self.state:
             self.last_stall = now
         return self.state
@@ -56,21 +97,47 @@ class FreezeWatch(object):
         """Une nouvelle vidéo démarre : une coupure vue pendant la précédente (ou la bande-annonce
         de la recherche) ne compte pas pour elle."""
         self.reset()
-        self.last_stall = None
+        self.last_stall = self.jump = None
 
     def stalled_recently(self, now, within=RECENT):
         return self.last_stall is not None and now - self.last_stall <= within
 
 
-def interrupted(finished, error, position, total, stalled):
-    """La lecture s'est arrêtée à cause du réseau (et pas parce que la vidéo est finie, ni parce
-    qu'on a appuyé sur Retour) : une coupure vient d'être vue et Kodi a signalé une erreur, ou une
-    « fin » bien avant la vraie fin."""
-    if not stalled:
-        return False
-    if error:
+def interrupted(finished, error, position, total, stalled, runtime=0):
+    """La lecture s'est arrêtée toute seule avant la fin (ni la fin de la vidéo, ni Retour).
+
+    Kodi annonce une simple « fin » quand un lien lâche au milieu, souvent sans image figée avant :
+    l'épisode était alors noté « vu », sa position perdue, et le suivant démarrait. runtime (minutes,
+    TMDB) : une durée mal annoncée par l'hébergeur ne fait pas prendre la vraie fin pour une coupure."""
+    if not finished and not error:
+        return False                 # Retour
+    if error and stalled:
         return True
-    return bool(finished and total and position < total - EARLY_END)
+    if not total or position >= total - EARLY_END:
+        return False
+    if finished and runtime and position >= float(runtime) * 60 * 0.85:
+        return False
+    return True
+
+
+class Cuts(object):
+    """Coupures d'un même titre : relance au même endroit, autre source si ça recommence, puis arrêt.
+    (Avant : 25 coupures de suite donnaient 25 relances du même lien.)"""
+    WINDOW = 1800.0              # s
+    SAME = 20.0                  # s : « au même endroit »
+    MOST = 5                     # relances d'un titre dans la fenêtre
+
+    def __init__(self):
+        self.seen = {}
+
+    def decide(self, key, position, now):
+        """'again' (même source), 'other' (une autre d'abord) ou 'stop'."""
+        past = [(at, where) for at, where in self.seen.get(key, []) if now - at < self.WINDOW]
+        same = len([1 for _, where in past if abs(where - position) <= self.SAME])
+        self.seen = {key: past + [(now, position)]}        # un seul titre suivi à la fois
+        if same >= 2 or len(past) >= self.MOST:
+            return 'stop'
+        return 'other' if past else 'again'
 
 
 # --- Retour du réseau --------------------------------------------------------------------------

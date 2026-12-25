@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Indicateur « Chargement » (aussi utilisé pour l'attente sans annulation). -->
 <window>
+  <defaultcontrol always="true">1182</defaultcontrol>
   <depth>0.60</depth>
   <controls>
+    <include>RaketaLoadingBack</include>
+    <include>RaketaLoadingCancel</include>
     <control type="group">
       <!-- 2.16.4 : plus de carré sombre (« a-t-il besoin de ce fond noir en carré ? »).
            2.16.5 : plus de halo non plus (« trop visible ») : les anneaux néon flottent seuls,

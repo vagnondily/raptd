@@ -273,6 +273,7 @@ def test_next_episode_is_looked_up_right_after_the_start(monkeypatch):
 
         def __init__(self, session):
             self.session = session
+            self.freeze = service.stall.FreezeWatch()
             self._prepare_next = lambda session: None
 
         def __getattr__(self, name):            # _skip, _upnext, _adaptive… : rien ici

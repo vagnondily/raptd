@@ -19,6 +19,8 @@ import xbmcvfs
 from . import iptv, iptvorg, tvtools, kodi
 from .kodi import T
 
+iptv.stopping = kodi.stopping        # un essai de chaîne en cours s'arrête quand Kodi se ferme
+
 SLOTS = 6
 PVR_ID = 'pvr.iptvsimple'
 INSTANCE_NAME = 'Raketa TV'

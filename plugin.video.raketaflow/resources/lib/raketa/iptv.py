@@ -121,6 +121,35 @@ def testable(url):
     return not re.match(r'^[a-z][a-z0-9+.-]*://', lower)
 
 
+class Halted(IOError):
+    """Téléchargement abandonné : Kodi se ferme."""
+
+
+def stopping():
+    """Kodi se ferme ? (remplacé par iptvkodi ; ce fichier sert aussi hors de Kodi, chaque nuit sur GitHub)"""
+    return False
+
+
+def _read_all(response, max_bytes, deadline, whole=False):
+    """Lit par morceaux : `timeout` ne limite que chaque attente, pas le total. Un serveur au compte-gouttes
+    gardait un fil occupé près d'une minute, et Kodi l'attendait pour se fermer."""
+    parts, size = [], 0
+    read = getattr(response, 'read1', None) or response.read
+    while size < max_bytes:
+        block = read(min(65536, max_bytes - size))
+        if not block:
+            break
+        parts.append(block)
+        size += len(block)
+        if stopping():
+            raise Halted('Kodi se ferme')
+        if time.time() > deadline:
+            if whole:
+                raise IOError('liste trop lente (%d octets reçus)' % size)
+            break
+    return b''.join(parts)
+
+
 def fetch(url, timeout, headers=None, max_bytes=MAX_PLAYLIST_BYTES, byte_range=None, complete=False):
     """Télécharge le début d'une ressource. Renvoie (octets, type, adresse finale, durée en s).
     complete : une liste coupée en route (connexion fermée avant la fin annoncée) lève IOError,
@@ -134,7 +163,8 @@ def fetch(url, timeout, headers=None, max_bytes=MAX_PLAYLIST_BYTES, byte_range=N
     start = time.time()
     if base.startswith(('http://', 'https://')):
         response = urlopen(Request(base, headers=all_headers), timeout=timeout)
-        data = response.read(max_bytes)
+        # (une liste entière peut être longue sur un réseau lent ; un essai de chaîne, non)
+        data = _read_all(response, max_bytes, start + (timeout * 6 if complete else timeout * 2), complete)
         final = response.geturl()
         ctype = response.headers.get('Content-Type', '')
         announced = response.headers.get('Content-Length') or ''
@@ -267,6 +297,8 @@ def probe(channel, timeout=8):
         if not result['height']:
             result['height'] = name_height
         result['ok'] = True
+    except Halted:
+        raise                      # Kodi se ferme : ne dit rien de la chaîne
     except Exception as error:  # délai dépassé, 403 géobloqué, 404, DNS…
         # Code HTTP d'abord (« 403 ») : c'est la chaîne qui refuse, pas la connexion (network_failure).
         result['error'] = str(getattr(error, 'code', None) or getattr(error, 'reason', None) or error)[:80]
@@ -571,7 +603,10 @@ def probe_all(channels, timeout=8, workers=6, progress=lambda done, total: None,
                     return
                 channel = queue.pop(0)
             begin = clock()
-            result = test(channel, timeout)
+            try:
+                result = test(channel, timeout)
+            except Halted:
+                return                       # pas de résultat : testée à la prochaine analyse
             took = clock() - begin
             check = False
             with lock:

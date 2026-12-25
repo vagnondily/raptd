@@ -333,7 +333,7 @@ def test_player_shows_and_clears_the_speed_and_measures_before_the_search():
 
 
 def test_skin_infographic_at_the_bottom_of_the_search_screen():
-    xml = _read('skin.raketaflow', '1080i', 'DialogConfirm.xml')
+    xml = _read('skin.raketaflow', '1080i', 'Custom_1182_RaketaLoading.xml')
     for key in ('net', 'netdown', 'netup', 'netbars'):
         assert 'raketa.loading.%s)' % key in xml or 'raketa.loading.%s),' % key in xml
     top = re.search(r'<left>120</left><top>(\d+)</top>\s*<visible>!String.IsEmpty\(Window\(Home\)'

@@ -255,8 +255,9 @@ def test_the_network_check_ignores_elementums_local_server_and_torrents_relaunch
     assert len(tried) == 1                                   # Kodi s'arrête : pas le serveur suivant
     played = []
     monkeypatch.setattr(player, '_play_torrents',
-                        lambda handle, entries, info, start: played.append((entries, info)) or True)
+                        lambda handle, entries, info, start, state=None: played.append((entries, info)) or True)
     monkeypatch.setattr(player, 'source_cache', lambda: type('C', (), {'get': lambda self, k, a: None})())
+    monkeypatch.setattr(player, 'set_loading', lambda *a, **k: None)
     monkeypatch.setattr(kodi, 'notify', lambda *a, **k: None)
     monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
     monkeypatch.setattr(player, 'T', lambda number: '%s')

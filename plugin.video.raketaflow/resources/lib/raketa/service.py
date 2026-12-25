@@ -25,6 +25,8 @@ SCAN_AGES = (0, 24 * 3600, 7 * 24 * 3600)   # jamais, chaque jour, chaque semain
 PREPARE_AFTER = 4                           # secondes de lecture avant de vérifier s'il y a une suite
 QUEUE_CHECK_EVERY = 30      # film : file « À suivre » regardée toutes les 30 s
 PREPARE_AT = 0.5                            # part de la vidéo vue avant de chercher les liens de la suite
+STEADY_FOR = 45                             # s sans recharger avant de chercher les liens de la suite
+LOADING_SILENT = 45                         # s sans signe de vie du lancement : écran de chargement retiré
 STILL_IDLE = 90 * 60                        # 1 h 30 sans toucher la télécommande
 DEBRID_EVERY = 3 * 3600                     # entretien des comptes premium
 CHECKPOINT_EVERY = 60                       # secondes entre deux positions notées pendant la lecture
@@ -70,6 +72,12 @@ class Session(object):
         self.saved_at = time.time()    # dernier enregistrement de la position pendant la lecture
         self.intro_done = False        # intro passée avec le bouton des commandes du lecteur
         self.checked = False           # durée comparée à celle du titre (bonne vidéo ?)
+        self.busy_at = 0.0             # dernière fois que la vidéo rechargeait (avance, réseau lent)
+
+    def steady(self, now=None):
+        """La vidéo joue sans recharger depuis un moment : on peut chercher les liens de la suite. (Une
+        avance au-delà de la moitié lançait cette recherche pendant que l'image rechargeait.)"""
+        return (now or time.time()) - self.busy_at >= STEADY_FOR
 
     @property
     def is_episode(self):
@@ -98,8 +106,15 @@ class Tracker(xbmc.Player):
     def onPlayBackError(self):
         self.service.ended(False, error=True)
 
+    def onPlayBackSeek(self, time_ms, offset):
+        self.service.sought(time_ms / 1000.0)
+
 
 class Service(object):
+    stuck_stop = False          # vidéo arrêtée par Raketa Flow parce que son lien ne répond plus
+    net_check = {'at': 0.0, 'online': False, 'busy': False}      # dernière réponse à « internet marche ? »
+    playing_file = ''
+    cuts = stall.Cuts()         # coupures du titre en cours (relances comptées d'une lecture à l'autre)
     media_since = 0.0           # valeurs par défaut (aussi pour les services créés sans __init__)
     opening_channel = None
     tv_failures = ()
@@ -213,6 +228,7 @@ class Service(object):
             kodi.log('Calage du son : %s' % error, xbmc.LOGWARNING)
         self.reconnect_cancel.set()                  # une autre lecture démarre : plus rien à relancer
         self.freeze.new_playback()                   # (coupure de la vidéo d'avant oubliée)
+        self.stuck_stop = False
         self._show_freeze('')
         try:
             self.playing_file = self.player.getPlayingFile()
@@ -323,6 +339,8 @@ class Service(object):
             worker.daemon = True
             worker.start()
         stalled = self.freeze.stalled_recently(time.time())
+        jump = self.freeze.jumping(time.time())       # avance ou reprise dont l'image n'est jamais venue
+        stuck, self.stuck_stop = self.stuck_stop, False      # arrêtée par Raketa Flow : lien muet
         self.freeze.reset()
         self._show_freeze('')
         with self.lock:
@@ -346,16 +364,17 @@ class Service(object):
             # Vraie lecture : plus de relance attendue. (Avant : 60 s. Arrêtée avant, la marque restait
             # 15 min et une vidéo lancée ensuite depuis les menus d'Elementum prenait ce titre.)
             kodi.HOME.clearProperty(player.ELEMENTUM_PENDING)
-        if stall.interrupted(finished, error, session.position, session.total, stalled):
-            # Coupure du réseau (pas la vraie fin, pas Retour) : position gardée, pas « vu », et la même
-            # vidéo repart au même endroit dès que le réseau revient.
-            kodi.log('Lecture coupée par le réseau à %ds/%ds' % (session.position, session.total))
+        if jump is not None and (finished or error) and jump < session.total - stall.EARLY_END:
+            session.position = jump          # là où l'utilisateur voulait aller
+        if stuck or stall.interrupted(finished, error, session.position, session.total, stalled,
+                                      session.info.get('runtime') or 0):
+            # Coupure (pas la vraie fin, pas Retour) : position gardée, pas « vu », et la même vidéo
+            # repart au même endroit.
+            kodi.log('Lecture coupée à %ds/%ds%s' % (session.position, session.total,
+                                                     ' (après une avance ou une reprise)' if jump is not None else ''))
             self._save(session, False)
             player.clear_next()
-            if kodi.setting_bool('auto_reconnect', True):
-                info, position = session.info, session.position
-                self._start_reconnect(lambda: self._run_job('reconnect', info, position),
-                                      stall.hosts_of([self.playing_file]))
+            self._relaunch_after_cut(session, dead=stuck)
             return
         # Passage à l'épisode suivant (carte « À suivre », compte à rebours ou bouton « Suivant »
         # pendant le générique) : Kodi arrête l'épisode en cours, mais il a été vu.
@@ -375,6 +394,30 @@ class Service(object):
         if not session.upcoming:
             player.clear_next()
             threading.Thread(target=self._end_screen, args=(session,)).start()
+
+    def sought(self, target):
+        """Avance, retour ou reprise : le flux recharge, ce n'est pas une coupure du réseau."""
+        if not trailer.playing():
+            self.freeze.sought(target, time.time())
+
+    def _relaunch_after_cut(self, session, dead=False):
+        """Relance au même endroit, sur l'écran de chargement (pas de passage par l'accueil). Un lien
+        qui lâche encore laisse la place à un autre ; après trois fois au même endroit, on s'arrête."""
+        if not kodi.setting_bool('auto_reconnect', True):
+            return
+        decision = self.cuts.decide(session.info.get('key') or session.info.get('title', ''),
+                                    session.position, time.time())
+        if decision == 'stop':
+            player.clear_loading()
+            kodi.log('Coupée encore au même endroit : plus de relance')
+            kodi.notify(T(33481), ms=9000)
+            return
+        info, position = dict(session.info), session.position
+        if decision == 'other' or dead:
+            info['avoid_current'] = True
+        player.set_loading(info, T(32300) % player.fmt_time(position))
+        self._start_reconnect(lambda: self._run_job('reconnect', info, position),
+                              stall.hosts_of([self.playing_file]))
 
     def _tv_check_failed(self, channel, sure):
         """Attend (2 s au plus) le message « Échec de lecture » de Kodi : il est remplacé par une
@@ -527,8 +570,38 @@ class Service(object):
             except RuntimeError:
                 position = None
         paused = playing and xbmc.getCondVisibility('Player.Paused')
-        state = self.freeze.update(playing, paused, position, time.time())
+        now = time.time()
+        state = self.freeze.update(playing, paused, position, now)
+        if state == 'lost' and self._online_now(now):
+            state = 'slow'                 # internet marche : c'est ce lien qui ne répond plus
         self._show_freeze(state)
+        if state and self.session and not self.stuck_stop and kodi.setting_bool('auto_reconnect', True):
+            limit = stall.STUCK_FOR if stall.hosts_of([self.playing_file]) or '://' not in self.playing_file \
+                else stall.STUCK_TORRENT
+            if self.freeze.stuck(now, limit) and self._online_now(now):
+                # Kodi peut garder l'image figée des minutes entières : on relance au même endroit.
+                kodi.log('Vidéo figée depuis %ds avec internet : ce lien ne répond plus' % int(limit))
+                self.stuck_stop = True
+                player.set_loading(self.session.info, T(32300) % player.fmt_time(self.session.position))
+                self.player.stop()          # (l'écran de chargement est déjà là : l'accueil ne clignote pas)
+
+    def _online_now(self, now):
+        """La box a internet ? Demandé dans un fil (jusqu'à 8 s), au plus toutes les 15 s. False tant
+        qu'on ne sait pas."""
+        check = self.net_check
+        if now - check['at'] >= 15 and not check['busy']:
+            check['at'], check['busy'] = now, True
+
+            def work():
+                try:
+                    check['online'] = stall.online(should_stop=self.monitor.abortRequested)
+                finally:
+                    check['busy'] = False
+            try:
+                _spawn(work)
+            except RuntimeError:
+                check['busy'] = False
+        return check['online'] if now - check['at'] < 30 else False
 
     def _show_freeze(self, state):
         if state == self.freeze_shown:
@@ -562,30 +635,40 @@ class Service(object):
             self._wait_and_relaunch(relaunch, hosts, cancel)
         finally:
             self.reconnecting = False
+            if not cancel.is_set() and not self.player.isPlaying():
+                player.clear_loading()               # rien n'est reparti : l'écran ne reste pas
 
     def _wait_and_relaunch(self, relaunch, hosts, cancel):
         self.monitor.waitForAbort(1)
         if xbmc.getCondVisibility('Window.IsVisible(okdialog)'):
             xbmc.executebuiltin('Dialog.Close(okdialog,true)')     # « Échec de la lecture » de Kodi
-        kodi.notify(T(33164), ms=6000)
-        kodi.set_activity(T(33165))
         deadline = time.time() + RECONNECT_FOR
         tries = 0
+        told = False                     # « Connexion perdue » : seulement si la box n'a plus internet
         try:
             while not self.monitor.abortRequested() and not cancel.is_set() and time.time() < deadline:
                 if self.player.isPlaying():
                     return                               # on regarde déjà autre chose
+                if player.back_pressed():
+                    kodi.log('Relance arrêtée avec Retour')
+                    return
                 if not stall.online(hosts, should_stop=lambda: cancel.is_set() or self.monitor.abortRequested()):
+                    if not told:
+                        told = True
+                        player.clear_loading()
+                        kodi.notify(T(33164), ms=6000)
+                        kodi.set_activity(T(33165))
                     self.monitor.waitForAbort(4)
                     continue
                 tries += 1
                 kodi.set_activity('')
-                kodi.log('Réseau revenu : la lecture repart (essai %d)' % tries)
+                kodi.log('%s (essai %d)' % ('Réseau revenu : la lecture repart' if told else 'La lecture repart', tries))
                 if relaunch():
                     return
                 if tries >= RECONNECT_TRIES:
                     break
                 # Réseau encore instable : on réessaie un peu plus tard.
+                told = True
                 kodi.set_activity(T(33165))
                 for _ in range(10):
                     if cancel.is_set() or self.monitor.waitForAbort(2):
@@ -609,7 +692,7 @@ class Service(object):
             while not self.monitor.abortRequested():
                 result = kodi.HOME.getProperty(player.JOB_RESULT % token)
                 if result:
-                    return result == '1'
+                    return result in ('1', '2')      # '2' : arrêté avec Retour, on ne relance pas
                 waited = time.time() - begin
                 if waited > JOB_LIMIT:
                     return True                  # trop long : on ne relance surtout pas une 2e fois
@@ -646,7 +729,8 @@ class Service(object):
         player.resume_store().save_position(info['key'], position, session.total, **fields)
         player.bump_continue_row()
         kodi.log('Position enregistrée : %s à %ds/%ds' % (info['key'], position, session.total))
-        threading.Thread(target=_publish_rows).start()
+        if not self.monitor.abortRequested():      # (Kodi se ferme : pas de nouvelle requête)
+            threading.Thread(target=_publish_rows).start()
 
     # --- Pendant la lecture --------------------------------------------------------------
 
@@ -669,6 +753,8 @@ class Service(object):
             # courant coupe, la reprise n'est pas perdue.
             session.saved_at = time.time()
             self._checkpoint(session)
+        if xbmc.getCondVisibility('Player.Caching') or self.freeze.jumping(time.time()) is not None:
+            session.busy_at = time.time()    # la vidéo recharge : le réseau est à elle
         if not session.prepare_started and session.position > PREPARE_AFTER \
                 and (session.is_episode or self._queue_check(session)):
             # Dès le début : y a-t-il une suite ? Oui : bouton « Épisode suivant » (liens cherchés à
@@ -724,7 +810,7 @@ class Service(object):
                 'plugin://plugin.video.elementum'):
             return      # torrent : Elementum met en mémoire à son rythme, pas d'autre qualité à prendre
         state = session.watch.update(xbmc.getCondVisibility('Player.Caching'), time.time(),
-                                     xbmc.getCondVisibility('Player.HasPerformedSeek(3)'))
+                                     self.freeze.jumping(time.time()) is not None)
         if state == 'slow' or (state == 'fast' and session.info.get('downgraded_from')
                                and not session.declined_up):
             session.switching = True
@@ -925,7 +1011,7 @@ class Service(object):
         session.upcoming = upcoming
         if not kodi.setting_bool('prepare_next', True):
             return               # pas de préparation à la moitié : le bouton la lance quand on le presse
-        while not session.stop.is_set() and not half_way(session):
+        while not session.stop.is_set() and not (half_way(session) and session.steady()):
             session.stop.wait(2.0)
         if not session.stop.is_set():
             player.prepare_sources(session.info, upcoming, should_stop=session.stop.is_set)
@@ -973,7 +1059,7 @@ class Service(object):
 
     def _housekeeping(self):
         """Fil de fond : ne travaille que si rien ne joue et que la télécommande est posée."""
-        from . import audiosync, lgdev, listing, perf, subs
+        from . import audiosync, lgdev, listing, perf, setup, subs
         monitor = self.monitor
 
         def busy():
@@ -982,7 +1068,7 @@ class Service(object):
 
         for job in (perf.ensure_keymap, perf.ensure_splash, perf.auto_updates, perf.check_vstream_update,
                     perf.apply_images, perf.vstream_no_upnext, perf.apply_tv, perf.pvr_gate, perf.clean_if_due,
-                    subs.configure_a4k, audiosync.maintain):
+                    subs.configure_a4k, setup.follow_trakt_rating, audiosync.maintain):
             if monitor.abortRequested():
                 return
             try:
@@ -1020,7 +1106,7 @@ class Service(object):
                 subs.follow_accounts()               # comptes de sous-titres changés
             except Exception as error:
                 kodi.log('Comptes premium et vStream : %s' % error, xbmc.LOGWARNING)
-            from . import setup
+            self._guarded(setup.follow_trakt_rating)     # Trakt installé ou option changée
             if busy() or not kodi.setting_bool('setup_done', False) or setup.installing():
                 continue
             try:
@@ -1163,7 +1249,10 @@ class Service(object):
                 self.syncing = False
         worker = threading.Thread(target=work)
         worker.daemon = True
-        worker.start()
+        try:
+            worker.start()
+        except RuntimeError:               # box à court de mémoire : réessayé au tour suivant
+            self.syncing = False
 
     def _adopt_playback(self):
         """Service relancé pendant une lecture : on reprend son suivi sans la déranger."""
@@ -1262,6 +1351,14 @@ class Service(object):
             kodi.log('Préparation de l’accueil : %s' % error, xbmc.LOGWARNING)
 
     def _loop(self):
+        try:
+            self._run_loop()
+        except Exception as error:         # (la fin ci-dessous se fait quand même : sinon le
+            kodi.log('Service arrêté : %r' % error, xbmc.LOGERROR)     # démarrage suivant croit à un plantage)
+        finally:
+            self._finish()
+
+    def _run_loop(self):
         waited = 0.0
         try:
             from . import ctxmenu        # menu d'une chaîne : un seul bouton favori
@@ -1306,6 +1403,7 @@ class Service(object):
             # (une erreur passagère, « can't start new thread » sur une box à court de mémoire,
             # n'arrête plus le service pour le reste de la session)
             self._guarded(self._watch_freeze)
+            self._guarded(_drop_dead_loading)
             self._guarded(self._watch_skin)
             self._guarded(self.tick)
             if waited == 6.0:
@@ -1314,25 +1412,17 @@ class Service(object):
                 work_started = True
                 from . import setup
                 setup.first_run_check()
-                worker = threading.Thread(target=self._housekeeping)
-                worker.daemon = True
-                worker.start()
+                self._guarded(lambda: _spawn(self._housekeeping))
                 from . import downloads       # téléchargements hors connexion, un à la fois
-                loader = threading.Thread(target=downloads.Worker(self.monitor).run)
-                loader.daemon = True
-                loader.start()
+                self._guarded(lambda: _spawn(downloads.Worker(self.monitor).run))
             if waited >= next_pvr:
                 next_pvr = waited + 300
-                guard = threading.Thread(target=_check_foreign_pvr)
-                guard.daemon = True
-                guard.start()
+                self._guarded(lambda: _spawn(_check_foreign_pvr))
             if (waited >= next_scan and not self.session and not kodi.playing()
                     and (tv_resume or xbmc.getGlobalIdleTime() >= 30)):
                 next_scan = waited + 3600    # dans son propre fil : le service continue de suivre la lecture
                 tv_resume = False
-                scan = threading.Thread(target=_maybe_scan_tv)
-                scan.daemon = True
-                scan.start()
+                self._guarded(lambda: _spawn(_maybe_scan_tv))
             if waited >= next_debrid and not self.session and not _DEBRID_BUSY.locked():
                 next_debrid = waited + DEBRID_EVERY
                 try:
@@ -1374,7 +1464,7 @@ class Service(object):
                 _publish_trakt()           # compte Trakt relié (ou retiré) dans Elementum entre-temps
             if waited >= next_sync:
                 next_sync = waited + 10
-                self._sync_if_due()
+                self._guarded(self._sync_if_due)
             try:
                 if kodi.apply_pending():   # réglages écrits depuis une fenêtre des réglages annulée
                     kodi.log('Réglages remis après une fenêtre des réglages annulée')
@@ -1386,10 +1476,13 @@ class Service(object):
             if self.monitor.waitForAbort(step):
                 break
             waited += step
+
+    def _finish(self):
+        """Kodi s'arrête, ou relance le service (mise à jour)."""
         if self.session:
             self.session.stop.set()        # recherches de l'épisode suivant, suggestions : on arrête
-            self._save(self.session, False)
-        self._close_dialogs()
+            self._guarded(lambda: self._save(self.session, False))
+        self._guarded(self._close_dialogs)
         if getattr(self, 'freeze_watch', None):
             self.freeze_watch.stop()
         try:
@@ -1397,6 +1490,7 @@ class Service(object):
             crashwatch.stop()              # arrêt normal : rien à signaler au prochain démarrage
         except Exception as error:
             kodi.log('Suivi des arrêts : %s' % error, xbmc.LOGWARNING)
+        self._guarded(_let_kodi_go)
         _join_threads(STOP_BUDGET)
 
     def _saw_skin(self):
@@ -1445,6 +1539,7 @@ class Service(object):
                 if self.skin_lost:
                     kodi.log('Apparence revenue (absente %d s)' % int(now - self.skin_lost))
                     recover.note_black(0)
+                    recover.note_away(False)
                 self._saw_skin()
                 self.skin_lost = 0.0
                 return
@@ -1457,6 +1552,12 @@ class Service(object):
             if not self.skin_lost:
                 self.skin_lost = now
                 kodi.log('Apparence absente (écran noir) : Kodi l’installe peut-être', xbmc.LOGWARNING)
+                return
+            idle = xbmc.getGlobalIdleTime()
+            if idle > recover.BLACK_IDLE and idle >= now - self.skin_lost:
+                # Aucune touche depuis : Kodi est passé derrière une autre application (bouton
+                # Accueil) et ne dessine plus. Pas un écran noir ; si Android le ferme, pas un plantage.
+                recover.note_away(True)
                 return
             recover.note_black(now - self.skin_lost)
             action = recover.skin_rescue(self.skin_lost, now, xbmc.getGlobalIdleTime(), kodi.playing(),
@@ -1490,13 +1591,37 @@ def _skin_check():
 PENDING_WATCHED = 15                 # s regardées : le torrent confié à Elementum a vraiment démarré
 SKIN_WAIT = 20                       # s : relancé par une mise à jour, attente de l'apparence
 UPDATE_CALM = 120                    # s : relancé par une mise à jour, travail lourd décalé d'autant
-STOP_BUDGET = 3.0                    # s : fils attendus à l'arrêt (Kodi tue le service à 5 s)
+STOP_BUDGET = 3.0                    # s : fils attendus à l'arrêt
+QUIT_LIMIT = 6                       # s laissées à Kodi pour se fermer (Android, TV LG)
+
+
+def _let_kodi_go(popen=None, wanted=None):
+    """Kodi quitté : s'il n'est pas fermé dans QUIT_LIMIT secondes, il est arrêté net.
+
+    À la fermeture, Kodi attend SANS limite la fin de chaque fil des extensions (une requête réseau,
+    Elementum qui ferme ses torrents…). Sur Android, l'ancien Kodi reste alors ouvert sans image :
+    le rouvrir donne un écran noir jusqu'à « Forcer l'arrêt ». Kodi a déjà enregistré ses réglages
+    quand les services s'arrêtent. Le petit programme du système survit à Kodi, pas un fil."""
+    if wanted is None:
+        wanted = kodi.quitting() and xbmc.getCondVisibility('System.Platform.Android | System.Platform.WebOS')
+    if not wanted:
+        return False
+    import os
+    import subprocess
+    shell = next((path for path in ('/system/bin/sh', '/bin/sh') if os.path.exists(path)), None)
+    if not shell:
+        return False
+    pid = os.getpid()
+    (popen or subprocess.Popen)([shell, '-c', 'sleep %d; kill -9 %d' % (QUIT_LIMIT, pid)],
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, close_fds=True, start_new_session=True)
+    return True
 
 
 def _join_threads(budget, threads=None, clock=time.time):
     """Kodi attend la fin de chaque fil de l'extension avant de la fermer (arrêt ou mise à jour),
-    et la tue au bout de 5 s. Les fils sont attendus `budget` s en tout ; ceux qui tournent encore
-    sont notés dans le journal (pour trouver ce qui retarde l'arrêt de Kodi)."""
+    sans limite de temps. Les fils sont attendus `budget` s en tout ; ceux qui tournent encore sont
+    notés dans le journal (pour trouver ce qui retarde l'arrêt de Kodi)."""
     current = threading.current_thread()
     if threads is None:
         threads = [thread for thread in threading.enumerate()
@@ -1512,6 +1637,12 @@ def _join_threads(budget, threads=None, clock=time.time):
     if late:
         kodi.log('Arrêt : fils encore actifs (%s)' % ', '.join(late), xbmc.LOGWARNING)
     return late
+
+
+def _spawn(work):
+    worker = threading.Thread(target=work)
+    worker.daemon = True
+    worker.start()
 
 
 _TV_LOCK = threading.Lock()          # échecs des chaînes comptés depuis plusieurs fils
@@ -1613,6 +1744,22 @@ def _elementum_trakt_in_file():
     except (IOError, OSError):
         return False
     return bool(found and found.group(1).strip())
+
+
+def _drop_dead_loading(now=None):
+    """L'écran de chargement couvre tout : si son lancement a été tué (Kodi, mémoire), on le retire."""
+    home = kodi.HOME
+    if not home.getProperty('raketa.loading.title'):
+        return False
+    try:
+        beat = float(home.getProperty(player.LOADING_BEAT) or 0)
+    except ValueError:
+        beat = 0.0
+    if (now or time.time()) - beat < LOADING_SILENT:
+        return False
+    kodi.log('Écran de chargement sans signe de vie : retiré', xbmc.LOGWARNING)
+    player.clear_loading()
+    return True
 
 
 def half_way(session):

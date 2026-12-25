@@ -117,7 +117,7 @@ def test_the_kodi_call_thread_gets_a_real_monitor_even_if_python_calls_it_dummy(
 
 def test_job_runs_in_the_plugin_and_answers_the_service(home, monkeypatch):
     calls = []
-    monkeypatch.setattr(player, 'reconnect', lambda info, position: calls.append((info['key'], position)) or True)
+    monkeypatch.setattr(player, 'reconnect', lambda info, position, outcome=None: calls.append((info['key'], position)) or True)
     home.setProperty(player.JOB_INFO % 't1', '{"info": {"key": "movie:1"}, "position": 600}')
     player.run_job('reconnect', 't1')
     assert calls == [('movie:1', 600)]

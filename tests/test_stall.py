@@ -61,8 +61,13 @@ def test_only_a_cut_counts_as_an_interruption():
     assert stall.interrupted(True, False, 600, 3000, stalled=True)
     # Erreur de lecture juste après une image figée : coupure.
     assert stall.interrupted(False, True, 600, 3000, stalled=True)
-    # Sans image figée, une fin au milieu reste une fin (durée mal annoncée par l'hébergeur).
-    assert not stall.interrupted(True, False, 600, 3000, stalled=False)
+    # Un lien qui lâche annonce une « fin » sans image figée avant : ce n'est pas la fin de l'épisode
+    # (il était noté « vu », sa position perdue, et le suivant démarrait).
+    assert stall.interrupted(True, False, 600, 3000, stalled=False)
+    assert not stall.interrupted(False, False, 600, 3000, stalled=False)
+    # Durée mal annoncée par l'hébergeur : celle du titre (TMDB, en minutes) tranche.
+    assert not stall.interrupted(True, False, 2600, 6000, stalled=False, runtime=45)
+    assert stall.interrupted(True, False, 600, 6000, stalled=False, runtime=45)
 
 
 # --- Retour du réseau -------------------------------------------------------------------------------
@@ -122,6 +127,10 @@ def _service(monkeypatch, session, stalled_ago=None, tv_channel=None):
     monkeypatch.setattr(service.kodi, 'setting_bool', lambda key, default=False: default)
     monkeypatch.setattr(service.kodi, 'log', lambda *a, **k: None)
     monkeypatch.setattr(service.player, 'clear_next', lambda: None)
+    monkeypatch.setattr(service, 'T', lambda number: '%s')
+    svc.loading = []
+    monkeypatch.setattr(service.player, 'set_loading', lambda info, text='', **k: svc.loading.append(text))
+    svc.cuts = stall.Cuts()
     return svc
 
 

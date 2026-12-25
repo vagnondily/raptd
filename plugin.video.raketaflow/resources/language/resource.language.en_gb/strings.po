@@ -3707,3 +3707,23 @@ msgstr ""
 msgctxt "#33477"
 msgid "Elementum is not installed. Install it with the Raketa Flow wizard (Torrents)."
 msgstr ""
+
+msgctxt "#33478"
+msgid "This link cannot start at %s. Use the seek bar, or change the source."
+msgstr ""
+
+msgctxt "#33479"
+msgid "The box has no internet. Your links are kept: try again when the connection is back."
+msgstr ""
+
+msgctxt "#33480"
+msgid "Moving to %s…"
+msgstr ""
+
+msgctxt "#33481"
+msgid "The video keeps stopping at the same place. Start it again and change the source."
+msgstr ""
+
+msgctxt "#33482"
+msgid "Ask for a Trakt rating after each video"
+msgstr ""

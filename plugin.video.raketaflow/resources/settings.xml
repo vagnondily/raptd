@@ -38,6 +38,8 @@
     <setting id="aniskip" type="bool" label="32720" default="true" />
     <setting type="lsep" label="32721" />
     <setting id="end_recos" type="bool" label="32722" default="true" />
+    <setting id="trakt_rating" type="bool" label="33482" default="false" visible="System.HasAddon(script.trakt)" />
+    <setting id="trakt_rating_applied" type="text" label="" default="" visible="false" />
     <setting type="lsep" label="32802" />
     <setting id="subs_mode" type="enum" label="32723" lvalues="32724|32725|32726" default="0" />
     <setting id="subs_online" type="bool" label="32727" default="true" visible="!eq(-1,2)" />

@@ -434,10 +434,16 @@ def _nap(seconds, sleep=time.sleep, clock=time.time, grace=0.0):
     return bool(kodi.HOME.getProperty(SCREEN))
 
 
+def _stream_opening():
+    """Un lien s'ouvre (la bande-annonce ne compte pas) : tout le réseau est pour lui."""
+    from . import trailer
+    return bool(xbmc.getCondVisibility('Player.HasMedia')) and not trailer.playing()
+
+
 def _live_loop(full, run=None, nap=None, rounds=LIVE_ROUNDS, up_first=False):
     run = run or _run
     nap = nap or _nap
-    closed = lambda: not kodi.HOME.getProperty(SCREEN)      # noqa: E731
+    closed = lambda: not kodi.HOME.getProperty(SCREEN) or _stream_opening()      # noqa: E731
     try:
         if full:
             # L'écran s'ouvre juste après : 2 s de grâce, puis la mesure s'arrête dès qu'il se ferme
@@ -448,6 +454,9 @@ def _live_loop(full, run=None, nap=None, rounds=LIVE_ROUNDS, up_first=False):
         for done in range(1, rounds + 1):
             if not nap(wait, grace=grace) or not enabled():
                 break
+            if _stream_opening():
+                wait, grace = LIVE_EVERY, 0.0    # rien n'est mesuré maintenant
+                continue
             run(light=True, stop=closed, upload=done % LIVE_UP_EVERY == 0 or (done == 1 and up_first))
             wait, grace = LIVE_EVERY, 0.0
     except Exception as error:                 # jamais bloquant pour la recherche

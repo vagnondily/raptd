@@ -52,7 +52,28 @@
       </control>
     </definition>
   </include>
-  <expression name="RaketaLoadingScreen">!String.IsEmpty(Window(Home).Property(raketa.loading.title)) + Window.IsVisible(progressdialog) + !Window.IsTopmost(yesnodialog) + !Window.IsVisible(okdialog) + !String.IsEqual(Control.GetLabel(1),$LOCALIZE[19312])</expression>
+  <!-- Écran de chargement affiché (fenêtre 1182), et barre de progression de Kodi qui se cache dessous. -->
+  <!-- (Retour : l'écran part tout de suite, Kodi peut mettre 5 s à arrêter l'extension qu'il attendait) -->
+  <expression name="RaketaLoadingScreen">!String.IsEmpty(Window(Home).Property(raketa.loading.title)) + String.IsEmpty(Window(Home).Property(raketa.loading.cancel))</expression>
+  <expression name="RaketaLoadingProgress">!String.IsEmpty(Window(Home).Property(raketa.loading.title)) + Window.IsVisible(progressdialog) + !Window.IsTopmost(yesnodialog) + !Window.IsVisible(okdialog) + !String.IsEqual(Control.GetLabel(1),$LOCALIZE[19312])</expression>
+  <!-- Arrêter un lancement pendant que Kodi attend (sablier ou progression) : Kodi ignore le premier
+       Retour pendant l'ouverture d'un flux, et la vidéo partait quand même. Bouton invisible qui a la
+       main (Retour), et zone de la croix pour le doigt. -->
+  <include name="RaketaLoadingBack">
+    <control type="button" id="1182">
+      <left>-40</left><top>-40</top><width>20</width><height>20</height>
+      <texturefocus /><texturenofocus /><label />
+      <onback condition="String.IsEmpty(Window(Home).Property(raketa.loading.cancel)) + !String.IsEmpty(Window(Home).Property(raketa.loading.title))">SetProperty(raketa.loading.cancel,1,home)</onback>
+    </control>
+  </include>
+  <include name="RaketaLoadingCancel">
+    <control type="button" id="1183">
+      <left>20</left><top>20</top><width>120</width><height>120</height>
+      <texturefocus /><texturenofocus /><label />
+      <onclick>SetProperty(raketa.loading.cancel,1,home)</onclick>
+      <visible>$EXP[RaketaLoadingScreen] + Skin.HasSetting(raketa_touch)</visible>
+    </control>
+  </include>
   <include file="Includes_Sections.xml" />
   <!-- Bande-annonce de l'écran de recherche, sur Android (MediaCodec Surface) : Kodi ne dessine la
        vidéo que pour la videowindow de la FENÊTRE active, jamais pour celle d'un dialogue (son

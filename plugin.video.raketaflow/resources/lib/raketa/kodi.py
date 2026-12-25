@@ -200,12 +200,25 @@ def menu_settings_changed():
     return changed
 
 
+_QUIT = threading.Event()        # Kodi se ferme pour de bon (et non : le service est relancé par une mise à jour)
+
+
+def quitting():
+    """L'utilisateur quitte Kodi. (Un service arrêté par une mise à jour ne reçoit pas ce signal.)"""
+    xbmc.sleep(100)                  # laisse passer le dernier message de Kodi
+    return _QUIT.is_set()
+
+
 def settings_monitor():
     """Moniteur du service : relit les réglages dès que l'utilisateur les enregistre. Partagé avec
     les fils du service (voir monitor())."""
     class SettingsMonitor(xbmc.Monitor):
         def onSettingsChanged(self):
             reload_settings()
+
+        def onNotification(self, sender, method, data):
+            if method == 'System.OnQuit':
+                _QUIT.set()
     menu_settings_changed()                       # valeurs de départ
     return share_monitor(SettingsMonitor())
 
@@ -257,7 +270,8 @@ def monitor():
 
 def stopping():
     """Kodi s'arrête (ou remplace l'extension par sa mise à jour) : plus de nouvelle requête
-    réseau, Kodi coupe tout fil encore actif 5 s après."""
+    réseau. Kodi attend la fin de chaque fil de l'extension SANS limite : une requête en cours le
+    garde ouvert, et il ne peut pas être rouvert proprement tant qu'il n'est pas fini."""
     try:
         return bool(monitor().abortRequested())
     except Exception:
@@ -408,6 +422,17 @@ def list_directory(path):
             'art': entry.get('art') or {},
         })
     return items
+
+
+def set_resume(listitem, seconds):
+    """Point de reprise : Kodi ouvre la vidéo directement là. La durée totale est obligatoire (sans
+    elle, Kodi ignore le point) mais ne sert à rien d'autre ici : une valeur plus grande suffit."""
+    total = max(float(seconds) * 2, float(seconds) + 7200)
+    try:
+        listitem.getVideoInfoTag().setResumePoint(float(seconds), total)
+    except AttributeError:                      # Kodi 19
+        listitem.setProperty('TotalTime', str(total))
+        listitem.setProperty('ResumeTime', str(seconds))
 
 
 def set_info(listitem, info):

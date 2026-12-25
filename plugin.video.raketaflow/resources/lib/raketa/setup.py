@@ -20,6 +20,7 @@ from .kodi import T
 VSTREAM = 'plugin.video.vstream'
 ELEMENTUM = 'plugin.video.elementum'
 BURST = 'script.elementum.burst'
+TRAKT = 'script.trakt'
 MEMORY_SIZES = (32, 64, 128)
 READ_FACTOR = 1000               # remplissage du tampon 10× plus vite que la lecture
 LANGUAGES = {
@@ -435,6 +436,7 @@ def elementum_rules():
         'use_cache_selection': 'false',
         'sorting_mode_movies': sorting, 'sorting_mode_shows': sorting,
         'resolution_preference_movies': resolution, 'resolution_preference_shows': resolution,
+        'providers_source': search_with_burst,
     }
     folder = kodi.setting('torrent_folder').strip()
     if folder:
@@ -459,6 +461,18 @@ def elementum_rules():
     if kodi.setting_bool('elementum_library', False):
         elementum['local_force_library'] = 'true'           # Android 10+ : son programme ne peut pas tourner
     return {ELEMENTUM: elementum, BURST: burst}
+
+
+def search_with_burst(current):
+    """« Rechercher les torrents avec » d'Elementum (0.1.120+) : Burst, celui que Raketa Flow règle
+    (sites, langue, qualité, faux fichiers bloqués).
+
+    Depuis la 0.1.122, « Automatique » (0) veut dire « sa propre recherche, sans Burst » : la première
+    recherche posait une question à l'écran, puis cherchait sans les réglages de Raketa Flow. Un choix
+    fait à la main dans Elementum (sa recherche, ou les deux) est gardé. Sans Burst : « Automatique »."""
+    if current not in ('0', '2'):
+        return current                                  # réglage inconnu (ancienne version) ou choix de l'utilisateur
+    return '2' if kodi.has_addon(BURST) and kodi.addon_enabled(BURST) else '0'
 
 
 ELEMENTUM_DENIED = re.compile(r'\[plugin\.video\.elementum\].*Unable to start binary.*(?:Errno 13|Permission denied)',
@@ -517,6 +531,26 @@ def apply_elementum_rules():
     if changed:
         kodi.log('Elementum / Burst : %d réglages remis aux règles de Raketa Flow' % changed)
     return changed
+
+
+def follow_trakt_rating():
+    """Fenêtre « Qu'en avez-vous pensé ? » de l'extension Trakt : elle prend tout l'écran à la fin de
+    chaque vidéo et oblige à noter. Coupée par Raketa Flow (réglage « Demander une note Trakt… »).
+    Écrit seulement quand le choix change : un réglage fait à la main dans Trakt reste."""
+    wanted = 'true' if kodi.setting_bool('trakt_rating', False) else 'false'
+    if kodi.setting('trakt_rating_applied') == wanted or not kodi.has_addon(TRAKT) \
+            or not kodi.addon_enabled(TRAKT):
+        return False
+    try:
+        addon = xbmcaddon.Addon(TRAKT)
+        for key in ('rate_movie', 'rate_episode'):
+            if addon.getSetting(key) != wanted:
+                addon.setSetting(key, wanted)
+    except RuntimeError:
+        return False
+    kodi.set_setting('trakt_rating_applied', wanted)
+    kodi.log('Trakt : note demandée après une vidéo = %s' % wanted)
+    return True
 
 
 def follow_burst_option():

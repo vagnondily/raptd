@@ -256,6 +256,10 @@ def elementum_sleep_if_idle(force=False):
         return False
     if not kodi.addon_enabled(ELEMENTUM):
         return False
+    if xbmc.getCondVisibility('System.HasActiveModalDialog'):
+        # En s'arrêtant, Elementum ferme TOUTES les fenêtres ouvertes : la page d'un titre, les
+        # réglages (sans les enregistrer) ou le clavier disparaissaient tout seuls.
+        return False
     kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': ELEMENTUM, 'enabled': False})
     kodi.log('Elementum endormi (inutilisé)')
     return True
@@ -660,6 +664,11 @@ def check_news(should_stop=lambda: False):
     if 'rows_order' not in _NEWS:          # accueil, puis Films, Séries, Animés… (ordre du menu)
         _NEWS['rows_order'] = [(r, catalog.ROWS[r]) for r in catalog.warm_order(with_kids_rows=kids_rows_wanted())]
     rows = _NEWS['rows_order']
+    from . import stall
+    if not stall.online(timeout=4, should_stop=should_stop):
+        # Wi-Fi pas encore là : chaque rangée lançait vStream pour rien (62 fois de suite), et ses
+        # nouveautés n'étaient plus regardées jusqu'au prochain démarrage.
+        return False
     while _NEWS['index'] < len(rows):
         if should_stop():
             kodi.set_activity('')

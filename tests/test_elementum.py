@@ -79,6 +79,22 @@ def test_rules_only_rewrite_what_changed(monkeypatch):
     assert setup.apply_elementum_rules() == 0                  # rien n'a changé : Elementum pas dérangé
 
 
+def test_torrents_are_searched_with_burst_since_elementum_0_1_122(monkeypatch):
+    """« Automatique » d'Elementum ne passe plus par Burst : une question à l'écran, puis une recherche
+    sans les réglages de Raketa Flow. Burst est redemandé ; un choix fait à la main est gardé."""
+    present = {setup.BURST: True}
+    monkeypatch.setattr(setup.kodi, 'has_addon', lambda addon_id: present.get(addon_id, False))
+    monkeypatch.setattr(setup.kodi, 'addon_enabled', lambda addon_id: present.get(addon_id, False))
+    assert setup.search_with_burst('0') == '2'
+    assert setup.search_with_burst('2') == '2'
+    assert setup.search_with_burst('1') == '1' and setup.search_with_burst('3') == '3'   # choisi à la main
+    assert setup.search_with_burst('') == ''                   # Elementum d'avant la 0.1.120 : rien à écrire
+    present.clear()                                            # Burst retiré : la recherche d'Elementum
+    assert setup.search_with_burst('2') == '0' and setup.search_with_burst('0') == '0'
+    _settings(monkeypatch, {})
+    assert setup.elementum_rules()[setup.ELEMENTUM]['providers_source'] is setup.search_with_burst
+
+
 class _Home(object):
     def __init__(self):
         self.props = {}

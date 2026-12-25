@@ -286,6 +286,7 @@ def test_tv_menu_with_ready_channels_repairs_and_opens_the_asked_window(monkeypa
 
 def test_tv_menu_without_any_channel_offers_lists_or_starts_the_scan(monkeypatch):
     seen = _tv_wait_env(monkeypatch)
+    monkeypatch.setattr(iptvkodi, 'pvr_has_own_list', lambda: False)
     assert iptvkodi.tv_wait() == 'scan'
     assert seen['scan'] == [{'background': True, 'interactive': True}] and seen['ok'] == []
 

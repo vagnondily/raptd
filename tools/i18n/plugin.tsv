@@ -925,3 +925,8 @@
 33475	Elementum does not start on this TV, so torrents stay hidden. Details are in the Raketa Flow log.	Elementum ne démarre pas sur cette TV : les torrents restent cachés. Détails dans le journal de Raketa Flow.
 33476	Elementum on the TV	Elementum sur la TV
 33477	Elementum is not installed. Install it with the Raketa Flow wizard (Torrents).	Elementum n'est pas installé. Installe-le avec l'assistant de Raketa Flow (Torrents).
+33478	This link cannot start at %s. Use the seek bar, or change the source.	Ce lien ne peut pas partir de %s. Avance avec la barre, ou change de source.
+33479	The box has no internet. Your links are kept: try again when the connection is back.	La box n'a pas internet. Tes liens sont gardés : réessaie quand la connexion est revenue.
+33480	Moving to %s…	Avance jusqu'à %s…
+33481	The video keeps stopping at the same place. Start it again and change the source.	La vidéo s'arrête toujours au même endroit. Relance-la et change de source.
+33482	Ask for a Trakt rating after each video	Demander une note Trakt après chaque vidéo

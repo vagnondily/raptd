@@ -51,7 +51,9 @@ def closed_unused(report, flag, now):
     doing = flag.get('doing') or ''
     if not when or T(33177) in doing or T(33178) in doing:
         return False
-    if 'idle' in flag:
+    if flag.get('away'):
+        unused = True              # derrière une autre application (bouton Accueil) : Android l'a fermé
+    elif 'idle' in flag:
         # Inactivité au dernier signe de vie (Kodi en arrière-plan, ou laissé sur l'accueil) : un arrêt
         # pendant qu'on s'en servait reste signalé, même relancé le lendemain.
         try:

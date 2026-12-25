@@ -388,6 +388,22 @@ def note_black(seconds):
     crashwatch.update_flag(change)
 
 
+def note_away(away):
+    """Kodi passé derrière une autre application (bouton Accueil) : il ne dessine plus, et Android peut
+    le fermer pour faire de la place. Le démarrage suivant n'y voit ni écran noir ni plantage."""
+    from . import crashwatch
+
+    def change(data):
+        if not data.get('running') or (bool(data.get('away')) == bool(away) and 'black' not in data):
+            return False                       # (déjà noté : pas d'écriture toutes les 10 s)
+        data.pop('black', None)
+        if away:
+            data['away'] = 1
+        else:
+            data.pop('away', None)
+    crashwatch.update_flag(change)
+
+
 def _note_frozen(seconds, closing):
     """Kodi figé depuis `seconds` s (0 : il répond de nouveau) : écrit dans l'état de la session
     (crashwatch), lu au démarrage suivant. Ne parle pas à Kodi (il ne répond plus)."""

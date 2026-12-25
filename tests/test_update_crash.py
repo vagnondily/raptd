@@ -151,6 +151,8 @@ def _skin_service(monkeypatch, skin='skin.raketaflow', idle=2, playing=False, in
                         lambda cond: has_skin if 'HasAddon(skin.raketaflow)' in cond else False, raising=False)
     monkeypatch.setattr(recover, 'installing_addons', lambda now=None: installing)
     monkeypatch.setattr(recover, 'note_black', lambda seconds: seen['black'].append(int(seconds)))
+    seen['away'] = []
+    monkeypatch.setattr(recover, 'note_away', lambda away: seen['away'].append(away))
     svc = service.Service.__new__(service.Service)
     svc.skin_seen, svc.skin_lost, svc.skin_checked, svc.skin_tried = False, 0.0, 0.0, 0.0
     return svc, home, seen
