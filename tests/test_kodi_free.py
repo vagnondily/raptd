@@ -99,6 +99,7 @@ def test_next_source_is_never_started_while_kodi_still_waits(monkeypatch):
     monkeypatch.setattr(player.hoststats, 'wait_for', lambda *a, **k: 1)
     monkeypatch.setattr(player.kodi, 'setting_int', lambda key, default=0: default)
     monkeypatch.setattr(player.kodi, 'log', lambda *a, **k: None)
+    monkeypatch.setattr(player, 'new_launch', lambda: None)
     monkeypatch.setattr(player.kodi, 'HOME', type('H', (), {'setProperty': lambda *a: None,
                                                           'getProperty': lambda *a: '',
                                                           'clearProperty': lambda *a: None})())

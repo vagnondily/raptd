@@ -256,6 +256,8 @@ def set_loading(work_info, status='', measure=False):
     measure : une vraie recherche de liens commence, le débit se mesure en direct. Jamais au
     lancement d'un lien connu, d'un épisode suivant prêt ou d'un changement de source : les 2 Mo
     reçus et envoyés prendraient le réseau à la vidéo qui démarre (le dernier débit reste affiché)."""
+    if not _still_mine():
+        return                                   # l'écran est celui du titre lancé entre-temps
     art = work_info.get('art') or {}
     sub = work_info.get('subtitle', '')
     if work_info.get('kind') == 'episode' and work_info.get('name'):
@@ -295,9 +297,18 @@ def _still_mine():
     return not _LAUNCH['id'] or kodi.HOME.getProperty(LOADING_LAUNCH) == _LAUNCH['id']
 
 
+def _forget_playing():
+    """Rien n'a démarré : la vidéo attendue est oubliée, sauf si elle est celle d'un autre lancement
+    (elle perdait sa reprise, « Suivant » et sa relance après une coupure)."""
+    if _still_mine():
+        kodi.HOME.clearProperty(PLAYING_PROPERTY)
+
+
 def loading_beat():
     """Le lancement est toujours en cours. L'écran de chargement a sa propre fenêtre : si l'appel
     était tué par Kodi, il resterait affiché ; le service le retire sans signe de vie."""
+    if not _still_mine():
+        return
     kodi.HOME.setProperty(LOADING_BEAT, '%.1f' % time.time())
 
 
@@ -320,6 +331,7 @@ class _Progress(object):
         self.shown = None                # (titre, texte) une fois ouverte
         self.checked = 0.0
         self.back = False                # Retour déjà vu
+        self.opening = opening
 
     def create(self, heading, text=''):
         loading_beat()
@@ -343,6 +355,9 @@ class _Progress(object):
 
     def iscanceled(self):
         if self.back:
+            return True
+        if self.opening and not _still_mine():
+            self.back = True             # un autre titre a été lancé : celui-ci s'arrête sans bruit
             return True
         loading_beat()
         if back_pressed() or (self.dialog and self.dialog.iscanceled()):
@@ -373,6 +388,8 @@ def step_of(pct):
 def set_progress(text, pct, step=None):
     """Ce qui se passe, en clair, avec le pourcentage : on voit que ça avance."""
     pct = max(0, min(100, int(pct)))
+    if not _still_mine():
+        return pct
     loading_beat()
     kodi.HOME.setProperty('raketa.loading.status', text)
     kodi.HOME.setProperty('raketa.loading.pct', '%d %%' % pct)
@@ -581,6 +598,8 @@ def _wait_for_start(watcher, timeout, cancelled, outcome=None, on_wait=None):
     monitor = kodi.monitor()
     while True:
         now = time.time()
+        if not _still_mine():
+            return False                       # la vidéo qui démarre est celle d'un autre titre
         if watcher.started or watcher.is_running():
             return True
         if watcher.error or monitor.abortRequested() or cancelled():
@@ -714,8 +733,8 @@ def _seek_to(position, patience=45):
     jumped = None                                # heure du saut demandé
     wrong, wrong_since = None, None              # la vidéo joue ailleurs qu'à l'endroit voulu
     while time.time() - begin < patience:
-        if monitor.abortRequested():
-            return False
+        if monitor.abortRequested() or not _still_mine():
+            return False                         # (un autre titre joue : pas de saut dans sa vidéo)
         loading_beat()
         if back_pressed():
             _abandon_opening()
@@ -775,6 +794,8 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
     'stuck' : True si Kodi est resté occupé par un hébergeur (les sources restantes non essayées),
     'offline' : True si la box n'a plus internet (aucun lien n'est en cause) et 'slow' : True si la
     dernière source n'a pas échoué mais traînait (lien gardé)."""
+    if not _LAUNCH['id']:
+        new_launch()                             # « Suivant », autre source… : ce lancement compte aussi
     if stop_first:
         _stop_current()
     max_tries = max(1, kodi.setting_int('max_tries', 5))
@@ -838,7 +859,11 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
         # Un hébergeur qui démarre d'habitude en 4 s n'a pas besoin de 30 s d'attente.
         wait = hoststats.wait_for(host_stats, hoststats.host_key(cand), timeout)
         waited = {}
-        if _wait_for_start(watcher, wait, dialog.iscanceled, waited, on_wait):
+        started = _wait_for_start(watcher, wait, dialog.iscanceled, waited, on_wait)
+        if not _still_mine():
+            state['back'] = True               # rien à arrêter ni à noter : la suite n'est plus à lui
+            return False
+        if started:
             hoststats.record(cand, True, time.time() - began)
             kodi.log('Démarrage en %.1f s : %s' % (time.time() - began, sources.describe(cand)))
             return True
@@ -897,7 +922,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
         finally:
             _show_picture()
         return True
-    kodi.HOME.clearProperty(PLAYING_PROPERTY)
+    _forget_playing()
     if not state['resolved']:
         xbmcplugin.setResolvedUrl(handle, False, xbmcgui.ListItem())
     return False
@@ -1478,6 +1503,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
             _queue_work(work_info, front=True)
             kodi.notify(T(32446) % work_info['title'], ms=5000)
             return
+        new_launch()                           # l'écran de chargement et la vidéo sont de nouveau à lui
         if not candidates:
             told = {}                          # (Retour pendant la mise en mémoire : on s'arrête là)
             if not try_elementum(-1, work_info, resume_at, state=told) and not told.get('told'):
@@ -1869,10 +1895,12 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
     """Lance les torrents donnés, dans l'ordre, sur l'écran de Raketa Flow ; le suivant si l'un ne
     donne pas de vidéo. Si Kodi attend encore la réponse (handle), il reçoit le premier."""
     title = work_info.get('title', '')
+    if not _LAUNCH['id']:
+        new_launch()
     for index, entry in enumerate(entries):
-        if index and not _next_torrent_pause():
+        if (index and not _next_torrent_pause()) or not _still_mine():
             _told(state)
-            break                                  # Retour : on n'essaie pas le suivant
+            break                                  # Retour, ou autre titre lancé : pas de torrent suivant
         play, label = entry['play'], entry.get('label') or ''
         if not index and (handle is None or handle < 0):
             _stop_current(settle=True)            # (rien ne joue : sans effet)
@@ -1899,6 +1927,9 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
             watcher.play(play, item)
         waited = {}
         started = _wait_for_torrent(watcher, outcome=waited)
+        if not _still_mine():
+            _told(state)
+            return False                           # un autre titre a été lancé : rien à arrêter
         kodi.HOME.clearProperty('raketa.loading.torrent')
         if not started and back_pressed():
             _abandon_opening()
@@ -1926,8 +1957,9 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
             return True
         kodi.log('%s : le torrent %d (%s) n\'a pas démarré' % (title, index + 1, label or 'Elementum'))
     clear_loading()
-    kodi.HOME.clearProperty(PLAYING_PROPERTY)
-    kodi.HOME.clearProperty(ELEMENTUM_PENDING)     # rien n'est parti : une lecture Elementum plus tard n'est pas ce titre
+    _forget_playing()
+    if _still_mine():
+        kodi.HOME.clearProperty(ELEMENTUM_PENDING)     # rien n'est parti : une lecture Elementum plus tard n'est pas ce titre
     return False
 
 
@@ -2076,6 +2108,8 @@ def _wait_for_torrent(watcher, timeout=TORRENT_TIMEOUT, outcome=None):
     monitor = kodi.monitor()
     while time.time() - begin < timeout:
         loading_beat()
+        if not _still_mine():
+            return False
         if watcher.started or watcher.is_running():
             return True
         if watcher.error or monitor.abortRequested() or back_pressed():

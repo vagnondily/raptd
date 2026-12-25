@@ -154,3 +154,51 @@ def test_every_special_row_of_the_skin_is_known_to_the_addon():
         for key, rows in sections:
             assert len(rows) <= gen_sections.ROWS, key
             assert all(p in gen_sections.SPECIAL for _, p, _ in rows if p.startswith('@'))
+
+
+# --- Relancer vite après Retour ------------------------------------------------------------------
+
+def test_a_launch_replaced_by_another_title_leaves_its_video_alone(monkeypatch):
+    home = _Home()
+    calls = []
+
+    class _Player(object):
+        def isPlaying(self):
+            return True
+
+        def stop(self):
+            calls.append('stop')
+
+    class _Watcher(object):
+        started = error = stopped = begun = False
+
+        def play(self, path, item):
+            # Pendant que cette source s'ouvre, l'utilisateur fait Retour et lance un autre titre.
+            home[player.LOADING_LAUNCH] = 'nouveau'
+            home[player.PLAYING_PROPERTY] = '{"title": "Nouveau"}'
+            home['raketa.loading.title'] = 'Nouveau'
+
+        def is_running(self):
+            return True                                     # la vidéo du nouveau titre joue
+    monkeypatch.setattr(kodi, 'HOME', home)
+    monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
+    monkeypatch.setattr(kodi, 'notify', lambda *a, **k: calls.append('notify'))
+    monkeypatch.setattr(kodi, 'setting_int', lambda key, default=0: default)
+    monkeypatch.setattr(kodi, 'wait_free', lambda *a, **k: True)
+    monkeypatch.setattr(kodi, 'monitor', lambda: type('M', (), {'waitForAbort': lambda s, t: False,
+                                                                'abortRequested': lambda s: False})())
+    monkeypatch.setattr(player, 'T', lambda n: '%s %s %s' if n == 32302 else '%s')
+    monkeypatch.setattr(player, '_Watcher', _Watcher)
+    monkeypatch.setattr(player, '_listitem', lambda *a, **k: None)
+    monkeypatch.setattr(player, 'own_skin', lambda: True)
+    monkeypatch.setattr(player.sources, 'describe', lambda c: c['path'])
+    monkeypatch.setattr(player.hoststats, 'load', lambda: {})
+    monkeypatch.setattr(player.hoststats, 'record', lambda *a: calls.append('record'))
+    monkeypatch.setattr(player, '_seek_to', lambda *a, **k: calls.append('seek'))
+    monkeypatch.setattr(player.xbmc, 'Player', _Player, raising=False)
+    home['raketa.loading.title'] = 'Ancien'
+    report = {}
+    assert not player.play_candidates(None, [{'path': 'a', 'host': 'a'}, {'path': 'b', 'host': 'b'}],
+                                      {'title': 'Ancien', 'key': ''}, resume_at=600, report=report)
+    assert calls == [] and report['cancelled']              # ni arrêt, ni saut, ni mauvaise note, ni message
+    assert home[player.PLAYING_PROPERTY] == '{"title": "Nouveau"}' and home['raketa.loading.title'] == 'Nouveau'

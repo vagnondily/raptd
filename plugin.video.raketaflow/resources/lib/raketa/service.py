@@ -366,6 +366,9 @@ class Service(object):
             kodi.HOME.clearProperty(player.ELEMENTUM_PENDING)
         if jump is not None and (finished or error) and jump < session.total - stall.EARLY_END:
             session.position = jump          # là où l'utilisateur voulait aller
+        kodi.log('Fin de lecture : %s à %d/%d s%s%s' % (
+            'erreur' if error else 'fin' if finished else 'arrêt', session.position, session.total,
+            ', saut vers %d s' % jump if jump is not None else '', ', réseau figé' if stalled else ''))
         if stuck or stall.interrupted(finished, error, session.position, session.total, stalled,
                                       session.info.get('runtime') or 0):
             # Coupure (pas la vraie fin, pas Retour) : position gardée, pas « vu », et la même vidéo
