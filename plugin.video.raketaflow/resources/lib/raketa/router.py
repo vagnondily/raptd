@@ -93,6 +93,7 @@ def _listitem(entry, resume=None, near_end=False, index=None, list_name=None, ma
         day = episodes.coming_day(entry.get('aired'))
         name = episodes.episode_name(entry)
         if day:                                         # pas encore sorti : dit avant de cliquer
+            item.setProperty('raketa.soon', '1')        # (un clic le redit, sans fermer la page)
             name = '%s · %s' % (name, T(33483) % kodi.short_day(day)) if name else T(33483) % kodi.short_day(day)
         item.setProperty('raketa.epname', name)         # page : « 3. Le retour »
     query = titlepage.page_query(entry)

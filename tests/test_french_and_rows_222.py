@@ -302,3 +302,12 @@ def test_a_waiting_download_does_not_reload_its_row(home, monkeypatch):
     items[0]['state'] = downloads.PAUSED
     downloads.publish()
     assert home['raketa.downloads.path'] != first
+
+
+def test_an_episode_not_out_yet_keeps_its_page_open():
+    """Le clic dit « Sort le … » : la page ne se ferme pas, et rien ne se lance."""
+    folder = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i', 'DialogVideoInfo.xml')
+    text = open(folder, encoding='utf-8').read()
+    clicks = text[text.index('id="5020"'):text.index('InfoEpisodesPath')]
+    assert 'condition="!String.IsEmpty(ListItem.Property(raketa.soon))">RunPlugin(' in clicks
+    assert '!ListItem.IsFolder + String.IsEmpty(ListItem.Property(raketa.soon))' in clicks
