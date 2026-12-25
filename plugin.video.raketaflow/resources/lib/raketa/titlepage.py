@@ -43,7 +43,7 @@ def page_query(entry):
     pairs = [('k', kind), ('id', tmdb), ('t', title)]
     if str(entry.get('year') or '').isdigit() and int(entry['year']) > 0:
         pairs.append(('y', str(entry['year'])))
-    if _params(entry.get('path')).get('an') == '1':
+    if _params(entry.get('path')).get('an') == '1' or entry.get('anime'):
         pairs.append(('an', '1'))
     poster = art.get('poster') or art.get('thumb') or ''
     fanart = art.get('fanart') or art.get('landscape') or ''
@@ -101,7 +101,7 @@ def page_path(entry):
 
 def _launched(entry):
     """Faux pour un titre remis à « pas vu » à la main : il ne reste que le lien retenu."""
-    return isinstance(entry, dict) and any(entry.get(k) for k in ('kind', 'position', 'watched', 'updated'))
+    return isinstance(entry, dict) and any(entry.get(k) for k in ('kind', 'position', 'watched'))
 
 
 def _episode_entries(tmdb, saved):

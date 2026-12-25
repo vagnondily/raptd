@@ -7,7 +7,7 @@ les éléments d'un dossier sous forme de dicts {'label', 'path', 'folder'}.
 import threading
 import time
 
-from . import sources, textmatch, vstream
+from . import linkpref, sources, textmatch, vstream
 
 MIN_SIMILARITY = 0.6
 MAX_RESULTS = 6          # résultats de recherche explorés
@@ -17,6 +17,7 @@ ENOUGH_GOOD = 4          # on s'arrête quand on a assez de bonnes sources
 SOFT_BUDGET = 12         # s : passé ce délai, une bonne source suffit pour lancer la lecture
 HARD_BUDGET = 35         # s : passé ce délai, n'importe quelle source suffit
 FOREIGN_WAIT = 8         # s de plus pour trouver le son français quand il est voulu en premier
+NEAR_WAIT = 10           # s laissées au site de l'épisode précédent avant de lancer avec un autre
 QUICK_BUDGET = 3         # s : une source idéale (1re langue, bonne qualité, hébergeur fiable) suffit
 
 
@@ -54,9 +55,10 @@ def _season_episode(item):
     return season, episode
 
 
-def pick_results(work, items, prefs=None):
+def pick_results(work, items, prefs=None, near=None):
     """Garde les résultats de recherche qui ressemblent à l'œuvre, du plus sûr au moins sûr. À titre
-    égal, ceux de la langue voulue d'abord : leurs sites sont fouillés en premier."""
+    égal, ceux de la langue voulue d'abord : leurs sites sont fouillés en premier. near : genre de lien
+    de l'épisode précédent (linkpref) ; son site passe devant les autres."""
     picked = []
     for order, item in enumerate(items):
         if not item.get('folder'):
@@ -84,8 +86,13 @@ def pick_results(work, items, prefs=None):
         # Walking Dead » pour « The Walking Dead »), dont les liens passeraient sinon devant
         # par la langue ou la qualité.
         picked = [entry for entry in picked if entry[1] <= -0.9]
-    picked.sort(key=lambda entry: entry[:5])
+    picked.sort(key=lambda entry: (entry[0], not _near(entry[-1], near)) + entry[1:5])
     return [entry[-1] for entry in picked[:MAX_RESULTS]]
+
+
+def _near(item, near):
+    params = item.get('params') or {}
+    return linkpref.same_site(params.get('sourceName') or params.get('site') or '', near)
 
 
 def _lang_place(item, prefs):
@@ -190,8 +197,9 @@ def site_label(item):
 
 def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda text, pct: None,
                  parallel=3, texts=TEXTS, soft_budget=SOFT_BUDGET, hard_budget=HARD_BUDGET,
-                 clock=time.time, sleep=time.sleep, quick_budget=QUICK_BUDGET):
-    """Cherche, explore et classe les sources. Renvoie (sources triées, résultats retenus, écartées)."""
+                 clock=time.time, sleep=time.sleep, quick_budget=QUICK_BUDGET, near=None):
+    """Cherche, explore et classe les sources. Renvoie (sources triées, résultats retenus, écartées).
+    near : genre de lien de l'épisode précédent ; on attend un peu la réponse de son site."""
     results = []
     for cat in work.search_cats():
         progress(texts[0] % work.title, 5)
@@ -201,7 +209,7 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
             items = []
         for item in items:
             item['params'] = item.get('params') or vstream.params_of(item.get('path'))
-        results = pick_results(work, items, prefs)
+        results = pick_results(work, items, prefs, near)
         if results or should_stop():
             break
     finished = threading.Event()        # résultat rendu : les fils arrêtent de fouiller vStream
@@ -211,6 +219,7 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
 
     explorer = Explorer(work, lister, over)
     done = [0]
+    awaited = set(i for i, item in enumerate(results) if _near(item, near))   # même site que l'épisode d'avant
     active = []                       # sites interrogés en ce moment (affichés à l'écran)
     active_lock = threading.Lock()
 
@@ -252,6 +261,7 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
             finally:
                 with active_lock:
                     active.remove(name)
+                    awaited.discard(rank_index)
             done[0] += 1
             if over():
                 return                # (pas de progression affichée après coup)
@@ -269,6 +279,11 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
         waited = clock() - begin
         # Rien en français pour l'instant : quelques secondes de plus pour le trouver.
         patience = FOREIGN_WAIT if ranked and ranked[0]['foreign'] else 0
+        if awaited and waited < NEAR_WAIT:
+            if results:
+                progress(status(len(ranked)), pct())
+            sleep(0.5)
+            continue                  # le site de l'épisode précédent n'a pas encore répondu
         if (waited > soft_budget + patience and good) or (waited > hard_budget and ranked):
             break                     # assez attendu : on lance avec ce qu'on a
         if waited > quick_budget and ranked and sources.is_ideal(ranked[0], prefs, near=waited > 2 * quick_budget):

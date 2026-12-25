@@ -41,8 +41,10 @@ class _Base(xbmcgui.WindowXMLDialog):
 
 
 class SkipDialog(_Base):
-    """Bouton « Passer l'intro / le récap / le générique », focus direct : OK suffit."""
+    """Bouton « Passer l'intro / le récap / le générique », focus direct : OK suffit. Les flèches
+    restent celles de la vidéo (« +10 s », « -10 s »…) : le bouton les gardait pour lui."""
     xml = 'raketa-skip.xml'
+    ARROWS = {1: 'stepback', 2: 'stepforward', 3: 'chapterorbigstepforward', 4: 'chapterorbigstepback'}
 
     label = ''
 
@@ -53,6 +55,13 @@ class SkipDialog(_Base):
     def onClick(self, control_id):
         if control_id == 3101:
             self.finish('skip')
+
+    def onAction(self, action):
+        arrow = self.ARROWS.get(action.getId())
+        if arrow:
+            xbmc.executebuiltin('Action(%s)' % arrow)
+        else:
+            _Base.onAction(self, action)
 
 
 class UpNextDialog(_Base):

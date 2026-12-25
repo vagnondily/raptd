@@ -486,8 +486,15 @@ def list_found(handle, cat, query, widget):
     entries = discover.results(query, cat)
     known = marks.current() if any(marks.key_of(e) for e in entries) else {}
     pages = not widget and _opens_page()
+    if cat == 'tv':
+        from . import tvfav
+        names = tvfav.favourites()
     for entry in entries:
-        _add_item(handle, entry, _listitem(entry, mark=marks.lookup(known, entry)), pages)
+        item = _listitem(entry, mark=marks.lookup(known, entry))
+        if cat == 'tv':
+            name = entry['label'].lstrip(u'\u2605 ')
+            tvfav.dress(item, name, entry['path'], (entry.get('art') or {}).get('thumb') or '', names.has(name))
+        _add_item(handle, entry, item, pages)
     _end(handle, catalog.content_type(entries) if cat != 'tv' else 'videos', widget)
 
 
@@ -766,10 +773,7 @@ def list_tv_row(handle, widget):
                  'path': plugin_url(a='tv', id=channel['channelid'], n=channel['label'])}
         item = _listitem(entry)
         item.setLabel2(now)
-        item.setProperty(tvfav.NAME_PROPERTY, channel['label'])   # nom sans ★ pour « Favori TV »
-        item.setProperty(ctxmenu.HIDE_PROPERTY, 'true')           # un seul bouton favori (le nôtre)
-        cardmenu.put(item, channel['label'], now, cardmenu.channel_entries(
-            channel['label'], entry['path'], logo, favourites.has(channel['label'])))
+        tvfav.dress(item, channel['label'], entry['path'], logo, star, now)
         _put(handle, entry['path'], item, False)
     _end(handle, 'videos', widget)
 
@@ -1173,7 +1177,7 @@ def _run(argv, handle, params):
         remote.press(params.get('k', ''))
     elif action == 'remove':
         gone = player.resume_store().get(params.get('key', '')) or {}
-        player.resume_store().remove(params.get('key', ''))
+        player.resume_store().take_off(params.get('key', ''))
         if gone.get('kind') == 'episode':
             # Sinon l'épisode retiré ici revenait juste dessous, dans « Nouveaux épisodes ».
             from . import newepisodes
@@ -1182,10 +1186,12 @@ def _run(argv, handle, params):
         xbmc.executebuiltin('Container.Refresh')
     elif action == 'seen':
         cardmenu.mark_seen(params)
-        if xbmc.getCondVisibility('Window.IsActive(movieinformation)'):
-            # La page ouverte se relit : ses épisodes et ses boutons, ou les affiches du bas.
-            kodi.HOME.setProperty('raketa.infomarks' if params.get('k') == 'episode' else 'raketa.infoposters',
-                                  str(int(time.time() * 10)))
+        # La page d'un titre garde ses listes en mémoire, même fermée : une nouvelle adresse les fait relire
+        # (ses boutons et ses épisodes, et ses affiches du bas pour un film).
+        stamp = str(int(time.time() * 10))
+        kodi.HOME.setProperty('raketa.infomarks', stamp)
+        if params.get('k') != 'episode':
+            kodi.HOME.setProperty('raketa.infoposters', stamp)
         xbmc.executebuiltin('Container.Refresh')
     elif action == 'show_off':
         player.resume_store().take_show_off(params.get('id', ''))

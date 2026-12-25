@@ -13,6 +13,7 @@
 import importlib
 import json
 import os
+import sys
 import threading
 import time
 
@@ -39,7 +40,10 @@ BOOT_DONE = 'raketa.boot.done'            # démarrage fini (reste posé si Kodi
 # (décalage des sous-titres…), réglages audio / sous-titres / image, panneau Raketa et autres
 # fenêtres modales. Pas la barre de progression ni le sablier de chargement, qui ne la prennent pas.
 # (Kodi groupe avec des crochets : une parenthèse rend la condition illisible.)
-REMOTE_DIALOGS = ('[System.HasActiveModalDialog + !Window.IsActive(busydialog) + '
+# Le bouton « Passer l'intro » est lui-même une fenêtre modale : tant qu'il est au-dessus, rien d'autre
+# ne la prend (il se comptait lui-même : fermé au bout d'une seconde, rouvert, refermé…).
+REMOTE_DIALOGS = ('[System.HasActiveModalDialog + !Window.IsModalDialogTopmost(raketa-skip.xml) + '
+                  '!Window.IsActive(busydialog) + '
                   '!Window.IsActive(busydialognocancel)] | Window.IsActive(videoosd) | '
                   'Window.IsActive(sliderdialog) | Window.IsActive(osdsubtitlesettings) | '
                   'Window.IsActive(osdaudiosettings) | Window.IsActive(osdvideosettings) | '
@@ -114,6 +118,8 @@ class Service(object):
     stuck_stop = False          # vidéo arrêtée par Raketa Flow parce que son lien ne répond plus
     net_check = {'at': 0.0, 'online': False, 'busy': False}      # dernière réponse à « internet marche ? »
     playing_file = ''
+    relay = None                # relais vidéo (relay.py)
+    relayed = False             # la vidéo qui joue passe par lui
     cuts = stall.Cuts()         # coupures du titre en cours (relances comptées d'une lecture à l'autre)
     media_since = 0.0           # valeurs par défaut (aussi pour les services créés sans __init__)
     opening_channel = None
@@ -231,7 +237,7 @@ class Service(object):
         self.stuck_stop = False
         self._show_freeze('')
         try:
-            self.playing_file = self.player.getPlayingFile()
+            self.playing_file, self.relayed = _playing_address(self.player)
         except RuntimeError:
             self.playing_file = ''
         self.tv_channel = _current_channel() if xbmc.getCondVisibility('PVR.IsPlayingTV') else None
@@ -377,6 +383,8 @@ class Service(object):
                                                      ' (après une avance ou une reprise)' if jump is not None else ''))
             self._save(session, False)
             player.clear_next()
+            if jump is not None and stalled:
+                self._one_connection_only(session)
             self._relaunch_after_cut(session, dead=stuck)
             return
         # Passage à l'épisode suivant (carte « À suivre », compte à rebours ou bouton « Suivant »
@@ -402,6 +410,15 @@ class Service(object):
         """Avance, retour ou reprise : le flux recharge, ce n'est pas une coupure du réseau."""
         if not trailer.playing():
             self.freeze.sought(target, time.time())
+
+    def _one_connection_only(self, session):
+        """Bloquée puis coupée par une avance alors que la vidéo jouait : cet hébergeur n'accepte pas de
+        deuxième connexion. La relance, et les prochaines vidéos, passent par le relais."""
+        from . import hoststats
+        host = session.info.get('source_host')
+        if host and not self.relayed and not session.info.get('torrent') and self._online_now(time.time()):
+            kodi.log('Une avance bloque la vidéo : %s passera par le relais' % host)
+            hoststats.note_links({'host': host}, 1)
 
     def _relaunch_after_cut(self, session, dead=False):
         """Relance au même endroit, sur l'écran de chargement (pas de passage par l'accueil). Un lien
@@ -1085,7 +1102,7 @@ class Service(object):
         for job in (perf.ensure_keymap, perf.ensure_splash, perf.auto_updates, perf.check_vstream_update,
                     perf.apply_images, perf.vstream_no_upnext, perf.apply_tv, perf.pvr_gate, perf.clean_if_due,
                     subs.configure_a4k, setup.french_first_once, setup.follow_audio_language,
-                    setup.follow_trakt_rating, audiosync.maintain):
+                    setup.follow_subtitle_language, setup.follow_trakt_rating, audiosync.maintain):
             if monitor.abortRequested():
                 return
             try:
@@ -1126,6 +1143,7 @@ class Service(object):
                 kodi.log('Comptes premium et vStream : %s' % error, xbmc.LOGWARNING)
             self._guarded(setup.follow_trakt_rating)     # Trakt installé ou option changée
             self._guarded(setup.follow_audio_language)   # « Langue préférée » changée
+            self._guarded(setup.follow_subtitle_language)    # « Langues des sous-titres » changé
             try:
                 from . import network
                 if self.session is None and network.came_back(monitor.abortRequested):
@@ -1217,7 +1235,7 @@ class Service(object):
             kodi.log('Profils, question au démarrage : %s' % error, xbmc.LOGWARNING)
         try:
             from . import sync
-            sync.keep_link()               # lien perdu par les réglages (mise à jour…) : remis
+            sync.keep_link()               # box reliée avec une vieille version : lien mis dans son fichier
             sync.publish_state()           # « État du partage » à jour dans les réglages
         except Exception as error:
             kodi.log('Partage, état : %s' % error, xbmc.LOGWARNING)
@@ -1248,6 +1266,11 @@ class Service(object):
             # Mise à jour : Kodi retire l'apparence le temps de l'installer. Rien n'est ouvert ni
             # relancé (TV) avant qu'elle soit revenue. (Autre apparence : pas de signe, pas d'attente.)
             self._wait_for_skin(SKIN_WAIT)
+        try:
+            from . import relay
+            self.relay = relay.start()       # avance rapide : une seule connexion, la suite gardée d'avance
+        except Exception as error:
+            kodi.log('Relais vidéo : %s' % error, xbmc.LOGWARNING)
         try:
             from . import iptvkodi
             iptvkodi.resume_pvr()            # Kodi coupé pendant une relance de la TV : rallumée
@@ -1292,7 +1315,7 @@ class Service(object):
             return
         self.media_since = self.media_since or time.time()     # le guet de Kodi figé la voit
         try:
-            self.playing_file = self.player.getPlayingFile()
+            self.playing_file, self.relayed = _playing_address(self.player)
         except RuntimeError:
             self.playing_file = ''
         self.tv_channel = _current_channel() if xbmc.getCondVisibility('PVR.IsPlayingTV') else None
@@ -1539,7 +1562,12 @@ class Service(object):
         except Exception as error:
             kodi.log('Suivi des arrêts : %s' % error, xbmc.LOGWARNING)
         self._guarded(_let_kodi_go)
+        self._guarded(self._stop_relay)
         _join_threads(STOP_BUDGET)
+
+    def _stop_relay(self):
+        from . import relay
+        relay.stop(self.relay)
 
     def _saw_skin(self):
         self.skin_seen, self.skin_beat_at = True, time.time()
@@ -1666,6 +1694,17 @@ def _let_kodi_go(popen=None, wanted=None):
     return True
 
 
+def _where(frame):
+    """Où en est un fil : les deux derniers endroits de Raketa Flow, et l'appel en cours."""
+    places = []
+    while frame is not None and len(places) < 3:
+        name = os.path.basename(frame.f_code.co_filename)
+        if not places or 'raketa' in frame.f_code.co_filename:
+            places.append('%s:%d' % (name, frame.f_lineno))
+        frame = frame.f_back
+    return ' < '.join(places) or '?'
+
+
 def _join_threads(budget, threads=None, clock=time.time):
     """Kodi attend la fin de chaque fil de l'extension avant de la fermer (arrêt ou mise à jour),
     sans limite de temps. Les fils sont attendus `budget` s en tout ; ceux qui tournent encore sont
@@ -1681,10 +1720,20 @@ def _join_threads(budget, threads=None, clock=time.time):
         if left <= 0:
             break
         thread.join(left)
-    late = [thread.name for thread in threads if thread.is_alive()]
+    frames = sys._current_frames()
+    late = ['%s : %s' % (thread.name, _where(frames.get(thread.ident))) for thread in threads if thread.is_alive()]
     if late:
         kodi.log('Arrêt : fils encore actifs (%s)' % ', '.join(late), xbmc.LOGWARNING)
     return late
+
+
+def _playing_address(video):
+    """(adresse lue par Kodi, ou celle de l'hébergeur derrière le relais ; elle passe par le relais ?).
+    RuntimeError : rien ne joue."""
+    from . import relay
+    played = video.getPlayingFile()
+    address = relay.original(played)
+    return address, address != played
 
 
 def _spawn(work):

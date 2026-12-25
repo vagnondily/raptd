@@ -61,6 +61,16 @@ def wait_for(stats, host, default):
     return int(max(15, min(default, start * 3 + 6)))
 
 
+LINKS_KEPT = 14 * 86400      # s : combien de connexions à la fois, revérifié ensuite
+
+
+def links(stats, host, now=None):
+    """Connexions à la fois acceptées par cet hébergeur : 1, 2 (ou plus), 0 (pas encore vérifié)."""
+    entry = (stats or {}).get(host) or {}
+    fresh = (now or time.time()) - entry.get('links_at', 0) < LINKS_KEPT
+    return int(entry.get('links', 0)) if fresh else 0
+
+
 # --- Fichier (sur la box) ---------------------------------------------------------------------
 
 def _store():
@@ -84,6 +94,30 @@ def load():
         return sync.fill_hosts(local, sync.shared_hosts())
     except Exception:
         return local
+
+
+def one_connection(cand):
+    return links(load_local(), host_key(cand)) == 1
+
+
+def links_unknown(cand):
+    return not links(load_local(), host_key(cand))
+
+
+def note_links(cand, count):
+    """Retenu après vérification (relay.Probe) : cet hébergeur accepte 1 connexion, ou plusieurs."""
+    try:
+        from . import store
+        with _LOCK:
+            box = _store()
+            with store.locked(box.path):
+                stats = box.all()
+                entry = dict(stats.get(host_key(cand)) or {'ok': 0.0, 'fail': 0.0, 'start': 0.0})
+                entry.update(links=count, links_at=int(time.time()))
+                stats[host_key(cand)] = entry
+                store._write(box.path, stats)
+    except Exception:
+        pass
 
 
 def record(cand, ok, seconds=None):

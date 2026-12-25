@@ -106,7 +106,7 @@ class _Flow(object):
         mp.setattr(player._Gauge, 'HEARTBEAT', False)
         for name in ('_gather_details', '_complete_details', '_find_imdb'):
             mp.setattr(player, name, lambda info: info)
-        mp.setattr(player, '_instant_source', lambda key: None)
+        mp.setattr(player, '_instant_source', lambda key, pref=None: None)
         mp.setattr(player, 'criteria_text', lambda: 'MULTI › VF')
         mp.setattr(player, '_resume_position', lambda key, info=None: 0)
         mp.setattr(player, '_asks_resume', lambda key: False)

@@ -228,11 +228,11 @@
 32721	End of video	Fin de vidéo
 32722	Suggest similar titles at the end	Proposer des titres proches à la fin
 32723	When to show subtitles	Quand afficher les sous-titres
-32724	When the audio is not in my language	Si l’audio n’est pas dans ma langue
+32724	When the audio is in another language	Si l’audio est dans une autre langue
 32725	Always	Toujours
 32726	Never	Jamais
 32727	Search online when the video has none	Chercher en ligne quand la vidéo n’en a pas
-32728	If none, accept French subtitles	À défaut, accepter des sous-titres anglais
+32728	If the first language is missing, accept the second	À défaut de la première langue, accepter la deuxième
 32729	Subtitle provider accounts (optional, more results)	Comptes des fournisseurs de sous-titres (facultatif, plus de résultats)
 32730	Fast buffering (fill 10× faster than playback)	Mise en mémoire rapide (remplir 10× plus vite que la lecture)
 32731	OpenSubtitles.com: username	OpenSubtitles.com : identifiant
@@ -786,7 +786,7 @@
 33337	Unlink this box	Délier cette box
 33338	This box will stop sharing links. Your other boxes keep sharing. Continue?	Cette box n'échangera plus de liens. Tes autres box continuent. Continuer ?
 33339	GitHub app ID (Client ID)	Identifiant de l'appli GitHub (Client ID)
-33340	Box sharing: GitHub access was removed, link the box again	Partage entre box : accès GitHub retiré, relie la box à nouveau
+33340	Box sharing: GitHub ended this box’s access. Link it again (Link or manage my boxes…): the sharing code is not asked again	Partage entre box : GitHub a coupé l’accès de cette box. Relie-la (Relier ou gérer mes box…) : le code de partage n’est pas redemandé
 33341	This box is no longer linked	Cette box n'est plus reliée
 33342	First time: create the Raketa Flow GitHub app (see the README, 2 minutes), then enter its ID (Client ID).	Première fois : crée l'appli GitHub de Raketa Flow (voir le README, 2 minutes), puis entre son identifiant (Client ID).
 33343	GitHub did not answer or the code expired. Please try again.	GitHub n'a pas répondu ou le code a expiré. Réessaie.
@@ -837,7 +837,7 @@
 33392	DETAILS FOR DEVELOPERS (latest first)	DÉTAILS POUR LES DÉVELOPPEURS (les plus récents en haut)
 33393	Turn off a TV add-on that keeps failing (not Raketa Flow's)	Désactiver une extension TV qui échoue sans cesse (autre que celle de Raketa Flow)
 33394	Something went wrong. Details: Settings › Box and performance › Raketa Flow log	Un souci est survenu. Détails : Réglages › Box et performances › Journal de Raketa Flow
-33395	Stop following the profile %s	Ne plus suivre le profil %s
+33395	Stop following %s	Ne plus suivre %s
 33396	Profile %s no longer followed (%d lists removed)	Profil %s plus suivi (%d listes retirées)
 33397	Looking for other sources	Recherche d’autres sources
 33398	Other sources are ready: the video goes on until you choose	Les autres sources sont prêtes : la vidéo continue jusqu’à ton choix
@@ -897,7 +897,6 @@
 33452	Raketa Flow version: %s	Version de Raketa Flow : %s
 33453	Last error: %s	Dernière erreur : %s
 33454	EARLIER REPAIRS AND ERRORS (over 24 h ago, already handled)	RÉPARATIONS ET ERREURS PLUS ANCIENNES (plus de 24 h, déjà traitées)
-33455	Box sharing: this box's link had been lost from the settings (update) and was put back	Partage entre box : le lien de cette box s'était perdu dans les réglages (mise à jour), il a été remis
 33456	Not linked: GitHub access kept, only the sharing code is needed (Link this box)	Non reliée : accès GitHub gardé, seul le code de partage est demandé (Relier cette box)
 33457	Not available yet for Kodi on LG TVs, not installed: %s	Pas encore disponible pour Kodi sur TV LG, non installé : %s
 33458	No intro to skip here	Pas d’intro à passer ici
@@ -942,3 +941,8 @@
 33499	Remove from this row	Retirer de cette rangée
 33500	Marked as watched	Marqué comme vu
 33501	Marked as not watched	Marqué comme pas vu
+33502	Not linked since %s: GitHub ended the access. Link this box below, the sharing code is kept	Non reliée depuis le %s : GitHub a coupé l’accès. Relie cette box ci-dessous, le code de partage est gardé
+33503	Keep the video ahead while playing (instant skips)	Garder la suite de la vidéo d’avance (avancer sans attendre)
+33504	Subtitle languages	Langues des sous-titres
+33505	French, then English	Français, puis anglais
+33506	English, then French	Anglais, puis français

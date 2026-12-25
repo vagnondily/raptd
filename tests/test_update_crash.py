@@ -93,7 +93,8 @@ def test_threads_still_running_at_the_end_are_waited_a_little_then_named(monkeyp
     try:
         begin = time.time()
         late = service._join_threads(0.5, threads=[quick, slow])
-        assert late == ['lent'] and time.time() - begin < 1.5
+        assert [name.split(' : ')[0] for name in late] == ['lent'] and 'threading.py' in late[0]   # et où il en est
+        assert time.time() - begin < 1.5
         assert logged and 'lent' in logged[-1]
     finally:
         slow_stop.set()

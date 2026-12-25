@@ -67,13 +67,19 @@ PULL_EVERY = 30 * 60
 PUSH_DELAY = 20                  # on attend un peu : plusieurs épisodes d'affilée, un seul envoi
 HOSTS_EVERY = 24 * 3600
 DIRTY = 'raketa.sync.dirty'      # propriété de l'accueil : quelque chose est à envoyer
-# Réglages qui font le lien entre box. Une copie de secours (sync/link.json, à côté des réglages,
-# jamais envoyée ni écrite dans le journal) suit chaque changement voulu par Raketa Flow : si les
-# réglages perdent le lien sans que la box ait été déliée (mise à jour…), il est remis.
-LINK_KEYS = ('sync_token', 'sync_user', 'sync_gist', 'sync_code', 'sync_key', 'sync_salt')
+# Ce qui relie la box : gardé dans sync/link.json (à côté des réglages, jamais envoyé ni écrit dans le
+# journal).
+LINK_KEYS = ('sync_token', 'sync_refresh', 'sync_expires', 'sync_user', 'sync_gist', 'sync_code', 'sync_key',
+             'sync_salt')
+FILE_ONLY = ('sync_refresh', 'sync_expires')     # jamais dans les réglages de Kodi
+# GitHub coupe l'accès d'une box au bout de 8 h (« Expire user access tokens », coché d'office depuis
+# août 2026) et donne avec lui de quoi en demander un nouveau, une seule fois, pendant 6 mois.
+RENEW_BEFORE = 600               # renouvelé 10 min avant la fin
+RENEW_TIMEOUT = 40               # une réponse perdue coûte l'accès : on lui laisse le temps d'arriver
+RENEW_REFUSED = ('bad_refresh_token', 'invalid_grant', 'incorrect_client_credentials', 'unauthorized_client',
+                 'unsupported_grant_type')
 REFUSED_AGAIN = 300              # GitHub refuse encore 5 min plus tard : l'accès est vraiment retiré
 CHANGED_AGAIN = 300              # idem pour un code de partage changé sur une autre box
-KEEP_EVERY = 300                 # box non reliée : copie de secours regardée toutes les 5 min
 LINK_PREFIX = 'plugin://plugin.video.vstream/'
 TORRENT_PREFIX = 'plugin://plugin.video.elementum/'
 TORRENT_PLAY = TORRENT_PREFIX + 'play?'
@@ -573,7 +579,9 @@ def _box_id():
 # --- Réglages et réseau (remplaçables dans les tests) ---------------------------------------------
 
 class _Settings(object):
-    """Réglages du partage ; ceux du lien (LINK_KEYS) gardent une copie de secours à jour."""
+    """Réglages du partage. Ceux du lien (LINK_KEYS) vivent dans sync/link.json, écrit d'un seul coup :
+    les réglages de Kodi, réécrits en entier par n'importe quelle fenêtre ou mise à jour, n'en gardent
+    qu'une copie, lue si ce fichier manque."""
 
     def _raw_get(self, key):
         from . import kodi
@@ -584,15 +592,25 @@ class _Settings(object):
         kodi.set_setting(key, value, secret=key in LINK_KEYS)
 
     def get(self, key):
+        if key in LINK_KEYS:
+            saved = _link()
+            if saved is not None and key in saved:
+                return saved[key] or ''
+            if key in FILE_ONLY:
+                return ''
         return self._raw_get(key)
 
     def put(self, key, value):
-        value = value or ''
-        if key in LINK_KEYS:
-            # Copie de secours d'abord : une box qu'on délie ne peut pas être « reliée à nouveau »
-            # par keep_link entre les deux écritures (réglage vidé, copie encore pleine).
-            _mirror(key, value)
-        self._raw_put(key, value)
+        self.put_all({key: value or ''})
+
+    def put_all(self, values):
+        """Plusieurs valeurs du lien d'un coup (jeton, son renouvellement, son heure de fin)."""
+        kept = dict((k, v) for k, v in values.items() if k in LINK_KEYS)
+        if kept:
+            _keep(kept)
+        for key, value in values.items():
+            if key not in FILE_ONLY:
+                self._raw_put(key, value or '')
 
 
 settings = _Settings()
@@ -603,60 +621,53 @@ def _link_path():
     return kodi.profile_path('sync', 'link.json')
 
 
-def _mirror(key, value):
-    """Copie de secours du lien : suit chaque changement voulu par Raketa Flow (même déliée)."""
+_LINK_MEMO = {}
+
+
+def _link():
+    """Contenu de link.json (relu seulement s'il a changé), None s'il manque ou est illisible."""
+    path = _link_path()
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return None
+    stamp = (path, stat.st_mtime, stat.st_size, stat.st_ino)
+    with _MEMO_LOCK:
+        if _LINK_MEMO.get('stamp') == stamp:
+            return _LINK_MEMO['data']
+    data = _read(path, None)
+    with _MEMO_LOCK:
+        _LINK_MEMO.update(stamp=stamp, data=data)
+    return data
+
+
+def _keep(values):
+    """Écrit ces valeurs dans link.json, avec celles que la box a déjà."""
     from . import store
     path = _link_path()
     try:
         with store.locked(path):
-            saved = _read(path, {})
-            saved[key] = value
+            saved = _read(path, None)
+            if saved is None:                    # premier passage : le lien est encore dans les réglages
+                saved = dict((key, settings._raw_get(key) or '') for key in LINK_KEYS if key not in FILE_ONLY)
+            saved.update(values)
             store._write(path, saved)
     except Exception as error:
-        _log('Partage, copie du lien : %s' % error)
+        _log('Partage, lien non enregistré : %s' % error)
 
 
 def backup_value(key):
-    """Valeur d'un réglage du lien dans la copie de secours ('' si absente)."""
-    if key not in LINK_KEYS:
-        return ''
-    saved = _read(_link_path(), {}) or {}
-    return saved.get(key) or ''
+    """Valeur d'un réglage du lien dans link.json ('' si absente)."""
+    return ((_link() or {}).get(key) or '') if key in LINK_KEYS else ''
 
 
-_KEPT = [0.0]
-
-
-def keep_link(now=None):
-    """Service (démarrage, puis toutes les 5 min tant que la box n'est pas reliée). Lien perdu par
-    les réglages sans que la box ait été déliée (réglages réécrits pendant une mise à jour…) :
-    remis depuis la copie de secours. Box reliée avant la copie : première copie. True si remis."""
-    from . import store
-    _KEPT[0] = now or time.time()
-    current = dict((key, settings.get(key) or '') for key in LINK_KEYS)
-    path = _link_path()
-    saved = _read(path, None)
-    if _complete(current):
-        if saved is None:
-            with store.locked(path):
-                if _read(path, None) is None:
-                    store._write(path, current)
-        return False
-    if not saved or not _complete(saved):
-        return False
-    try:
-        from . import kodi
-        if kodi.settings_window_open():
-            return False                     # la fenêtre des réglages garde la main
-    except Exception:
-        pass
-    for key in LINK_KEYS:
-        value = saved.get(key) or ''
-        if value and current.get(key) != value:
-            settings.put(key, value)
-    _log('Partage : lien entre box remis depuis la copie de cette box (réglages perdus)')
-    _journal(33455)
-    return True
+def keep_link():
+    """Service, au démarrage : box reliée avant ce fichier (ou fichier illisible) : le lien y est mis."""
+    current = dict((key, settings._raw_get(key) or '') for key in LINK_KEYS if key not in FILE_ONLY)
+    if _link() is None and _complete(current):
+        _keep(current)
+        return True
+    return False
 
 
 def _complete(values):
@@ -719,12 +730,57 @@ def linked():
     return bool(settings.get('sync_token')) and bool(settings.get('sync_key'))
 
 
+def _access_values(answer):
+    """Accès donné par GitHub, avec de quoi le renouveler s'il a une fin : écrits ensemble."""
+    try:
+        lasts = int(answer.get('expires_in') or 0)
+    except (TypeError, ValueError):
+        lasts = 0
+    return {'sync_token': answer['access_token'], 'sync_refresh': answer.get('refresh_token') or '',
+            'sync_expires': str(int(time.time()) + lasts) if lasts else ''}
+
+
+def _access():
+    """Jeton d'accès, renouvelé d'abord s'il arrive à sa fin."""
+    token = settings.get('sync_token')
+    ends = settings.get('sync_expires')
+    if token and settings.get('sync_refresh') and ends.isdigit() and time.time() >= int(ends) - RENEW_BEFORE:
+        return _renew(token)
+    return token
+
+
+def _renew(used):
+    """Nouveau jeton d'accès à la place de `used`. Un seul à la fois sur la box (service et fenêtre des
+    réglages) : GitHub ne laisse servir chaque renouvellement qu'une fois."""
+    from . import store
+    with store.locked(_link_path() + '.renew'):
+        token, refresh = settings.get('sync_token'), settings.get('sync_refresh')
+        if token and token != used:
+            return token                         # renouvelé pendant l'attente
+        if not refresh:
+            raise SyncError('accès GitHub terminé, rien pour le renouveler', 401, refused=True)
+        status, answer, _ = http('POST', TOKEN_URL, {'client_id': client_id(), 'grant_type': 'refresh_token',
+                                                     'refresh_token': refresh}, form=True, timeout=RENEW_TIMEOUT)
+        answer = answer if isinstance(answer, dict) else {}
+        if answer.get('access_token'):
+            _keep(_access_values(answer))          # avant tout le reste : l'ancien ne marche déjà plus
+            _log('Partage : accès GitHub renouvelé')
+            return answer['access_token']
+        error = answer.get('error') or 'réponse %d' % status
+        raise SyncError('accès GitHub non renouvelé : %s' % error, 401 if error in RENEW_REFUSED else status,
+                        refused=error in RENEW_REFUSED)
+
+
 def _api(method, path, data=None, etag=None):
-    head = {'Authorization': 'Bearer ' + settings.get('sync_token'),
-            'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}
+    head = {'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}
     if etag:
         head['If-None-Match'] = etag
-    status, answer, headers = http(method, API + path, data, head)
+    token = _access()
+    status, answer, headers = http(method, API + path, data, dict(head, Authorization='Bearer ' + token))
+    if status == 401 and token and settings.get('sync_refresh'):
+        # Fini plus tôt que prévu (heure de la box fausse…) : renouvelé, puis une seule nouvelle demande.
+        status, answer, headers = http(method, API + path, data,
+                                       dict(head, Authorization='Bearer ' + _renew(token)))
     limited = status == 403 and (headers.get('x-ratelimit-remaining') == '0' or headers.get('retry-after'))
     if status in (401, 403) and not limited:
         raise SyncError('accès refusé par GitHub (%d)' % status, status, refused=True)
@@ -752,7 +808,7 @@ def poll_login(start):
                                                  'grant_type': GRANT}, form=True)
     answer = answer if isinstance(answer, dict) else {}
     if answer.get('access_token'):
-        settings.put('sync_token', answer['access_token'])
+        settings.put_all(_access_values(answer))
         return True
     error = answer.get('error') or ''
     if error == 'authorization_pending':
@@ -852,7 +908,7 @@ def read_gist(gist, etag=None, forget=True):
         raw_status, raw = 0, None
         if (entry.get('raw_url') or '').startswith('https://gist.githubusercontent.com/'):
             raw_status, raw, _ = http('GET', entry['raw_url'],
-                                      headers={'Authorization': 'Bearer ' + settings.get('sync_token')})
+                                      headers={'Authorization': 'Bearer ' + _access()})
         if raw_status != 200 or not isinstance(raw, dict):
             raise SyncError('fichier du gist incomplet (%d)' % raw_status, raw_status)
         text = json.dumps(raw)
@@ -899,6 +955,15 @@ def join_or_create(ask_code, tell_code, reset_ok=lambda: False, tries=3):
     """Après la connexion GitHub. Gist d'une autre box : son code de partage est demandé
     (ask_code(essai) -> chiffres, '' pour abandonner). Sinon : nouveau gist et nouveau code,
     montré par tell_code(code). Code oublié : reset_ok() peut tout recommencer. True : box prête."""
+    key, own = _secret()
+    mine = gist_with_salt(own) if key else ''
+    if mine:                                     # GitHub avait coupé l'accès : la box a gardé son code
+        try:
+            unseal(read_gist(mine)[0], key)
+            settings.put('sync_gist', mine)
+            return True
+        except CodeError:
+            pass
     gist = find_gist()
     if gist:
         text, _ = read_gist(gist)
@@ -1152,8 +1217,7 @@ def due(now=None, playing=False):
     """'push', 'pull' ou '' (appelé souvent par le service : ne lit qu'un petit fichier)."""
     now = int(now or time.time())
     if not linked():
-        if now - _KEPT[0] < KEEP_EVERY or not keep_link(now):
-            return 
+        return ''
     from . import kodi
     flag = kodi.HOME.getProperty(DIRTY)
     meta = _meta()
@@ -1210,7 +1274,7 @@ def _refused(now):
     if not _confirmed('refused_at', now, REFUSED_AGAIN):
         _log('Partage : accès refusé une fois par GitHub, nouvel essai dans 5 min')
         return False
-    settings.put('sync_token', '')               # accès retiré sur GitHub : il faut relier la box
+    _drop_access(lost_at=now)                    # accès retiré par GitHub : il faut relier la box
     _journal(33340, notify=True)
     return True
 
@@ -1218,9 +1282,6 @@ def _refused(now):
 def _code_trouble(error, now):
     """Erreur de code de partage pendant une synchronisation : jamais de box déliée pour rien."""
     kind = getattr(error, 'kind', 'damaged')
-    if kind == 'unknown':
-        keep_link(now)                           # code perdu par les réglages : copie de secours
-        return False
     if kind != 'changed':
         return False                             # gist abîmé : le prochain envoi le refait
     if not _confirmed('changed_at', now, CHANGED_AGAIN):
@@ -1256,6 +1317,8 @@ def publish_state():
             text = T(33362) % (settings.get('sync_user') or 'GitHub', len(linked_boxes()), _alive_links())
         elif settings.get('sync_token'):
             text = T(33456)                      # accès GitHub gardé : seul le code est à entrer
+        elif (_link() or {}).get('lost_at') and _secret()[0]:
+            text = T(33502) % _when_text(_link()['lost_at'])      # et pourquoi, et quoi faire
         else:
             text = T(33363)
         if settings.get('sync_state') != text:
@@ -1281,15 +1344,14 @@ def manage():
     from .kodi import T
     while True:
         if not linked():
-            options = [T(33332)] + ([] if CLIENT_ID else [T(33339)])
-            choice = xbmcgui.Dialog().select(T(33331), options)
-            if choice == 0:
-                link_box()
-                continue
-            if choice == 1:
-                _ask_client_id()
-                continue
-            return
+            code = settings.get('sync_code')     # gardé quand GitHub coupe l'accès : utile aux autres box
+            options = [(33332, link_box)] + ([(33350, _show_code)] if code else []) \
+                + ([] if CLIENT_ID else [(33339, _ask_client_id)])
+            choice = xbmcgui.Dialog().select(T(33331), [T(text) for text, _ in options])
+            if choice < 0:
+                return
+            options[choice][1]()
+            continue
         meta = _meta()
         boxes = linked_boxes()
         last = max(meta.get('pulled_at') or 0, meta.get('pushed_at') or 0)
@@ -1303,7 +1365,7 @@ def manage():
                                     T(33366) % _when_text(box['at'])) for box in boxes]
             xbmcgui.Dialog().select(T(33364) % len(boxes), lines)
         elif choice == 2:
-            xbmcgui.Dialog().ok(T(33331), T(33347) % show_code(settings.get('sync_code')))
+            _show_code()
         elif choice == 3:
             name = _label(xbmcgui.Dialog().input(T(33368), box_name()))
             if name and name != box_name():
@@ -1318,6 +1380,12 @@ def manage():
                 _log('Partage, départ : %s' % error)
             unlink()
             kodi.notify(T(33341))
+
+
+def _show_code():
+    import xbmcgui
+    from .kodi import T
+    xbmcgui.Dialog().ok(T(33331), T(33347) % show_code(settings.get('sync_code')))
 
 
 def _ask_client_id():
@@ -1337,7 +1405,7 @@ def _still_logged_in():
         return account_name()
     except SyncError as error:
         if error.refused:                 # une limite de débit (403 passager) garde l'accès
-            settings.put('sync_token', '')
+            _drop_access()
         return ''
     except Exception:
         return ''
@@ -1351,6 +1419,7 @@ def link_box():
     user = _still_logged_in()
     if not user and not _device_login():
         return False
+    before = _secret()
     try:
         settings.put('sync_user', user or account_name())
         settings.put('sync_gist', '')
@@ -1361,8 +1430,9 @@ def link_box():
     except Exception as error:
         _log('Partage, gist : %s' % error)
         if getattr(error, 'refused', False):
-            settings.put('sync_token', '')
-        _forget_code()
+            _drop_access()
+        if not before[0] or _secret() != before:
+            _forget_code()                # (un code déjà connu reste : une coupure ne le fait pas perdre)
         xbmcgui.Dialog().ok(T(33331), T(33354) % str(error)[:80])
         return False
     if not ready:
@@ -1442,9 +1512,15 @@ def _sync_now():
 
 def unlink():
     """La box n'échange plus rien ; le gist reste sur GitHub pour les autres box."""
-    settings.put('sync_token', '')
+    _drop_access()
     settings.put('sync_user', '')
     _forget_code()
+
+
+def _drop_access(lost_at=None):
+    """L'accès GitHub est oublié ; le code de partage reste sur la box. lost_at : coupé par GitHub."""
+    settings.put_all({'sync_token': '', 'sync_refresh': '', 'sync_expires': ''})
+    _keep({'lost_at': int(lost_at or 0)})
 
 
 def _forget_code():

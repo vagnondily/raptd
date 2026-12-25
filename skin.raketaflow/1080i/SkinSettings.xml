@@ -124,6 +124,8 @@
         <label>$LOCALIZE[31363]</label>
         <selected>Skin.HasSetting(raketa_click_play)</selected>
         <onclick>Skin.ToggleSetting(raketa_click_play)</onclick>
+        <!-- Le menu d'une carte dépend de ce choix (« Lire » ou « Page du film ») : les rangées se relisent. -->
+        <onclick>SetProperty(raketa.marks,$INFO[System.Time(hh:mm:ss)],home)</onclick>
         <visible>String.IsEqual(Container(9100).ListItem.Property(cat),play)</visible>
       </control>
       <control type="radiobutton" id="135">

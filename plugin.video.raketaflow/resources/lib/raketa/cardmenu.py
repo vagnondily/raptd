@@ -19,7 +19,7 @@ MAX = 10                      # lignes prévues dans le skin
 NOTHING = 'Action(noop)'
 OURS = 'raketa.menu'          # propriété d'une carte dont le menu est le nôtre (lue par addon.xml)
 
-PLAY, SEASONS, PAGE, SOURCE = 33076, 33487, 33496, 32316
+PLAY, SEASONS, PAGE, SOURCE, INSTALL = 33076, 33487, 33496, 32316, 32412
 PAUSE, RESUME, RETRY, ERASE = 33077, 33078, 33079, 33080
 QUEUE, LIST, DOWNLOAD, HOME = 32436, 32437, 33060, 32411
 TV_ON, TV_OFF = 33239, 33240
@@ -29,7 +29,7 @@ SEEN, UNSEEN, TOP, OFF_LIST, OFF_ROW, OFF_TRAKT, OFF_USER = 33497, 33498, 32438,
 # (texte, icône, groupe), dans l'ordre du menu.
 TABLE = (
     (PLAY, 'play', 1), (SEASONS, 'episodes', 1), (PAGE, 'info', 1), (SOURCE, 'source', 1),
-    (PAUSE, 'pause', 1), (RESUME, 'play', 1), (RETRY, 'refresh', 1),
+    (PAUSE, 'pause', 1), (RESUME, 'play', 1), (RETRY, 'refresh', 1), (INSTALL, 'download', 1),
     (QUEUE, 'mylist', 2), (LIST, 'add', 2), (DOWNLOAD, 'download', 2), (HOME, 'home', 2),
     (TV_ON, 'star', 2), (TV_OFF, 'star', 2),
     (SEEN, 'check', 3), (UNSEEN, 'replay', 3), (TOP, 'up', 3), (OFF_LIST, 'delete', 3), (OFF_ROW, 'delete', 3),
@@ -165,7 +165,7 @@ def title_entries(entry, page=True, seen=False, saving=True, queue=True, on_page
     if show and on_page:
         pass
     elif show:
-        url = titlepage.page_path(dict(entry, kind='show', title=show, path=''))
+        url = titlepage.page_path(dict(entry, kind='show', title=show, path='', anime=params.get('an') == '1'))
         menu.append((SEASONS, url and 'RunPlugin(%s)' % url))
     elif not page:
         url = titlepage.page_path(entry)

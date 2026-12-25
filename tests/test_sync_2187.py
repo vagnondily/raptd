@@ -1,8 +1,13 @@
 # -*- coding: utf-8 -*-
-"""2.18.7 : le lien entre box ne se perd plus après une mise à jour.  python3 -m pytest tests"""
+"""Le lien entre box ne se perd plus : ni après une mise à jour (2.18.7), ni quand GitHub coupe l'accès
+au bout de 8 h (2.23.1).  python3 -m pytest tests"""
 import json
 import os
+import threading
 import time
+import types
+
+import pytest
 
 from test_sync import LINK, Box, _login, github  # noqa: F401  (fixture)
 
@@ -27,39 +32,39 @@ def _wipe(box):
         box.values[key] = ''
 
 
-def test_link_lost_from_the_settings_is_put_back(tmp_path, monkeypatch, github):
-    notices, journal = _quiet(monkeypatch)
+def _saved():
+    return json.load(open(sync._link_path()))
+
+
+def test_link_lost_from_the_settings_changes_nothing(tmp_path, monkeypatch, github):
+    notices, _ = _quiet(monkeypatch)
     box = Box(tmp_path, 'a')
     assert _login(box, monkeypatch, github)
-    before = dict((key, box.values.get(key, '')) for key in sync.LINK_KEYS)
+    before = dict((key, box.get(key)) for key in sync.LINK_KEYS)
     _wipe(box)
-    assert not sync.linked()
-    assert sync.keep_link()
-    assert sync.linked() and dict((key, box.values.get(key, '')) for key in sync.LINK_KEYS) == before
-    assert journal == ['T33455'] and notices == []
+    assert sync.linked() and dict((key, box.get(key)) for key in sync.LINK_KEYS) == before
+    assert notices == []
     sync.note_link('k1', LINK % 1)
     sync.push()                                               # le partage marche comme avant
     assert len(github.gists) == 1
 
 
-def test_only_part_of_the_link_lost_is_put_back(tmp_path, monkeypatch, github):
+def test_an_old_value_in_the_settings_never_wins(tmp_path, monkeypatch, github):
+    """La fenêtre des réglages, ouverte avant un renouvellement, réécrit ce qu'elle avait lu."""
     _quiet(monkeypatch)
     box = Box(tmp_path, 'a')
     assert _login(box, monkeypatch, github)
-    key = box.values['sync_key']
-    box.values['sync_key'] = ''
-    box.values['sync_salt'] = ''
-    assert sync.keep_link() and box.values['sync_key'] == key and sync.linked()
+    box.values.update(sync_token='vieux', sync_key='')
+    assert box.get('sync_token') == 'tok-a' and sync.linked()
 
 
-def test_service_check_puts_the_link_back_by_itself(tmp_path, monkeypatch, github):
+def test_the_service_finds_the_link_after_an_update(tmp_path, monkeypatch, github):
     _quiet(monkeypatch)
     box = Box(tmp_path, 'a')
     assert _login(box, monkeypatch, github)
     _wipe(box)
-    monkeypatch.setattr(sync, '_KEPT', [0.0])
-    sync.due(now=int(time.time()))                            # appelé toutes les 10 s par le service
-    assert sync.linked()
+    sync._LINK_MEMO.clear()                                   # Kodi relancé : rien en mémoire
+    assert sync.due(now=int(time.time()) + sync.PULL_EVERY) in ('push', 'pull')
 
 
 def test_a_box_unlinked_on_purpose_stays_unlinked(tmp_path, monkeypatch, github):
@@ -72,37 +77,36 @@ def test_a_box_unlinked_on_purpose_stays_unlinked(tmp_path, monkeypatch, github)
     assert not sync.keep_link() and not sync.linked()
 
 
-def test_box_linked_before_the_copy_gets_one(tmp_path, monkeypatch, github):
+def test_box_linked_before_the_file_gets_one(tmp_path, monkeypatch, github):
     _quiet(monkeypatch)
     box = Box(tmp_path, 'a')
     assert _login(box, monkeypatch, github)
     os.remove(sync._link_path())                              # box reliée avec une version d'avant
-    assert not sync.keep_link()
-    saved = json.load(open(sync._link_path()))
-    assert saved['sync_token'] == 'tok-a' and saved['sync_key'] == box.values['sync_key']
+    assert sync.linked() and sync.keep_link() and not sync.keep_link()
+    assert _saved()['sync_token'] == 'tok-a' and _saved()['sync_key'] == box.values['sync_key']
     _wipe(box)
-    assert sync.keep_link() and sync.linked()
+    assert sync.linked()
 
 
-def test_link_is_not_touched_while_the_settings_window_is_open(tmp_path, monkeypatch, github):
+def test_a_new_access_keeps_what_was_only_in_the_settings(tmp_path, monkeypatch, github):
+    """Box reliée avec une version d'avant : renouveler l'accès n'oublie ni le code ni la clé."""
     _quiet(monkeypatch)
-    from raketa import kodi
     box = Box(tmp_path, 'a')
     assert _login(box, monkeypatch, github)
+    os.remove(sync._link_path())
+    key, code = box.values['sync_key'], box.values['sync_code']
+    box.put_all({'sync_token': 'tok-b', 'sync_refresh': 'r', 'sync_expires': '1'})
     _wipe(box)
-    monkeypatch.setattr(kodi, 'settings_window_open', lambda: True)
-    assert not sync.keep_link() and not sync.linked()
+    assert (box.get('sync_key'), box.get('sync_code'), box.get('sync_token')) == (key, code, 'tok-b')
 
 
 def test_a_lost_code_never_unlinks_the_box(tmp_path, monkeypatch, github):
     notices, _ = _quiet(monkeypatch)
     box = Box(tmp_path, 'a')
     assert _login(box, monkeypatch, github)
-    box.values['sync_salt'] = ''                                 # clé illisible pour la box
-    monkeypatch.setattr(sync, 'linked', lambda: True)
+    box.put('sync_salt', '')                                     # clé illisible pour la box
     sync.run_due('push')
-    monkeypatch.undo()
-    assert box.values['sync_token'] == 'tok-a' and box.values['sync_salt'] and notices == []
+    assert box.get('sync_token') == 'tok-a' and notices == []
 
 
 def test_damaged_gist_is_ignored_and_rewritten(tmp_path, monkeypatch, github):
@@ -125,9 +129,9 @@ def test_box_finds_its_own_gist_when_another_one_is_read(tmp_path, monkeypatch, 
     other_key = sync.derive_key('111122223333', b'x' * 16)
     github.gists['g9'] = sync.encode(sync.empty(), other_key, b'x' * 16)
     github.etags['g9'] = 'e1'
-    box.values['sync_gist'] = 'g9'                              # gist d'un autre partage
+    box.put('sync_gist', 'g9')                                  # gist d'un autre partage
     sync.run_due('pull')
-    assert notices == [] and box.values['sync_gist'] == 'g1' and sync.linked()
+    assert notices == [] and box.get('sync_gist') == 'g1' and sync.linked()
     assert sync.shared_link('k1')
 
 
@@ -138,7 +142,7 @@ def test_lost_gist_prefers_the_one_sealed_with_this_code(tmp_path, monkeypatch, 
     other_key = sync.derive_key('111122223333', b'x' * 16)
     github.gists = dict([('g0', sync.encode(sync.empty(), other_key, b'x' * 16))] + list(github.gists.items()))
     github.etags['g0'] = 'e1'
-    box.values['sync_gist'] = ''
+    box.put('sync_gist', '')
     assert sync.gist_id() == 'g1'
 
 
@@ -238,13 +242,122 @@ def test_unlinking_from_the_settings_window_stays_unlinked(tmp_path, monkeypatch
     window = [True]
     monkeypatch.setattr(kodi, 'settings_window_open', lambda: window[0])
     order = []
-    real_mirror = sync._mirror
-    monkeypatch.setattr(sync, '_mirror', lambda key, value: order.append('copy') or real_mirror(key, value))
+    real_keep = sync._keep
+    monkeypatch.setattr(sync, '_keep', lambda values: order.append('copy') or real_keep(values))
     real_put = sync.settings._raw_put
     monkeypatch.setattr(sync.settings, '_raw_put', lambda key, value: order.append('setting') or real_put(key, value))
     sync.settings.put('sync_token', '')
-    assert order == ['copy', 'setting']           # copie vidée d'abord : keep_link ne relie pas à nouveau
+    assert order == ['copy', 'setting']           # le fichier d'abord : c'est lui qui compte
     _Disk.values = {'sync_token': 'gho_OLD', 'sync_key': 'K'}      # fenêtre annulée
     window[0] = False
     kodi.apply_pending(now=200)
     assert kodi.apply_pending(now=203) and _Disk.values['sync_token'] == ''
+
+
+# --- L'accès de 8 h, renouvelé tout seul (2.23.1) -------------------------------------------------
+
+def _renewals(github):
+    return [url for method, url in github.calls if url == sync.TOKEN_URL]
+
+
+@pytest.fixture
+def short(tmp_path, monkeypatch, github):
+    """Box reliée à un GitHub qui coupe l'accès au bout de 8 h."""
+    notices, journal = _quiet(monkeypatch)
+    github.lasts = 28800
+    box = Box(tmp_path, 'a')
+    told = []
+    assert _login(box, monkeypatch, github, told=told)
+    clock = [time.time()]
+    monkeypatch.setattr(sync.time, 'time', lambda: clock[0])
+    github.calls = []
+    return types.SimpleNamespace(box=box, clock=clock, told=told, notices=notices, journal=journal)
+
+
+def test_access_is_renewed_before_it_ends(short, github):
+    sync.pull(force=True)
+    assert not _renewals(github)                              # encore valable : rien à demander
+    short.clock[0] += 28800 - 60
+    sync.pull(force=True)
+    assert len(_renewals(github)) == 1 and short.box.get('sync_token') == 'tok-n2'
+    assert _saved()['sync_refresh'] == 'ghr-tok-n2' and int(_saved()['sync_expires']) > short.clock[0] + 28000
+    short.clock[0] += 28800                                   # et ainsi de suite, tous les jours
+    sync.pull(force=True)
+    assert short.box.get('sync_token') == 'tok-n3' and short.notices == [] and sync.linked()
+
+
+def test_access_cut_earlier_than_expected_is_renewed_at_once(short, github):
+    github.revoked.add('tok-a')                               # heure de la box fausse
+    sync.pull(force=True)
+    assert len(_renewals(github)) == 1 and short.box.get('sync_token') == 'tok-n2'
+
+
+def test_renewal_is_never_written_in_the_kodi_settings(short):
+    assert not [k for k in short.box.values if k in sync.FILE_ONLY]
+
+
+def test_a_renewal_cut_by_the_network_is_tried_again_later(short, github, monkeypatch):
+    short.clock[0] += 30000
+
+    def down(*args, **kwargs):
+        raise IOError('réseau coupé')
+    monkeypatch.setattr(sync, 'http', down)
+    sync.run_due('pull')
+    assert short.box.get('sync_refresh') == 'ghr-tok-a' and short.notices == []
+    monkeypatch.setattr(sync, 'http', github)
+    sync.run_due('pull')
+    assert short.box.get('sync_token') == 'tok-n2'
+
+
+def test_two_callers_renew_only_once(short, github, monkeypatch):
+    short.clock[0] += 30000
+    both, seen = threading.Barrier(2), []
+    real = sync.settings.get
+
+    def read(key):
+        value = real(key)
+        if key == 'sync_expires' and len(seen) < 2:
+            seen.append(key)
+            both.wait(5)                                      # les deux voient l'accès fini en même temps
+        return value
+    monkeypatch.setattr(sync.settings, 'get', read)
+    got = []
+    fils = [threading.Thread(target=lambda: got.append(sync._access())) for _ in range(2)]
+    [f.start() for f in fils]
+    [f.join(10) for f in fils]
+    assert got == ['tok-n2', 'tok-n2'] and len(_renewals(github)) == 1
+
+
+def test_access_ended_for_good_keeps_the_code_and_asks_nothing_to_relink(short, github, monkeypatch):
+    code = short.box.get('sync_code')
+    github.refresh.clear()                                    # box éteinte plus de 6 mois
+    short.clock[0] += 30000
+    sync.run_due('pull')
+    assert short.box.get('sync_token') == 'tok-a' and short.notices == []       # un refus peut être passager
+    short.clock[0] += sync.REFUSED_AGAIN + 1
+    sync.run_due('pull')
+    assert not sync.linked() and short.notices == ['T33340']
+    assert short.box.get('sync_code') == code and short.box.get('sync_key')
+    from raketa import kodi
+    monkeypatch.setattr(kodi, 'T', lambda n: 'T%d%s' % (n, ' %s' if n == 33502 else ''))
+    sync.publish_state()
+    assert short.box.values['sync_state'].startswith('T33502')
+    # Relier : github.com/login/device seulement, le code n'est plus demandé.
+    github.next_token = 'tok-b'
+    asked, told = [], []
+    start = sync.start_login()
+    while sync.poll_login(start) is not True:
+        pass
+    assert sync.join_or_create(lambda attempt: asked.append(1) or '', told.append)
+    assert not asked and not told and sync.linked() and len(github.gists) == 1
+
+
+def test_an_access_without_end_is_never_renewed(tmp_path, monkeypatch, github):
+    _quiet(monkeypatch)
+    box = Box(tmp_path, 'a')
+    assert _login(box, monkeypatch, github)                   # application sans fin d'accès
+    github.calls = []
+    now = time.time() + 400 * 86400
+    monkeypatch.setattr(sync.time, 'time', lambda: now)
+    sync.pull(force=True)
+    assert not _renewals(github) and sync.linked()

@@ -1181,7 +1181,7 @@ msgid "When to show subtitles"
 msgstr ""
 
 msgctxt "#32724"
-msgid "When the audio is not in my language"
+msgid "When the audio is in another language"
 msgstr ""
 
 msgctxt "#32725"
@@ -1197,7 +1197,7 @@ msgid "Search online when the video has none"
 msgstr ""
 
 msgctxt "#32728"
-msgid "If none, accept French subtitles"
+msgid "If the first language is missing, accept the second"
 msgstr ""
 
 msgctxt "#32729"
@@ -3153,7 +3153,7 @@ msgid "GitHub app ID (Client ID)"
 msgstr ""
 
 msgctxt "#33340"
-msgid "Box sharing: GitHub access was removed, link the box again"
+msgid "Box sharing: GitHub ended this box’s access. Link it again (Link or manage my boxes…): the sharing code is not asked again"
 msgstr ""
 
 msgctxt "#33341"
@@ -3357,7 +3357,7 @@ msgid "Something went wrong. Details: Settings › Box and performance › Raket
 msgstr ""
 
 msgctxt "#33395"
-msgid "Stop following the profile %s"
+msgid "Stop following %s"
 msgstr ""
 
 msgctxt "#33396"
@@ -3596,10 +3596,6 @@ msgctxt "#33454"
 msgid "EARLIER REPAIRS AND ERRORS (over 24 h ago, already handled)"
 msgstr ""
 
-msgctxt "#33455"
-msgid "Box sharing: this box's link had been lost from the settings (update) and was put back"
-msgstr ""
-
 msgctxt "#33456"
 msgid "Not linked: GitHub access kept, only the sharing code is needed (Link this box)"
 msgstr ""
@@ -3774,4 +3770,24 @@ msgstr ""
 
 msgctxt "#33501"
 msgid "Marked as not watched"
+msgstr ""
+
+msgctxt "#33502"
+msgid "Not linked since %s: GitHub ended the access. Link this box below, the sharing code is kept"
+msgstr ""
+
+msgctxt "#33503"
+msgid "Keep the video ahead while playing (instant skips)"
+msgstr ""
+
+msgctxt "#33504"
+msgid "Subtitle languages"
+msgstr ""
+
+msgctxt "#33505"
+msgid "French, then English"
+msgstr ""
+
+msgctxt "#33506"
+msgid "English, then French"
 msgstr ""

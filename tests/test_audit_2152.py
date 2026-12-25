@@ -468,6 +468,9 @@ class _Mem(object):
     def put(self, key, value):
         self.values[key] = value or ''
 
+    def put_all(self, values):
+        self.values.update(values)
+
 
 @pytest.mark.parametrize('status,data', [(503, {}), (429, {'error': 'too_many'}), (502, None), (404, {})])
 def test_a_server_problem_is_not_a_refused_key(monkeypatch, status, data):
@@ -505,6 +508,7 @@ def test_real_debrid_maintenance_comes_back_before_the_token_expires(monkeypatch
 def test_github_rate_limit_keeps_the_box_linked(monkeypatch):
     memory = _Mem(sync_token='TOKEN')
     monkeypatch.setattr(sync, 'settings', memory)
+    monkeypatch.setattr(sync, '_keep', lambda values: None)
     monkeypatch.setattr(sync, 'http', lambda *a, **k: (403, {'message': 'rate limit'}, {'retry-after': '60'}))
     assert sync._still_logged_in() == ''
     assert memory.get('sync_token') == 'TOKEN'

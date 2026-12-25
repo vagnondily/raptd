@@ -3,10 +3,14 @@
 
 Au début de chaque vidéo (lancée par Raketa Flow ou par une autre extension) :
 
-- l'audio est déjà dans ta langue : pas de sous-titres, sauf les « forcés » (passages étrangers) ;
-- sinon : les sous-titres de la vidéo dans ta langue, s'il y en a ;
+- l'audio est déjà en français : pas de sous-titres, sauf les « forcés » (passages étrangers) ;
+- sinon : les sous-titres français de la vidéo, s'il y en a ;
 - sinon : recherche en ligne avec a4kSubtitles (OpenSubtitles, Podnapisi, SubDL, SubSource,
-  Addic7ed, BSPlayer), et le premier fichier qui se télécharge est chargé.
+  Addic7ed, BSPlayer), et le premier fichier français qui se télécharge est chargé ;
+- sinon : l'anglais, de la même façon (celui de la vidéo, puis en ligne).
+
+Français puis anglais, quelle que soit la langue des menus (réglage « Langues des sous-titres » pour
+l'inverse). Avant la 2.23.1, une box aux menus en anglais cherchait l'anglais d'abord.
 
 Une version « VOSTFR » a déjà ses sous-titres incrustés dans l'image : on n'en ajoute pas.
 La recherche passe par l'API d'a4kSubtitles (son mode prévu pour les autres extensions) : rien ne
@@ -26,14 +30,14 @@ import json
 A4K = 'service.subtitles.a4ksubtitles'
 AUTO, ALWAYS, NEVER = 0, 1, 2
 
-# Langue de l'interface -> (nom anglais utilisé par Kodi et a4kSubtitles, codes des pistes)
+# Langue des sous-titres -> (nom anglais utilisé par Kodi et a4kSubtitles, codes des pistes)
 LANGS = {
     'fr': ('French', ('fre', 'fra', 'fr', 'fre-fr', 'fr-fr', 'fr-ca', 'fre-ca')),
     'en': ('English', ('eng', 'en', 'en-us', 'en-gb')),
 }
 FALLBACK = {'fr': 'en', 'en': 'fr'}
 UNKNOWN = ('', 'und', 'unk', 'mis', 'zxx', 'mul', 'qaa')
-MAX_TRIES = 5                             # fichiers essayés avant d'abandonner
+MAX_TRIES = 5                             # fichiers essayés par langue avant d'abandonner
 SUBS_JOB = 'raketa.subs.job'              # recherche demandée par le service : clé, vidéo, langue
 SUBS_FOUND = 'raketa.subs.found'          # dernier fichier trouvé : [vidéo, fichier]
 API_MODE_ENV = 'A4KSUBTITLES_API_MODE'
@@ -67,7 +71,7 @@ def is_lang(code, lang):
 
 
 def audio_in(lang, audio_code, source_lang=''):
-    """L'audio est-il dans la langue de l'interface ? True, False, ou None si on ne sait pas."""
+    """L'audio est-il dans la langue voulue ? True, False, ou None si on ne sait pas."""
     code = norm(audio_code)
     if code and code.split('-')[0] not in UNKNOWN:
         return is_lang(code, lang)
@@ -148,14 +152,15 @@ def api_items(rows):
 
 
 def pick_results(items, lang, fallback=True):
-    """Résultats d'a4kSubtitles à essayer, dans l'ordre : ta langue, puis la 2e langue."""
+    """Résultats d'a4kSubtitles à essayer, dans l'ordre : la 1re langue, puis la 2e."""
     wanted = [english_name(lang)]
     if fallback:
         wanted.append(english_name(FALLBACK.get(lang, 'en')))
     ordered = []
     for name in wanted:
-        ordered.extend(i for i in items or [] if (i.get('label') or '').strip() == name and i.get('file'))
-    return ordered[:MAX_TRIES]
+        ordered.extend([i for i in items or [] if (i.get('label') or '').strip() == name
+                        and i.get('file')][:MAX_TRIES])
+    return ordered
 
 
 # --- Partie Kodi ------------------------------------------------------------------------------
@@ -166,9 +171,10 @@ def _kodi():
     return xbmc, kodi
 
 
-def ui_lang():
+def languages():
+    """Langues des sous-titres, dans l'ordre : français puis anglais, sauf choix contraire."""
     from . import kodi
-    return 'en' if (kodi.get_setting('ui_language') or 'fr') == 'en' else 'fr'
+    return ('en', 'fr') if kodi.setting_int('subs_first', 0) == 1 else ('fr', 'en')
 
 
 def _digest(value):
@@ -296,7 +302,7 @@ class Auto(object):
         if not filename or filename.startswith('pvr://') or xbmc.getCondVisibility('VideoPlayer.Content(livetv)'):
             return
         mode = kodi.setting_int('subs_mode', AUTO)
-        lang = ui_lang()
+        lang, second = languages()
         props = tracks.state()
         audio = (props.get('currentaudiostream') or {}).get('language', '')
         streams = props.get('subtitles') or []
@@ -313,9 +319,29 @@ class Auto(object):
                 tracks.set_subtitle(playerid, 'off')
         elif action == 'embedded':
             tracks.set_subtitle(playerid, embedded)
-        elif action == 'search' and kodi.setting_bool('subs_online', True):
-            if not self._use_known(filename):
+        elif action == 'search':
+            if self._use_known(filename):
+                return
+            if kodi.setting_bool('subs_online', True) and kodi.has_addon(A4K):
                 self._search_in_job(token, filename, lang)
+            else:
+                self._embedded_second(second, streams, playerid)
+
+    def _embedded_second(self, lang, streams=None, playerid=None):
+        """Rien dans la 1re langue : la piste de la vidéo dans la 2e, s'il y en a une."""
+        _xbmc, kodi = _kodi()
+        from . import tracks
+        if not kodi.setting_bool('subs_fallback', True):
+            return False
+        if streams is None:
+            props = tracks.state()
+            streams, playerid = props.get('subtitles'), props.get('playerid', 1)
+        index = pick_embedded(streams, lang)
+        if index is None:
+            return False
+        tracks.set_subtitle(playerid, index)
+        kodi.log('Sous-titres : piste de la vidéo (%s)' % english_name(lang))
+        return True
 
     def _known(self, filename):
         _xbmc, kodi = _kodi()
@@ -361,7 +387,8 @@ class Auto(object):
             filename = filename or player.getPlayingFile()
         except RuntimeError:
             return False
-        lang = lang or ui_lang()
+        lang = lang or languages()[0]
+        second = FALLBACK.get(lang, 'en')
         language = tracks.language_name(codes(lang)[0])
         if not kodi.has_addon(A4K):
             if tell:
@@ -382,9 +409,14 @@ class Auto(object):
         results = pick_results(items, lang, fallback)
         kodi.log('Sous-titres en ligne (%s) : %d résultats utilisables sur %d'
                  % ('API a4kSubtitles' if api is not None else 'protocole Kodi', len(results), len(items)))
+        inside = False                     # la piste de la vidéo dans la 2e langue, regardée une fois
         for result in results:
             if self._stale(token, filename):
                 return False
+            if not inside and result.get('label') != english_name(lang):
+                inside = True
+                if self._embedded_second(second):
+                    return True            # plus sûre qu'un fichier trouvé en ligne : calée sur la vidéo
             if result.get('row') is not None:
                 path = _api_download(api, result['row'])
                 name = result.get('provider') or ''
@@ -400,11 +432,13 @@ class Auto(object):
             self.found[filename] = path
             kodi.HOME.setProperty(SUBS_FOUND, json.dumps([filename, path]))
             shown = language if result.get('label') == english_name(lang) else \
-                tracks.language_name(codes(FALLBACK.get(lang, 'en'))[0])
+                tracks.language_name(codes(second)[0])
             kodi.notify(T(32736) % (shown, name), ms=3000)
             kodi.log('Sous-titres chargés : %s (%s)' % (path, name))
             return True
         if not self._stale(token, filename):
+            if not inside and self._embedded_second(second):
+                return True
             kodi.notify(T(32737) % language, ms=4000)
         return False
 
@@ -429,7 +463,7 @@ def run_search_job(key):
         return False
     finder = Auto(job=key)
     try:
-        return finder.search(token=key, filename=data['file'], lang=data.get('lang') or ui_lang())
+        return finder.search(token=key, filename=data['file'], lang=data.get('lang') or None)
     finally:
         if _job_data(kodi).get('key') == key:
             kodi.HOME.clearProperty(SUBS_JOB)

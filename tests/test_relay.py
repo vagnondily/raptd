@@ -1,0 +1,409 @@
+# -*- coding: utf-8 -*-
+"""Relais vidéo : une seule connexion vers l'hébergeur, la suite gardée d'avance (relay.py)."""
+import hashlib
+import http.client
+import os
+import random
+import socket
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'plugin.video.raketaflow', 'resources', 'lib'))
+from raketa import relay  # noqa: E402
+
+MB = relay.MB
+VIDEO = random.Random(7).randbytes(24 * MB + 12345)
+
+
+class Host(object):
+    """Hébergeur de test : une ou plusieurs connexions, débit, coupures, réponses bizarres."""
+
+    def __init__(self, **conf):
+        self.conf = dict({'rate': 0, 'single': False, 'latency': 0}, **conf)
+        self.one, self.lock = threading.Lock(), threading.Lock()
+        self.asked, self.headers, self.live, self.most = [], [], 0, 0
+        host = self
+
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = 'HTTP/1.1'
+
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                self.close_connection = True
+                with host.lock:
+                    host.live += 1
+                    host.most = max(host.most, host.live)
+                    host.asked.append(self.headers.get('Range') or '')
+                    host.headers.append(dict(self.headers.items()))
+                    turn = len(host.asked)
+                if host.conf['single']:
+                    host.one.acquire()
+                try:
+                    host.answer(self, turn)
+                except OSError:
+                    pass
+                finally:
+                    if host.conf['single']:
+                        host.one.release()
+                    with host.lock:
+                        host.live -= 1
+        self.server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        self.server.daemon_threads = True
+        threading.Thread(target=self.server.serve_forever, args=(0.05,), daemon=True).start()
+        self.url = 'http://127.0.0.1:%d/film.mp4' % self.server.server_address[1]
+
+    def answer(self, out, turn):
+        conf = self.conf
+        time.sleep(conf['latency'])
+        if out.path.startswith('/vieux') and conf.get('expired'):
+            out.send_response(403)
+            out.send_header('Content-Length', '0')
+            out.end_headers()
+            return
+        if conf.get('redirect') and out.path == '/film.mp4':
+            out.send_response(302)
+            out.send_header('Location', '/vieux/film.mp4' if not conf.get('expired') else '/neuf/film.mp4')
+            out.send_header('Content-Length', '0')
+            out.end_headers()
+            return
+        status = conf.get('status')
+        if status:
+            out.send_response(status)
+            out.send_header('Content-Length', '0')
+            out.end_headers()
+            return
+        data = conf.get('data', VIDEO)
+        wanted = out.headers.get('Range')
+        start = int(wanted.split('=')[1].split('-')[0]) if wanted and not conf.get('norange') else 0
+        if start >= len(data):
+            out.send_response(416)
+            out.send_header('Content-Length', '0')
+            out.end_headers()
+            return
+        out.send_response(206 if wanted and not conf.get('norange') else 200)
+        if wanted and not conf.get('norange'):
+            out.send_header('Content-Range', 'bytes %d-%d/%d' % (start, len(data) - 1, len(data)))
+        out.send_header('Content-Type', conf.get('type', 'video/mp4'))
+        out.send_header('Content-Length', str(len(data) - start))
+        out.end_headers()
+        stop = start + conf['cut'] if conf.get('cut') and turn <= conf.get('cuts', 1) else len(data)
+        while start < min(stop, len(data)):
+            piece = data[start:min(start + 65536, stop)]
+            out.wfile.write(piece)
+            start += len(piece)
+            if conf['rate']:
+                time.sleep(len(piece) / float(conf['rate']))
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+@pytest.fixture
+def world(tmp_path):
+    made = []
+
+    def build(slots=64, memory=False, **conf):
+        host = Host(**conf)
+        log = []
+        gate = relay.Relay(lambda ident: host.url if ident == 'abc' else '',
+                           lambda: (None if memory else str(tmp_path / 'reserve'), slots), log.append)
+        gate.port = gate.start()
+        gate.told = log
+        made.append((gate, host))
+        return gate, host
+    yield build
+    for gate, host in made:
+        gate.stop()
+        host.close()
+
+
+def ask(gate, start=None, method='GET', path='/raketa/abc/film.mp4', **headers):
+    conn = http.client.HTTPConnection('127.0.0.1', gate.port, timeout=30)
+    if start is not None:
+        headers['Range'] = 'bytes=%s' % start if '-' in str(start) else 'bytes=%d-' % start
+    conn.request(method, path, headers=headers)
+    return conn, conn.getresponse()
+
+
+def wait(what, seconds=8):
+    end = time.time() + seconds
+    while time.time() < end:
+        if what():
+            return True
+        time.sleep(0.02)
+    return False
+
+
+def test_whole_video_comes_out_identical(world):
+    gate, host = world()
+    conn, got = ask(gate)
+    assert got.status == 200 and got.getheader('Accept-Ranges') == 'bytes'
+    assert int(got.getheader('Content-Length')) == len(VIDEO)
+    assert hashlib.md5(got.read()).digest() == hashlib.md5(VIDEO).digest()
+    assert host.most == 1
+
+
+def test_seek_is_quick_when_the_host_allows_one_connection(world):
+    """Le cas de la vidéo de l'utilisateur : la première connexion reste ouverte, la deuxième attendait
+    20 s sans réponse."""
+    gate, host = world(single=True, rate=2 * MB)
+    first, playing = ask(gate, 0)
+    assert playing.read(200000) == VIDEO[:200000]
+    began = time.time()
+    second, jumped = ask(gate, 20 * MB + 77)              # la première n'est pas fermée, comme dans Kodi
+    assert jumped.status == 206
+    assert jumped.getheader('Content-Range') == 'bytes %d-%d/%d' % (20 * MB + 77, len(VIDEO) - 1, len(VIDEO))
+    assert jumped.read(300000) == VIDEO[20 * MB + 77:20 * MB + 300077]
+    assert time.time() - began < 3
+    assert host.most <= 2                                 # (l'ancienne se ferme pendant que l'autre s'ouvre)
+
+
+def test_what_comes_next_is_kept_ahead_while_kodi_waits(world):
+    gate, host = world()
+    conn, got = ask(gate, 0)
+    got.read(1000)                                        # Kodi ne lit plus (pause)
+    source = gate.current[1]
+    assert wait(lambda: source.blocks.missing(0, source.size) == source.size)
+    asked = len(host.asked)
+    again, jumped = ask(gate, 11 * MB)
+    began = time.time()
+    assert jumped.read(MB) == VIDEO[11 * MB:12 * MB]
+    assert time.time() - began < 0.5 and len(host.asked) == asked      # rien redemandé à l'hébergeur
+
+
+def test_a_cut_is_repaired_without_kodi_seeing_it(world):
+    gate, host = world(cut=3 * MB + 500, cuts=3)
+    conn, got = ask(gate)
+    assert hashlib.md5(got.read()).digest() == hashlib.md5(VIDEO).digest()
+    assert len(host.asked) >= 4
+
+
+def test_small_room_still_gives_the_whole_video(world):
+    gate, host = world(slots=12)
+    conn, got = ask(gate)
+    assert hashlib.md5(got.read()).digest() == hashlib.md5(VIDEO).digest()
+
+
+def test_without_a_file_the_reserve_is_in_memory(world):
+    gate, host = world(slots=12, memory=True)
+    conn, got = ask(gate, 5 * MB)
+    assert got.read(9 * MB) == VIDEO[5 * MB:14 * MB]
+
+
+def test_disk_that_fills_up_does_not_stop_the_video(world, monkeypatch):
+    gate, host = world()
+    write, count = relay.Blocks.write, [0]
+
+    def full(self, block, offset, data):
+        if self.where[block] >= 10:
+            count[0] += 1
+            raise OSError(28, 'No space left on device')
+        write(self, block, offset, data)
+    monkeypatch.setattr(relay.Blocks, 'write', full)
+    conn, got = ask(gate)
+    assert hashlib.md5(got.read()).digest() == hashlib.md5(VIDEO).digest()
+    assert count[0]
+
+
+@pytest.mark.parametrize('conf', [
+    {'norange': True}, {'type': 'application/vnd.apple.mpegurl'}, {'type': 'text/html'}, {'status': 403},
+    {'data': b'#EXTM3U\n#EXTINF:10,\nun.ts\n', 'type': 'video/mp4'}])
+def test_what_it_cannot_read_is_given_back_to_kodi(world, conf):
+    gate, host = world(**conf)
+    for method in ('HEAD', 'GET'):
+        conn, got = ask(gate, method=method)
+        assert got.status == 302 and got.getheader('Location') == host.url
+
+
+def test_kodi_headers_reach_the_host(world):
+    gate, host = world()
+    conn, got = ask(gate, 0, Referer='https://exemple.test/', **{'User-Agent': 'Box'})
+    got.read(10)
+    assert host.headers[0]['Referer'] == 'https://exemple.test/' and host.headers[0]['User-Agent'] == 'Box'
+    assert host.headers[0]['Accept-Encoding'] == 'identity' and host.headers[0]['Host'].startswith('127.0.0.1')
+
+
+def test_head_then_get_use_one_connection(world):
+    gate, host = world()
+    conn, head = ask(gate, method='HEAD')
+    assert head.status == 200 and int(head.getheader('Content-Length')) == len(VIDEO)
+    conn, got = ask(gate)
+    got.read(100)
+    assert len(host.asked) == 1
+
+
+def test_expired_redirect_is_asked_again(world):
+    gate, host = world(redirect=True)
+    conn, got = ask(gate, 0)
+    assert got.read(100) == VIDEO[:100]
+    source = gate.current[1]
+    assert source.final.endswith('/vieux/film.mp4')
+    with source.cond:
+        source.blocks.where.clear()
+        source.blocks.valid.clear()
+        source.blocks.used = 0
+    host.conf['expired'] = True
+    again, jumped = ask(gate, 22 * MB)
+    assert jumped.read(100) == VIDEO[22 * MB:22 * MB + 100]
+    assert source.final.endswith('/neuf/film.mp4')
+
+
+def test_ranges_with_an_end_and_past_the_end(world):
+    gate, host = world()
+    conn, got = ask(gate, '100-199')
+    assert got.status == 206 and got.getheader('Content-Length') == '100' and got.read() == VIDEO[100:200]
+    conn, got = ask(gate, len(VIDEO) + 5)
+    assert got.status == 416
+
+
+def test_unknown_address_is_not_an_open_door(world):
+    gate, host = world()
+    for path in ('/', '/raketa/zzz/film.mp4', '/abc', '/raketa/../abc/x'):
+        conn, got = ask(gate, path=path)
+        assert got.status == 404
+    assert not host.asked
+
+
+def test_new_video_frees_the_room_of_the_old_one(world, tmp_path):
+    gate, host = world()
+    gate.lookup = lambda ident: host.url
+    conn, got = ask(gate, 0)
+    got.read(100)
+    old = gate.current[1]
+    conn2, got2 = ask(gate, 0, path='/raketa/def/film.mp4')
+    assert got2.read(100) == VIDEO[:100]
+    assert old.stopped and old.blocks.file is None
+    assert any('reçus' in line for line in gate.told)
+
+
+def test_connection_closes_when_nobody_reads(world, monkeypatch):
+    monkeypatch.setattr(relay, 'IDLE', 0.3)
+    gate, host = world(rate=MB)
+    conn, got = ask(gate, 0)
+    got.read(1000)
+    got.close()
+    conn.close()
+    assert wait(lambda: host.live == 0) and wait(lambda: gate.current[1].worker is None)
+    conn, got = ask(gate, 0)                              # reprise : la même réserve sert encore
+    assert got.read(1000) == VIDEO[:1000]
+
+
+def test_stop_is_immediate_even_with_a_silent_host(world):
+    gate, host = world(single=True, rate=MB)
+    host.one.acquire()                                    # l'hébergeur ne répond pas
+    done = []
+
+    def play():
+        try:
+            ask(gate, 0)
+        except (OSError, http.client.HTTPException):
+            pass
+        done.append(1)
+    threading.Thread(target=play, daemon=True).start()
+    assert wait(lambda: gate.current[1] is not None and gate.current[1].sock is not None)
+    began = time.time()
+    gate.stop()
+    assert time.time() - began < 2 and wait(lambda: done)
+    host.one.release()
+
+
+def test_reserve_is_erased_after_a_while(world):
+    gate, host = world()
+    conn, got = ask(gate, 0)
+    got.read(10)
+    got.close()
+    conn.close()
+    source = gate.current[1]
+    assert wait(lambda: not source.readers)
+    source.used -= relay.KEEP + 1
+    assert wait(lambda: gate.current[1] is None) and source.blocks.file is None
+
+
+def test_host_that_never_answers_is_given_back(world, monkeypatch):
+    monkeypatch.setattr(relay, 'PATIENCE', 1.0)
+    monkeypatch.setattr(relay.Source.read, '__defaults__', (1.0,))
+    gate, host = world(single=True)
+    host.one.acquire()
+    conn, got = ask(gate, 0)
+    assert got.status == 302
+    host.one.release()
+
+
+# --- Deuxième connexion acceptée ou non -----------------------------------------------------------
+
+def test_a_host_that_still_counts_the_old_connection_is_asked_again(world):
+    """Vu dans Kodi : l'ancienne connexion fermée, l'hébergeur répond encore « trop de connexions »
+    1 s ; les six essais partaient dans la même seconde et la vidéo était rendue à Kodi."""
+    gate, host = world(rate=6 * MB)
+    refused, answer = [], host.answer
+
+    def busy(out, turn):
+        if since[0] and time.time() - since[0] < 1.2:
+            refused.append(turn)
+            return out.send_error(503)
+        return answer(out, turn)
+    host.answer, since = busy, [0]
+    first, playing = ask(gate, 0)
+    assert playing.read(MB) == VIDEO[:MB]
+    since[0] = time.time()
+    second, moved = ask(gate, 20 * MB)            # (Kodi garde la première ouverte)
+    assert moved.status == 206 and moved.read(5000) == VIDEO[20 * MB:20 * MB + 5000]
+    assert time.time() - since[0] < 5 and 1 <= len(refused) <= 3 and not gate.told
+
+
+def test_a_host_busy_at_the_start_is_asked_again(world):
+    gate, host = world()
+    answer = host.answer
+    host.answer = lambda out, turn: out.send_error(503) if turn < 3 else answer(out, turn)
+    conn, got = ask(gate, 0)
+    assert got.status == 206 and got.read(1000) == VIDEO[:1000]
+
+
+def test_only_one_sees_the_silent_host():
+    host = Host(single=True, rate=MB)
+    try:
+        assert relay.only_one(host.url, 1.0) is False                  # personne ne lit : il répond
+        first = http.client.HTTPConnection('127.0.0.1', host.server.server_address[1], timeout=5)
+        first.request('GET', '/film.mp4')
+        first.getresponse().read(1000)
+        assert relay.only_one(host.url, 0.7) is True
+    finally:
+        host.close()
+
+
+@pytest.mark.parametrize('conf, answer', [({'status': 503}, True), ({'status': 429}, True), ({'status': 404}, None),
+                                          ({}, False), ({'redirect': True}, False),
+                                          ({'type': 'application/vnd.apple.mpegurl'}, None)])
+def test_only_one_reads_the_answer(conf, answer):
+    host = Host(**conf)
+    try:
+        assert relay.only_one(host.url + '|User-Agent=Mon%20Box&Referer=x', 2.0) is answer
+        assert host.headers[0]['User-Agent'] == 'Mon Box'
+    finally:
+        host.close()
+
+
+def test_fits():
+    assert relay.fits('https://a.test/film.mkv?x=1|User-Agent=b')
+    for url in ('', 'plugin://plugin.video.vstream/?a', 'https://a.test/x/master.m3u8?t=1', 'https://a.test/v.mpd',
+                'http://127.0.0.1:65220/stream', 'http://localhost/x.mp4', '/storage/film.mp4', 'https://u:p@a.test/x.mp4'):
+        assert not relay.fits(url), url
+
+
+def test_a_port_that_closes_never_leaves_threads(world):
+    before = threading.active_count()
+    gate, host = world()
+    conn, got = ask(gate, 0)
+    got.read(10)
+    gate.stop()
+    assert wait(lambda: not any(t.name.startswith('raketa-relais') for t in threading.enumerate()))
+    with pytest.raises(OSError):
+        socket.create_connection(('127.0.0.1', gate.port), 1)
+    assert before

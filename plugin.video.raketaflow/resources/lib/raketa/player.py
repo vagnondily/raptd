@@ -20,7 +20,7 @@ import xbmcgui
 import xbmcplugin
 import xbmcaddon
 
-from . import (catalog, crawler, debrid, details, hoststats, kodi, linkcheck, linkpref, netspeed, nextup, sources,
+from . import (catalog, crawler, debrid, details, hoststats, kodi, linkcheck, linkpref, netspeed, nextup, relay, sources,
                store, sync, textmatch, torrents, trailer, vstream)
 from .kodi import T
 
@@ -268,6 +268,11 @@ def set_loading(work_info, status='', measure=False):
     reçus et envoyés prendraient le réseau à la vidéo qui démarre (le dernier débit reste affiché)."""
     if not _still_mine():
         return                                   # l'écran est celui du titre lancé entre-temps
+    if _LAUNCH['id'] and own_skin() and xbmc.getCondVisibility('Window.IsActive(movieinformation)'):
+        # « Lire » ou « Choisir une source » dans le menu d'une carte de cette page : elle restait
+        # par-dessus l'écran de chargement, et rien ne semblait se passer. (Le service, qui relance une
+        # vidéo coupée, n'a pas d'id : il ne ferme pas une page que l'on est en train de lire.)
+        xbmc.executebuiltin('Dialog.Close(movieinformation,true)')
     art = work_info.get('art') or {}
     sub = work_info.get('subtitle', '')
     if work_info.get('kind') == 'episode' and work_info.get('name'):
@@ -298,6 +303,7 @@ def set_loading(work_info, status='', measure=False):
 _LAUNCH = {'id': '', 'held': 0.0}     # celui de cet appel de l'extension ; heure de hold_remote
 CLICK = 'raketa.click'        # l'apparence vient de lancer un titre, l'extension n'a pas encore pris la main
 CLICK_WINDOW = 1183           # sa fenêtre invisible, qui garde la télécommande en attendant
+HOLD_AFTER = 4                # s après une demande de lecture : Kodi a affiché sa propre attente, s'il attend
 
 
 def new_launch(clicked=False):
@@ -325,10 +331,13 @@ def release_click():
         xbmc.executebuiltin('Dialog.Close(%d,true)' % CLICK_WINDOW)
 
 
-def hold_remote():
+def hold_remote(before_play=False):
     """Un lien s'ouvre et aucune fenêtre ne reçoit la télécommande : Retour ouvrait le menu de
     l'accueil, caché sous l'écran de chargement, et la vidéo partait quand même. La fenêtre
-    invisible du clic la garde jusqu'à l'image."""
+    invisible du clic la garde jusqu'à l'image.
+    Kodi ouvre cette fenêtre au milieu de ce qu'il fait et n'y revient qu'une fois fermée : ouverte
+    juste après une demande de lecture, elle bloquait la réponse de vStream 30 s. Elle est donc là
+    avant (before_play : on l'attend), ou seulement une fois le flux ouvert (HOLD_AFTER)."""
     if back_pressed() or not _still_mine() or not own_skin() or time.time() - _LAUNCH['held'] < 1:
         return
     if not kodi.HOME.getProperty('raketa.loading.title') \
@@ -336,6 +345,9 @@ def hold_remote():
         return                                   # pas d'écran de chargement, ou une fenêtre l'a déjà
     _LAUNCH['held'] = time.time()
     xbmc.executebuiltin('ActivateWindow(%d)' % CLICK_WINDOW)
+    for _ in range(20 if before_play else 0):
+        if xbmc.getCondVisibility('Window.IsVisible(%d)' % CLICK_WINDOW) or kodi.monitor().waitForAbort(0.05):
+            break
 
 
 def drop_click():
@@ -678,10 +690,11 @@ RESOLVING_LIMIT = 30     # s : vStream demande l'adresse à l'hébergeur (10 s p
 OPENING_LIMIT = 45       # s : le flux répond et s'ouvre (plusieurs langues sur un réseau lent : 15 à 30 s)
 
 
-def _wait_for_start(watcher, timeout, cancelled, outcome=None, on_wait=None):
+def _wait_for_start(watcher, timeout, cancelled, outcome=None, on_wait=None, give_up=None):
     """True dès que l'image arrive ; False si la source échoue, n'a pas de média ou traîne.
     outcome['slow'] : ni image ni échec dans le temps donné. Le lien n'est pas forcément mort.
-    on_wait(secondes) : appelé pendant l'attente (la barre continue d'avancer)."""
+    on_wait(secondes) : appelé pendant l'attente (la barre continue d'avancer).
+    give_up() : demandé une fois le flux ouvert ; True : inutile d'attendre l'image."""
     begin = time.time()
     idle_since = opened = None
     waited_for = ready = False
@@ -694,7 +707,8 @@ def _wait_for_start(watcher, timeout, cancelled, outcome=None, on_wait=None):
             return True
         if watcher.error or monitor.abortRequested() or cancelled():
             return False
-        hold_remote()
+        if opened is not None or now - begin > HOLD_AFTER:
+            hold_remote()
         if on_wait:
             on_wait(now - begin)
         if xbmc.getCondVisibility('Window.IsVisible(okdialog)'):
@@ -714,6 +728,8 @@ def _wait_for_start(watcher, timeout, cancelled, outcome=None, on_wait=None):
             opened = now
             if outcome is not None:
                 outcome['opened'] = True
+        if ready and give_up and give_up():
+            return False
         # Le temps d'un lien compte à part : trouver son adresse (vStream), puis ouvrir le flux. Un
         # flux qui s'ouvre lentement n'est pas mort : le couper à 15 s jetait de bons liens.
         if (now - opened >= max(timeout, OPENING_LIMIT)) if opened is not None \
@@ -926,17 +942,25 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
     def dialog_pct():
         return state.get('pct', 0)
 
-    def attempt(cand, at=resume_at):
+    def attempt(cand, at=resume_at, known=''):
         watcher = _Watcher()
         path = cand['path']
         if cand.get('debrid'):
             dialog.update(dialog_pct(), T(32922) % sources.describe(cand))
             path = debrid.unrestrict(cand) or path     # lien direct du compte premium, sinon vStream
+        # Avance rapide : la vidéo passe par le relais de la box quand il sait la lire.
+        relayed = relay.through(cand, path, known, dialog.iscanceled)
+        path = relayed or path
         if dialog.iscanceled():
             return False                       # Retour pendant ce temps : rien n'est lancé
-        item = _listitem(work_info, path, at, resolved=not state['resolved'])
+        # Hébergeur nouveau : la vidéo s'ouvre au début et la reprise attend de savoir s'il accepte une
+        # deuxième connexion (sinon Kodi reste bloqué 20 s dans le saut, sans pouvoir être arrêté).
+        probe = relay.Probe(cand, bool(relayed or known))
+        start = 0 if probe.wanted else at
+        item = _listitem(work_info, path, start, resolved=not state['resolved'])
         kodi.HOME.setProperty(PLAYING_PROPERTY, json.dumps(dict(work_info, source=cand['path'],
                                                                 source_lang=cand.get('lang') or '',
+                                                                source_host=hoststats.host_key(cand),
                                                                 source_label=T(33321) % sources.describe(cand))))
         began = time.time()
         if not state['resolved']:
@@ -948,15 +972,22 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
                     kodi.log('Kodi attend toujours un hébergeur : pas d\'autre essai', xbmc.LOGWARNING)
                     state['stuck'] = True
                 return False
+            hold_remote(before_play=True)
             began = time.time()
             watcher.play(path, item)
         # Un hébergeur qui démarre d'habitude en 4 s n'a pas besoin de 30 s d'attente.
         wait = hoststats.wait_for(host_stats, hoststats.host_key(cand), timeout)
         waited = {}
-        started = _wait_for_start(watcher, wait, dialog.iscanceled, waited, on_wait)
+        started = _wait_for_start(watcher, wait, dialog.iscanceled, waited, on_wait, probe.refused)
         if not _still_mine():
             state['back'] = True               # rien à arrêter ni à noter : la suite n'est plus à lui
             return False
+        if (started or waited.get('opened')) and not dialog.iscanceled() and probe.refused(dialog.iscanceled):
+            # Hébergeur nouveau qui n'accepte qu'une connexion : avancer bloquerait 20 s. Relancée tout de
+            # suite par le relais, encore sous l'écran de chargement ; ensuite, elle part directement ainsi.
+            kodi.log('Une seule connexion acceptée : la vidéo passe par le relais (%s)' % sources.describe(cand))
+            _stop_current(settle=True)
+            return attempt(cand, at, probe.url)
         if started:
             hoststats.record(cand, True, time.time() - began)
             kodi.log('Démarrage en %.1f s : %s' % (time.time() - began, sources.describe(cand)))
@@ -972,7 +1003,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
         if xbmc.Player().isPlaying():
             xbmc.Player().stop()
         state['slow'] = bool(waited.get('slow'))
-        if at and waited.get('opened') and not waited.get('slow'):
+        if start and waited.get('opened') and not waited.get('slow'):
             # Flux ouvert puis coupé : ce serveur ne sait pas partir du milieu d'une vidéo.
             state.setdefault('no_middle', []).append(cand)
         if not cand.get('offline') and _offline():
@@ -1201,13 +1232,20 @@ def rerank(cached):
 
 
 def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: False, check=True,
-                fresh=False):
+                fresh=False, same_site=False):
     """Sources classées d'une œuvre : cache (préparé à l'avance) ou recherche dans vStream.
 
-    fresh : refaire la recherche même si le cache est encore valable (lecture instantanée)."""
+    fresh : refaire la recherche même si le cache est encore valable (lecture instantanée).
+    same_site : préparation de l'épisode suivant ; on a le temps de rechercher si le cache date d'avant
+    un changement de site."""
     cache = source_cache()
     cached = cache.get(key, SOURCES_MAX_AGE) if key and not fresh else None
     pref = show_pref({'show_key': _show_key_of_work(work)})
+    near = pref.get('site', '') if pref.get('kind') == 'link' else ''
+    if cached and same_site and near and cached.get('near') != near \
+            and not any(linkpref.same_site(c.get('site'), pref) for c in cached.get('ranked') or []):
+        kodi.log('%s : recherche refaite, sur le site de l\'épisode en cours' % work.title)
+        cached = None
     if cached and cached.get('ranked'):
         # Sources signalées « Mauvaise source » (ici ou sur une autre box) : jamais reprises, quel
         # que soit le chemin (lecture, suite préparée, changement de qualité, reconnexion).
@@ -1221,7 +1259,8 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
 
     ranked, results, dropped = crawler.find_sources(work, kodi.list_directory, prefs_from_settings(),
                                                     should_stop=should_stop, progress=search_progress,
-                                                    texts=(T(32322), T(32323), T(32935), T(32325)))
+                                                    texts=(T(32322), T(32323), T(32935), T(32325)),
+                                                    near=pref if near else None)
     if check and ranked and kodi.setting_bool('check_links', True) and not should_stop():
         progress(T(32306), SEARCH_SHARE + 3)
         linkcheck.check_all(ranked[:CHECK_TOP], budget=5.0, online=lambda: not _offline())
@@ -1230,7 +1269,7 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
     if ranked and key and not should_stop():
         # (une recherche interrompue n'est pas gardée : elle serait incomplète et non vérifiée)
         slim = [dict((k, v) for k, v in c.items() if k != 'score_key') for c in ranked[:40]]
-        cache.put(key, {'ranked': slim, 'dropped': dropped,
+        cache.put(key, {'ranked': slim, 'dropped': dropped, 'near': near,
                         'results': [{'label': r.get('label', ''), 'path': r.get('path', '')} for r in results[:6]]})
     return linkpref.same_kind_first(without_bad(ranked, key), pref), results, dropped, False
 
@@ -1419,7 +1458,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
     if not remembered and not manual and not saved.get('last_torrent'):
         # Trouvé par une autre box reliée : pas de recherche. Jamais devant le torrent que cette
         # box a choisi en dernier (il relançait l'ancien lien partagé à la place).
-        shared = _shared_link(key)
+        shared = _shared_link(key, show_pref(work_info))
         if shared:
             remembered, remembered_info = shared['path'], shared['info']
     tried = None
@@ -2049,6 +2088,7 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
             if not kodi.wait_free(60):
                 kodi.log('%s : Kodi attend toujours une extension, torrent non lancé' % title, xbmc.LOGWARNING)
                 break
+            hold_remote(before_play=True)
             watcher.play(play, item)
         waited = {}
         started = _wait_for_torrent(watcher, outcome=waited)
@@ -2233,7 +2273,8 @@ def _wait_for_torrent(watcher, timeout=TORRENT_TIMEOUT, outcome=None):
     monitor = kodi.monitor()
     while time.time() - begin < timeout:
         loading_beat()
-        hold_remote()
+        if time.time() - begin > HOLD_AFTER:
+            hold_remote()
         if not _still_mine():
             return False
         if watcher.started or watcher.is_running():
@@ -2445,7 +2486,8 @@ def prepare_sources(info, upcoming, should_stop=lambda: False, sleep=time.sleep)
         if not has_good(torrent_list) and not should_stop():
             # (torrents tous sous la qualité minimale : vStream aussi, la qualité minimale d'abord)
             try:
-                ranked, _, _, _ = find_ranked(work, key, progress=progress, should_stop=should_stop)
+                ranked, _, _, _ = find_ranked(work, key, progress=progress, should_stop=should_stop,
+                                              same_site=True)
             except Exception as error:
                 kodi.log('Préparation de l’épisode suivant : %s' % error, xbmc.LOGWARNING)
                 ranked = []
@@ -2805,7 +2847,7 @@ def _play_behind(params, auto=False, player=None, sleep=None, go=False):
         if gauge.mine():
             kodi.HOME.setProperty(PREP, _prep_label(work_info) or work.title)
         gauge.update(3, T(32322) % work_info['title'])
-        instant = _instant_source(key)
+        instant = _instant_source(key, show_pref(work_info))
         ranked = []
         torrent_list = []
 
@@ -2971,7 +3013,7 @@ def _mark_next(work_info, state):
         kodi.HOME.setProperty(NEXT_PREFIX + 'state', state)
 
 
-def _instant_source(key):
+def _instant_source(key, pref=None):
     """Fichier téléchargé, sinon le lien qui a marché la dernière fois : pas de recherche."""
     from . import downloads
     local = downloads.local_file(key)
@@ -2989,7 +3031,7 @@ def _instant_source(key):
             return cand
     if saved.get('last_torrent'):
         return None                     # dernier choix ici : un torrent (cherché avec les torrents)
-    shared = _shared_link(key)
+    shared = _shared_link(key, pref)
     if shared:
         cand = dict(shared['info'], path=shared['path'], shared=True)
         cand.setdefault('host', T(32308))
@@ -3004,16 +3046,32 @@ def _forget_instant(key, cand):
         resume_store().update(key, last_source='', last_source_info={})
 
 
-def _shared_link(key):
-    """Lien qui a démarré sur une autre box reliée, s'il n'a pas été écarté pour ce titre."""
+def _shared_link(key, pref=None):
+    """Lien qui a démarré sur une autre box reliée, s'il n'a pas été écarté pour ce titre. pref : genre
+    de lien de l'épisode précédent ; un lien partagé ne fait pas changer de langue, ni de site quand le
+    même est déjà trouvé."""
     try:
         shared = sync.shared_link(key)
     except Exception as error:
         kodi.log('Partage : %s' % error, xbmc.LOGWARNING)
         return None
-    if shared and shared['path'] not in bad_sources(key) and _fits_here(shared['info']):
-        return shared
-    return None
+    if not shared or shared['path'] in bad_sources(key) or not _fits_here(shared['info']):
+        return None
+    if pref and pref.get('kind') == 'link' and (
+            linkpref.other_language(shared['info'], pref) or _same_site_ready(key, shared['info'], pref)):
+        return None
+    return shared
+
+
+def _same_site_ready(key, info, pref):
+    """L'épisode a déjà un lien vivant du même site que le précédent (préparé d'avance), et celui-ci
+    vient d'ailleurs."""
+    if not pref.get('site') or linkpref.same_site(info.get('site'), pref):
+        return False
+    ready = (source_cache().get(key, SOURCES_MAX_AGE) or {}).get('ranked') or []
+    return any(linkpref.same_site(c.get('site'), pref) and c.get('alive') != linkpref.DEAD
+               and not c.get('below_min') and not linkpref.other_language(c, pref)
+               for c in without_bad(ready, key))
 
 
 def _allowed_here(info, unknown_lang=None):
@@ -3188,7 +3246,7 @@ def reconnect(info, position, outcome=None):
     key = info.get('key')
     # (le torrent qui jouait n'est plus noté comme source : « Mauvaise source » viserait le mauvais)
     work_info = dict((k, v) for k, v in info.items()
-                     if k not in ('source', 'source_lang', 'torrent', 'source_label'))
+                     if k not in ('source', 'source_lang', 'source_host', 'torrent', 'source_label'))
     position = int(position or 0)
     start = position if position > 10 else 0
     if info.get('torrent') and (info['torrent'] or {}).get('play'):
@@ -3208,7 +3266,8 @@ def reconnect(info, position, outcome=None):
     ranked = ((source_cache().get(key, 24 * 3600) or {}).get('ranked') or []) if key else []
     ranked = without_bad(ranked, key)    # jamais une source signalée « Mauvaise source »
     current = info.get('source')
-    first = [c for c in ranked if c.get('path') == current] or ([{'path': current}] if current else [])
+    first = [c for c in ranked if c.get('path') == current] or (
+        [{'path': current, 'host': info.get('source_host', '')}] if current else [])
     others = [c for c in ranked if c.get('path') != current]
     if not first + others:
         return False

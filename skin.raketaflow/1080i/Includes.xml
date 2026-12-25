@@ -471,7 +471,7 @@
           <include condition="Skin.HasSetting(raketa_touch)">CardMenuRowBoxTouch</include>
           <include condition="!Skin.HasSetting(raketa_touch)">CardMenuRowBox</include>
           <label>$INFO[Control.GetLabel($PARAM[button])]</label>
-          <textoffsetx>86</textoffsetx>
+          <textoffsetx>86</textoffsetx><textwidth>490</textwidth>
           <texturenofocus />
           <!-- Kodi ferme le menu, puis lance l'action du bouton caché pressé ici. -->
           <onclick>SendClick(10106,$PARAM[button])</onclick>

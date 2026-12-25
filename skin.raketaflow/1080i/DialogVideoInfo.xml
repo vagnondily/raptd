@@ -19,8 +19,6 @@
   <onunload>ClearProperty(raketa.infobrowsed,home)</onunload>
   <!-- « Marquer comme vu » depuis cette page : épisodes et boutons (infomarks) ou affiches du bas
        (infoposters) sont relus, mr change leur adresse. -->
-  <onunload>ClearProperty(raketa.infomarks,home)</onunload>
-  <onunload>ClearProperty(raketa.infoposters,home)</onunload>
   <!-- Distribution pas reçue : Kodi garde la liste d'une page rouverte. L'adresse change, il redemande. -->
   <onunload condition="!String.IsEmpty(Window(Home).Property(raketa.castfail))">SetProperty(raketa.castretry,$INFO[System.Time(hh:mm:ss)],home)</onunload>
   <onunload>ClearProperty(raketa.castfail,home)</onunload>

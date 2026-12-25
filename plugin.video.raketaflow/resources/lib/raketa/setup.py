@@ -24,10 +24,8 @@ TRAKT = 'script.trakt'
 MEMORY_SIZES = (32, 64, 128)
 READ_FACTOR = 1000               # remplissage du tampon 10× plus vite que la lecture
 LANGUAGES = {
-    'fr': {'addon': 'resource.language.fr_fr', 'keyboards': ['French AZERTY', 'English QWERTY'],
-           'subtitles': ['French', 'English']},
-    'en': {'addon': 'resource.language.en_gb', 'keyboards': ['English QWERTY', 'French AZERTY'],
-           'subtitles': ['English', 'French']},
+    'fr': {'addon': 'resource.language.fr_fr', 'keyboards': ['French AZERTY', 'English QWERTY']},
+    'en': {'addon': 'resource.language.en_gb', 'keyboards': ['English QWERTY', 'French AZERTY']},
 }
 GROUPS = ('core', 'plus', 'torrent')
 
@@ -348,13 +346,13 @@ def configure(language):
 
 
 def subtitles():
-    """Sous-titres dans la langue de l'interface quand l'audio est dans une autre langue.
+    """Sous-titres français (puis anglais) quand l'audio est dans une autre langue.
 
     Le choix et la recherche en ligne sont faits par Raketa Flow (subs.py) au début de chaque vidéo ;
     la fenêtre de recherche de Kodi garde la liste des résultats pour choisir à la main.
     """
     from . import subs
-    _set('locale.subtitlelanguage', 'default')
+    follow_subtitle_language()
     _set('subtitles.downloadfirst', False)
     _set('subtitles.pauseonsearch', False)
     subs.configure_a4k()
@@ -380,7 +378,6 @@ def apply_language(code):
     """Langue de l'interface (Kodi, skin et add-on) et claviers à l'écran."""
     info = LANGUAGES.get(code, LANGUAGES['fr'])
     _set('locale.keyboardlayouts', info['keyboards'])
-    _set('subtitles.languages', info['subtitles'])
     kodi.set_setting('ui_language', code)
     if info['addon'] != 'resource.language.en_gb' and not partners.install_addon(info['addon'], timeout=180):
         kodi.notify(T(32525))
@@ -547,6 +544,7 @@ def french_first_once():
 
 
 AUDIO_LANGUAGE = 'locale.audiolanguage'
+SUBTITLE_LANGUAGE = 'locale.subtitlelanguage'
 KODI_AUDIO_DEFAULTS = ('original', 'mediadefault', 'default', '')
 
 
@@ -569,6 +567,27 @@ def follow_audio_language():
         kodi.log('Langue du son dans Kodi : %s' % wanted)
     kodi.set_setting('audio_lang_applied', wanted)
     return changed
+
+
+def follow_subtitle_language():
+    """Kodi suit « Langues des sous-titres » : la piste qu'il prend d'office et les langues de sa
+    fenêtre de recherche (français puis anglais, même avec des menus en anglais)."""
+    from . import subs
+    names = [subs.english_name(code) for code in subs.languages()]
+    applied = kodi.setting('subs_lang_applied')
+    if applied == names[0]:
+        return False
+    current = (kodi.jsonrpc('Settings.GetSettingValue', {'setting': SUBTITLE_LANGUAGE}) or {}).get('value')
+    if current is None:
+        return False                       # Kodi pas prêt : au prochain passage
+    if current in (applied, 'default', 'original', '') and _set(SUBTITLE_LANGUAGE, names[0]) is None:
+        return False
+    listed = (kodi.jsonrpc('Settings.GetSettingValue', {'setting': 'subtitles.languages'}) or {}).get('value')
+    if sorted(listed or ['English']) in (['English'], ['English', 'French']):       # (une autre liste reste)
+        _set('subtitles.languages', names)
+    kodi.set_setting('subs_lang_applied', names[0])
+    kodi.log('Sous-titres : %s puis %s' % tuple(names))
+    return True
 
 
 def follow_trakt_rating():

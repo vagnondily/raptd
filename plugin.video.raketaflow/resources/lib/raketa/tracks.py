@@ -159,7 +159,7 @@ def subtitle_rows(props):
         rows.append({'label': title, 'label2': details, 'index': stream.get('index'),
                      'selected': bool(enabled) and stream.get('index') == current})
     from . import subs
-    language = language_name(subs.codes(subs.ui_lang())[0])
+    language = language_name(subs.codes(subs.languages()[0])[0])
     rows.append({'label': T(32746) % language, 'label2': T(32808), 'index': 'auto', 'selected': False})
     rows.append({'label': T(32747), 'label2': T(32754), 'index': 'search', 'selected': False})
     return rows

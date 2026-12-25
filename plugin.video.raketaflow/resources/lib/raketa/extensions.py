@@ -94,8 +94,9 @@ def list_addons(handle):
             item.setArt({'icon': entry['icon'], 'thumb': entry['icon']})
         # sans image, la tuile du skin affiche le nom en grand
         kodi.set_info(item, {'title': entry['name'], 'plot': entry.get('why', '')})
-        xbmcplugin.addDirectoryItem(handle, 'plugin://%s/?a=partner_install&id=%s' % (kodi.ADDON_ID, entry['id']),
-                                    item, False)
+        url = 'plugin://%s/?a=partner_install&id=%s' % (kodi.ADDON_ID, entry['id'])
+        cardmenu.put(item, entry['name'], '', [(cardmenu.INSTALL, 'RunPlugin(%s)' % url, entry['name'])])
+        xbmcplugin.addDirectoryItem(handle, url, item, False)
     xbmcplugin.setContent(handle, 'addons')
     xbmcplugin.endOfDirectory(handle, cacheToDisc=False)
 

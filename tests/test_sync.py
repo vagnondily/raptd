@@ -30,6 +30,8 @@ class FakeGitHub(object):
         self.tokens = {'tok-a': 'moi', 'tok-b': 'moi'}
         self.next_token = 'tok-a'
         self.revoked = set()
+        self.lasts = 0               # durée de l'accès (s) : 28800 comme GitHub, 0 = sans fin
+        self.refresh = {}            # renouvellement encore valable -> compte (une seule fois chacun)
         self.broken = False          # réponse coupée (illisible)
         self.on_get = None           # appelé pendant une lecture du gist (ce qui se passe entre-temps)
 
@@ -41,11 +43,20 @@ class FakeGitHub(object):
             self.pending['dev'] = ['authorization_pending', 'slow_down']
             return 200, {'device_code': 'dev', 'user_code': 'WXYZ-1234', 'interval': 0, 'expires_in': 900,
                          'verification_uri': 'https://github.com/login/device'}, {}
+        if url == sync.TOKEN_URL and data.get('grant_type') == 'refresh_token':
+            assert data['client_id'] == 'Iv1.raketa' and 'client_secret' not in data
+            user = self.refresh.pop(data['refresh_token'], None)
+            if not user:
+                return 200, {'error': 'bad_refresh_token'}, {}
+            self.revoked |= set(self.tokens)                     # l'ancien accès est coupé aussitôt
+            token = 'tok-n%d' % len(self.tokens)
+            self.tokens[token] = user
+            return 200, self._access(token), {}
         if url == sync.TOKEN_URL:
             steps = self.pending.get(data['device_code'])
             if steps:
                 return 200, {'error': steps.pop(0)}, {}
-            return 200, {'access_token': self.next_token, 'token_type': 'bearer', 'scope': 'gist'}, {}
+            return 200, self._access(self.next_token), {}
         token = headers.get('Authorization', '').replace('Bearer ', '')
         if token not in self.tokens or token in self.revoked:
             return 401, {'message': 'Bad credentials'}, {}
@@ -76,6 +87,13 @@ class FakeGitHub(object):
             self.etags[gid] = 'e%d' % (int(self.etags[gid][1:]) + 1)
             return 200, {'id': gid}, {'etag': self.etags[gid]}
         raise AssertionError((method, url))
+
+    def _access(self, token):
+        answer = {'access_token': token, 'token_type': 'bearer', 'scope': 'gist'}
+        if self.lasts:
+            self.refresh['ghr-' + token] = self.tokens[token]
+            answer.update(expires_in=self.lasts, refresh_token='ghr-' + token, refresh_token_expires_in=15897600)
+        return answer
 
 
 class Box(sync._Settings):

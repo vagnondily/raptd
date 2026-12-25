@@ -100,6 +100,7 @@ class ResumeStore(object):
             entry.update(fields)
             if touch or 'updated' not in entry:
                 entry['updated'] = int(time.time())
+                entry.pop('row_off', None)    # relancé : il revient dans « Continuer »
             data[key] = entry
             _write(self.path, data)
         return entry
@@ -135,43 +136,86 @@ class ResumeStore(object):
 
     WATCHING = ('kind', 'tmdb', 'position', 'total', 'watched', 'seen', 'play_url', 'show_key', 'updated')
 
+    @staticmethod
+    def _same_film(data, key):
+        """Clés du même film noté sous une autre année (deux catalogues ne donnent pas toujours la même) :
+        l'icône de son affiche et sa page sont les mêmes."""
+        if not key.startswith('movie:tmdb') or key.count(':') != 2:
+            return []
+        film = key.rsplit(':', 1)[0] + ':'
+        return [k for k in data if k != key and k.startswith(film)]
+
     def mark_seen(self, key, **fields):
         """« Marquer comme vu » à la main. Un épisode d'avant celui où l'on en est (rattrapage d'une série
-        vue ailleurs) ne fait pas reculer la série : « Continuer » reste sur le dernier lancé."""
+        vue ailleurs) ne fait pas reculer la série ; un vieil épisode plus loin, ouvert par erreur ou lors
+        d'un premier visionnage, ne compte pas."""
         def number(entry):
             return int(entry.get('season') or 0), int(entry.get('episode') or 0)
         with locked(self.path):
             data = self._all()
+            now = when = int(time.time())
             mine = dict(data.get(key) or {'key': key}, **fields)
-            later = [e.get('updated') or 0 for k, e in data.items() if k != key and mine.get('kind') == 'episode'
-                     and e.get('kind') == 'episode' and str(e.get('tmdb')) == str(mine.get('tmdb'))
-                     and number(e) > number(mine)]
-            now = int(time.time())
-            mine.update(position=0, watched=True, seen=True, updated=min([now] + [one - 1 for one in later]))
+            if mine.get('kind') == 'episode':
+                # Où en est la série : le dernier épisode lancé (hors spéciaux), comme sur sa page.
+                started = [e for e in data.values() if e.get('kind') == 'episode' and e.get('updated')
+                           and str(e.get('tmdb')) == str(mine.get('tmdb')) and int(e.get('season') or 0) > 0]
+                if started:
+                    here = max(started, key=lambda e: (e['updated'],) + number(e))
+                    if number(here) > number(mine):
+                        when = min(now, here['updated'] - 1)
+            mine.update(position=0, watched=True, seen=True, updated=when)
             data[key] = mine
+            for other in self._same_film(data, key):
+                if data[other].get('position') or data[other].get('play_url'):
+                    data[other].update(position=0, watched=True, seen=True)
             _write(self.path, data)
 
     def forget_watching(self, key):
-        """« Marquer comme pas vu » : comme si on ne l'avait jamais lancé. Le lien qui a marché reste.
-        Un film noté sous une autre année (deux catalogues ne donnent pas toujours la même) l'est aussi :
-        son icône est la même."""
-        film = key.rsplit(':', 1)[0] + ':' if key.startswith('movie:tmdb') and key.count(':') == 2 else None
+        """« Marquer comme pas vu » : comme si on ne l'avait jamais lancé. Le lien qui a marché reste."""
         with locked(self.path):
             data = self._all()
-            mine = [k for k in data if k == key or (film and k.startswith(film))]
+            mine = [k for k in [key] + self._same_film(data, key) if k in data]
             for one in mine:
                 data[one] = dict((k, v) for k, v in data[one].items() if k not in self.WATCHING)
             if mine:
                 _write(self.path, data)
 
+    def take_off(self, key):
+        """« Retirer de cette rangée » dans « Continuer » : la carte s'en va, sans oublier où l'on en est.
+        Elle y revient dès que le titre est relancé."""
+        with locked(self.path):
+            data = self._all()
+            if key in data:
+                data[key]['row_off'] = True   # pas une date : l'heure de la box est parfois fausse
+                _write(self.path, data)
+
+    @staticmethod
+    def _left_further(entry, entries):
+        """L'épisode en cours plus loin que celui-ci (déjà vu, relancé un moment ou par erreur). Il doit
+        suivre un épisode vu : un épisode ouvert par erreur bien plus loin ne compte pas."""
+        def number(e):
+            return int(e.get('season') or 0), int(e.get('episode') or 0)
+        mine = [e for e in entries if e.get('show_key') == entry['show_key']]
+        for other in mine:                                          # le plus récent d'abord
+            if other.get('watched') or number(other) <= number(entry):
+                continue
+            season, episode = number(other)
+            before = [e for e in mine if number(e) < (season, episode) and number(e)[0] > 0
+                      and (number(e) == (season, episode - 1) or (episode == 1 and number(e)[0] == season - 1))]
+            if before and max(before, key=number).get('watched'):
+                return other
+        return None
+
     def in_progress(self, limit=30):
         """Reprises en cours, la plus récente d'abord, un seul épisode par série.
 
         Pour une série, c'est l'épisode lancé en dernier qui compte, même commencé depuis moins
-        d'une minute (épisode suivant à peine lancé) : il remplace l'épisode d'avant."""
-        entries = [e for e in self._all().values() if not e.get('watched')
-                   and (e.get('position') or (e.get('show_key') and e.get('play_url')))]
-        entries.sort(key=lambda e: e.get('updated', 0), reverse=True)
+        d'une minute (épisode suivant à peine lancé) : il remplace l'épisode d'avant. S'il est vu ou
+        retiré de la rangée, un vieil épisode laissé en route ne prend pas sa place, sauf s'il est
+        la suite de ce qui a été vu (revoir le début ne fait pas oublier où l'on en est)."""
+        entries = [e for e in self._all().values()
+                   if e.get('watched') or e.get('position') or (e.get('show_key') and e.get('play_url'))]
+        entries.sort(key=lambda e: (e.get('updated', 0), not e.get('watched')), reverse=True)
         seen_shows = set()
         out = []
         for entry in entries:
@@ -179,7 +223,13 @@ class ResumeStore(object):
             if show:
                 if show in seen_shows:
                     continue
+                if entry.get('watched') and str(entry.get('season')) == '0':
+                    continue                  # épisode spécial vu : ne dit rien de l'avancement de la série
                 seen_shows.add(show)
+                if entry.get('watched'):
+                    entry = self._left_further(entry, entries) or entry
+            if entry.get('watched') or entry.get('row_off'):
+                continue
             out.append(entry)
             if len(out) >= limit:
                 break

@@ -295,6 +295,6 @@ def test_a_torrent_chosen_here_wins_over_another_box_link(monkeypatch):
         def get(self, key):
             return {'last_source': '', 'last_torrent': dict(TORRENT)}
     monkeypatch.setattr(player, 'resume_store', lambda: _Store())
-    monkeypatch.setattr(player, '_shared_link', lambda key: {'path': 'plugin://plugin.video.vstream/?L',
+    monkeypatch.setattr(player, '_shared_link', lambda key, pref=None: {'path': 'plugin://plugin.video.vstream/?L',
                                                              'info': {'host': 'voe'}})
     assert player._instant_source(NEXT_KEY) is None

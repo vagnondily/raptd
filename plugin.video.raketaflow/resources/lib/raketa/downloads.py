@@ -510,8 +510,8 @@ def remove(key, ask=True):
 
 def toggle_pause(key):
     entry = store().get(key)
-    if not entry:
-        return
+    if not entry or entry.get('state') == DONE:
+        return                                   # fini entre-temps : il reste téléchargé
     state = entry.get('state')
     store().update(key, state=QUEUED if state in (PAUSED, FAILED) else PAUSED, error='')
     from . import kodi
@@ -543,7 +543,7 @@ def state_label(entry):
 
 def publish():
     """Rangée « Téléchargements » du skin, seulement si elle a quelque chose (adresse changée à
-    chaque modification pour que Kodi la relise)."""
+    chaque modification pour que Kodi la relise). Vrai si quelque chose a changé."""
     from . import catalog, kodi
     from .kodi import T
     from . import profiles
@@ -552,46 +552,48 @@ def publish():
     if not items or profiles.is_kids():          # (les téléchargements de la maison, pas pour les enfants)
         for name in ('label', 'path', 'sig'):
             home.clearProperty('raketa.downloads.' + name)
-        return
+        return False
     sig = '%08x' % (zlib.crc32(repr([(e.get('key'), e.get('state'), e.get('error'), percent(e))
                                      for e in items]).encode('utf-8')) & 0xffffffff)
     if home.getProperty('raketa.downloads.sig') == sig and home.getProperty('raketa.downloads.path'):
-        return          # rien de neuf (un titre qui attend) : la rangée se rechargeait toutes les 10 s
+        return False    # rien de neuf (un titre qui attend) : la rangée se rechargeait toutes les 10 s
     home.setProperty('raketa.downloads.sig', sig)
     done = sum(1 for e in items if e.get('state') == DONE)
     home.setProperty('raketa.downloads.label', T(33081) % (done, len(items)))
     home.setProperty('raketa.downloads.path',
                      catalog.plugin_url(a='dl_row', w=1, v=str(int(time.time() * 10) % 100000)))
+    return True
 
 
 def actions(entry):
     """[(numéro de texte, action)] pour ce téléchargement : lire, pause, reprendre, réessayer, supprimer."""
     from . import cardmenu
     first = {DONE: (cardmenu.PLAY, 'play'), RUNNING: (cardmenu.PAUSE, 'pause'), QUEUED: (cardmenu.PAUSE, 'pause'),
-             PAUSED: (cardmenu.RESUME, 'pause'), FAILED: (cardmenu.RETRY, 'pause')}.get(entry.get('state'))
+             PAUSED: (cardmenu.RESUME, 'resume'), FAILED: (cardmenu.RETRY, 'retry')}.get(entry.get('state'))
     return ([first] if first else []) + [(cardmenu.ERASE, 'remove')]
 
 
 def manage(key, action=''):
-    """Clic sur un téléchargement : le choix (action vide), puis ce qui est choisi."""
-    from . import kodi
+    """Clic sur un téléchargement : le choix (action vide), puis ce qui est choisi. Le menu a pu rester
+    ouvert, ou la liste à l'écran, pendant que le téléchargement avançait : « Mettre en pause » sur un film
+    fini le rendait illisible. Un choix qui n'a plus de sens rouvre donc le menu du moment."""
+    from . import cardmenu, kodi
     entry = store().get(key)
-    if not entry:
-        return
-    heading = state_label(entry)
-    if not action:
-        from . import cardmenu
-        action = cardmenu.ask(entry.get('title', ''), heading, actions(entry))
+    while entry and action not in [do for _text, do in actions(entry)]:
+        action = cardmenu.ask(entry.get('title', ''), state_label(entry), actions(entry))
         if not action:
             return
-    kodi.log('Téléchargement %s : %s (%s)' % (entry.get('title'), action, heading))
+        entry = store().get(key)
+    if not entry:
+        return
+    kodi.log('Téléchargement %s : %s (%s)' % (entry.get('title'), action, state_label(entry)))
     if action == 'play' and entry.get('play_url'):
         if kodi.wait_free(30):
             # Ici même, sans PlayMedia (Kodi attendrait notre réponse) ; Raketa Flow pose la question
             # « Reprendre ? ».
             from . import player
             player.play_url(entry['play_url'])
-    elif action == 'pause':
+    elif action in ('pause', 'resume', 'retry'):
         toggle_pause(key)
     elif action == 'remove':
         remove(key)
@@ -603,7 +605,7 @@ def needs_vstream(cand):
     return vstream.is_vstream(path) and 'function=play' in path
 
 
-def resolve(cand, wait=25.0):
+def resolve(cand, wait=25.0, cancelled=None):
     """Adresse finale d'une source (sans la lire) : compte premium, sinon vStream la calcule."""
     import xbmc
     from . import debrid, kodi
@@ -621,7 +623,7 @@ def resolve(cand, wait=25.0):
         xbmc.executebuiltin('RunPlugin(%s)' % path.replace('function=play', 'function=addToPlaylist', 1))
         monitor = kodi.monitor()
         deadline = time.time() + wait
-        while time.time() < deadline and not monitor.abortRequested():
+        while time.time() < deadline and not monitor.abortRequested() and not (cancelled and cancelled()):
             if playlist.size():
                 url = playlist[0].getPath()
                 playlist.clear()
@@ -656,9 +658,12 @@ class Worker(object):
         import xbmc
         from . import kodi
         publish()
+        changed = False
         while not self.monitor.waitForAbort(10):
             if self._paused():
                 continue
+            if changed and self._refresh_open_list():
+                changed = False
             job = store().next_job()
             if not job:
                 continue
@@ -668,7 +673,24 @@ class Worker(object):
                 kodi.log('Téléchargement %s : %s' % (job.get('title'), error), xbmc.LOGWARNING)
                 store().update(job['key'], state=FAILED, error=str(error)[:120])
             kodi.HOME.clearProperty('raketa.dl.now')
-            publish()
+            changed = publish() or changed
+            if changed and self._refresh_open_list():
+                changed = False
+
+    @staticmethod
+    def _refresh_open_list():
+        """La liste des téléchargements est à l'écran : elle montre « Téléchargé » et non plus 45 %. Jamais
+        pendant que Kodi attend une réponse ou qu'une fenêtre est ouverte (deux attentes à la fois le font
+        quitter), ni juste après un appui. Vrai si c'est fait, ou s'il n'y a rien à relire."""
+        import xbmc
+        from . import kodi
+        if not xbmc.getCondVisibility('Window.IsActive(videos) + String.Contains(Container.FolderPath,a=dl_row)'):
+            return True
+        if not kodi.wait_free(0) or xbmc.getCondVisibility('System.HasActiveModalDialog') \
+                or xbmc.getGlobalIdleTime() < 3:
+            return False
+        xbmc.executebuiltin('Container.Refresh')
+        return True
 
     def download(self, job):
         import xbmc

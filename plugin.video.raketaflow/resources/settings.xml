@@ -15,6 +15,7 @@
     <setting id="avoid_hosts" type="text" label="32024" default="netu, waaw, hqq, uptobox, 1fichier, uploaded" />
     <setting id="check_links" type="bool" label="32700" default="true" />
     <setting id="adaptive_quality" type="bool" label="32964" default="true" />
+    <setting id="relay" type="bool" label="33503" default="true" />
     <setting id="net_speed" type="bool" label="33438" default="true" />
     <setting id="auto_reconnect" type="bool" label="33168" default="true" />
     <setting id="max_tries" type="slider" option="int" range="1,1,10" label="32025" default="5" />
@@ -43,6 +44,8 @@
     <setting id="trakt_rating" type="bool" label="33482" default="false" visible="System.HasAddon(script.trakt)" />
     <setting id="trakt_rating_applied" type="text" label="" default="" visible="false" />
     <setting type="lsep" label="32802" />
+    <setting id="subs_first" type="enum" label="33504" lvalues="33505|33506" default="0" />
+    <setting id="subs_lang_applied" type="text" label="" default="" visible="false" />
     <setting id="subs_mode" type="enum" label="32723" lvalues="32724|32725|32726" default="0" />
     <setting id="subs_online" type="bool" label="32727" default="true" visible="!eq(-1,2)" />
     <setting id="subs_fallback" type="bool" label="32728" default="true" visible="!eq(-2,2)" />

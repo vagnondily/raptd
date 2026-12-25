@@ -1181,8 +1181,8 @@ msgid "When to show subtitles"
 msgstr "Quand afficher les sous-titres"
 
 msgctxt "#32724"
-msgid "When the audio is not in my language"
-msgstr "Si l’audio n’est pas dans ma langue"
+msgid "When the audio is in another language"
+msgstr "Si l’audio est dans une autre langue"
 
 msgctxt "#32725"
 msgid "Always"
@@ -1197,8 +1197,8 @@ msgid "Search online when the video has none"
 msgstr "Chercher en ligne quand la vidéo n’en a pas"
 
 msgctxt "#32728"
-msgid "If none, accept French subtitles"
-msgstr "À défaut, accepter des sous-titres anglais"
+msgid "If the first language is missing, accept the second"
+msgstr "À défaut de la première langue, accepter la deuxième"
 
 msgctxt "#32729"
 msgid "Subtitle provider accounts (optional, more results)"
@@ -3153,8 +3153,8 @@ msgid "GitHub app ID (Client ID)"
 msgstr "Identifiant de l'appli GitHub (Client ID)"
 
 msgctxt "#33340"
-msgid "Box sharing: GitHub access was removed, link the box again"
-msgstr "Partage entre box : accès GitHub retiré, relie la box à nouveau"
+msgid "Box sharing: GitHub ended this box’s access. Link it again (Link or manage my boxes…): the sharing code is not asked again"
+msgstr "Partage entre box : GitHub a coupé l’accès de cette box. Relie-la (Relier ou gérer mes box…) : le code de partage n’est pas redemandé"
 
 msgctxt "#33341"
 msgid "This box is no longer linked"
@@ -3357,8 +3357,8 @@ msgid "Something went wrong. Details: Settings › Box and performance › Raket
 msgstr "Un souci est survenu. Détails : Réglages › Box et performances › Journal de Raketa Flow"
 
 msgctxt "#33395"
-msgid "Stop following the profile %s"
-msgstr "Ne plus suivre le profil %s"
+msgid "Stop following %s"
+msgstr "Ne plus suivre %s"
 
 msgctxt "#33396"
 msgid "Profile %s no longer followed (%d lists removed)"
@@ -3596,10 +3596,6 @@ msgctxt "#33454"
 msgid "EARLIER REPAIRS AND ERRORS (over 24 h ago, already handled)"
 msgstr "RÉPARATIONS ET ERREURS PLUS ANCIENNES (plus de 24 h, déjà traitées)"
 
-msgctxt "#33455"
-msgid "Box sharing: this box's link had been lost from the settings (update) and was put back"
-msgstr "Partage entre box : le lien de cette box s'était perdu dans les réglages (mise à jour), il a été remis"
-
 msgctxt "#33456"
 msgid "Not linked: GitHub access kept, only the sharing code is needed (Link this box)"
 msgstr "Non reliée : accès GitHub gardé, seul le code de partage est demandé (Relier cette box)"
@@ -3775,3 +3771,23 @@ msgstr "Marqué comme vu"
 msgctxt "#33501"
 msgid "Marked as not watched"
 msgstr "Marqué comme pas vu"
+
+msgctxt "#33502"
+msgid "Not linked since %s: GitHub ended the access. Link this box below, the sharing code is kept"
+msgstr "Non reliée depuis le %s : GitHub a coupé l’accès. Relie cette box ci-dessous, le code de partage est gardé"
+
+msgctxt "#33503"
+msgid "Keep the video ahead while playing (instant skips)"
+msgstr "Garder la suite de la vidéo d’avance (avancer sans attendre)"
+
+msgctxt "#33504"
+msgid "Subtitle languages"
+msgstr "Langues des sous-titres"
+
+msgctxt "#33505"
+msgid "French, then English"
+msgstr "Français, puis anglais"
+
+msgctxt "#33506"
+msgid "English, then French"
+msgstr "Anglais, puis français"

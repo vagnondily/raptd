@@ -291,7 +291,7 @@ def test_a_remembered_link_no_longer_allowed_by_the_settings_is_not_relaunched(m
     from raketa import downloads as dl
     monkeypatch.setattr(dl, 'local_file', lambda key: '')
     monkeypatch.setattr(player, 'bad_sources', lambda key: set())
-    monkeypatch.setattr(player, '_shared_link', lambda key: None)
+    monkeypatch.setattr(player, '_shared_link', lambda key, pref=None: None)
     monkeypatch.setattr(kodi, 'setting_bool', lambda name, default=False: True)
     assert player._instant_source('movie:1') is None
     body = _source(LIB, 'player.py')

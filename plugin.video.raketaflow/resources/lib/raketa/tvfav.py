@@ -184,6 +184,14 @@ def reload_if_due(in_use=None):
     return True
 
 
+def dress(item, name, path, logo, favourite, now=''):
+    """Carte d'une chaîne (accueil, recherche) : son nom sans ★, et son menu."""
+    from . import cardmenu, ctxmenu
+    item.setProperty(NAME_PROPERTY, name)
+    item.setProperty(ctxmenu.HIDE_PROPERTY, 'true')      # un seul bouton favori (le nôtre), même sur un autre skin
+    cardmenu.put(item, name, now, cardmenu.channel_entries(name, path, logo, favourite))
+
+
 def current_name(label=''):
     """Nom de la chaîne sélectionnée (celle du menu contextuel), sans ★ ni mise en forme."""
     import xbmc
@@ -224,12 +232,13 @@ def toggle(name, logo=''):
 
 
 def _reload_home_row(rows=16):
-    """Change l'adresse de la rangée « Chaînes TV » de l'accueil : Kodi la relit (étoiles, ordre)."""
+    """Change l'adresse des chaînes de l'accueil (rangée « Chaînes TV », résultats d'une recherche) :
+    Kodi les relit (étoiles, ordre, menu)."""
     import xbmcgui
     home = xbmcgui.Window(10000)
     version = str(int(time.time()))
     for n in range(rows):
         name = 'raketa.r%d.path' % n
         path = home.getProperty(name)
-        if 'a=tv_row' in path:
+        if 'a=tv_row' in path or ('a=found' in path and 'c=tv' in path):
             home.setProperty(name, re.sub(r'&v=[^&]*', '', path) + '&v=' + version)

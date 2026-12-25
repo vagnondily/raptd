@@ -365,7 +365,7 @@ def test_a_remembered_link_marked_bad_is_not_relaunched(monkeypatch):
     monkeypatch.setattr(downloads, 'local_file', lambda key: None)
     monkeypatch.setattr(kodi, 'setting_bool', lambda key, default=False: True)
     monkeypatch.setattr(player, 'bad_sources', lambda key, cache=None: {'bad'})
-    monkeypatch.setattr(player, '_shared_link', lambda key: None)
+    monkeypatch.setattr(player, '_shared_link', lambda key, pref=None: None)
     assert player._instant_source('movie:1') is None
 
 

@@ -8,7 +8,7 @@
      puis le garde dans l'écran. L'image 999 est donc invisible et plus grande que l'écran :
      le menu reste en (0, 0). -->
 <window>
-  <defaultcontrol always="true">996</defaultcontrol>
+  <defaultcontrol>996</defaultcontrol>
   <depth>0.52</depth>
   <!-- La liste 996 prend d'abord le focus (Kodi le veut), puis passe la main et disparaît. -->
   <onload condition="$EXP[RaketaCard]">SetFocus(9701)</onload>
@@ -28,15 +28,17 @@
       <left>0</left><top>0</top><width>1920</width><height>1080</height>
       <texture>white.png</texture><colordiffuse>8C000000</colordiffuse>
     </control>
-    <!-- Au doigt, à la souris ou au pointeur : toucher à côté du menu le ferme (Kodi ferme au premier clic).
-         La télécommande n'y va jamais. -->
+    <!-- Au doigt, à la souris ou au pointeur : toucher ailleurs que sur une ligne ferme le menu (Kodi ferme au
+         premier clic). Sur tout l'écran : le pointeur posé sur une zone vide du tiroir ne laissait aucun
+         bouton choisi, et la télécommande ne répondait plus. Elle seule n'y va jamais. -->
     <control type="button" id="9790">
-      <left>0</left><top>0</top><width>1220</width><height>1080</height>
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
       <texturefocus /><texturenofocus />
       <onclick>noop</onclick>
       <onup condition="$EXP[RaketaCard]">9701</onup><onup>996</onup>
       <ondown condition="$EXP[RaketaCard]">9701</ondown><ondown>996</ondown>
       <onright condition="$EXP[RaketaCard]">9701</onright><onright>996</onright>
+      <onleft condition="$EXP[RaketaCard]">9701</onleft><onleft>996</onleft>
     </control>
     <control type="group">
       <left>1220</left>

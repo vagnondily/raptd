@@ -499,7 +499,7 @@ def test_a_server_that_cannot_start_in_the_middle_plays_from_the_beginning(box, 
         def play(self, path, item):
             starts.append(item)
 
-    def wait(watcher, timeout, cancelled, outcome=None, on_wait=None):
+    def wait(watcher, timeout, cancelled, outcome=None, on_wait=None, give_up=None):
         if starts[-1][1]:
             outcome['opened'] = True                              # s'ouvre, puis s'arrête net
             return False

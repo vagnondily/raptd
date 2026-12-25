@@ -32,6 +32,14 @@ def params_of(path):
     return dict(parse_qsl(urlsplit(path).query, keep_blank_values=True))
 
 
+def with_media(path, media):
+    """La même source vStream (titre, Trakt, « vu »), mais lue à l'adresse media."""
+    changed = {'sHosterIdentifier': 'lien_direct', 'sMediaUrl': media, 'bGetRedirectUrl': 'False'}
+    head, _, query = path.partition('?')
+    kept = [(k, v) for k, v in parse_qsl(query, keep_blank_values=True) if k not in changed]
+    return head + '?' + urlencode(kept + sorted(changed.items()))
+
+
 def is_vstream(path):
     return (path or '').startswith(BASE) or (path or '').startswith('plugin://%s?' % ADDON_ID)
 

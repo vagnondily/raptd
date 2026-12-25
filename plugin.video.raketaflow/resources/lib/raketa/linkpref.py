@@ -4,7 +4,8 @@
 Quand un épisode a joué (lien vStream ou torrent, trouvé seul ou choisi à la main), on note ce qui
 le caractérise : le site et l'hébergeur et la langue d'un lien, l'équipe qui a sorti le torrent
 (« [AnoZu] », « -ToonsHub »), sa qualité. Pour l'épisode suivant de la même série, les sources de
-même genre passent devant les autres ; s'il n'y en a pas, l'ordre habituel reste.
+même genre passent devant les autres ; s'il n'y en a pas, l'ordre habituel reste. Le site compte le
+plus : d'un site à l'autre, la langue et les voix changent souvent.
 
 Rien ici ne parle à Kodi : le rangement se teste seul."""
 
@@ -12,6 +13,9 @@ import re
 
 DEAD = 'dead'                      # = linkcheck.DEAD (pas d'import : linkpref reste sans Kodi)
 LOW_SEEDS = 3                      # = torrents.MIN_SEEDS
+
+FRENCH = ('vf', 'multi')           # les deux ont le son français
+SITE, HOST, LANG = 4, 2, 1         # même site, même hébergeur, même langue
 
 PREF_MAX_AGE = 120 * 24 * 3600      # une série reprise après quelques mois garde son genre de lien
 
@@ -56,11 +60,27 @@ def from_source(cand, torrent=False):
     return dict((k, v) for k, v in pref.items() if v)
 
 
+def same_site(name, pref):
+    """Ce site vStream est-il celui de l'épisode précédent ?"""
+    return bool(pref and pref.get('site')) and _norm(name) == pref['site']
+
+
+def other_language(info, pref):
+    """Ce lien ferait changer de langue par rapport à l'épisode précédent. (Le son français à la place
+    d'une version sous-titrée prise faute de mieux : non, c'est ce qui est voulu.)"""
+    lang, before = (info or {}).get('lang'), (pref or {}).get('lang')
+    if not lang or not before or lang == before or (lang in FRENCH and before in FRENCH):
+        return False
+    return bool(pref.get('chosen')) or lang not in FRENCH
+
+
 def _score(cand, pref, torrent):
     if not pref:
         return 0
     lang = pref.get('lang')
     if lang and cand.get('lang') and cand.get('lang') != lang:
+        if not torrent and lang in FRENCH and cand['lang'] in FRENCH and same_site(cand.get('site'), pref):
+            return SITE                            # « VF » puis « MULTI » sur le même site : mêmes voix
         return 0                                   # une autre langue n'est pas « le même genre »
     if torrent:
         if cand.get('seeds') is not None and cand.get('seeds', 0) < LOW_SEEDS:
@@ -74,10 +94,12 @@ def _score(cand, pref, torrent):
             score += 1
         return score
     score = 0
-    if pref.get('site') and _norm(cand.get('site')) == pref['site']:
-        score += 2
+    if same_site(cand.get('site'), pref):
+        score += SITE
     if pref.get('host') and _norm(cand.get('host')) == pref['host']:
-        score += 1
+        score += HOST
+    if lang and cand.get('lang') == lang:
+        score += LANG
     return score
 
 
