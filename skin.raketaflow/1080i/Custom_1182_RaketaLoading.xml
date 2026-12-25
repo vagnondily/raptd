@@ -394,10 +394,9 @@
           <left>0</left><top>0</top><width>96</width><height>96</height>
           <texture>pill.png</texture><colordiffuse>99101016</colordiffuse>
         </control>
-        <control type="label">
-          <left>0</left><top>0</top><width>96</width><height>96</height>
-          <align>center</align><aligny>center</aligny><font>font14_bold</font><textcolor>text</textcolor>
-          <label>✕</label>
+        <control type="image">
+          <left>26</left><top>26</top><width>44</width><height>44</height>
+          <texture>icons/close.png</texture>
         </control>
       </control>
     </control>

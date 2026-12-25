@@ -421,6 +421,38 @@ def set_progress(text, pct, step=None):
     return pct
 
 
+class SearchPct(object):
+    """Pourcentage affiché pendant la recherche des liens. vStream peut chercher 20 s sans rien dire :
+    la barre avance quand même, de moins en moins vite, sans dépasser l'étape en cours ni reculer."""
+
+    def __init__(self, clock=time.time):
+        self.clock = clock
+        self.real, self.shown, self.text, self.since = 0, 0, '', clock()
+
+    def step(self):
+        return step_of(self.real)
+
+    def ceiling(self):
+        return 24 if self.step() == 1 else min(SEARCH_SHARE, self.real + 12)
+
+    def told(self, text, pct):
+        """Vraie avancée, dite par la recherche."""
+        if pct > self.real:
+            self.since = self.clock()
+        self.real, self.text = max(self.real, pct), text
+        self.shown = max(self.shown, self.real)
+        return self.shown
+
+    def drift(self):
+        """Avancée douce depuis la dernière nouvelle, ou None si la barre ne bouge pas."""
+        gone = self.clock() - self.since
+        pct = int(self.real + max(0, self.ceiling() - self.real) * gone / (gone + 12.0))
+        if not self.text or pct <= self.shown:
+            return None
+        self.shown = pct
+        return pct
+
+
 def clear_loading():
     if not _still_mine():
         return                                   # un autre titre a été lancé entre-temps
@@ -1483,6 +1515,9 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
                 if kodi.setting_int('back_search', 0) == 0:
                     to_background()
                 return
+            moved = shown.drift()
+            if moved is not None and searching.is_set() and not bg['on']:
+                set_progress(shown.text, moved, shown.step())
             time.sleep(0.25)
 
     def stopped():
@@ -1502,13 +1537,15 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
         if bg.get('closed'):
             return                     # recherche rendue : plus rien à afficher
         stopped()                      # Retour pressé : arrière-plan tout de suite
-        pct = set_progress(text, pct)
+        pct = shown.told(text, pct)
+        set_progress(text, pct, shown.step())
         bar = bg['bar']
         if bg['on'] and bar:
             bar.update(pct, kodi.NAME, T(32444) % work_info['title'])
         elif not bg['on']:
             dialog.update(pct, text)
 
+    shown = SearchPct()
     searching.set()
     back_watch = threading.Thread(target=watch_back)
     back_watch.daemon = True

@@ -287,3 +287,36 @@ class _Saved(object):
 
     def all(self):
         return self.entries
+
+
+def test_every_symbol_on_screen_exists_in_the_fonts():
+    """« ✕ » s'affichait en petit carré : absent de la police du skin."""
+    ttlib = pytest.importorskip('fontTools.ttLib')
+    import glob
+    import re
+    root = os.path.join(os.path.dirname(__file__), '..')
+    fonts = [set(ttlib.TTFont(f).getBestCmap()) for f in glob.glob(os.path.join(root, 'skin.raketaflow/fonts/*.ttf'))]
+    known = set.intersection(*fonts)
+    paths = glob.glob(os.path.join(root, 'skin.raketaflow/1080i/*.xml')) + glob.glob(os.path.join(root, 'tools/i18n/*.tsv'))
+    for path in paths:
+        text = re.sub(r'<!--.*?-->', '', open(path, encoding='utf-8').read(), flags=re.S)
+        missing = {c for c in text if ord(c) > 126 and ord(c) not in known}
+        assert not missing, (os.path.basename(path), missing)
+
+
+def test_the_search_bar_keeps_moving_and_never_goes_back():
+    """Une recherche de 20 s sans nouvelle laissait la barre à 4 % : on croyait que ça plantait."""
+    now = [0.0]
+    pct = player.SearchPct(clock=lambda: now[0])
+    assert pct.drift() is None                        # rien n'est encore affiché
+    assert pct.told('Recherche…', 4) == 4
+    seen = [4]
+    for now[0] in range(1, 60):
+        moved = pct.drift()
+        if moved is not None:
+            seen.append(moved)
+    assert seen == sorted(seen) and 14 <= seen[-1] < 24 and pct.step() == 1
+    assert pct.told('Analyse : 0/5', 8) == seen[-1] and pct.step() == 2       # ne recule pas
+    assert pct.told('Analyse : 2/5', 35) == 35
+    now[0] += 300
+    assert 35 < pct.drift() <= 47                     # jamais plus loin que l'étape en cours
