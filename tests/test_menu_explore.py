@@ -47,11 +47,11 @@ def test_explore_tiles_match_the_skin():
         assert os.path.isfile(path), key
 
 
-def test_explore_row_is_second_on_home_and_loads_at_once():
+def test_explore_row_comes_right_after_the_personal_rows_and_loads_at_once():
     home = [rows for key, _t, _i, rows in gen_sections.SECTIONS if key == 'home'][0]
-    assert 'a=explore' in home[1][1]
+    assert 'a=continue' in home[0][1] and home[1][1] == '@shows' and 'a=explore' in home[2][1]
     # toujours chargée au premier affichage (comme « Continuer »)
-    assert gen_sections.leading_personal(home) >= 2
+    assert gen_sections.leading_personal(home) >= 3
 
 
 def test_goto_timer_opens_each_section_then_clears():

@@ -334,6 +334,8 @@ def _iptv_scan(background=False, interactive=False):
     channels, errors, guides, covered = [], [], [], []
     retest = kodi.setting_bool('iptv_retest_ready', False)
     github_report = raketa_report() if raketa_source() else {}
+    if note_mg_list(github_report):
+        sources = configured_sources()
     github = covered_in(github_report) if not retest else set()
     raketa = raketa_source()
     favourites, lang, starred = _order_prefs()
@@ -510,6 +512,8 @@ def _iptv_scan(background=False, interactive=False):
         return False
     if stopped:
         clear_checkpoint()        # arrêtée par l'utilisateur : rien à reprendre
+    if not stopped:
+        spare_failures(unique, load_own() or [], is_local)
     kept = iptv.select([c for c in unique if 'probe' in c], min_height=min_height,
                        keep_unknown=kodi.setting_bool('iptv_keep_unknown', True),
                        dedupe=kodi.setting_bool('iptv_dedupe', True))
@@ -884,7 +888,7 @@ def arrange(channels):
     mode = ORGANIZE[min(2, max(0, kodi.setting_int('iptv_organize', 0)))]
     favourites = favourite_countries()
     lang = 'fr' if xbmc.getLanguage(xbmc.ISO_639_1) == 'fr' else 'en'
-    return iptvorg.organize(channels, mode, favourites, lang)
+    return iptvorg.organize(iptvorg.distinct_names(channels, favourites, lang), mode, favourites, lang)
 
 
 # --- Mise à jour des chaînes sans tout retester ---------------------------------------------------
@@ -932,6 +936,29 @@ def save_own(channels):
                          'channels': [{k: c[k] for k in OWN_FIELDS if k in c} for c in channels]})
 
 
+SPARE_SCANS = 3                       # analyses ratées de suite avant de retirer une chaîne à soi
+
+
+def spare_failures(channels, own, is_local):
+    """Une chaîne de tes listes, ★ ou de Madagascar qui marchait à la dernière analyse et n'a pas
+    répondu à temps aujourd'hui (une seule fois) reste : elle est retirée au 3e échec de suite, ou tout
+    de suite si elle n'existe plus (404…). Renvoie le nombre de chaînes gardées ainsi."""
+    before = {c['url']: c['probe'] for c in own if (c.get('probe') or {}).get('ok')}
+    spared = 0
+    for channel in channels:
+        result, last = channel.get('probe') or {}, before.get(channel['url'])
+        if result.get('ok') or not result or not last or not iptv.network_failure(result):
+            continue
+        misses = int(last.get('misses') or 0) + 1
+        if misses >= SPARE_SCANS:
+            continue
+        channel['probe'] = dict(last, misses=misses)
+        spared += 1
+    if spared:
+        kodi.log('Analyse TV : %d chaînes de tes listes sans réponse cette fois, gardées' % spared)
+    return spared
+
+
 def load_own():
     """Ces chaînes, ou None si aucune analyse ne les a encore notées (analyse complète nécessaire)."""
     try:
@@ -966,6 +993,8 @@ def quick_update(force=False, interactive=False):
     version = list_version(github)
     if not version:
         return None
+    if note_mg_list(github):
+        raketa, force = raketa_source(), True
     if version == report.get('raketa_version') and not force:
         _note_checked(report)        # « vérifiée à 06:10 » : la box a bien regardé, rien de neuf
         return False
@@ -990,8 +1019,10 @@ def quick_update(force=False, interactive=False):
         kodi.log('Liste Raketa Flow : %d chaînes mortes sur cette box écartées' % gone_here)
     if not ready:
         kodi.log('Liste Raketa Flow : aucune chaîne vérifiée récemment, analyse complète nécessaire')
-        return None
+        return None if found or not own else _note_checked(report) or False
     ready, _ = iptvorg.test_order(ready, favourites, lang, ready_cap(), favourite_names=starred)
+    names = set(name for name, _ in configured_sources())
+    own = [c for c in own if not c.get('source') or c['source'] in names]     # liste désactivée depuis
     seen, combined = set(), []
     for channel in ready + own:
         if channel['url'] not in seen:
@@ -1062,7 +1093,10 @@ def tv_in_use():
     """Une vidéo ou une chaîne joue, ou une page TV est ouverte."""
     if xbmc.getCondVisibility('Player.HasMedia'):
         return True
-    return any(xbmc.getCondVisibility('Window.IsActive(%s)' % window) for window in TV_IN_USE)
+    if any(xbmc.getCondVisibility('Window.IsActive(%s)' % window) for window in TV_IN_USE):
+        return True
+    # Recherche de chaînes et « Gérer les chaînes » de Raketa Flow : des pages d'extension.
+    return '?a=tv' in str(xbmc.getInfoLabel('Container.FolderPath') or '')
 
 
 def reload_tv_if_due(idle=None):
@@ -1290,6 +1324,39 @@ def protected_channel(channel, favourites=None, starred=None):
     return tvfav.key(channel.get('name')) in keys or iptvorg.country_of(channel) in countries
 
 
+SUSPECT_GAP = 600                     # deux échecs à 10 min d'écart au moins (une panne passagère passe)
+
+
+def sure_dead(result):
+    """Échec qui dit que la chaîne n'existe plus (404, 410, une page au lieu d'une vidéo), et pas
+    seulement qu'elle a mis trop de temps à répondre."""
+    error = str((result or {}).get('error') or '')
+    return error in ('404', '410') or error in iptv.CONTENT_ERRORS
+
+
+def second_failure(channel, now=None):
+    """Délai dépassé : True au second échec seulement (à plus de 10 min du premier, en 3 jours)."""
+    from .store import _write, locked
+    now = now or time.time()
+    path = kodi.profile_path('iptv', 'suspects.json')
+    key = iptv.url_key(channel['url'])
+    with locked(path):
+        try:
+            with open(path, encoding='utf-8') as handle:
+                known = json.load(handle)
+        except (IOError, OSError, ValueError):
+            known = {}
+        known = {k: t for k, t in known.items() if isinstance(t, (int, float)) and now - t < DEAD_MAX_AGE} \
+            if isinstance(known, dict) else {}
+        first = known.get(key)
+        if first is None:
+            known[key] = now
+        elif now - first >= SUSPECT_GAP:
+            known.pop(key)
+        _write(path, known)
+    return first is not None and now - first >= SUSPECT_GAP
+
+
 def note_dead_here(channel, now=None):
     """La box vient de vérifier qu'une chaîne ne marche pas depuis sa connexion (bloquée hors de son
     pays, ou serveur en panne) : notée morte pour 3 jours et retirée de la TV. La prochaine mise à
@@ -1359,8 +1426,26 @@ def raketa_source():
     choice = kodi.setting_int('iptv_raketa', 0)
     if choice not in (0, 1):
         return None
+    if choice == 1 and kodi.setting_bool('iptv_mg_empty', False):
+        choice = 0                       # aucune chaîne gratuite de Madagascar en ce moment (note_mg_list)
     filename, label_id = RAKETA_LISTS[choice]
     return ('%s · %s' % (T(33185), T(label_id)), RAKETA_LIST_BASE + filename)
+
+
+def note_mg_list(report):
+    """« Madagascar seulement » alors que GitHub n'en trouve aucune qui marche : la TV serait vide et
+    l'analyse recommencerait toutes les heures. La liste complète est prise en attendant, et la liste
+    Madagascar revient d'elle-même dès qu'elle a une chaîne. True si le choix change."""
+    if not report or 'madagascar' not in report:
+        return False
+    empty = not (report.get('madagascar') or {}).get('found')
+    if kodi.setting_int('iptv_raketa', 0) != 1 or empty == kodi.setting_bool('iptv_mg_empty', False):
+        return False
+    kodi.set_setting('iptv_mg_empty', 'true' if empty else 'false')
+    kodi.log('Liste Madagascar %s' % ('vide aujourd\'hui : liste complète en attendant' if empty else 'de nouveau remplie'))
+    if empty:
+        kodi.notify(T(33484), ms=9000)
+    return True
 
 
 def raketa_report(timeout=15):
@@ -1525,7 +1610,7 @@ def tv_wait(window='TVChannels', wait=20):
     """Menu TV ou Guide alors qu'IPTV Simple est éteint (aucune chaîne prête) : on dit où on en
     est au lieu du message de Kodi « Aucune extension enregistreur vidéo activée »."""
     window = window if window in TV_WINDOWS else TV_WINDOWS[0]
-    if _scan_running():
+    if _scan_running() and not has_channels():
         xbmcgui.Dialog().ok(kodi.NAME, T(33180) % (kodi.HOME.getProperty(SCAN_TEXT) or T(32602)))
         return 'scanning'
     if has_channels():
@@ -1563,8 +1648,9 @@ TV_RESTARTED = 'raketa.tv.restarted'
 def _restart_allowed(m3u_ready, now=None):
     """tv_wait : relancer IPTV Simple n'aide que s'il est éteint ou ne lit pas la liste."""
     now = time.time() if now is None else now
-    if kodi.addon_enabled(PVR_ID) and _pvr_uses(m3u_ready):
-        return False
+    started = kodi.HOME.getProperty(TV_STARTED)
+    if kodi.addon_enabled(PVR_ID) and _pvr_uses(m3u_ready) and (not started or now - float(started) < 60):
+        return False                     # elle charge encore ; vide 1 min après sa relance : relancée
     last = kodi.HOME.getProperty(TV_RESTARTED)
     if last and now - float(last) < 300:
         return False
@@ -1634,12 +1720,55 @@ def configure_pvr(m3u_path, epg_url):
     # rallumée au démarrage suivant (resume_pvr) au lieu de rester éteinte.
     if kodi.addon_enabled(PVR_ID):
         _mark_restart(True)
+        had_channels = xbmc.getCondVisibility('PVR.HasTVChannels')
         kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR_ID, 'enabled': False})
-        xbmc.sleep(1500)
+        _wait_tv_stopped(had_channels)
     kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR_ID, 'enabled': True})
     _mark_restart(False)
+    kodi.HOME.setProperty(TV_STARTED, '%d' % time.time())     # le service vérifie que les chaînes arrivent
     kodi.log('IPTV Simple configuré : %s' % target)
     return True
+
+
+TV_STARTED = 'raketa.tv.started'       # heure de la dernière relance d'IPTV Simple (à vérifier)
+TV_AGAIN = 'raketa.tv.again'           # heure de la seconde relance, quand la TV est restée vide
+TV_STOP_WAIT = 20                      # s laissées à Kodi pour arrêter la TV avant de la rallumer
+TV_START_WAIT = 90                     # s laissées à la TV pour montrer ses chaînes
+
+
+def _wait_tv_stopped(had_channels):
+    """Kodi arrête la TV en tâche de fond. Rallumée avant la fin de l'arrêt, elle reste vide jusqu'au
+    prochain démarrage : on attend que ses chaînes aient vraiment disparu (1,5 s au moins)."""
+    monitor = kodi.monitor()
+    for step in range(TV_STOP_WAIT * 2):
+        if monitor.waitForAbort(0.5):
+            return
+        if step >= 2 and (not had_channels or not xbmc.getCondVisibility('PVR.HasTVChannels')):
+            return
+
+
+def check_tv_started(now=None):
+    """Service : la TV relancée a-t-elle ses chaînes ? Sinon, une seconde relance (une par 30 min)."""
+    started = kodi.HOME.getProperty(TV_STARTED)
+    if not started:
+        return False
+    now = time.time() if now is None else now
+    if xbmc.getCondVisibility('PVR.HasTVChannels'):
+        kodi.HOME.clearProperty(TV_STARTED)
+        from . import tvfav
+        tvfav._reload_home_row()         # la rangée TV de l'accueil suit la nouvelle liste
+        return False
+    if now - float(started) < TV_START_WAIT or xbmc.getCondVisibility('Player.HasMedia') or _scan_running():
+        return False
+    kodi.HOME.clearProperty(TV_STARTED)
+    again = kodi.HOME.getProperty(TV_AGAIN)
+    if (again and now - float(again) < 1800) or not has_channels() or not kodi.addon_enabled(PVR_ID) \
+            or pvr_has_own_list() or instance_switched_off():
+        return False
+    kodi.HOME.setProperty(TV_AGAIN, '%d' % now)
+    kodi.log('TV toujours vide %d s après sa relance : relancée une seconde fois' % (now - float(started)),
+             xbmc.LOGWARNING)
+    return configure_pvr(_paths()[0], current_guide())
 
 
 def _restart_mark():

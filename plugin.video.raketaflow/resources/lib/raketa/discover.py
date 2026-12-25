@@ -105,7 +105,7 @@ def channels(query):
         logo = channel.get('thumbnail') or ''
         out.append({'label': channel['label'], 'title': channel['label'], 'kind': 'channel',
                     'art': {'thumb': logo, 'icon': logo, 'landscape': logo},
-                    'path': catalog.plugin_url(a='tv', id=channel['channelid'])})
+                    'path': catalog.plugin_url(a='tv', id=channel['channelid'], n=channel['label'])})
     return out
 
 

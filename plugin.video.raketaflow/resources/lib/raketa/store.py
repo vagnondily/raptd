@@ -151,6 +151,35 @@ class ResumeStore(object):
                 break
         return out
 
+    def shows(self, anime=None, limit=30):
+        """Séries commencées, la plus récente d'abord : le dernier épisode lancé de chacune (même vu
+        jusqu'au bout : la suite reste à voir). anime : True animés seulement, False sans eux."""
+        latest, taken_off = {}, {}
+        for entry in self._all().values():
+            tmdb = str(entry.get('tmdb') or '')
+            if entry.get('kind') != 'episode' or not tmdb.isdigit() or not entry.get('show'):
+                continue
+            if not (entry.get('position') or entry.get('watched') or entry.get('play_url')):
+                continue
+            taken_off[tmdb] = max(taken_off.get(tmdb, 0), entry.get('shelf_off') or 0)
+            if tmdb not in latest or entry.get('updated', 0) > latest[tmdb].get('updated', 0):
+                latest[tmdb] = entry
+        out = [e for t, e in latest.items() if e.get('updated', 0) > taken_off[t]
+               and (anime is None or bool(e.get('anime')) == anime)]
+        out.sort(key=lambda e: e.get('updated', 0), reverse=True)
+        return out[:limit]
+
+    def take_show_off(self, tmdb):
+        """Retire une série de « Mes séries en cours » sans oublier où l'on en est : elle y revient au
+        prochain épisode lancé."""
+        now = int(time.time())
+        with locked(self.path):
+            data = self._all()
+            for entry in data.values():
+                if entry.get('kind') == 'episode' and str(entry.get('tmdb') or '') == str(tmdb):
+                    entry['shelf_off'] = now
+            _write(self.path, data)
+
 
 class Cache(object):
     """Cache disque des listes (accueil plus rapide sur une petite box)."""

@@ -154,6 +154,28 @@ def country_of(channel):
     return channel.get('country') or country_from_group(attrs.get('group-title'))
 
 
+def distinct_names(channels, favourites=(), lang='fr'):
+    """Deux chaînes du même nom dans deux pays (TVM de Madagascar et de Malte) : la première, ou celle
+    d'un pays favori, garde le nom ; l'autre reçoit son pays (« TVM · Malte »). Favoris, chaînes masquées
+    et test d'une chaîne se font par nom : sans ça, l'une était prise pour l'autre."""
+    from . import iptv
+    favourites = [c.strip().lower() for c in favourites if c and c.strip()]
+    owners = {}
+    for channel in channels:
+        name, country = iptv.channel_key(channel.get('name')), country_of(channel)
+        if name and (name not in owners or (country in favourites and owners[name] not in favourites)):
+            owners[name] = country
+    out = []
+    for channel in channels:
+        country = country_of(channel)
+        owner = owners.get(iptv.channel_key(channel.get('name')))
+        if country and owner and country != owner:
+            place = COUNTRY_NAMES.get(country) if lang == 'fr' else ''
+            channel = dict(channel, name='%s · %s' % (channel['name'], place or country.upper()))
+        out.append(channel)
+    return out
+
+
 def source_country(url):
     """countries/mg.m3u d'iptv-org -> « mg » (les chaînes de la liste viennent de ce pays)."""
     match = _SOURCE_COUNTRY.search(url or '')

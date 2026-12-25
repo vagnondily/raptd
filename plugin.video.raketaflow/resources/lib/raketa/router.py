@@ -41,13 +41,16 @@ def _title_menu(entry):
         title = '%s S%02dE%02d' % (title, int(entry.get('season') or 0), int(entry.get('episode') or 0))
     common = dict(k=kind, id=entry.get('tmdb') or '', t=title or entry.get('label', ''),
                   y=entry.get('year') or '', u=entry['path'])
-    menu = [(T(32436), 'RunPlugin(%s)' % plugin_url(a='queue_add', **common)),
+    page = titlepage.page_path(dict(entry, kind='show', title=entry.get('tvshowtitle'), path='')) \
+        if kind == 'episode' and entry.get('tvshowtitle') else ''
+    menu = [(T(33487), 'RunPlugin(%s)' % page)] if page else []
+    menu += [(T(32436), 'RunPlugin(%s)' % plugin_url(a='queue_add', **common)),
             (T(32437), 'RunPlugin(%s)' % plugin_url(a='list_add', **common))]
     if kind == 'movie' and str(entry.get('tmdb') or '').isdigit():
         menu.append((T(32373), 'RunPlugin(%s)' % plugin_url(a='saga', id=entry['tmdb'], t=common['t'])))
     from . import profiles
     if profiles.is_kids():
-        return menu[:1]                     # profil Enfants : « À regarder après » seulement
+        return menu[:2 if page else 1]      # profil Enfants : la page et « À regarder après » seulement
     if kind in ('movie', 'episode') and kodi.setting_bool('dl_enabled', True):
         menu.append((T(33060), 'RunPlugin(%s)' % plugin_url(a='dl_add', u=entry['path'])))
     return menu
@@ -273,8 +276,9 @@ def list_anime_genres(handle, widget):
 
 
 def list_continue(handle, widget):
-    from . import downloads, instant
+    from . import downloads, instant, marks
     entries = []
+    kept = marks.saved_keys()
     cache = player.source_cache()
     offline = set(e['key'] for e in downloads.store().all() if e.get('state') == downloads.DONE)
     for entry in player.resume_store().in_progress():
@@ -292,15 +296,53 @@ def list_continue(handle, widget):
                          # numéro TMDB, pas « Dark S01E02 S00E00 » sans numéro.
                          'tmdb': entry.get('tmdb'), 'tvshowtitle': entry.get('show'),
                          'season': entry.get('season'), 'episode': entry.get('episode')}
-        item = _listitem(listing_entry, (entry.get('position', 0), entry.get('total', 0)), page=False)
+        tmdb = str(entry.get('tmdb') or '')
+        saved = ('movie' if entry.get('kind') == 'movie' else 'show', tmdb) in kept
+        item = _listitem(listing_entry, (entry.get('position', 0), entry.get('total', 0)), page=False,
+                         mark={'saved': True} if saved else None)
         if entry['key'] in offline and downloads.local_file(entry['key']):
-            item.setProperty('raketa.offline', 'true')    # badge « Téléchargé » : sur la box, même sans internet
+            item.setProperty('raketa.offline', 'true')    # pastille : sur la box, même sans internet
         elif instant.is_ready(entry, cache.stamp(entry['key'])):
-            item.setProperty('raketa.ready', 'true')      # badge « Prêt » : la lecture part tout de suite
+            item.setProperty('raketa.ready', 'true')      # pastille éclair : la lecture part tout de suite
         _put(handle, url, item, False)
         entries.append(listing_entry)
     player.publish_continue_flag(bool(entries))
     _end(handle, 'movies' if not widget else 'videos', widget)
+
+
+SHELF_WAIT = 6                # s : affiches manquantes, demandées ensemble à TMDB
+
+
+def list_shows(handle, which, widget):
+    """Rangée « Mes séries en cours » : une affiche par série commencée ; un clic ouvre sa page (saisons,
+    épisodes, Continuer), alors que « Continuer à regarder » lance tout de suite l'épisode."""
+    import threading
+    from . import marks, suggest
+    found = player.resume_store().shows(dict(player.SHOW_ROWS).get(which))
+    arts = {}
+
+    def look(tmdb):
+        arts[tmdb] = suggest.details_for('show', tmdb).get('art') or {}
+    workers = []
+    for entry in found:
+        workers.append(threading.Thread(target=look, args=(str(entry['tmdb']),)))
+        workers[-1].daemon = True
+        workers[-1].start()
+    deadline = time.time() + SHELF_WAIT
+    for worker in workers:
+        worker.join(max(0.05, deadline - time.time()))
+    known = marks.current() if found else {}
+    for entry in found:
+        tmdb, art = str(entry['tmdb']), entry.get('art') or {}
+        art = dict((k, art[k]) for k in ('poster', 'fanart') if art.get(k))
+        art.update((k, v) for k, v in (arts.get(tmdb) or {}).items() if v)
+        show = {'kind': 'show', 'tmdb': tmdb, 'title': entry['show'], 'label': entry['show'], 'art': art,
+                'anime': bool(entry.get('anime')), 'mediatype': 'tvshow', 'folder': True}
+        show['path'] = titlepage.seasons_path(show)
+        item = _listitem(show, mark=marks.lookup(known, show), list_name='')
+        item.addContextMenuItems([(T(33488), 'RunPlugin(%s)' % plugin_url(a='show_off', id=tmdb))] + _title_menu(show))
+        _add_item(handle, show, item, _opens_page() and not widget)
+    _end(handle, 'tvshows' if not widget else 'videos', widget)
 
 
 def list_downloads(handle, widget):
@@ -593,7 +635,7 @@ def list_tv_row(handle, widget):
         label = (u'\u2605 ' if star else '') + channel['label']
         entry = {'label': label, 'title': label, 'kind': 'channel', 'plot': now,
                  'art': {'thumb': logo, 'icon': logo, 'landscape': logo},
-                 'path': plugin_url(a='tv', id=channel['channelid'])}
+                 'path': plugin_url(a='tv', id=channel['channelid'], n=channel['label'])}
         item = _listitem(entry)
         item.setLabel2(now)
         item.setProperty(tvfav.NAME_PROPERTY, channel['label'])   # nom sans ★ pour « Favori TV »
@@ -602,8 +644,23 @@ def list_tv_row(handle, widget):
     _end(handle, 'videos', widget)
 
 
-def play_channel(channel_id):
-    """Chaîne trouvée par la recherche : lecture comme depuis la liste des chaînes."""
+def play_channel(channel_id, name=''):
+    """Chaîne de l'accueil ou de la recherche : lecture comme depuis la liste des chaînes. Kodi change
+    les numéros des chaînes quand la liste est relue : la chaîne est retrouvée par son nom."""
+    known = (kodi.jsonrpc('PVR.GetChannels', {'channelgroupid': 'alltv'}) or {}).get('channels') or []
+    if name and known:
+        same = [c['channelid'] for c in known if c.get('label') == name]
+        if same and str(channel_id) not in [str(c) for c in same]:
+            channel_id = same[0]
+        elif not same:
+            kodi.notify(T(33485) % name, ms=5000)       # retirée de la liste depuis
+            from . import tvfav
+            tvfav._reload_home_row()
+            return
+    elif name:
+        from . import iptvkodi
+        iptvkodi.tv_wait()                              # la TV se recharge : on le dit, puis on l'ouvre
+        return
     if str(channel_id).isdigit():
         kodi.jsonrpc('Player.Open', {'item': {'channelid': int(channel_id)}})
 
@@ -814,6 +871,8 @@ def _run(argv, handle, params):
         list_anime_genres(handle, widget)
     elif action == 'continue':
         list_continue(handle, widget)
+    elif action == 'shows':
+        list_shows(handle, params.get('f', 'shows'), widget)
     elif action == 'because':
         list_because(handle, params, widget)
     elif action == 'foryou':
@@ -850,7 +909,7 @@ def _run(argv, handle, params):
         else:
             open_page(params)
     elif action == 'tv':
-        play_channel(params.get('id', ''))
+        play_channel(params.get('id', ''), params.get('n', ''))
     elif action == 'tv_row':
         list_tv_row(handle, widget)
     elif action == 'tv_search':
@@ -971,6 +1030,9 @@ def _run(argv, handle, params):
         player.resume_store().remove(params.get('key', ''))
         player.bump_continue_row()
         xbmc.executebuiltin('Container.Refresh')
+    elif action == 'show_off':
+        player.resume_store().take_show_off(params.get('id', ''))
+        player.publish_shows()
     elif action == 'clear_cache':
         count = listing.cache().clear() + player.source_cache().clear()
         kodi.notify(T(32367) % count)

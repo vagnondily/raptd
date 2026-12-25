@@ -172,6 +172,30 @@ def publish_continue_flag(has_entries=None):
             xbmc.executebuiltin('Skin.SetBool(raketa_has_continue,%s)' % ('true' if has_entries else 'false'))
 
 
+# Rangées « Mes séries en cours » : (nom publié au skin, animés seulement / sans eux / toutes).
+SHOW_ROWS = (('shows', None), ('showstv', False), ('showsanime', True))
+
+
+def publish_shows():
+    """Accueil, Séries et Animés : « Mes séries en cours », où un clic ouvre la page de la série. Son
+    adresse ne change que si la rangée change (elle ne se recharge pas pour rien)."""
+    import zlib
+    from . import catalog
+    store_ = resume_store()
+    for name, anime in SHOW_ROWS:
+        entries = store_.shows(anime)
+        label = path = ''
+        if entries:
+            seen = [(e.get('tmdb'), e.get('season'), e.get('episode'), bool(e.get('watched'))) for e in entries]
+            label = T(33486 if anime else 32357)
+            path = catalog.plugin_url(a='shows', f=name, w=1, v='%x' % (zlib.crc32(repr(seen).encode('utf-8'))
+                                                                      & 0xffffffff))
+        for part, value in (('label', label), ('path', path)):
+            prop = 'raketa.%s.%s' % (name, part)
+            if kodi.HOME.getProperty(prop) != value:
+                kodi.HOME.setProperty(prop, value)
+
+
 CONTINUE_PENDING = 'raketa.rev.pending'
 
 
@@ -184,6 +208,10 @@ def bump_continue_row(defer_if_browsing=False):
     kodi.HOME.clearProperty(CONTINUE_PENDING)
     publish_continue_flag()
     kodi.HOME.setProperty('raketa.rev', str(int(time.time())))
+    try:
+        publish_shows()
+    except Exception as error:          # jamais bloquant pour « Continuer »
+        kodi.log('Séries en cours : %s' % error, xbmc.LOGWARNING)
     try:
         from . import marks
         marks.publish_revision()          # « Vu », avancement… sur les affiches des autres rangées

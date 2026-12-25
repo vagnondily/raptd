@@ -1,0 +1,156 @@
+# -*- coding: utf-8 -*-
+"""2.22 : rangée « Mes séries en cours » (un clic ouvre la page de la série) et pastilles sans texte."""
+import os
+import re
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(__file__))
+import test_sound_and_startup  # noqa: E402,F401  (modules de Kodi factices)
+del test_sound_and_startup
+
+from raketa import kodi, marks, player, profiles, router, store, suggest, titlepage  # noqa: E402
+
+ROOT = os.path.join(os.path.dirname(__file__), '..')
+SKIN = os.path.join(ROOT, 'skin.raketaflow')
+
+
+class _Home(dict):
+    def getProperty(self, name):
+        return self.get(name, '')
+
+    def setProperty(self, name, value):
+        self[name] = value
+
+    def clearProperty(self, name):
+        self.pop(name, None)
+
+
+class _Item(object):
+    def __init__(self, label='', *a, **k):
+        self.label, self.props, self.art, self.menu = label, {}, {}, []
+
+    def setProperty(self, name, value):
+        self.props[name] = value
+
+    def setArt(self, art):
+        self.art.update(art)
+
+    def addContextMenuItems(self, items, *a):
+        self.menu = items
+
+    def setLabel2(self, *a):
+        pass
+
+
+def _episode(resume, tmdb, show, season, episode, at, **extra):
+    key = 'ep:tmdb%s:%d:%d' % (tmdb, season, episode)
+    resume.update(key, kind='episode', tmdb=tmdb, show=show, season=season, episode=episode, play_url='plugin://x', **extra)
+    data = resume._all()
+    data[key]['updated'] = at
+    store._write(resume.path, data)
+
+
+@pytest.fixture
+def box(tmp_path, monkeypatch):
+    resume = store.ResumeStore(str(tmp_path / 'resume.json'))
+    home = _Home()
+    monkeypatch.setattr(kodi, 'HOME', home)
+    monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
+    monkeypatch.setattr(kodi, 'set_info', lambda *a, **k: None)
+    monkeypatch.setattr(player, 'resume_store', lambda: resume)
+    monkeypatch.setattr(marks, 'saved_keys', lambda: {('show', '2010')})
+    monkeypatch.setattr(marks, 'offline_keys', set)
+    monkeypatch.setattr(player, 'T', lambda n: '<%d>' % n)
+    monkeypatch.setattr(router, 'T', lambda n: 'S%d · É%d' if n == 33242 else '<%d>' % n)
+    _episode(resume, '2000', 'Orbite Noire', 1, 1, 100, watched=True)
+    _episode(resume, '2000', 'Orbite Noire', 1, 2, 200, watched=True)
+    _episode(resume, '2010', 'Lame de Brume', 2, 5, 300, position=60, total=1200, anime=True)
+    resume.update('movie:tmdb1:2020', kind='movie', tmdb='1', title='Film', position=60, total=100)
+    return resume, home
+
+
+def test_started_series_are_listed_once_even_when_the_last_episode_is_finished(box):
+    resume, _ = box
+    assert [(e['show'], e['episode']) for e in resume.shows()] == [('Lame de Brume', 5), ('Orbite Noire', 2)]
+    assert [e['show'] for e in resume.shows(anime=True)] == ['Lame de Brume']
+    assert [e['show'] for e in resume.shows(anime=False)] == ['Orbite Noire']
+
+
+def test_a_removed_series_comes_back_with_its_next_episode(box):
+    resume, _ = box
+    resume.take_show_off('2000')
+    assert [e['show'] for e in resume.shows()] == ['Lame de Brume']
+    assert resume.get('ep:tmdb2000:1:2')['watched'] is True          # on sait toujours où l'on en est
+    _episode(resume, '2000', 'Orbite Noire', 1, 3, 4102444800, position=5, total=900)
+    assert [e['show'] for e in resume.shows()] == ['Orbite Noire', 'Lame de Brume']
+
+
+def test_rows_are_published_and_their_address_changes_only_with_the_content(box):
+    resume, home = box
+    player.publish_shows()
+    paths = dict((n, home['raketa.%s.path' % n]) for n, _ in player.SHOW_ROWS)
+    assert all('a=shows' in p for p in paths.values()) and home['raketa.showsanime.label'] == '<33486>'
+    player.publish_shows()
+    assert home['raketa.shows.path'] == paths['shows']
+    resume.update('ep:tmdb2010:2:5', touch=False, position=600)                  # avancé : même rangée, pas de rechargement
+    player.publish_shows()
+    assert home['raketa.shows.path'] == paths['shows']
+    _episode(resume, '2010', 'Lame de Brume', 2, 6, 500, position=5, total=900, anime=True)
+    player.publish_shows()
+    assert home['raketa.shows.path'] != paths['shows'] and home['raketa.showstv.path'] == paths['showstv']
+    resume.take_show_off('2010')
+    player.publish_shows()
+    assert home['raketa.showsanime.path'] == ''                       # rangée vide : cachée
+
+
+def test_a_click_opens_the_page_of_the_series(box, monkeypatch):
+    put = []
+    monkeypatch.setattr(router.xbmcgui, 'ListItem', _Item, raising=False)
+    monkeypatch.setattr(router, '_put', lambda handle, url, item, folder=False: put.append((url, item, folder)))
+    monkeypatch.setattr(router, '_end', lambda *a, **k: None)
+    monkeypatch.setattr(profiles, 'is_kids', lambda: False)
+    monkeypatch.setattr(kodi, 'setting_bool', lambda key, default=False: default)
+    monkeypatch.setattr(suggest, 'details_for', lambda kind, tmdb: {'art': {'poster': 'http://i/%s.jpg' % tmdb}})
+    router.list_shows(1, 'shows', True)
+    assert [item.label for _, item, _ in put] == ['Lame de Brume', 'Orbite Noire']
+    url, item, folder = put[0]
+    assert item.props[titlepage.PAGE] == 'true' and 'id=2010' in item.props[titlepage.QUERY]
+    assert item.props['raketa.markline'] == 'S2 · É5' and item.art['poster'] == 'http://i/2010.jpg'
+    assert item.props['raketa.saved'] == 'true' and 'raketa.saved' not in put[1][1].props
+    assert 'a=browse' in url and 'an=1' in url and folder and 'IsPlayable' not in item.props
+    assert item.menu[0][0] == '<33488>' and 'a=show_off&id=2010' in item.menu[0][1]
+
+
+def test_an_episode_offers_the_page_of_its_series(monkeypatch):
+    monkeypatch.setattr(profiles, 'is_kids', lambda: True)
+    monkeypatch.setattr(router, 'T', lambda n: n)
+    menu = router._title_menu({'kind': 'episode', 'tmdb': '2000', 'tvshowtitle': 'Orbite Noire', 'season': 1,
+                               'episode': 2, 'title': 'x', 'path': 'plugin://x'})
+    assert menu[0][0] == 33487 and 'a=page&k=show&id=2000' in menu[0][1] and [m[0] for m in menu] == [33487, 32436]
+
+
+def _skin(name):
+    with open(os.path.join(SKIN, '1080i', name), encoding='utf-8') as handle:
+        return handle.read()
+
+
+def test_badges_are_icons_without_text():
+    text = _skin('Includes.xml')
+    names = set(re.findall(r'badges/([a-z]+)\.png', text))
+    assert names == {'seen', 'playing', 'ready', 'saved', 'offline', 'downloading'}
+    assert names == {f[:-4] for f in os.listdir(os.path.join(SKIN, 'media', 'badges'))}
+    for old in ('$LOCALIZE[31265]', '$LOCALIZE[31266]', '$LOCALIZE[31342]'):
+        assert old not in text                                        # « Prêt », « Téléchargé », « Vu »
+
+
+def test_every_special_row_of_the_skin_is_known_to_the_addon():
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import gen_sections
+    published = {'@' + name for name, _ in player.SHOW_ROWS}
+    assert published <= set(gen_sections.SPECIAL)
+    for sections in ([(k, r) for k, _, _, r in gen_sections.SECTIONS], gen_sections.KIDS_SECTIONS.items()):
+        for key, rows in sections:
+            assert len(rows) <= gen_sections.ROWS, key
+            assert all(p in gen_sections.SPECIAL for _, p, _ in rows if p.startswith('@'))

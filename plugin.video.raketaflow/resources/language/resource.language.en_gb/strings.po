@@ -3731,3 +3731,23 @@ msgstr ""
 msgctxt "#33483"
 msgid "Out on %s"
 msgstr ""
+
+msgctxt "#33484"
+msgid "No free channel from Madagascar works right now: the full list is used meanwhile."
+msgstr ""
+
+msgctxt "#33485"
+msgid "%s is no longer in your channel list."
+msgstr ""
+
+msgctxt "#33486"
+msgid "My anime in progress"
+msgstr ""
+
+msgctxt "#33487"
+msgid "Seasons and episodes"
+msgstr ""
+
+msgctxt "#33488"
+msgid "Remove from « My series in progress »"
+msgstr ""

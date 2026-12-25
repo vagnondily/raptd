@@ -500,7 +500,13 @@ class Service(object):
             kodi.log('Chaîne %s : pas de réponse, internet ne répond pas non plus' % name)
             kodi.notify(T(33422), ms=7000)
             return
-        if channel and iptvkodi.note_dead_here(channel):
+        if channel and not iptvkodi.sure_dead(result) and not iptvkodi.protected_channel(channel) \
+                and not iptvkodi.second_failure(channel):
+            # Pas de réponse à temps, une seule fois : la chaîne reste (serveur chargé, Wi-Fi faible…).
+            kodi.log('Chaîne %s : pas de réponse à temps, gardée (retirée si ça se répète)' % name)
+            if not shown:
+                kodi.notify(T(33413), ms=6000)
+        elif channel and iptvkodi.note_dead_here(channel):
             with _TV_LOCK:          # sa panne ne compte pas comme une TV abîmée
                 self.tv_failures = [(t, c) for t, c in list(self.tv_failures) if c != name]
             kodi.notify(T(33421) % name, ms=9000)
@@ -1300,6 +1306,7 @@ class Service(object):
         _boot(T(32938), started, 5)
         kodi.set_activity(T(32938))
         player.publish_continue_flag()
+        player.publish_shows()
         player.clear_next()
         player.clear_loading()
         _boot(T(33163), started, 15)
@@ -1454,6 +1461,7 @@ class Service(object):
                 try:
                     from . import iptvkodi
                     iptvkodi.reload_tv_if_due()        # nouvelle liste ou guide du jour : TV relue au repos
+                    iptvkodi.check_tv_started()        # relancée mais restée vide : une seconde relance
                 except Exception as error:
                     kodi.log('TV : %s' % error, xbmc.LOGWARNING)
                 language = _republish_on_language(language)

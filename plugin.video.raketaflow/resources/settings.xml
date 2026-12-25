@@ -87,6 +87,7 @@
   </category>
   <category label="32049">
     <setting id="iptv_raketa" type="enum" label="33182" lvalues="33183|33184|33212" default="0" />
+    <setting id="iptv_mg_empty" type="bool" label="33184" default="false" visible="false" />
     <setting type="action" label="32627" action="RunPlugin(plugin://plugin.video.raketaflow/?a=iptv_pick)" />
     <setting type="lsep" label="32151" />
     <setting id="iptv_on1" type="bool" label="32052" default="true" />

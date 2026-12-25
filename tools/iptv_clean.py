@@ -18,6 +18,7 @@ peut la publier tout de suite, sans tout retester (réglage « Retester la liste
 Usage : python3 tools/iptv_clean.py --out out [--workers 48] [--timeout 10] [--max 4000]
 """
 import argparse
+import calendar
 import csv
 import io
 import json
@@ -309,6 +310,32 @@ def build(config, patterns, reference, out, workers=48, timeout=10, limit=None, 
     return report
 
 
+MIN_SHARE = 0.6                       # part de la liste d'avant en dessous de laquelle on ne publie pas
+MIN_SHARE_DAYS = 3                    # … sauf si la liste publiée a déjà plus de 3 jours
+
+
+def previous_report(url=RAW + 'report.json'):
+    """Rapport de la liste publiée ({} si aucune)."""
+    try:
+        return json.loads(iptv.load_playlist(url, timeout=30))
+    except Exception:
+        return {}
+
+
+def too_small(report, before, today=None):
+    """Nuit ratée (sources en panne, réseau de GitHub coupé) : la liste a perdu presque la moitié de ses
+    chaînes d'un coup. Celle d'avant reste publiée ; après 3 jours, la nouvelle passe quand même."""
+    count = int(((before or {}).get('stats') or {}).get('kept') or 0)
+    if report['stats']['kept'] >= MIN_SHARE * count:
+        return False
+    try:
+        day = calendar.timegm(time.strptime(before.get('date') or '', '%Y-%m-%d'))
+        now = calendar.timegm(time.strptime(today or report['date'], '%Y-%m-%d'))
+    except ValueError:
+        return False
+    return now - day < MIN_SHARE_DAYS * 86400
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--out', default='out')
@@ -323,6 +350,11 @@ def main(argv=None):
         config = json.load(handle)
     report = build(config, load_blocklist(args.blocklist), load_reference(args.reference), args.out,
                    workers=args.workers, timeout=args.timeout, limit=args.max)
+    before = previous_report()
+    if too_small(report, before):
+        print('Seulement %d chaînes (%d dans la liste publiée) : la liste publiée reste.'
+              % (report['stats']['kept'], before['stats']['kept']))
+        return 1
     return 0 if report['stats']['kept'] else 1
 
 

@@ -40,7 +40,8 @@ class _Box(object):
     """Box factice : réglages, fichiers en ligne, état de la TV et de la télécommande."""
 
     def __init__(self, tmp_path, monkeypatch, **settings):
-        self.settings = {'iptv_raketa': '0', 'iptv_favourite': 'mg'}     # valeurs de départ (settings.xml)
+        self.settings = {'iptv_raketa': '0', 'iptv_favourite': 'mg',      # valeurs de départ (settings.xml)
+                         'iptv_name1': 'Ma liste', 'iptv_url1': 'http://perso/liste.m3u'}
         self.settings.update(settings)
         self.online = {}
         self.home = _Home()

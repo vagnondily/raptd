@@ -243,8 +243,8 @@ def test_touch_grid_loads_the_chosen_catalogue():
     var = re.search(r'<variable name="TouchGridContent">(.*?)</variable>', text, re.S).group(1)
     for n in range(1, 17):
         cond = 'String.IsEqual(Container(5900).ListItem.Property(row),r%d) + ' % n
-        # 5 rangées spéciales, « Continuer », celles de l'extension (avec les marques), les autres
-        assert var.count(cond) == 8, n
+        # les rangées spéciales, « Continuer », celles de l'extension (avec les marques), les autres
+        assert var.count(cond) == 11, n
     # pas de chargement progressif dans la grille : une seule liste à la fois
     assert 'raketa.depth' not in var
     label = re.search(r'<variable name="PillLabel">(.*?)</variable>', text, re.S).group(1)

@@ -16,7 +16,7 @@ import re
 import time
 import xml.etree.ElementTree as ET
 
-_TIME = re.compile(r'^\s*(\d{14})\s*([+-]\d{4})?')
+_TIME = re.compile(r'^\s*(\d{12})(\d{2})?\d*\s*([+-]\d{4})?')      # secondes parfois absentes
 _SPACES = re.compile(r'[^a-z0-9]+')
 
 
@@ -33,10 +33,10 @@ def parse_time(text):
     if not match:
         return None
     try:
-        stamp = calendar.timegm(time.strptime(match.group(1), '%Y%m%d%H%M%S'))
+        stamp = calendar.timegm(time.strptime(match.group(1) + (match.group(2) or '00'), '%Y%m%d%H%M%S'))
     except ValueError:
         return None
-    offset = match.group(2)
+    offset = match.group(3)
     if offset:
         sign = -1 if offset[0] == '-' else 1
         stamp -= sign * (int(offset[1:3]) * 3600 + int(offset[3:5]) * 60)

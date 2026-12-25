@@ -102,7 +102,7 @@ class _Monitor(object):
         return False
 
 
-def _watch_env(monkeypatch, result, removed=True, internet=True):
+def _watch_env(monkeypatch, result, removed=True, internet=True, again=True):
     from raketa import service
     seen = {'builtin': [], 'notes': [], 'dead': []}
     monkeypatch.setattr(service, 'OPEN_CHECK_AFTER', 0)
@@ -116,6 +116,7 @@ def _watch_env(monkeypatch, result, removed=True, internet=True):
     channel = {'name': 'RTL9 (720p)', 'url': 'https://cdn.example/rtl9/playlist.m3u8', 'attrs': {}}
     monkeypatch.setattr(iptvkodi, 'check_channel', lambda name, timeout=7: (channel, result))
     monkeypatch.setattr(iptvkodi, 'repair_modules', lambda: [])
+    monkeypatch.setattr(iptvkodi, 'second_failure', lambda c, *a: again)
     monkeypatch.setattr(iptvkodi, 'note_dead_here', lambda c: seen['dead'].append(c['name']) or removed)
     svc = service.Service.__new__(service.Service)
     svc.tv_failures = []
@@ -130,6 +131,27 @@ def test_a_channel_without_answer_is_stopped_early_and_removed(monkeypatch):
     assert seen['dead'] == ['RTL9 (720p)'] and seen['notes'] == ['<33421> RTL9 (720p)']
     assert svc.opening_channel is None and svc.channel_handled > 0
     assert svc.tv_failures == []                               # sa panne n'est pas une TV abîmée
+
+
+def test_a_single_timeout_does_not_remove_a_channel(monkeypatch):
+    svc, seen = _watch_env(monkeypatch, {'ok': False, 'error': 'timed out'}, again=False)
+    svc._watch_channel_open(5, 1)
+    assert seen['builtin'] == ['PlayerControl(Stop)'] and seen['dead'] == [] and seen['notes'] == ['<33413>']
+    svc, seen = _watch_env(monkeypatch, {'ok': False, 'error': '404'}, again=False)
+    svc._watch_channel_open(5, 1)
+    assert seen['dead'] == ['RTL9 (720p)']                    # n'existe plus : tout de suite
+
+
+def test_two_timeouts_ten_minutes_apart_count(tmp_path, monkeypatch):
+    monkeypatch.setattr(kodi, 'profile_path', lambda *parts: str(tmp_path / '_'.join(parts)))
+    channel = {'name': 'X', 'url': 'http://x/1'}
+    assert not iptvkodi.second_failure(channel, now=1000)
+    assert not iptvkodi.second_failure(channel, now=1100)     # essayée deux fois de suite : un seul échec
+    assert iptvkodi.second_failure(channel, now=1700)
+    assert not iptvkodi.second_failure(channel, now=1800)     # compteur remis à zéro
+    assert not iptvkodi.second_failure(channel, now=1800 + 4 * 86400)
+    assert iptvkodi.sure_dead({'error': '404'}) and iptvkodi.sure_dead({'error': 'pas une vidéo'})
+    assert not iptvkodi.sure_dead({'error': 'timed out'}) and not iptvkodi.sure_dead({'error': '503'})
 
 
 def test_a_favourite_channel_without_answer_is_kept_and_explained(monkeypatch):

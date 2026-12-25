@@ -85,8 +85,9 @@ def custom(k):
 # Rangées spéciales, remplies par l'extension (propriétés raketa.<nom>.label / .path) :
 # « @because » Parce que tu as regardé X, « @saga » La saga X, « @queue » À suivre,
 # « @downloads » Téléchargements (hors connexion), « @foryou » Sélection pour toi.
+# « @shows » Mes séries en cours (« @showstv » sans les animés, « @showsanime » animés seulement).
 SPECIAL = {'@because': 'because', '@saga': 'saga', '@queue': 'queue', '@downloads': 'downloads',
-           '@foryou': 'foryou'}
+           '@foryou': 'foryou', '@shows': 'shows', '@showstv': 'showstv', '@showsanime': 'showsanime'}
 LISTS = 6                 # rangées « Mes listes » (une par liste de lecture)
 FORYOU = 12               # rangées « Pour toi » (goûts analysés par l'extension : raketa/taste.py)
 
@@ -106,6 +107,7 @@ def listrow(k):
 SECTIONS = [
     ('home', L(31100), 'home', [
         (L(31120), P + 'a=continue&w=1', 'wide'),
+        ('@shows', '@shows', 'poster'),          # clic : la page de la série, pas l'épisode
         # Rubriques sorties du menu de gauche, en tuiles (voir EXPLORE)
         (L(31345), P + 'a=explore&w=1', 'wide'),
         ('@downloads', '@downloads', 'wide'),
@@ -142,6 +144,7 @@ SECTIONS = [
         (L(31129), row('movies_top'), 'poster'),
     ]),
     ('series', L(31102), 'series', [
+        ('@showstv', '@showstv', 'poster'),
         (L(31148), row('series_trending', '&max=10'), 'top'),
         (L(31131), row('series_genres'), 'wide'),
         (L(31239), row('trakt_shows_trending'), 'poster'),
@@ -155,11 +158,12 @@ SECTIONS = [
         (L(31257), row('series_action'), 'poster'),
         (L(31258), row('series_french'), 'poster'),
         (L(31259), row('series_mystery'), 'poster'),
-        (L(31127), row('series_popular'), 'poster'),
+        # (« Populaires » : déjà là avec « Populaires sur Trakt » ; 16 rangées au plus.)
         (L(31133), row('series_top'), 'poster'),
         (L(31130), row('series_news'), 'poster'),
     ]),
     ('anime', L(31103), 'anime', [
+        ('@showsanime', '@showsanime', 'poster'),
         (L(31346), row('anime_popular', '&max=10'), 'top'),
         (L(31131), P + 'a=anime_genres&w=1', 'wide'),
         (L(31241), row('trakt_anime_trending'), 'poster'),
@@ -220,6 +224,7 @@ KIDS = 'String.IsEqual(%s,1)' % 'Window(Home).Property(raketa.kids)'
 NOT_KIDS = 'String.IsEmpty(%s)' % 'Window(Home).Property(raketa.kids)'
 KIDS_SECTIONS = {
     'home': [(L(31120), P + 'a=continue&w=1', 'wide'),
+             ('@shows', '@shows', 'poster'),
              ('@queue', '@queue', 'poster'),
              ('@foryou', '@foryou', 'poster'),
              ('@because', '@because', 'poster'),

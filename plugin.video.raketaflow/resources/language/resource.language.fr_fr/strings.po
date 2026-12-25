@@ -3731,3 +3731,23 @@ msgstr "Demander une note Trakt après chaque vidéo"
 msgctxt "#33483"
 msgid "Out on %s"
 msgstr "Sort le %s"
+
+msgctxt "#33484"
+msgid "No free channel from Madagascar works right now: the full list is used meanwhile."
+msgstr "Aucune chaîne gratuite de Madagascar ne marche en ce moment : la liste complète est prise en attendant."
+
+msgctxt "#33485"
+msgid "%s is no longer in your channel list."
+msgstr "%s n’est plus dans ta liste de chaînes."
+
+msgctxt "#33486"
+msgid "My anime in progress"
+msgstr "Mes animés en cours"
+
+msgctxt "#33487"
+msgid "Seasons and episodes"
+msgstr "Saisons et épisodes"
+
+msgctxt "#33488"
+msgid "Remove from « My series in progress »"
+msgstr "Retirer de « Mes séries en cours »"

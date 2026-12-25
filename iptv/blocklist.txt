@@ -26,3 +26,44 @@ cine\s*\+
 \beurosport
 \bsky\s*(sport|sports|cinema|atlantic|max|showcase|one)
 \bsupersport
+\bdigi\s*sport
+\bziggo\s*sport
+\bpremier\s*sports?\b
+\bespn(?!8)
+\bfox\s*sports
+\bwillow
+\bnfl\s*(network|redzone)
+\bnba\s*tv
+\bnhl
+\bmlb\s*network
+# Cinéma et séries payants
+^osn
+\bhbo
+\bcinemax
+^starz
+^showtime
+\bsky\s*(arte|crime|documentaries|investigation|primafila|racing|serie|nature|uno|adventure|collection|comedy|krimi|witness|replay|f1|golf|tennis|mix)
+^axn
+^amc\s*(break|europe|living|series)
+^syfy
+^star\s*movies
+^zee\s*cinema
+^sony\s*max
+^canal\s*hollywood
+# Chaînes du câble et du satellite payant (les chaînes gratuites du même nom restent :
+# Asharq Discovery, Cartoon Network Arabic, National Geographic Abu Dhabi, « … by A&E » de Pluto TV)
+^a&e$
+^ae\.us
+^history$
+^history\.
+^history\s*2
+^discovery\s*(channel|science|turbo|family|kids)
+^investigation\s*discovery
+^national\s*geographic(?!.*abu)
+^paramount\s*network
+^disney\s*(channel|jr|junior|xd)
+^cartoon\s*network(?!\s*arabic)
+^boomerang
+^nick(elodeon|\s*jr)
+^canal\s*j\b
+^tlc
