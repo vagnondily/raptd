@@ -398,3 +398,21 @@ def test_only_an_empty_subtitle_may_be_missing(title, label, right):
 def test_a_short_title_is_not_a_numbered_film(wanted, label):
     work = crawler.Work('movie', wanted, year=2020)
     assert not crawler.pick_results(work, [_folder(label)])
+
+
+@pytest.mark.parametrize('end, told, runtime', [(42, 100, 45), (50, 100, 45), (21, 45, 23), (58, 120, 50)])
+def test_a_second_stop_at_the_same_place_is_the_real_end(monkeypatch, end, told, runtime):
+    now = time.time()
+    session = _Session(end * 60, told * 60)
+    session.info.update(kind='episode', runtime=runtime)
+    svc = _service(monkeypatch, session)
+    svc.ended(True)
+    assert not any(svc.saved) and svc.cuts.seen                    # 1re fois : peut-être une coupure
+    key = session.info.get('key') or session.info.get('title', '')
+    assert svc.cuts.real_end(key, end * 60 + 3, told * 60, runtime, now)
+    assert not svc.cuts.real_end(key, end * 60 + 3, end * 60 + 90, runtime, now)      # durée normale : coupure
+    assert not svc.cuts.real_end(key, 600, told * 60, runtime, now)
+    svc.session, svc.saved[:] = session, []
+    session.stop.clear()
+    svc.ended(True)
+    assert svc.saved == [True]

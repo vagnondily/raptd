@@ -146,6 +146,15 @@ class Cuts(object):
     def __init__(self):
         self.seen = {}
 
+    def real_end(self, key, position, total, runtime, now):
+        """Arrêtée deux fois au même endroit, vers la durée connue, alors que l'hébergeur annonce bien
+        plus long : c'est la vraie fin, pas une coupure (la durée de TMDB est celle d'un épisode type)."""
+        expected = float(runtime or 0) * 60
+        if not expected or total <= expected * 1.25 or position < expected * 0.85:
+            return False
+        return any(now - at < self.WINDOW and abs(where - position) <= self.SAME
+                   for at, where in self.seen.get(key, []))
+
     def decide(self, key, position, now):
         """'again' (même source), 'other' (une autre d'abord) ou 'stop'."""
         past = [(at, where) for at, where in self.seen.get(key, []) if now - at < self.WINDOW]

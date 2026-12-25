@@ -401,8 +401,14 @@ class Service(object):
         kodi.log('Fin de lecture : %s à %d/%d s%s%s' % (
             'erreur' if error else 'fin' if finished else 'arrêt', session.position, session.total,
             ', saut vers %d s' % jump if jump is not None else '', ', réseau figé' if stalled else ''))
-        if stuck or stall.interrupted(finished, error, session.position, session.total, stalled,
-                                      session.info.get('runtime') or 0):
+        runtime = session.info.get('runtime') or 0
+        cut = stuck or stall.interrupted(finished, error, session.position, session.total, stalled, runtime)
+        if cut and finished and not stuck and not stalled and self.cuts.real_end(
+                session.info.get('key') or session.info.get('title', ''), session.position, session.total,
+                runtime, time.time()):
+            kodi.log('Encore arrêtée au même endroit : durée annoncée fausse, c\'est la vraie fin')
+            cut = False
+        if cut:
             # Coupure (pas la vraie fin, pas Retour) : position gardée, pas « vu », et la même vidéo
             # repart au même endroit.
             kodi.log('Lecture coupée à %ds/%ds%s' % (session.position, session.total,

@@ -282,7 +282,7 @@ def list_row(handle, row_id, widget, limit=''):
 PLATFORM_PAGES = 3           # pages Trakt par rangée de plateforme (30 à 60 titres)
 
 
-PLATFORM_PATIENCE = 5        # s : au-delà, la liste n'est pas vide ou supprimée, c'est Trakt qui ne répond pas
+PLATFORM_PATIENCE = 15       # s pour les trois listes possibles d'une rangée (place d'attente de vStream comprise)
 
 
 def list_platform(handle, params, widget):
@@ -297,13 +297,13 @@ def list_platform(handle, params, widget):
     entry = providers.platform(key)
     anime = bool(entry and entry[4])
     entries, path, next_page = [], '', None
+    begin = time.time()
     for info in platlists.for_kind(key, platlists.lists_of(key), kind):
         path = vstream.url(site='cTrakt', function='getTrakt', siteUrl=providers.trakt_items_path(info, kind),
                            sCat='2' if kind == 'show' else '1')
-        begin = time.time()
         entries, _, next_page = listing.fetch_pages(path, PLATFORM_PAGES if widget else 1, True, anime)
         if entries or time.time() - begin > PLATFORM_PATIENCE:
-            break                    # (Trakt ne répond pas : inutile d'essayer deux autres listes)
+            break                    # (Trakt ne répond pas : inutile d'attendre encore)
     if entries and not widget:
         # Tuile « Plus… » de la rangée : la même liste, mais en entier (défilement continu).
         list_path(handle, path, False, {'an': '1' if anime else '', 'pages': PLATFORM_PAGES})

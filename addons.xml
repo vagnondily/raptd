@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <addons>
-<addon id="skin.raketaflow" name="Raketa Flow" version="2.24.2" provider-name="Raketa Flow">
+<addon id="skin.raketaflow" name="Raketa Flow" version="2.24.3" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
     <!-- Version minimale basse, jamais celle de la version publiée : pendant une mise à jour, Kodi
@@ -13,7 +13,8 @@
     <res width="1920" height="1080" aspect="16:9" default="true" folder="1080i" />
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.24.2 : corrections de l'extension (recherche des liens, listes Trakt).
+    <news>2.24.3 : corrections de l'extension.
+2.24.2 : corrections de l'extension (recherche des liens, listes Trakt).
 2.24.1 :
 • Page d'un titre : le bouton « Fermer » ferme la page (il ouvrait « Choisir une image »).
 2.24.0 : plateformes en premier dans « Mes listes » et en 4e rangée de l'accueil ; Retour remonte page par page ; page d'un titre sans saisons du titre d'avant ; boutons ±10 s exacts ; vrais boutons dans le menu du guide TV ; jeu de polices pour le chinois, le japonais, l'arabe et l'hébreu.
@@ -35,7 +36,7 @@
     </assets>
   </extension>
 </addon>
-<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.24.2" provider-name="Raketa Flow">
+<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.24.3" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
     <!-- a4kSubtitles lu sans sa fenêtre (son API) : il a besoin de requests sur le chemin de Raketa Flow -->
@@ -58,7 +59,8 @@
     </menu>
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.24.2 : films dont le site n'écrit pas le sous-titre de nouveau trouvés (« Rogue One », « Dune »), animés plus rapides à lancer, listes Trakt supprimées qui ne bloquent plus les autres. Détail : docs/AUDIT-2.24.2.md.
+    <news>2.24.3 : épisode dont l'hébergeur annonce une durée fausse (marqué vu, épisode suivant proposé), rangées de plateformes sur une box occupée.
+2.24.2 : films dont le site n'écrit pas le sous-titre de nouveau trouvés (« Rogue One », « Dune »), animés plus rapides à lancer, listes Trakt supprimées qui ne bloquent plus les autres. Détail : docs/AUDIT-2.24.2.md.
 2.24.1 :
 • Un film ou un épisode dont le lien lâche dans les dernières minutes repart au même endroit (il était noté « vu »).
 • Animés : la version française est cherchée aussi chez les sites de séries, avant de se contenter d'une version sous-titrée.

@@ -28,9 +28,22 @@ trouvé des défauts apparus avec la 2.24.1, tous corrigés ici. Tests : `tests/
 
 ## Vérifications
 
-- 1489 tests automatiques. Les scripts des deux relecteurs, rejoués sur la version corrigée, donnent partout un résultat
+- 1489 tests automatiques (1493 pour la 2.24.3). Les scripts des deux relecteurs, rejoués sur la version corrigée, donnent partout un résultat
   au moins aussi bon que la 2.24.0.
 - Kodi 21 sur PC, avec des services simulés : « Mes listes », page d'une plateforme puis Retour, lecture d'un épisode, question
   « épisode suivant » et passage au suivant, sans erreur dans le journal. Les autres corrections ont leur test automatique, sans
   essai à l'écran.
 - Rien de cela n'a été essayé sur une vraie box, un téléphone ou une TV LG, ni avec le vrai Trakt.
+
+## 2.24.3 : dernière relecture
+
+La relecture de la 2.24.2 a trouvé deux corrections incomplètes, terminées dans la 2.24.3 :
+
+- **Durée annoncée fausse** : l'épisode devait finir à 5 % près de la durée connue. Maintenant, s'il s'arrête deux fois au même
+  endroit, vers cette durée, c'est sa vraie fin : il est « vu » et l'épisode suivant est proposé. La première fois, il repart
+  encore une fois, car ce peut être une vraie coupure.
+- **Rangée de plateforme vide sur une box occupée** : l'attente d'une place de vStream ne compte plus comme une panne de Trakt.
+
+**Limite gardée exprès** : si un site n'écrit que « Vaiana » pour « Vaiana : La Légende du bout du monde » et ne donne pas
+l'année, ce résultat est refusé. Sans cela, le premier « Avatar » pouvait être lancé à la place du troisième. Dès que le site
+donne l'année, le film est trouvé.
