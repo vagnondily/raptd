@@ -575,8 +575,9 @@ def _complete_details(work_info):
     """Titre lancé sans image ni résumé (liste Trakt, vStream…) : la fiche TMDB complète l'écran de
     recherche dès qu'elle arrive, sans retarder la recherche des liens."""
     art = work_info.get('art') or {}
-    if (art.get('fanart') or art.get('landscape')) and work_info.get('plot'):
-        return
+    complete = (art.get('fanart') or art.get('landscape')) and work_info.get('plot')
+    if complete and work_info.get('runtime'):
+        return              # (la durée manque presque toujours : sans elle, un faux lien n'était jamais repéré)
     tmdb = str(work_info.get('tmdb') or '')
     if not tmdb.isdigit():
         return
@@ -590,13 +591,15 @@ def _complete_details(work_info):
             return
         if not found:
             return
+        if found.get('runtime') and not work_info.get('runtime'):
+            work_info['runtime'] = int(found['runtime'])       # minutes : la vidéo est-elle la bonne ?
+        if complete:
+            return                          # le reste vient déjà de l'affiche choisie
         merged = dict(found.get('art') or {})
         merged.update(dict((k, v) for k, v in (work_info.get('art') or {}).items() if v))
         work_info['art'] = merged
         work_info['plot'] = work_info.get('plot') or found.get('plot', '')
         work_info['genres'] = work_info.get('genres') or ' / '.join(found.get('genres') or [])
-        if found.get('runtime') and not work_info.get('runtime'):
-            work_info['runtime'] = int(found['runtime'])       # minutes : la vidéo est-elle la bonne ?
         if not work_info.get('meta'):
             work_info['meta'] = details.meta_line(found.get('year'), ' / '.join(found.get('genres') or []),
                                                   found.get('runtime') if work_info.get('kind') != 'episode' else 0,
@@ -638,8 +641,8 @@ def _find_imdb(work_info):
 def _same_work(url, work_info):
     params = dict(parse_qsl(urlsplit(url).query))
     return (str(params.get('id') or '') == str(work_info.get('tmdb') or '')
-            and str(params.get('s') or '') == str(work_info.get('season') or '')
-            and str(params.get('e') or '') == str(work_info.get('episode') or ''))
+            and str(params.get('s') or '') == str(_num(work_info.get('season')))
+            and str(params.get('e') or '') == str(_num(work_info.get('episode'))))
 
 
 # --- Démarrage d'une source ----------------------------------------------------------------
@@ -1221,17 +1224,25 @@ def _ask_resume(position, total, work_info):
 
 # --- Recherche des sources ----------------------------------------------------------------
 
+def _num(value):
+    """Numéro pour une adresse : 0 reste 0 (saison des spéciaux), rien reste vide."""
+    return '' if value is None else value
+
+
 def work_from_params(params):
     kind = 'episode' if params.get('k') == 'episode' else 'movie'
     work = crawler.Work(kind, params.get('t', ''), year=params.get('y'), season=params.get('s'),
-                        episode=params.get('e'), tmdb=params.get('id'))
+                        episode=params.get('e'), tmdb=params.get('id'), anime=params.get('an') == '1')
+    if kind == 'episode' and work.season is None and work.episode is not None:
+        # Spécial (saison 0) gardé avant la 2.24 : sa saison manquait dans l'adresse, plus rien n'était trouvé.
+        work.season = 0
     key = store.work_key(kind, work.title, work.year, work.tmdb, work.season, work.episode)
     info = {
         'key': key, 'kind': kind, 'title': work.title, 'year': work.year, 'tmdb': work.tmdb,
         'show': work.title if kind == 'episode' else '', 'season': work.season, 'episode': work.episode,
         'anime': params.get('an') == '1',
         'play_url': catalog.plugin_url(a='play', k=kind, id=work.tmdb, t=work.title, y=work.year or '',
-                                       s=work.season or '', e=work.episode or '', an=params.get('an', '')),
+                                       s=_num(work.season), e=_num(work.episode), an=params.get('an', '')),
         'show_key': store.work_key('movie', work.title, None, work.tmdb) if kind == 'episode' else '',
     }
     if kind == 'episode':
@@ -2401,18 +2412,38 @@ def _open_vstream_search(work):
     xbmc.executebuiltin('ActivateWindow(Videos,"%s",return)' % vstream.search_url(work.title, cat))
 
 
+def _tell_not_started(work_info, outcome):
+    """Source choisie à la main qui ne démarre pas : dit pourquoi. True si une autre peut être essayée."""
+    clear_loading()
+    if outcome.get('cancelled'):
+        return False                        # Retour : l'utilisateur a renoncé
+    if outcome.get('offline'):
+        _tell_offline(work_info)
+        return False
+    if outcome.get('stuck'):
+        kodi.notify(T(33418), ms=7000)
+        return False
+    kodi.notify(T(32311), ms=5000)
+    return True
+
+
 def offer_manual(work, ranked, work_info, resume_at=0):
     """Liste des sources trouvées (ou recherche vStream) quand l'automatique ne suffit pas."""
-    if ranked:
+    while ranked:
         labels = []
         for cand in ranked[:40]:
             flag = '  [COLOR FFFF5A5A]%s[/COLOR]' % T(32315) if cand.get('alive') == linkcheck.DEAD else ''
             labels.append('%s  —  %s%s' % (sources.describe(cand), cand.get('label', ''), flag))
         choice = xbmcgui.Dialog().select(T(32316), labels)
-        if choice >= 0:
-            work_info['chosen'] = True
-            play_candidates(None, [ranked[choice]], work_info, resume_at)
-        return
+        if choice < 0:
+            return
+        work_info['chosen'] = True
+        outcome = {}
+        if play_candidates(None, [ranked[choice]], work_info, resume_at, report=outcome) \
+                or not _tell_not_started(work_info, outcome):
+            return
+        # Lien mort : on le dit et la liste revient, avec ce lien marqué (avant : plus rien à l'écran).
+        ranked[choice]['alive'] = linkcheck.DEAD
     # Rien trouvé du tout : relancer la recherche globale de vStream referait le même travail
     # (long sur une petite box) pour afficher « Aucun élément ». On laisse choisir.
     choice = xbmcgui.Dialog().select(T(32464) % work_info.get('title', work.title),
@@ -2423,7 +2454,7 @@ def offer_manual(work, ranked, work_info, resume_at=0):
         _open_vstream_search(work)
 
 
-def play_folder_sources(handle, hosters, context_label, work_info):
+def play_folder_sources(handle, hosters, context_label, work_info, report=None):
     """Un dossier vStream ne contient que des liens : on lance directement le meilleur."""
     ranked, _ = sources.rank([dict(h, order=i) for i, h in enumerate(hosters)], prefs_from_settings())
     if not ranked:
@@ -2431,7 +2462,7 @@ def play_folder_sources(handle, hosters, context_label, work_info):
     if kodi.setting_bool('check_links', True):
         linkcheck.check_all(ranked[:CHECK_TOP], budget=4.0, online=lambda: not _offline())
         ranked, _ = linkcheck.reorder(ranked)
-    return play_candidates(None, ranked, work_info, 0)
+    return play_candidates(None, ranked, work_info, 0, report=report)
 
 
 # --- Épisode suivant (préparé par le service) ------------------------------------------------
@@ -2973,7 +3004,13 @@ def _play_behind(params, auto=False, player=None, sleep=None, go=False):
             return
         if outcome.get('cancelled'):
             return                             # Retour : rien n'a échoué, le lien reste retenu
-        _forget_instant(key, instant)
+        if outcome.get('offline') or outcome.get('stuck'):
+            # Box sans internet, ou Kodi occupé : rien ne dit que le lien est mort. Il reste retenu (il était
+            # oublié ici, et retiré de toutes les box reliées s'il venait du partage).
+            _tell_not_started(work_info, outcome)
+            return
+        if not outcome.get('slow'):
+            _forget_instant(key, instant)
         play_work(-1, params, resume_at=resume_at)   # lien mémorisé mort : recherche normale, sans reposer la question
         return
     outcome = {}
@@ -3350,7 +3387,7 @@ def change_source():
             return
     options = source_choices(ranked[:40], torrent_list, current)
     if not [o for o in options if o[1] != 'bad']:
-        kodi.notify(T(32317))
+        kodi.notify(T(33399), ms=5000)
         return
     choice = xbmcgui.Dialog().select(T(32316), [label for label, _, _ in options])
     if choice < 0:
@@ -3376,7 +3413,10 @@ def change_source():
         _play_torrents(None, [chosen] + rest[:TORRENT_TRIES - 1], work_info, position)
         return
     set_loading(work_info, T(32301))
-    play_candidates(None, [chosen] + [c for c in ranked if c is not chosen], work_info, position, stop_first=True)
+    outcome = {}
+    if not play_candidates(None, [chosen] + [c for c in ranked if c is not chosen], work_info, position,
+                           stop_first=True, report=outcome):
+        _tell_not_started(work_info, outcome)       # (avant : la vidéo s'arrêtait sans un mot)
 
 
 def _sources_behind(work, work_info, info, player=None):
@@ -3453,7 +3493,7 @@ def report_bad(work_info, info, current, ranked, torrent_list, position):
     if other_torrents:
         _stop_current()
         return _play_torrents(None, other_torrents[:TORRENT_TRIES], work_info, position)
-    kodi.notify(T(32317))
+    kodi.notify(T(33399), ms=5000)          # (aucune recherche vStream ne s'ouvre ici)
     return False
 
 

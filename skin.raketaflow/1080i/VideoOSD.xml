@@ -373,7 +373,9 @@
         <!-- Vidéo -->
         <item>
           <label>$LOCALIZE[31048]</label><icon>icons/back10.png</icon>
-          <onclick>Seek(-10)</onclick>
+          <!-- (StepBack / StepForward : plusieurs appuis rapides s'additionnent, comme sur la barre ;
+               « Seek(10) » perdait les appuis faits pendant que l'image se recharge) -->
+          <onclick>Action(StepBack)</onclick>
           <visible>!VideoPlayer.Content(livetv)</visible>
         </item>
         <!-- TV -->
@@ -388,7 +390,7 @@
         </item>
         <item>
           <label>$LOCALIZE[31050]</label><icon>icons/fwd10.png</icon>
-          <onclick>Seek(10)</onclick>
+          <onclick>Action(StepForward)</onclick>
           <visible>!VideoPlayer.Content(livetv)</visible>
         </item>
         <item>
@@ -435,7 +437,8 @@
         <item>
           <label>$LOCALIZE[31073]</label><icon>icons/speed.png</icon>
           <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=speed)</onclick>
-          <visible>!VideoPlayer.Content(livetv)</visible>
+          <!-- Kodi ne change la vitesse que si « Synchroniser la lecture avec l'affichage » est allumé -->
+          <visible>!VideoPlayer.Content(livetv) + Player.TempoEnabled</visible>
         </item>
         <item>
           <label>$LOCALIZE[31074]</label><icon>icons/source.png</icon>

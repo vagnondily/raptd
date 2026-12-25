@@ -173,10 +173,27 @@ class Service(object):
             self.opening_channel = None
         self.open_token += 1
         if self.opening_channel:
+            self._drop_replaced()
             watcher = threading.Thread(target=self._watch_channel_open,
                                        args=(self.opening_channel, self.open_token))
             watcher.daemon = True
             watcher.start()
+
+    def _drop_replaced(self):
+        """Une chaîne s'ouvre par-dessus un film (rappel « Regarder », ou film gardé en fond) : Kodi n'annonce
+        aucun arrêt du film. Sa position est gardée, et la chaîne n'est plus suivie comme si c'était lui."""
+        with self.lock:
+            old, self.session = self.session, None
+        if not old:
+            return
+        old.stop.set()
+        self._close_dialogs()
+        self._save(old, False)
+        player.clear_next()
+        for name in (player.SOURCE_LABEL, player.SOURCE_CHECK):
+            kodi.HOME.clearProperty(name)
+        if kodi.HOME.getProperty(player.PLAYING_PROPERTY) == old.raw:
+            kodi.HOME.clearProperty(player.PLAYING_PROPERTY)
 
     def _still_opening(self, channel, token):
         return self.opening_channel == channel and self.open_token == token
@@ -241,6 +258,8 @@ class Service(object):
         except RuntimeError:
             self.playing_file = ''
         self.tv_channel = _current_channel() if xbmc.getCondVisibility('PVR.IsPlayingTV') else None
+        if self.tv_channel:
+            kodi.HOME.clearProperty(player.PLAYING_PROPERTY)     # la TV n'est jamais le film d'avant
         raw = kodi.HOME.getProperty(player.PLAYING_PROPERTY)
         front = threading.Thread(target=_bring_to_front, args=(bool(raw),))
         front.daemon = True
@@ -370,8 +389,13 @@ class Service(object):
             # Vraie lecture : plus de relance attendue. (Avant : 60 s. Arrêtée avant, la marque restait
             # 15 min et une vidéo lancée ensuite depuis les menus d'Elementum prenait ce titre.)
             kodi.HOME.clearProperty(player.ELEMENTUM_PENDING)
-        if jump is not None and (finished or error) and jump < session.total - stall.EARLY_END:
-            session.position = jump          # là où l'utilisateur voulait aller
+        if jump is not None and (finished or error):
+            if jump < session.total - stall.EARLY_END:
+                session.position = jump          # là où l'utilisateur voulait aller
+            elif finished and session.total:
+                # Avance jusqu'au bout (ou plus loin : +10 min près de la fin) : Kodi termine la vidéo,
+                # c'est sa vraie fin. Elle repartait à l'ancienne position, jamais « vue ».
+                session.position = min(jump, session.total)
         kodi.log('Fin de lecture : %s à %d/%d s%s%s' % (
             'erreur' if error else 'fin' if finished else 'arrêt', session.position, session.total,
             ', saut vers %d s' % jump if jump is not None else '', ', réseau figé' if stalled else ''))
@@ -952,7 +976,12 @@ class Service(object):
                 dialog.close()
                 self.upnext_dialog = None
                 return
+            if xbmc.getCondVisibility('Player.Paused'):
+                # En pause (ou box en veille) : le compte à rebours attend aussi.
+                dialog.deadline = time.time() + max(1, getattr(dialog, 'left', dialog.seconds))
+                return
             left = int(dialog.deadline - time.time())
+            dialog.left = left
             dialog.tick(left)
             if left <= 0:
                 dialog.close()

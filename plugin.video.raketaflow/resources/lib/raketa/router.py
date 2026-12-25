@@ -190,7 +190,14 @@ def list_path(handle, path, widget, params=None):
                  or params.get('n') or '')
         xbmcplugin.endOfDirectory(handle, succeeded=False, cacheToDisc=False)
         _leave_videos_root()
-        if not player.play_folder_sources(handle, hosters, title, {'title': title, 'kind': 'video'}):
+        outcome = {}
+        folder_info = {'title': title, 'kind': 'video'}
+        if not player.play_folder_sources(handle, hosters, title, folder_info, report=outcome):
+            if outcome.get('cancelled'):
+                return                              # Retour pendant l'ouverture : rien ne s'ouvre à sa place
+            if outcome.get('offline') or outcome.get('stuck'):
+                player._tell_not_started(folder_info, outcome)
+                return
             kodi.notify(T(32343), ms=4000)
             xbmc.executebuiltin('ActivateWindow(Videos,"%s",return)' % path)
         return

@@ -206,7 +206,12 @@ def _wrong_episode(flat, season, episode, name=''):
         return (season, episode) not in episodes
     seasons = [int(a or b) for a, b in _SEASON.findall(flat)]
     if seasons:
-        return season not in seasons
+        if season not in seasons:
+            return True
+        # « Titre S2 - 08 » : la bonne saison, mais un autre épisode (au-delà de 100, numéro absolu).
+        numbers = _anime_numbers(name)
+        return bool(numbers and episode is not None and numbers[1] < 100
+                    and not numbers[0] <= episode <= numbers[1])
     numbers = _anime_numbers(name)
     if numbers is None or episode is None:
         return False

@@ -30,8 +30,9 @@ class Work(object):
         self.kind = kind                    # 'movie' ou 'episode'
         self.title = title
         self.year = int(year) if str(year or '').isdigit() else None
-        self.season = int(season) if str(season or '').isdigit() else None
-        self.episode = int(episode) if str(episode or '').isdigit() else None
+        # (0 compte : saison des épisodes spéciaux)
+        self.season = int(season) if str('' if season is None else season).isdigit() else None
+        self.episode = int(episode) if str('' if episode is None else episode).isdigit() else None
         self.tmdb = tmdb
         self.cat = cat
         self.anime = bool(anime)

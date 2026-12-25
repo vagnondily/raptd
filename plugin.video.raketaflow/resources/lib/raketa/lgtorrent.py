@@ -335,6 +335,8 @@ def due(state, version, now=None):
     mode = state.get('mode', '')
     if state.get('version') != version:
         return True                      # nouvelle version d'Elementum (ou jamais vérifié)
+    if mode == 'failed' and state.get('reason') in ('start', 'download', 'patch') and not state.get('again'):
+        return True                      # jugé avant la 2.24, peut-être en plein téléchargement : une fois de plus
     if mode == 'official':
         return False
     if mode == 'runtime':
@@ -345,6 +347,13 @@ def due(state, version, now=None):
 
 
 # --- Vérification -------------------------------------------------------------------------------
+
+def downloaded(arch):
+    """Programme d'Elementum entièrement reçu ? Il l'écrit directement à sa place (le fichier existe dès les
+    premiers octets de ses 45 Mo) et n'ajoute « version » qu'à la fin."""
+    folder = bin_dir(arch)
+    return all(os.path.isfile(os.path.join(folder, name)) for name in ('elementum', 'version'))
+
 
 def checking():
     """Vrai pendant une vérification (dans ce processus ou un autre : propriété de l'accueil)."""
@@ -384,22 +393,24 @@ def _check(should_stop, force, step):
     _enable()                            # endormi par Raketa ou éteint après un échec
     if mode == 'runtime':
         try:
-            if os.path.isfile(os.path.join(bin_dir(HARD), 'elementum')) and fetch_runtime() \
+            if downloaded(HARD) and fetch_runtime() \
                     and patch(bin_dir(HARD)):
                 kodi.log('Elementum TV LG : chargeur remis après une mise à jour d\'Elementum')
                 _restart(monitor)
         except Exception as error:
             kodi.log('Elementum TV LG : %s' % error, xbmc.LOGWARNING)
-    wait = START_WAIT if os.path.isfile(os.path.join(bin_dir(HARD if mode == 'runtime' else SOFT),
-                                                     'elementum')) else FIRST_WAIT
-    if _wait(_answers, wait, monitor, should_stop):
+    arch = HARD if mode == 'runtime' else SOFT
+    wait = START_WAIT if downloaded(arch) else FIRST_WAIT
+    if _wait(_answers, wait, monitor, should_stop) or (
+            wait == FIRST_WAIT and downloaded(arch) and _wait(_answers, START_WAIT, monitor, should_stop)):
         result = 'runtime' if mode == 'runtime' else 'official'
         return _done(result, version, now, '')
     if should_stop() or monitor.abortRequested():
         return mode
-    soft = os.path.join(bin_dir(SOFT), 'elementum')
-    if mode != 'runtime' and not os.path.isfile(soft) and get_platform() in ('Auto', '', SOFT):
-        # Programme jamais arrivé (réseau, GitHub) : rien à conclure, nouvel essai plus tard.
+    if mode != 'runtime' and not downloaded(SOFT) and get_platform() in ('Auto', '', SOFT):
+        # Programme pas (encore) arrivé, ou en cours de téléchargement sur une connexion lente : rien à
+        # conclure, nouvel essai plus tard. (Le relancer ici coupait son téléchargement, et Elementum était
+        # déclaré « ne démarre pas » puis éteint pour de bon.)
         kodi.log('Elementum TV LG : programme pas encore téléchargé, nouvel essai plus tard', xbmc.LOGWARNING)
         state.update({'mode': '', 'version': version, 'checked': now, 'reason': 'download'})
         save(state)
@@ -424,16 +435,25 @@ def _fallback(version, now, monitor, should_stop, step):
         return ''
     folder = bin_dir(HARD)
     binary = os.path.join(folder, 'elementum')
-    if get_platform() != HARD or not os.path.isfile(binary):
-        set_platform(HARD)
-        _restart(monitor)                  # Elementum télécharge son programme linux_armv7
-        if not _wait(lambda: os.path.isfile(binary) and hard_float(binary), FIRST_WAIT, monitor, should_stop):
+    if get_platform() != HARD or not downloaded(HARD):
+        if get_platform() != HARD:
+            set_platform(HARD)
+            _restart(monitor)              # Elementum télécharge son programme linux_armv7
+        if not _wait(lambda: downloaded(HARD) and hard_float(binary), FIRST_WAIT, monitor, should_stop):
             if should_stop() or monitor.abortRequested():
+                return ''
+            if not downloaded(HARD):
+                # Connexion lente : le téléchargement continue, la vérification reprendra plus tard.
+                kodi.log('Elementum TV LG : programme de secours pas encore téléchargé, nouvel essai plus tard',
+                         xbmc.LOGWARNING)
+                state = load()
+                state.update({'mode': '', 'version': version, 'checked': now, 'reason': 'download'})
+                save(state)
+                publish(state)
                 return ''
             set_platform('Auto')
             _restart(monitor)
-            return _done('failed', version, now, 'download')
-        monitor.waitForAbort(5)            # fin d'écriture du fichier
+            return _done('failed', version, now, 'binary')
     try:
         patch(folder)
     except Exception as error:
@@ -454,7 +474,7 @@ def _fallback(version, now, monitor, should_stop, step):
 def _done(mode, version, now, reason):
     previous = load()
     state = {'mode': mode, 'version': version, 'checked': now, 'reason': reason,
-             'fallback_on': previous.get('fallback_on', False)}
+             'fallback_on': previous.get('fallback_on', False), 'again': True}
     if mode in OK_MODES and not state['fallback_on']:
         # Première fois qu'Elementum marche sur la TV : « si vStream ne trouve rien » repasse en
         # automatique (perf l'avait coupé, et le réglage était caché : ce n'était pas un choix).
@@ -515,5 +535,6 @@ def manage():
         mode = check(force=True, step=lambda text: progress.update(50, T(33476), text))
     finally:
         progress.close()
-    dialog.ok(T(33476), {'official': T(33473), 'runtime': T(33474)}.get(mode, T(33475)))
+    text = {'official': 33473, 'runtime': 33474, 'failed': 33475}.get(mode)
+    dialog.ok(T(33476), T(text) if text else T(33513))       # pas fini de télécharger n'est pas « ne démarre pas »
     return mode
