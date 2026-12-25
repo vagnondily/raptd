@@ -216,12 +216,22 @@ def list_path(handle, path, widget, params=None):
         item.setArt({'icon': 'special://skin/media/icons/refresh.png'})
         kodi.set_info(item, {'plot': T(33401)})
         _put(handle, plugin_url(a='refresh'), item, False)
+    if next_page and entries and widget and params.get('pages'):
+        _rest_tile(handle, path, params.get('an', ''), pages)
     if next_page and not more and not widget:
         item = xbmcgui.ListItem(T(32344))
         item.setArt({'icon': 'special://skin/media/icons/next.png'})
         _put(handle, plugin_url(a='browse', u=next_page, n=params.get('n', ''),
                                                        an=params.get('an', '')), item, True)   # animés : saut d'intro
     _end(handle, catalog.content_type(entries), widget)
+
+
+def _rest_tile(handle, path, anime, pages):
+    """Fin d'une rangée dont la liste continue : la liste entière, dans la fenêtre Vidéos. (Au-delà de sa
+    limite, Kodi met sa propre tuile « Plus… » à la place : voir MORE_TILE dans gen_sections.py.)"""
+    item = xbmcgui.ListItem(T(32344))
+    item.setArt({'icon': 'special://skin/media/icons/next.png'})
+    _put(handle, plugin_url(a='browse', u=path, an=anime, pages=pages + MORE_PAGES), item, True)
 
 
 def _leave_videos_root():
@@ -283,14 +293,20 @@ def list_platform(handle, params, widget):
         return
     entry = providers.platform(key)
     anime = bool(entry and entry[4])
-    entries = []
+    entries, path, next_page = [], '', None
     for info in platlists.for_kind(key, platlists.lists_of(key), kind):
         path = vstream.url(site='cTrakt', function='getTrakt', siteUrl=providers.trakt_items_path(info, kind),
                            sCat='2' if kind == 'show' else '1')
-        entries, _, _ = listing.fetch_pages(path, PLATFORM_PAGES, widget, anime)
+        entries, _, next_page = listing.fetch_pages(path, PLATFORM_PAGES if widget else 1, True, anime)
         if entries:
             break
+    if entries and not widget:
+        # Tuile « Plus… » de la rangée : la même liste, mais en entier (défilement continu).
+        list_path(handle, path, False, {'an': '1' if anime else '', 'pages': PLATFORM_PAGES})
+        return
     _add(handle, entries, page=not widget)
+    if entries and next_page:
+        _rest_tile(handle, path, '1' if anime else '', PLATFORM_PAGES)
     _end(handle, catalog.content_type(entries), widget)
 
 
@@ -745,6 +761,9 @@ def _page_may_reopen():
     return False
 
 
+ROW_LIMIT = 40                 # tuiles d'une rangée de l'accueil (« limit » dans le skin)
+
+
 def list_list(handle, name, widget):
     """Une liste de lecture (ou la file « À suivre ») : « Tout lire » puis ses titres."""
     from . import lists
@@ -753,6 +772,11 @@ def list_list(handle, name, widget):
     known = marks.current() if items else {}
     queue = name == lists.QUEUE              # « À suivre » : l'épisode retenu se lance, sans page
     pages = not widget and not queue and _opens_page()
+    # Au-delà de 40 tuiles, Kodi ajoute la sienne, « Plus… », qui ouvre l'adresse de la rangée (w=1) en grand :
+    # « Tout lire » y restait bloqué. Notre tuile ouvre la vraie page de la liste.
+    more = widget and len(items) >= ROW_LIMIT
+    if more:
+        items = items[:ROW_LIMIT - 2]
     if items and name != lists.QUEUE:
         play_all = xbmcgui.ListItem(T(32440))        # tuile sans image : le texte s'affiche en grand
         if widget:                                   # l'écran de chargement s'affiche dès le clic
@@ -766,6 +790,10 @@ def list_list(handle, name, widget):
         mark = dict(marks.lookup(known, entry) or {}, saved=False)     # déjà dans cette liste
         entry['folder'] = bool(saved.get('folder'))
         _add_item(handle, entry, _listitem(entry, list_name=name, mark=mark, page=not queue), pages)
+    if more:
+        tile = xbmcgui.ListItem(T(32344))
+        tile.setArt({'icon': 'special://skin/media/icons/next.png'})
+        _put(handle, plugin_url(a='list', n=name), tile, True)
     _end(handle, 'movies' if not widget else 'videos', widget)
 
 
@@ -1203,6 +1231,9 @@ def _run(argv, handle, params):
             lists.remove(params.get('n', ''), params.get('key', ''))
         else:
             lists.move_top(params.get('n', ''), params.get('key', ''))
+        if action in ('list_remove', 'list_top') and xbmc.getCondVisibility(
+                'Window.IsActive(videos) + String.Contains(Container.FolderPath,a=list&)'):
+            xbmc.executebuiltin('Container.Refresh')         # la page de la liste est à l'écran
     elif action in ('profiles', 'profiles_manage', 'profile'):
         from . import profiles
         if action == 'profiles':

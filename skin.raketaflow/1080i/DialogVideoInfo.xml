@@ -22,6 +22,10 @@
   <!-- Distribution pas reçue : Kodi garde la liste d'une page rouverte. L'adresse change, il redemande. -->
   <onunload condition="!String.IsEmpty(Window(Home).Property(raketa.castfail))">SetProperty(raketa.castretry,$INFO[System.Time(hh:mm:ss)],home)</onunload>
   <onunload>ClearProperty(raketa.castfail,home)</onunload>
+  <!-- Marque des affiches du bas à l'ouverture : tant qu'elle n'a pas changé, une rangée qui charge montre
+       encore les titres de la page d'avant ; ensuite, elle se relit seulement (« Marquer comme vu »). -->
+  <onload condition="String.IsEmpty(Window(Home).Property(raketa.infoposters))">ClearProperty(raketa.pageposters,home)</onload>
+  <onload condition="!String.IsEmpty(Window(Home).Property(raketa.infoposters))">SetProperty(raketa.pageposters,$INFO[Window(Home).Property(raketa.infoposters)],home)</onload>
   <controls>
     <include>Background</include>
     <include content="FanartBackdrop"><param name="art" value="$VAR[FocusFanart]" /></include>
@@ -151,6 +155,15 @@
             <label>$LOCALIZE[31012]</label><align>center</align><textoffsetx>10</textoffsetx>
             <visible>String.IsEmpty(ListItem.Property(raketa.q)) + !String.IsEmpty(ListItem.Trailer)</visible>
           </control>
+          <!-- Série ou saison venue d'ailleurs : aucun des boutons au-dessus n'est là, et sans rien à
+               choisir les flèches ne faisaient plus rien (saisons hors d'atteinte). -->
+          <control type="button" id="12">
+            <width>300</width><height>80</height>
+            <label>$LOCALIZE[31336]</label><align>center</align><textoffsetx>10</textoffsetx>
+            <pulseonselect>false</pulseonselect>
+            <onclick>Dialog.Close(movieinformation)</onclick>
+            <visible>String.IsEmpty(ListItem.Property(raketa.q)) + [String.IsEqual(ListItem.DBType,tvshow) | String.IsEqual(ListItem.DBType,season)]</visible>
+          </control>
         </control>
       </control>
 
@@ -171,6 +184,9 @@
           <onup>100</onup><include>InfoDownToCast</include>
           <scrolltime tween="quadratic">200</scrolltime>
           <onclick>SetFocus(5020)</onclick>
+          <!-- Kodi garde les saisons de la série d'avant tant que celles-ci chargent : effacées, pas cachées
+               (une liste cachée ne se remplit plus). -->
+          <animation effect="fade" start="100" end="0" time="0" condition="Container(5010).IsUpdating">Conditional</animation>
           <content>$VAR[InfoSeasonsPath]</content>
           <itemlayout width="380" height="76">
             <control type="image">
@@ -219,12 +235,13 @@
           <left>560</left><top>0</top><width>1260</width><height>44</height>
           <font>font14_bold</font><textcolor>text</textcolor>
           <label>$INFO[Container(5010).ListItem.Label]$INFO[Container(5020).NumItems,  ·  , $LOCALIZE[31362]]</label>
+          <visible>![Container(5010).IsUpdating | [Container(5020).IsUpdating + ![!String.IsEmpty(ListItem.UniqueID(tmdb)) + String.IsEqual(Container(5020).ListItemAbsolute(0).UniqueID(tmdb),ListItem.UniqueID(tmdb)) + String.IsEqual(Container(5020).ListItemAbsolute(0).Season,Container(5010).ListItem.Season)]]]</visible>
         </control>
         <control type="label">
           <left>560</left><top>200</top><width>1260</width><height>60</height>
           <font>font13</font><textcolor>mute</textcolor>
           <label>$LOCALIZE[31001]</label>
-          <visible>Container(5020).IsUpdating + Integer.IsEqual(Container(5020).NumItems,0)</visible>
+          <visible>[Container(5020).IsUpdating + Integer.IsEqual(Container(5020).NumItems,0)] | Container(5010).IsUpdating | [Container(5020).IsUpdating + ![!String.IsEmpty(ListItem.UniqueID(tmdb)) + String.IsEqual(Container(5020).ListItemAbsolute(0).UniqueID(tmdb),ListItem.UniqueID(tmdb)) + String.IsEqual(Container(5020).ListItemAbsolute(0).Season,Container(5010).ListItem.Season)]]</visible>
         </control>
         <control type="list" id="5020">
           <left>550</left><top>50</top><width>1280</width><height>460</height>
@@ -234,11 +251,14 @@
           <scrolltime tween="quadratic">200</scrolltime>
           <!-- Un clic sur un épisode le lance (et ferme cette page : Kodi la laisserait par-dessus
                la vidéo). Raketa Flow pose seul la question « Reprendre ? ». -->
-          <onclick condition="ListItem.IsFolder">Dialog.Close(movieinformation)</onclick>
-          <onclick condition="ListItem.IsFolder">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath],return)</onclick>
+          <!-- Rien pendant un chargement : ce seraient encore les épisodes d'une autre série ou saison. -->
+          <onclick condition="ListItem.IsFolder + !Container(5010).IsUpdating + !Container(5020).IsUpdating">Dialog.Close(movieinformation)</onclick>
+          <onclick condition="ListItem.IsFolder + !Container(5010).IsUpdating + !Container(5020).IsUpdating">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath],return)</onclick>
           <!-- Pas encore sorti : l'extension dit quand, et la page reste ouverte. -->
           <onclick condition="!String.IsEmpty(ListItem.Property(raketa.soon))">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
-          <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEmpty(ListItem.Property(raketa.soon))" /></include>
+          <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEmpty(ListItem.Property(raketa.soon)) + !Container(5010).IsUpdating + !Container(5020).IsUpdating" /></include>
+          <!-- Autre série ou autre saison en chargement : effacés. La même saison relue (« Vu ») reste là. -->
+          <animation effect="fade" start="100" end="0" time="0" condition="Container(5010).IsUpdating | [Container(5020).IsUpdating + ![!String.IsEmpty(ListItem.UniqueID(tmdb)) + String.IsEqual(Container(5020).ListItemAbsolute(0).UniqueID(tmdb),ListItem.UniqueID(tmdb)) + String.IsEqual(Container(5020).ListItemAbsolute(0).Season,Container(5010).ListItem.Season)]]">Conditional</animation>
           <content>$VAR[InfoEpisodesPath]</content>
           <itemlayout width="1280" height="152">
             <include content="EpisodeRow" />
@@ -259,7 +279,16 @@
           <font>font14_bold</font><textcolor>text</textcolor>
           <label>$LOCALIZE[31354]</label>
         </control>
+        <control type="label">
+          <left>140</left><top>120</top><width>1200</width><height>44</height>
+          <font>font13</font><textcolor>mute</textcolor>
+          <label>$LOCALIZE[31001]</label>
+          <visible>Container(5030).IsUpdating + !Control.HasFocus(5030) + String.IsEqual(Window(Home).Property(raketa.infoposters),Window(Home).Property(raketa.pageposters))</visible>
+        </control>
         <control type="list" id="5030">
+          <!-- Affiches du titre d'avant, le temps du chargement : ni montrées ni cliquables. -->
+          <enable>![Container(5030).IsUpdating + !Control.HasFocus(5030) + String.IsEqual(Window(Home).Property(raketa.infoposters),Window(Home).Property(raketa.pageposters))]</enable>
+          <animation effect="fade" start="100" end="0" time="0" condition="Container(5030).IsUpdating + !Control.HasFocus(5030) + String.IsEqual(Window(Home).Property(raketa.infoposters),Window(Home).Property(raketa.pageposters))">Conditional</animation>
           <left>120</left><top>50</top><width>1720</width><height>340</height>
           <orientation>horizontal</orientation>
           <onup>100</onup><include>InfoDownToCast</include>
@@ -318,7 +347,16 @@
           <font>font14_bold</font><textcolor>text</textcolor>
           <label>$LOCALIZE[31355]</label>
         </control>
+        <control type="label">
+          <left>140</left><top>120</top><width>1200</width><height>44</height>
+          <font>font13</font><textcolor>mute</textcolor>
+          <label>$LOCALIZE[31001]</label>
+          <visible>Container(5040).IsUpdating + !Control.HasFocus(5040) + String.IsEqual(Window(Home).Property(raketa.infoposters),Window(Home).Property(raketa.pageposters))</visible>
+        </control>
         <control type="list" id="5040">
+          <!-- (comme la saga) -->
+          <enable>![Container(5040).IsUpdating + !Control.HasFocus(5040) + String.IsEqual(Window(Home).Property(raketa.infoposters),Window(Home).Property(raketa.pageposters))]</enable>
+          <animation effect="fade" start="100" end="0" time="0" condition="Container(5040).IsUpdating + !Control.HasFocus(5040) + String.IsEqual(Window(Home).Property(raketa.infoposters),Window(Home).Property(raketa.pageposters))">Conditional</animation>
           <left>120</left><top>50</top><width>1720</width><height>340</height>
           <orientation>horizontal</orientation>
           <onup condition="$EXP[RaketaCastReady]">5060</onup>

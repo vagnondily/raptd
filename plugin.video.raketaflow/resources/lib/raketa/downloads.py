@@ -41,6 +41,7 @@ USER_AGENT = ('Mozilla/5.0 (Linux; Android 11; MIBOX4) AppleWebKit/537.36 (KHTML
               'Chrome/120.0 Safari/537.36')
 HEIGHTS = {0: 1080, 1: 720, 2: 480}      # réglage « qualité des téléchargements »
 IDLE_BEFORE_RESOLVE = 8                  # secondes sans toucher la télécommande
+ROW_EVERY = 30              # secondes entre deux mises à jour de la rangée pendant un téléchargement
 
 
 RETRIES = 3                 # coupures réseau tolérées sur une même source avant de passer à la suivante
@@ -53,6 +54,14 @@ class Unsupported(Exception):
 
 class DiskFull(Exception):
     """Plus de place sur le disque ou la clé USB : inutile d'essayer une autre source."""
+
+
+class TooBig(Exception):
+    """La clé (FAT32) refuse un fichier de plus de 4 Go : une source plus légère peut encore convenir."""
+
+
+class NoFolder(OSError):
+    """Dossier choisi absent (clé USB débranchée, pas encore montée) ou sur le réseau : on attend."""
 
 
 def drop_parts(folder, name):
@@ -70,7 +79,16 @@ def drop_parts(folder, name):
 
 
 def _no_space(error):
-    return isinstance(error, OSError) and getattr(error, 'errno', None) == errno.ENOSPC
+    return isinstance(error, OSError) and getattr(error, 'errno', None) in (errno.ENOSPC, errno.EDQUOT)
+
+
+def _disk_error(error, written):
+    """L'erreur d'écriture, dite clairement : disque plein, ou fichier trop gros pour ce disque."""
+    if _no_space(error):
+        return DiskFull(str(error))
+    if isinstance(error, OSError) and getattr(error, 'errno', None) == errno.EFBIG:
+        return TooBig(written)
+    return error
 
 
 # --- Outils sans Kodi (testés) -------------------------------------------------------------------
@@ -231,6 +249,18 @@ class Store(object):
                     entry.update(fields)
             self._save(items)
 
+    def carry_on(self, key, **fields):
+        """Comme update(), sauf si l'utilisateur a mis en pause entre-temps : son choix reste.
+        Faux s'il a mis en pause ou supprimé."""
+        with self.lock, self._guard():
+            items = self._load()
+            entry = next((e for e in items if e.get('key') == key), None)
+            if entry is None or entry.get('state') == PAUSED:
+                return False
+            entry.update(fields)
+            self._save(items)
+            return True
+
     def remove(self, key):
         with self.lock, self._guard():
             items = self._load()
@@ -277,6 +307,7 @@ class Fetcher(object):
         self.saved_at = 0.0
         self.received = 0           # octets reçus pendant cet essai (coupure après un vrai progrès ?)
         self.restarted = False      # le serveur a refusé de reprendre : l'essai est reparti de zéro
+        self.max_size = 0           # taille refusée par le disque (FAT32) : pas la peine d'y retourner
 
     def _progress(self, force=False, **fields):
         now = time.time()
@@ -330,6 +361,9 @@ class Fetcher(object):
         if length and free is not None and free < length + SPARE:
             response.close()
             raise DiskFull('%d Mo libres' % (free // (1024 * 1024)))
+        if total and self.max_size and total > self.max_size:
+            response.close()
+            raise TooBig(self.max_size)
         self._progress(file=path, total=total, got=got, mode='file')
         try:
             with open(part, 'ab' if got else 'wb') as handle:
@@ -344,9 +378,7 @@ class Fetcher(object):
                     self.received += len(data)
                     self._progress(got=got)
         except OSError as error:
-            if _no_space(error):
-                raise DiskFull(str(error))
-            raise
+            raise _disk_error(error, got)
         finally:
             response.close()
             self._progress(force=True, got=got)
@@ -392,9 +424,7 @@ class Fetcher(object):
                     state = {'segment': index + 1, 'bytes': handle.tell()}
                     self._progress(got=index + 1, **state)
         except OSError as error:
-            if _no_space(error):
-                raise DiskFull(str(error))
-            raise
+            raise _disk_error(error, state['bytes'])
         finally:
             self._progress(force=True, got=state['segment'], **state)
         os.rename(part, path)
@@ -441,11 +471,19 @@ def store():
 
 
 def folder():
-    """Dossier choisi (clé USB…), sinon le dossier de l'extension."""
+    """Dossier choisi (clé USB…), sinon le dossier de l'extension. Un dossier choisi n'est jamais créé :
+    clé débranchée, les films rempliraient la mémoire de la box à sa place. Lève NoFolder."""
     import xbmcvfs
     from . import kodi
     chosen = kodi.setting('dl_folder', '')
-    path = xbmcvfs.translatePath(chosen) if chosen else os.path.dirname(kodi.profile_path('downloads', 'x'))
+    if chosen:
+        path = xbmcvfs.translatePath(chosen)
+        if '://' in path:                        # smb://… : Python ne sait pas y écrire
+            raise NoFolder(errno.EINVAL, 'dossier réseau')
+        if not os.path.isdir(path):
+            raise NoFolder(errno.ENOENT, 'dossier absent')
+        return path
+    path = os.path.dirname(kodi.profile_path('downloads', 'x'))
     if not os.path.isdir(path):
         os.makedirs(path, exist_ok=True)
     return path
@@ -606,10 +644,35 @@ def needs_vstream(cand):
     return vstream.is_vstream(path) and 'function=play' in path
 
 
+def without_debrider(cand):
+    """La même adresse vStream, demandée à l'hébergeur lui-même et plus au compte premium de vStream.
+    vStream ne sait revenir à l'hébergeur que pour « Lecture » : pour donner un lien (addToPlaylist), un
+    compte qui ne débride pas cet hébergeur, ou un abonnement fini, ne répond rien."""
+    from . import sources, vstream
+    path = cand.get('path', '')
+    params = vstream.params_of(path)
+    if params.get('sHosterIdentifier') not in sources.DEBRIDERS:
+        return path
+    real = sources.real_host(params, cand.get('label', ''))
+    # (« site.com » : hébergeur inconnu de vStream, seul le compte peut l'ouvrir)
+    return vstream.changed(path, {'sHosterIdentifier': real}) if real and '.' not in real else path
+
+
+def _links_to_ask(cand):
+    """Adresses à demander à vStream, dans l'ordre. Compte relié à Raketa : il vient d'être essayé
+    (debrid.unrestrict). Compte connu de vStream seulement : lui d'abord, puis l'hébergeur."""
+    from . import debrid, vstream
+    path, direct = cand.get('path', ''), without_debrider(cand)
+    name = vstream.params_of(path).get('sHosterIdentifier')
+    if direct == path or any(p.vstream and p.vstream[0].split('_')[1] == name.replace('_', '')
+                             for p in debrid.active()):
+        return [direct]
+    return [path, direct]
+
+
 def resolve(cand, wait=25.0, cancelled=None):
     """Adresse finale d'une source (sans la lire) : compte premium, sinon vStream la calcule."""
-    import xbmc
-    from . import debrid, kodi, vstream
+    from . import debrid
     if cand.get('debrid'):
         link = debrid.unrestrict(cand)
         if link:
@@ -617,6 +680,17 @@ def resolve(cand, wait=25.0, cancelled=None):
     path = cand.get('path', '')
     if not needs_vstream(cand):
         return path if path.startswith('http') else ''
+    for one in _links_to_ask(cand):
+        link = _ask_vstream(one, wait, cancelled)
+        if link or (cancelled and cancelled()):
+            return link
+    return ''
+
+
+def _ask_vstream(path, wait, cancelled):
+    """Adresse finale calculée par vStream, ou ''."""
+    import xbmc
+    from . import kodi, vstream
     # vStream met sa réponse dans la liste de lecture de Kodi, commune à tout le monde : elle est reconnue à
     # son nom. (Avant : un clic, Retour, puis un autre titre, et le lien du premier film partait sous le nom
     # du second.)
@@ -697,6 +771,26 @@ class Worker(object):
 
     def __init__(self, monitor):
         self.monitor = monitor
+        self.folder_told = False
+
+    def _folder_ready(self, job):
+        """Clé USB débranchée ou pas encore montée : les titres attendent son retour au lieu de passer
+        l'un après l'autre en « échec ». Dit une fois."""
+        from . import kodi
+        from .kodi import T
+        try:
+            folder()
+            self.folder_told = False
+            return True
+        except OSError as error:
+            if not self.folder_told:
+                self.folder_told = True
+                kodi.log('Téléchargements : %s' % error)
+                kodi.notify(T(33531 if getattr(error, 'errno', None) == errno.EINVAL else 33530), ms=6000)
+            if job.get('state') == RUNNING:
+                store().carry_on(job['key'], state=QUEUED)
+                publish()
+            return False
 
     def _paused(self):
         from . import kodi
@@ -723,13 +817,13 @@ class Worker(object):
             if changed and self._refresh_open_list():
                 changed = False
             job = store().next_job()
-            if not job:
+            if not job or not self._folder_ready(job):
                 continue
             try:
                 self.download(job)
             except Exception as error:     # un titre raté ne doit pas arrêter le service
                 kodi.log('Téléchargement %s : %s' % (job.get('title'), error), xbmc.LOGWARNING)
-                store().update(job['key'], state=FAILED, error=str(error)[:120])
+                store().carry_on(job['key'], state=FAILED, error=str(error)[:120])
             kodi.HOME.clearProperty('raketa.dl.now')
             changed = publish() or changed
             if changed and self._refresh_open_list():
@@ -762,26 +856,8 @@ class Worker(object):
             store().update(key, state=PAUSED, error=T(33064))
             kodi.notify(T(33064), ms=6000)
             return
-        store().update(key, state=RUNNING, error='')
-        work, info = player.work_from_params(job.get('params') or {})
-        # (une recherche vStream peut durer 40 s : elle s'arrête si Kodi s'arrête ou qu'une vidéo
-        # démarre, sinon Kodi coupe le service en pleine mise à jour)
-        ranked = player.find_ranked(work, key, should_stop=self._paused)[0]
-        if self._paused():
-            store().update(key, state=QUEUED)       # reprendra plus tard, pas « aucune source »
+        if not store().carry_on(key, state=RUNNING, error=''):
             return
-        if not ranked:
-            store().update(key, state=FAILED, error=T(33065))
-            return
-        max_height = HEIGHTS.get(kodi.setting_int('dl_quality', 1), 720)
-        # Sources sous la qualité choisie d'abord (fichier plus léger), les autres en secours.
-        allowed = sorted(ranked, key=lambda c: 1 if (c.get('height') or 0) > max_height else 0)
-        name = safe_name(job)
-        adopt_parts(target, safe_name(dict(job, tmdb='')), name)
-
-        def progress(entry):
-            kodi.HOME.setProperty('raketa.dl.now', '%s · %d %%' % (entry.get('title', ''), percent(entry)))
-
         checked = {'at': 0.0, 'stop': False}
 
         def should_stop():
@@ -794,6 +870,32 @@ class Worker(object):
                 current = store().get(key)
                 checked['stop'] = current is None or current.get('state') == PAUSED
             return checked['stop']
+        work, info = player.work_from_params(job.get('params') or {})
+        # (une recherche vStream peut durer 40 s : elle s'arrête si Kodi s'arrête ou qu'une vidéo
+        # démarre, sinon Kodi coupe le service en pleine mise à jour)
+        ranked = player.find_ranked(work, key, should_stop=should_stop)[0]
+        checked['at'] = 0.0
+        if should_stop():
+            store().carry_on(key, state=QUEUED)     # reprendra plus tard, pas « aucune source »
+            return
+        if not ranked:
+            store().carry_on(key, state=FAILED, error=T(33065))
+            return
+        max_height = HEIGHTS.get(kodi.setting_int('dl_quality', 1), 720)
+        # Sources sous la qualité choisie d'abord (fichier plus léger), les autres en secours.
+        allowed = sorted(ranked, key=lambda c: 1 if (c.get('height') or 0) > max_height else 0)
+        name = safe_name(job)
+        adopt_parts(target, safe_name(dict(job, tmdb='')), name)
+
+        shown = {'at': time.time(), 'percent': percent(job)}
+
+        def progress(entry):
+            now, done = time.time(), percent(entry)
+            kodi.HOME.setProperty('raketa.dl.now', '%s · %d %%' % (entry.get('title', ''), done))
+            # La rangée avance aussi, tous les 10 % et 30 s au moins : chaque fois, Kodi la relit.
+            if now - shown['at'] >= ROW_EVERY and abs(done - shown['percent']) >= 10 and self._idle():
+                shown.update(at=now, percent=done)
+                publish()
 
         def source_id(cand):
             return cand.get('path') or cand.get('url') or cand.get('label') or ''
@@ -803,7 +905,7 @@ class Worker(object):
         if started:
             allowed.sort(key=lambda c: 0 if source_id(c) == started else 1)
         fetcher = Fetcher(store(), key, should_stop, max_height, progress)
-        last_error = ''
+        last_error, dead = '', False
 
         def keep_part(cand):
             """Le morceau déjà téléchargé vient de cette source : elle est réessayée plus tard (3 fois
@@ -814,48 +916,60 @@ class Worker(object):
             retries = int(entry.get('retries') or 0)
             if retries >= RETRIES:
                 return False
-            store().update(key, state=QUEUED, retries=retries + 1, error='')
+            store().carry_on(key, state=QUEUED, retries=retries + 1, error='')
             return True
         for cand in allowed[:MAX_SOURCES]:
-            if self._paused() or (needs_vstream(cand) and not self._idle()):
+            if should_stop() or (needs_vstream(cand) and not self._idle()):
                 # vStream passe par la liste de lecture de Kodi : jamais pendant une vidéo, et
                 # seulement quand la télécommande est au repos (rien ne s'affiche par-dessus).
-                store().update(key, state=QUEUED)
+                store().carry_on(key, state=QUEUED)
                 return
             url = resolve(cand)
             if not url:
-                last_error = 'lien non résolu'
+                last_error, dead = 'lien non résolu', True
                 if keep_part(cand):
                     return                              # (site lent pour l'instant : réessayé plus tard)
                 continue
             fetcher.received = 0
+            # La rangée dit « Téléchargement… » et plus « En attente ». (Pas avant : télécommande en main, la
+            # recherche s'arrête et reprend toutes les 10 s, et la rangée se rechargerait à chaque fois.)
+            publish()
             try:
                 path = fetcher.fetch(url, target, name, source_id(cand))
             except InterruptedError:
                 current = store().get(key)
                 if current is None:                     # supprimé pendant le téléchargement
                     drop_parts(target, name)
-                elif current.get('state') != PAUSED:
-                    store().update(key, state=QUEUED)   # reprendra après la vidéo
+                else:
+                    store().carry_on(key, state=QUEUED)     # reprendra après la vidéo
                 return
             except DiskFull as error:
                 kodi.log('Téléchargement %s : disque plein (%s)' % (job.get('title'), error), xbmc.LOGWARNING)
                 store().update(key, state=PAUSED, error=T(33064))
                 kodi.notify(T(33064), ms=6000)
                 return
+            except TooBig as error:
+                fetcher.max_size = int(error.args[0])       # (les sources aussi grosses sont passées)
+                last_error = T(33532) or 'fichier trop gros'
+                kodi.log('Téléchargement %s : fichier trop gros pour ce disque' % job.get('title'), xbmc.LOGWARNING)
+                drop_parts(target, name)
+                continue
             except Unsupported as error:
                 last_error = str(error)
                 kodi.log('Téléchargement %s : source écartée (%s)' % (job.get('title'), error))
                 continue
             except (IOError, OSError, HTTPError, HTTPException) as error:
-                last_error = str(error)
+                last_error, dead = str(error), True
                 kodi.log('Téléchargement %s : %s' % (job.get('title'), error), xbmc.LOGWARNING)
+                if not os.path.isdir(target):               # clé débranchée : le titre attend son retour
+                    store().carry_on(key, state=QUEUED)
+                    return
                 if fetcher.received >= 1024 * 1024 and not getattr(fetcher, 'restarted', False):
                     # Coupure après un vrai progrès : on garde le morceau et on reprendra avec
                     # cette même source au prochain tour (compteur remis à zéro : ça avance).
                     # Un serveur qui ne sait pas reprendre repart de zéro à chaque fois : ces
                     # essais-là comptent (keep_part), sinon le téléchargement tournerait sans fin.
-                    store().update(key, state=QUEUED, retries=0, error='')
+                    store().carry_on(key, state=QUEUED, retries=0, error='')
                     return
                 if keep_part(cand):
                     return                              # erreur passagère (503…) : le morceau reste
@@ -866,4 +980,6 @@ class Worker(object):
             kodi.notify(T(33066) % job.get('title', ''), ms=5000)
             kodi.log('Téléchargé : %s (%d Mo)' % (path, size // (1024 * 1024)))
             return
-        store().update(key, state=FAILED, error=last_error[:120] or T(33065))
+        if dead:                             # liens morts : « Réessayer » en cherche d'autres
+            player.source_cache().put(key, {'ranked': []})
+        store().carry_on(key, state=FAILED, error=last_error[:120] or T(33065))

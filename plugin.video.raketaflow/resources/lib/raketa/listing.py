@@ -40,6 +40,41 @@ def refresh_queue():
     return store.JsonDict(kodi.profile_path('cache', 'refresh_queue.json'))
 
 
+def _later(key, path, anime, when):
+    """Note une rangée à relire au repos. Box pleine : tant pis, la liste s'affiche quand même."""
+    try:
+        refresh_queue().set(key, {'path': path, 'anime': anime, 'time': int(when)})
+    except (IOError, OSError) as error:
+        _full(error)
+
+
+def _not_later(key):
+    try:
+        refresh_queue().pop(key)
+    except (IOError, OSError) as error:
+        _full(error)
+
+
+_FULL = {'told': False}    # dit une seule fois dans le journal, pas à chaque rangée
+
+
+def _full(error):
+    if not _FULL['told']:
+        _FULL['told'] = True
+        kodi.log('Listes non gardées sur la box (stockage plein ?) : %s' % error, kodi.xbmc.LOGWARNING)
+
+
+def _keep(store_, key, data):
+    if not store_.put(key, data):
+        _full('écriture refusée')
+
+
+def only_messages(items):
+    """vStream n'a rendu que ses propres messages (« Aucun résultat n'a été trouvé. ») : c'est aussi sa
+    réponse quand TMDB est en panne un instant."""
+    return bool(items) and all(vstream.params_of(i.get('path') or '').get('function') == 'DoNothing' for i in items)
+
+
 _SILENT = {'until': 0}     # TMDB vient de ne pas répondre : les copies servent, sans attendre à chaque liste
 
 
@@ -59,7 +94,7 @@ def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False, dir
         if age <= cache_seconds():
             return _unpack(cached)
         if widget and age <= STALE_MAX and (kept or time.time() < _SILENT['until'] or not direct.is_series(path)):
-            refresh_queue().set(key, {'path': path, 'anime': anime, 'time': int(age)})
+            _later(key, path, anime, age)
             return _unpack(cached)
         if widget and age <= STALE_MAX:
             # Saisons et épisodes : une copie de plusieurs jours cachait l'épisode sorti entre-temps.
@@ -72,6 +107,7 @@ def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False, dir
         if not perf.elementum_wake(wait=20, should_stop=lambda: not still_wanted()):
             return (_unpack(cached) if cached is not None else ([], [], None))
     items, direct_next, incomplete, silent = None, None, False, bool(patience)
+    message = False
     if direct_only and not force and time.time() < _SILENT['until']:
         return (_unpack(cached) if cached is not None else ([], [], None))
     if direct.supports(path):
@@ -91,7 +127,7 @@ def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False, dir
         if silent:
             _SILENT['until'] = time.time() + 30
         if patience:
-            refresh_queue().set(key, {'path': path, 'anime': anime, 'time': int(time.time())})
+            _later(key, path, anime, time.time())
         return (_unpack(cached) if cached is not None else ([], [], None))
     if items is None:
         # Dossier ouvert à la main : il passe devant les rangées qui se chargent en fond.
@@ -100,6 +136,9 @@ def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False, dir
                 kodi.log('Liste abandonnée (plus affichée ou box occupée) : %s' % path)
                 return (_unpack(cached) if cached is not None else ([], [], None))
             items = kodi.list_directory(path)
+        message = only_messages(items)
+        if message and (widget or cached is not None):
+            items = []                              # pas une affiche : la copie gardée reste
         if not items:
             failed.add(path)
     for item in items:
@@ -122,14 +161,14 @@ def fetch(path, widget, anime=False, still_wanted=lambda: True, force=False, dir
         # (Déjà une relecture au repos, force : pas remise en file, pas de boucle sans fin.)
         if cached is not None and _unpack(cached)[0] and not (isinstance(cached, dict) and cached.get('partial')):
             if not force:
-                refresh_queue().set(key, {'path': path, 'anime': anime, 'time': int(time.time())})
+                _later(key, path, anime, time.time())
             return _unpack(cached)
-        store_.put(key, {'entries': entries, 'next': next_page, 'partial': True})
+        _keep(store_, key, {'entries': entries, 'next': next_page, 'partial': True})
         if not force:
-            refresh_queue().set(key, {'path': path, 'anime': anime, 'time': int(time.time())})
-    elif entries and not hosters:
-        store_.put(key, {'entries': entries, 'next': next_page})
-        refresh_queue().pop(key)
+            _later(key, path, anime, time.time())
+    elif entries and not hosters and not message:
+        _keep(store_, key, {'entries': entries, 'next': next_page})
+        _not_later(key)
     elif cached is not None and not entries:
         return _unpack(cached)                      # vStream n'a rien rendu : on garde l'ancienne liste
     return entries, hosters, next_page

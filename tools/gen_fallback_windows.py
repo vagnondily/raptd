@@ -124,7 +124,17 @@ def item_xml(kind, cid, label, altlabel, width):
     return ''
 
 
+def action_xml(cid, label, action, visible, width, window):
+    """Bouton dont le skin déclare lui-même l'action : la fenêtre se ferme, puis l'action se voit derrière."""
+    return ('        <control type="button" id="%s"><width>%d</width><height>72</height><label>%s</label>\n'
+            '          <pulseonselect>false</pulseonselect><onclick>Dialog.Close(%s,true)</onclick>'
+            '<onclick>%s</onclick>%s</control>\n'
+            % (cid, width, esc(label), window, esc(action),
+               '\n          <visible>%s</visible>' % visible if visible else ''))
+
+
 def dialog(name, controls, title=''):
+    window, actions = ACTIONS.get(name, ('', {}))
     lists = [c for c in controls if c[0] in LIST_TYPES]
     others = [c for c in controls if c[0] not in LIST_TYPES]
     has_list = bool(lists)
@@ -162,7 +172,8 @@ def dialog(name, controls, title=''):
         <itemgap>10</itemgap><orientation>vertical</orientation>%s
 ''' % (gl, gw, ('<onleft>%s</onleft>' % lists[0][1]) if has_list else ''))
     for kind, cid, label, alt in others:
-        out.append(item_xml(kind, cid, label, alt, gw))
+        out.append(action_xml(cid, *(actions[cid] + (gw, window))) if cid in actions
+                   else item_xml(kind, cid, label, alt, gw))
     out.append('      </control>\n    </control>\n  </controls>\n</window>\n')
     return ''.join(out)
 
@@ -309,6 +320,26 @@ SPECIAL = {
   </controls>
 </window>
 ''',
+}
+
+# Touche N dans le guide TV : Kodi ne remplit pas ces boutons, c'est au skin de dire quoi faire
+# (fenêtre : numéro -> texte de Kodi, action, condition).
+ACTIONS = {
+    'DialogPVRGuideControls': ('PVRGuideControls', {
+        '600': ('$LOCALIZE[19063]', 'PVR.EpgGridControl(FirstProgramme)', ''),
+        '601': ('$LOCALIZE[19317]', 'PVR.EpgGridControl(-12)', ''),
+        '602': ('$LOCALIZE[19070]', 'PVR.EpgGridControl(CurrentProgramme)', ''),
+        '603': ('$LOCALIZE[19318]', 'PVR.EpgGridControl(+12)', ''),
+        '604': ('$LOCALIZE[19064]', 'PVR.EpgGridControl(LastProgramme)', ''),
+        '605': ('$LOCALIZE[19288]', 'PVR.EpgGridControl(SelectDate)', ''),
+        '70040': ('$LOCALIZE[19322]', 'PVR.EpgGridControl(FirstChannel)', ''),
+        '70041': ('$LOCALIZE[19323]', 'PVR.EpgGridControl(PlayingChannel)',
+                  'PVR.IsPlayingTV | PVR.IsPlayingRadio | PVR.IsPlayingEpgTag'),
+        '70042': ('$LOCALIZE[19324]', 'PVR.EpgGridControl(LastChannel)', ''),
+        '70043': ('$LOCALIZE[19319]', 'PVR.EpgGridControl(PreviousGroup)', ''),
+        '70044': ('$LOCALIZE[19320]', 'PVR.EpgGridControl(NextGroup)', ''),
+        '70045': ('$LOCALIZE[19321]', 'PVR.EpgGridControl(SelectGroup)', ''),
+    }),
 }
 
 TITLES = {

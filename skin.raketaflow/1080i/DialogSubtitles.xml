@@ -67,12 +67,12 @@
             <label>$INFO[ListItem.Label]</label>
           </control>
           <control type="label">
-            <left>180</left><top>2</top><width>880</width><height>88</height>
+            <left>180</left><top>2</top><width>810</width><height>88</height>
             <aligny>center</aligny><font>font12</font><textcolor>text</textcolor>
             <label>$INFO[ListItem.Label2]</label>
           </control>
           <control type="label">
-            <left>1060</left><top>2</top><width>130</width><height>88</height>
+            <left>1000</left><top>2</top><width>190</width><height>88</height>
             <aligny>center</aligny><align>right</align><font>font10</font><textcolor>ok</textcolor>
             <label>$VAR[SubtitleBadges]</label>
           </control>
@@ -100,19 +100,19 @@
             <visible>Control.HasFocus(120)</visible>
           </control>
           <control type="label">
-            <left>180</left><top>2</top><width>880</width><height>88</height>
+            <left>180</left><top>2</top><width>810</width><height>88</height>
             <aligny>center</aligny><font>font12</font><textcolor>text</textcolor><scroll>true</scroll>
             <label>$INFO[ListItem.Label2]</label>
             <visible>!Control.HasFocus(120)</visible>
           </control>
           <control type="label">
-            <left>180</left><top>2</top><width>880</width><height>88</height>
+            <left>180</left><top>2</top><width>810</width><height>88</height>
             <aligny>center</aligny><font>font12</font><textcolor>focustext</textcolor><scroll>true</scroll>
             <label>$INFO[ListItem.Label2]</label>
             <visible>Control.HasFocus(120)</visible>
           </control>
           <control type="label">
-            <left>1060</left><top>2</top><width>130</width><height>88</height>
+            <left>1000</left><top>2</top><width>190</width><height>88</height>
             <aligny>center</aligny><align>right</align><font>font10</font><textcolor>FF1F8A4C</textcolor>
             <label>$VAR[SubtitleBadges]</label>
           </control>

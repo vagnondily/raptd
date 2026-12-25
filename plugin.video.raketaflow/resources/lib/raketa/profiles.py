@@ -396,6 +396,29 @@ def _set_pin(pid):
 
 def manage(owner_ok=False):
     """Gérer les profils : ajouter, renommer, Enfants oui/non, code, couleur, supprimer."""
+    before = active()
+    before = (before.get('id'), bool(before.get('kids')))
+    _manage(owner_ok)
+    after = active()
+    if after.get('id') == before[0] and bool(after.get('kids')) != before[1]:
+        _reload_for_kids()
+
+
+def _reload_for_kids():
+    """Profil actif passé en Enfants (ou l'inverse) : l'accueil gardait les rangées d'avant, alors que
+    le menu avait déjà changé."""
+    import threading
+    import xbmc
+    from . import kodi
+    refresh_rows()
+    if xbmc.getCondVisibility('Window.IsActive(startup)'):
+        return                      # démarrage : l'accueil n'est pas encore ouvert
+    # À part : « Qui regarde ? » ou les réglages sont encore devant, l'accueil attend leur fermeture.
+    kodi.monitor()
+    threading.Thread(target=reload_home, args=(300,)).start()
+
+
+def _manage(owner_ok):
     import xbmcgui
     from . import kodi
     from .kodi import T

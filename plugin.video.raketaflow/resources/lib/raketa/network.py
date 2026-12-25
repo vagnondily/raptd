@@ -31,7 +31,7 @@ def check(timeout=3, should_stop=lambda: False):
 
 
 def row_was_empty(now=None):
-    """Une rangée du catalogue n'a rien reçu : est-ce la connexion ?"""
+    """Une rangée venue d'Internet n'a rien reçu : est-ce la connexion ?"""
     now = time.time() if now is None else now
     try:
         last = float(kodi.HOME.getProperty(CHECKED) or 0)
@@ -50,4 +50,6 @@ def came_back(should_stop=lambda: False):
     if not check(should_stop=should_stop):
         return False
     kodi.log('Connexion Internet revenue')
+    from . import homerows
+    homerows.reread_empty()           # plateformes, listes Trakt, suggestions (le catalogue : service)
     return True

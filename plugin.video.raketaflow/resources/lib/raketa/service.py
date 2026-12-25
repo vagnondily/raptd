@@ -125,6 +125,8 @@ class Service(object):
     opening_channel = None
     tv_failures = ()
     tv_restarted = 0.0
+    setup_offered = False           # assistant du premier lancement : proposé, ou déjà fait
+    screen_free_at = None           # écran libre depuis ce moment (aucune question de Kodi ouverte)
     open_token = 0
     channel_handled = 0.0
 
@@ -1327,6 +1329,7 @@ class Service(object):
             kodi.log('TV au démarrage : %s' % error, xbmc.LOGWARNING)
         if restarted:
             self._adopt_playback()
+            self._publish_again()
         else:
             self._start_up(started)
         self._loop()
@@ -1379,6 +1382,19 @@ class Service(object):
             if self.session.is_episode:
                 self._load_segments(self.session)
 
+    def _publish_again(self):
+        """Mise à jour pendant que Kodi tourne : une rangée apparue avec cette version n'est encore
+        publiée nulle part. Rien n'est ouvert ; les rangées qui demandent le réseau attendent le calme."""
+        from . import extensions, lists
+        for job in (player.publish_continue_flag, player.publish_shows, player.publish_new_episodes,
+                    lists.publish, extensions.publish_rows, _publish_trakt):
+            self._guarded(job)
+
+        def later():
+            if not self.monitor.waitForAbort(UPDATE_CALM):
+                _publish_rows()
+        self._guarded(lambda: _spawn(later))
+
     def _start_up(self, started):
         """Vrai démarrage de Kodi : écran d'ouverture, profil, accueil préparé."""
         kodi.HOME.clearProperty('raketa.boot.done')
@@ -1410,11 +1426,19 @@ class Service(object):
             from . import profiles
             profiles.publish()                    # profil actif (accueil Enfants, rangées perso)
             if profiles.asks_at_startup():
+                # Encore posé : Kodi a relancé le service (mise à jour) pendant que la question était
+                # ouverte. Elle l'est toujours, ou elle est partie avec l'apparence qu'il remplace.
+                asked = bool(kodi.HOME.getProperty(profiles.PICKING))
+                if asked and not _question_shown() and xbmc.getSkinDir() == 'skin.raketaflow':
+                    self._wait_for_skin(SKIN_WAIT)
                 kodi.HOME.setProperty(profiles.PICKING, '1')
-                xbmc.executebuiltin('RunPlugin(plugin://plugin.video.raketaflow/?a=profiles&startup=1)')
+                if not (asked and _question_shown()):
+                    _ask_profile()
                 _wait_for_profile(self.monitor)   # l'accueil est préparé pour le profil choisi
         except Exception as error:
             kodi.log('Profils : %s' % error, xbmc.LOGWARNING)
+        if self.monitor.abortRequested():
+            return          # personne n'a choisi : le service relancé reposera la question (et le code)
         try:
             from . import marks
             marks.publish_revision()       # état de départ : sans lui, la 1re cloche trouvée ne s'affichait pas
@@ -1523,10 +1547,10 @@ class Service(object):
             self._guarded(self.tick)
             if waited == 6.0:
                 kodi.set_activity('')
+            if not self.setup_offered and waited >= 15.0 + calm:
+                self._guarded(lambda: self._offer_setup(waited))
             if not work_started and waited >= 15.0 + calm:
                 work_started = True
-                from . import setup
-                setup.first_run_check()
                 self._guarded(lambda: _spawn(self._housekeeping))
                 self._guarded(lambda: _spawn(downloads.Worker(self.monitor).run))    # un à la fois
             if waited >= next_pvr:
@@ -1597,6 +1621,22 @@ class Service(object):
             if self.monitor.waitForAbort(step):
                 break
             waited += step
+
+    def _offer_setup(self, waited):
+        """Assistant du premier lancement, une fois l'écran libre. À l'installation, Kodi pose encore
+        ses questions (« Activer cette apparence ? », « Garder ce changement ? ») et n'a qu'une seule
+        fenêtre Oui / Non : ouvert par-dessus, l'assistant recevait un « Non » d'office pour toujours."""
+        from . import setup
+        if kodi.setting_bool('setup_done', False):
+            self.setup_offered = True
+            return
+        if not _screen_free(waited):
+            self.screen_free_at = None
+        elif self.screen_free_at is None:
+            self.screen_free_at = waited           # libre : vérifié encore une fois au tour suivant
+        elif waited - self.screen_free_at >= 5:
+            self.setup_offered = True
+            setup.first_run_check()
 
     def _finish(self):
         """Kodi s'arrête, ou relance le service (mise à jour)."""
@@ -2018,11 +2058,58 @@ def _boot(text, started, pct=None):
 def _wait_for_profile(monitor, limit=300):
     """« Qui regarde ? » est ouvert : on attend le choix (au plus 5 min) avant de préparer l'accueil."""
     from . import profiles
-    begin = time.time()
+    begin = time.monotonic()                # (l'heure d'une box saute souvent au démarrage)
+    seen, lost = False, time.monotonic()
     while (kodi.HOME.getProperty(profiles.PICKING) and not monitor.abortRequested()
-           and time.time() - begin < limit):
+           and time.monotonic() - begin < limit):
         monitor.waitForAbort(0.3)
-    kodi.HOME.clearProperty(profiles.PICKING)
+        if _question_shown():
+            seen, lost = True, time.monotonic()
+        elif (time.monotonic() - lost >= (QUESTION_GONE if seen else QUESTION_LATE) and _skin_answers(monitor)
+                and kodi.HOME.getProperty(profiles.PICKING) and not _question_shown()):
+            # Kodi a remplacé l'apparence : la question a disparu avec l'ancienne, sans réponse.
+            kodi.log('« Qui regarde ? » disparue avec l’apparence : posée de nouveau')
+            _ask_profile()
+            seen, lost = False, time.monotonic()
+    if not monitor.abortRequested():        # (relancé : le service suivant sait qu'elle était ouverte)
+        kodi.HOME.clearProperty(profiles.PICKING)
+
+
+QUESTION_GONE = 8                    # s : « Qui regarde ? » vue puis disparue (code et choix compris)
+QUESTION_LATE = 60                   # s : jamais vue (une petite box met longtemps à l'ouvrir)
+
+
+def _ask_profile():
+    xbmc.executebuiltin('RunPlugin(plugin://plugin.video.raketaflow/?a=profiles&startup=1)')
+
+
+def _skin_answers(monitor, tries=10):
+    """L'apparence Raketa est là maintenant (sans elle, Kodi n'ouvre aucune fenêtre)."""
+    from . import recover
+    kodi.HOME.clearProperty(recover.SKIN_BEAT)        # elle la remet tout de suite
+    for _ in range(tries):
+        if monitor.waitForAbort(0.3):
+            return False
+        if kodi.HOME.getProperty(recover.SKIN_BEAT):
+            return True
+    return False
+
+
+def _question_shown():
+    """« Qui regarde ? » (ou le code, « Gérer »… ouverts depuis elle) est à l'écran."""
+    return bool(xbmc.getCondVisibility('Window.IsVisible(raketa-profiles.xml) | System.HasActiveModalDialog'))
+
+
+def _screen_free(waited):
+    """Rien d'ouvert ni d'installé par Kodi, et l'apparence arrivée (90 s au plus : extension seule)."""
+    if xbmc.getSkinDir() != 'skin.raketaflow' and waited < 90:
+        return False
+    if kodi.playing() or xbmc.getCondVisibility(
+            'System.HasActiveModalDialog | Window.IsActive(yesnodialog) | Window.IsActive(progressdialog)'):
+        return False
+    from . import partners
+    # (au-delà de 5 min, une barre d'arrière-plan qui reste affichée ne retient plus l'assistant)
+    return not partners._kodi_busy(own_progress=waited > 300)
 
 
 def _bring_to_front(ours, wait=20.0, cond=None, run=None, sleep=time.sleep):

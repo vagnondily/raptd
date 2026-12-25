@@ -372,7 +372,7 @@
 32915	Premium	Premium
 32916	%d supported hosts	%d hébergeurs pris en charge
 32917	Prefer premium links	Préférer les liens premium
-32918	Share the accounts with vStream (Real-Debrid, AllDebrid, Debrid-Link)	Transmettre les comptes à vStream (Real-Debrid, AllDebrid, Debrid-Link)
+32918	Share the accounts with vStream (Real-Debrid, AllDebrid)	Transmettre les comptes à vStream (Real-Debrid, AllDebrid)
 32919	Connect or manage an account (Real-Debrid, AllDebrid, Premiumize, TorBox, Debrid-Link)	Connecter ou gérer un compte (Real-Debrid, AllDebrid, Premiumize, TorBox, Debrid-Link)
 32920	vStream found no source for %s. Search torrents with Elementum?	vStream n’a trouvé aucune source pour %s. Chercher en torrent avec Elementum ?
 32921	Searching torrents with Elementum…	Recherche en torrent avec Elementum…
@@ -956,3 +956,9 @@
 33521	%s: YouTube did not send the live stream. Try again in a moment	%s : YouTube n’a pas donné le direct. Réessaie dans un instant
 33522	This channel	Cette chaîne
 33513	Elementum is still downloading its program (about 45 MB). Raketa Flow will check again by itself, or press this button later.	Elementum télécharge encore son programme (environ 45 Mo). Raketa Flow vérifiera à nouveau tout seul, ou rappuie sur ce bouton plus tard.
+33530	Download folder not found: plug the USB drive back in, or pick another folder in Settings	Dossier des téléchargements introuvable : rebranche la clé USB, ou choisis un autre dossier dans Réglages
+33531	Downloads cannot go to a network folder: pick a folder on this box or on a USB drive in Settings	Impossible de télécharger dans un dossier réseau : choisis un dossier de la box ou d’une clé USB dans Réglages
+33532	File too big for this drive (FAT32: 4 GB at most)	Fichier trop gros pour cette clé (FAT32 : 4 Go au plus)
+33533	« %s » is full (%d titles at most)	« %s » est pleine (%d titres au plus)
+33534	%s: your premium subscription has ended. Its links are no longer used	%s : ton abonnement premium est fini. Ses liens ne sont plus utilisés
+33535	subscription ended	abonnement fini

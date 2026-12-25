@@ -1262,11 +1262,16 @@ def due(now=None, playing=False):
     flag = kodi.HOME.getProperty(DIRTY)
     meta = _meta()
     dirty = meta.get('dirty') or (int(flag) if flag.isdigit() else 0)
-    if now - max(meta.get('failed_at') or 0, _FAILED['at']) < 300:
+
+    def since(date):
+        """Une date dans le futur (l'horloge de la box était en avance, puis corrigée) est très ancienne :
+        sinon le partage s'arrêtait jusqu'à cette date."""
+        return now - date if date <= now + 60 else now
+    if min(since(meta.get('failed_at') or 0), since(_FAILED['at'])) < 300:
         return ''
-    if dirty and now - dirty >= PUSH_DELAY:
+    if dirty and since(dirty) >= PUSH_DELAY:
         return 'push'
-    if not playing and now - (meta.get('pulled_at') or 0) >= PULL_EVERY:
+    if not playing and since(meta.get('pulled_at') or 0) >= PULL_EVERY:
         return 'pull'
     return ''
 

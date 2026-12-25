@@ -179,7 +179,7 @@
     <setting label="33095" type="action" action="RunPlugin(plugin://plugin.video.raketaflow/?a=debrid)" />
     <setting type="lsep" label="33082" />
     <setting id="dl_enabled" type="bool" label="33083" default="true" />
-    <setting id="dl_folder" type="folder" label="33084" default="" option="writeable" visible="eq(-1,true)" />
+    <setting id="dl_folder" type="folder" source="local" label="33084" default="" option="writeable" visible="eq(-1,true)" />
     <setting id="dl_quality" type="enum" label="33085" lvalues="33086|33087|33088" default="1" visible="eq(-2,true)" />
     <setting id="dl_pause_playing" type="bool" label="33089" default="true" visible="eq(-3,true)" />
     <setting label="33090" type="action" action="RunPlugin(plugin://plugin.video.raketaflow/?a=dl_open)" visible="eq(-4,true)" />

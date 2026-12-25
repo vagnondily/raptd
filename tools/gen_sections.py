@@ -61,6 +61,13 @@ TILE_RUN = ('        <onclick condition="!ListItem.IsFolder + !String.IsEqual(Li
             ' + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">'
             'RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>')
 
+# Tuile « Plus… » que Kodi met au bout d'une rangée coupée à sa limite : elle garde l'adresse de la
+# rangée (w=1), donc un clic sur un titre l'y lançait, et la liste s'arrêtait là. w=0 à la fin (le
+# dernier gagne) : la liste s'ouvre comme un dossier, avec sa suite. $ESCINFO met l'ensemble entre guillemets.
+MORE_TILE = ('        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder)'
+             ' + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">'
+             'ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>')
+
 # Démarrage : « Qui regarde ? » va s'ouvrir et le profil n'est pas encore choisi (le même texte que
 # l'expression RaketaProfileWait d'Includes.xml, que les timers ne savent pas lire).
 PROFILE_WAIT = ('Skin.HasSetting(raketa_profile_ask) + String.IsEmpty(Window(Home).Property(raketa.profile.done))'
@@ -411,6 +418,7 @@ def tile_list(n):
         '        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>',
         PLAY_DIRECT,
         TILE_RUN,
+        MORE_TILE,
     ] + ROW_NAV + [
         # Chargement progressif : atteindre la rangée n charge les rangées jusqu'à n + 2.
         '        <onfocus condition="Integer.IsLess(%s,%d)">SetProperty(raketa.depth,%d,home)</onfocus>'
@@ -579,6 +587,7 @@ def touch_home():
             '        <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>',
             PLAY_DIRECT,
             TILE_RUN,
+            MORE_TILE,
             '        <onfocus>ClearProperty(raketa.pills,home)</onfocus>'] + TOUCH_BACK + [
             # pendant le chargement d'un autre catalogue, les anciennes affiches s'estompent
             '        <animation effect="fade" start="100" end="25" time="150" condition="Container(%d).IsUpdating">'

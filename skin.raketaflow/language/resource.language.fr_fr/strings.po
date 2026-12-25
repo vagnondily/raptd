@@ -1318,7 +1318,7 @@ msgstr "épisodes"
 
 msgctxt "#31363"
 msgid "Play as soon as a title is selected (no title page)"
-msgstr "Lancer la lecture dès le clic sur un titre (sans sa page)"
+msgstr "Lancer la lecture dès le clic (sans la page du titre)"
 
 msgctxt "#31364"
 msgid "By default, selecting a film or a series opens its page: Play or Continue, Start over, seasons and episodes, saga and « You might like ». Episodes, « Continue watching » and « Downloads » always play straight away."
@@ -1330,7 +1330,7 @@ msgstr "Rangées pour pointeur (Magic Remote LG, souris)"
 
 msgctxt "#31366"
 msgid "Pointing at a poster picks that poster. On by default on LG TVs."
-msgstr "Pointer une affiche choisit cette affiche. Allumé d’office sur les TV LG."
+msgstr "Pointer une affiche la choisit. Allumé d’office sur les TV LG."
 
 msgctxt "#31367"
 msgid "No Internet connection. Your downloads still play."
@@ -1347,3 +1347,11 @@ msgstr "Distribution"
 msgctxt "#31370"
 msgid "Trakt lists"
 msgstr "Listes Trakt"
+
+msgctxt "#31375"
+msgid "On this TV, reopen Kodi from the TV home screen."
+msgstr "Sur la TV LG, rouvre Kodi depuis l’accueil de la TV."
+
+msgctxt "#31376"
+msgid "Kodi font (Chinese, Japanese, Arabic, Hebrew)"
+msgstr "Police de Kodi (chinois, japonais, arabe, hébreu)"

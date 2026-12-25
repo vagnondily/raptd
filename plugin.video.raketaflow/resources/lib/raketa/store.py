@@ -293,7 +293,12 @@ class Cache(object):
         return entry.get('time', 0) if entry else 0
 
     def put(self, key, data):
-        _write(self._path(key), {'time': int(time.time()), 'data': data})
+        """Faux si l'écriture est refusée (box pleine) : une copie en moins, pas une rangée en erreur."""
+        try:
+            _write(self._path(key), {'time': int(time.time()), 'data': data})
+        except (IOError, OSError):
+            return False
+        return True
 
     def clear(self):
         if not os.path.isdir(self.folder):

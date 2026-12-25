@@ -79,9 +79,11 @@ def _store():
 
 
 def load_local():
-    """Ce que cette box a appris elle-même."""
+    """Ce que cette box a appris elle-même (sans les notes prises autrefois sous le nom d'un compte
+    premium : elles mélangeaient tous les hébergeurs)."""
     try:
-        return _store().all()
+        from . import sources
+        return dict((name, entry) for name, entry in _store().all().items() if name not in sources.DEBRIDERS)
     except Exception:
         return {}
 

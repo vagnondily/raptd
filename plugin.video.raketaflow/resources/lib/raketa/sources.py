@@ -133,6 +133,21 @@ def _without_title(text, title):
     return flat
 
 
+DEBRIDERS = ('realdebrid', 'alldebrid', 'debrid_link')       # noms donnés par vStream à ses comptes premium
+_BEHIND = re.compile(r'(?:real|all)debrid/([^\s/\[\]]+)', re.I)
+
+
+def real_host(params, label=''):
+    """Hébergeur d'un lien vStream. Avec un compte premium, vStream met le nom du compte sur tous les
+    liens : le vrai est dans realHoster (AllDebrid), dans le libellé (« RealDebrid/uqload »), sinon c'est
+    le domaine du lien. '' : inconnu."""
+    host = (params.get('realHoster') or params.get('sHosterIdentifier') or '').lower()
+    if host in DEBRIDERS:
+        behind = _BEHIND.search(label or '')
+        host = behind.group(1).lower() if behind else debrid._base(debrid.domain_of(params.get('sMediaUrl', '')))
+    return host[4:] if host.startswith('www.') else host
+
+
 def analyse(label, params=None, context='', title=''):
     """Extrait langue, qualité, capture en salle et hébergeur d'une source vStream.
 
@@ -158,10 +173,8 @@ def analyse(label, params=None, context='', title=''):
         hdr, audio = hdr or hdr_around, audio or audio_around
     lang = (textmatch.detect_lang(params.get('sLang', '')) or textmatch.detect_lang(own)
             or textmatch.detect_lang(around))
-    host = (params.get('realHoster') or params.get('sHosterIdentifier') or '').lower()
-    if host.startswith('www.'):
-        host = host[4:]
-    return {'height': height, 'cam': cam, 'lang': lang, 'host': host, 'hdr': hdr, 'audio': audio}
+    return {'height': height, 'cam': cam, 'lang': lang, 'host': real_host(params, label), 'hdr': hdr,
+            'audio': audio}
 
 
 def _host_matches(host, names):

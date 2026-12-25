@@ -1757,8 +1757,8 @@ msgid "Prefer premium links"
 msgstr "Préférer les liens premium"
 
 msgctxt "#32918"
-msgid "Share the accounts with vStream (Real-Debrid, AllDebrid, Debrid-Link)"
-msgstr "Transmettre les comptes à vStream (Real-Debrid, AllDebrid, Debrid-Link)"
+msgid "Share the accounts with vStream (Real-Debrid, AllDebrid)"
+msgstr "Transmettre les comptes à vStream (Real-Debrid, AllDebrid)"
 
 msgctxt "#32919"
 msgid "Connect or manage an account (Real-Debrid, AllDebrid, Premiumize, TorBox, Debrid-Link)"
@@ -3831,3 +3831,27 @@ msgstr "%s : YouTube n’a pas donné le direct. Réessaie dans un instant"
 msgctxt "#33522"
 msgid "This channel"
 msgstr "Cette chaîne"
+
+msgctxt "#33530"
+msgid "Download folder not found: plug the USB drive back in, or pick another folder in Settings"
+msgstr "Dossier des téléchargements introuvable : rebranche la clé USB, ou choisis un autre dossier dans Réglages"
+
+msgctxt "#33531"
+msgid "Downloads cannot go to a network folder: pick a folder on this box or on a USB drive in Settings"
+msgstr "Impossible de télécharger dans un dossier réseau : choisis un dossier de la box ou d’une clé USB dans Réglages"
+
+msgctxt "#33532"
+msgid "File too big for this drive (FAT32: 4 GB at most)"
+msgstr "Fichier trop gros pour cette clé (FAT32 : 4 Go au plus)"
+
+msgctxt "#33533"
+msgid "« %s » is full (%d titles at most)"
+msgstr "« %s » est pleine (%d titres au plus)"
+
+msgctxt "#33534"
+msgid "%s: your premium subscription has ended. Its links are no longer used"
+msgstr "%s : ton abonnement premium est fini. Ses liens ne sont plus utilisés"
+
+msgctxt "#33535"
+msgid "subscription ended"
+msgstr "abonnement fini"

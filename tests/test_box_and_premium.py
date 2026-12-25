@@ -135,6 +135,7 @@ def test_unrestrict_uses_only_accounts_supporting_the_host(monkeypatch):
             return 200, {'download': 'https://direct.example/video.mp4'}
         return 404, {}
     monkeypatch.setattr(debrid, 'http', fake_http)
+    monkeypatch.setattr(debrid, '_read_hosts', dict)
     cand = {'host': 'uptobox', 'media_url': 'https://uptobox.com/abc'}
     assert debrid.unrestrict(cand, {'uptobox': ['rd']}) == 'https://direct.example/video.mp4'
     assert debrid.unrestrict(cand, {'1fichier': ['rd']}) is None       # hébergeur non pris en charge

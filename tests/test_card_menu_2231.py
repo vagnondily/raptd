@@ -482,6 +482,7 @@ def test_the_open_downloads_list_is_only_read_again_when_something_changed(monke
     monkeypatch.setattr(xbmc, 'getGlobalIdleTime', lambda: 9, raising=False)
     monkeypatch.setattr(xbmc, 'executebuiltin', lambda b: refreshed.append((b, state['round'])), raising=False)
     monkeypatch.setattr(downloads, 'publish', lambda: changed.pop(0))
+    monkeypatch.setattr(downloads, 'folder', lambda: '')
     monkeypatch.setattr(downloads, 'store', lambda: type('S', (), {'next_job': lambda self: {'key': 'k'}})())
 
     class Monitor(object):

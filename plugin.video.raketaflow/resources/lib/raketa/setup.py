@@ -37,13 +37,16 @@ def _set(setting, value):
 def setup(first=False):
     dialog = xbmcgui.Dialog()
     intro = T(33470) if kodi.webos() else T(32501)     # TV LG : Elementum vérifié sur la TV
+    asked = time.monotonic()
     try:        # « C'est parti » sélectionné d'office (Kodi 20 et plus)
         start = dialog.yesno(T(32500), intro, nolabel=T(32314), yeslabel=T(32502),
                              defaultbutton=xbmcgui.DLG_YESNO_YES_BTN)
     except (TypeError, AttributeError):
         start = dialog.yesno(T(32500), intro, nolabel=T(32314), yeslabel=T(32502))
     if not start:
-        if first:
+        # Un « Non » en moins d'une seconde vient de Kodi (sa propre question était déjà ouverte, il n'a
+        # qu'une fenêtre Oui / Non) : personne n'a répondu, l'assistant reviendra au prochain démarrage.
+        if first and time.monotonic() - asked >= 1:
             kodi.set_setting('setup_done', 'true')     # on ne redemande pas à chaque démarrage
         return
     language = dialog.select(T(32503), ['Français', 'English'])

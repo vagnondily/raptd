@@ -18,18 +18,31 @@
       <control type="grouplist" id="9001">
         <left>40</left><top>110</top><width>920</width><height>800</height>
         <itemgap>10</itemgap><orientation>vertical</orientation>
-        <control type="radiobutton" id="600"><width>920</width><height>72</height><label></label></control>
-        <control type="radiobutton" id="601"><width>920</width><height>72</height><label></label></control>
-        <control type="radiobutton" id="602"><width>920</width><height>72</height><label></label></control>
-        <control type="radiobutton" id="603"><width>920</width><height>72</height><label></label></control>
-        <control type="radiobutton" id="604"><width>920</width><height>72</height><label></label></control>
-        <control type="radiobutton" id="605"><width>920</width><height>72</height><label></label></control>
-        <control type="radiobutton" id="70040"><width>920</width><height>72</height><label></label></control>
-        <control type="radiobutton" id="70041"><width>920</width><height>72</height><label></label></control>
-        <control type="radiobutton" id="70042"><width>920</width><height>72</height><label></label></control>
-        <control type="radiobutton" id="70043"><width>920</width><height>72</height><label></label></control>
-        <control type="radiobutton" id="70044"><width>920</width><height>72</height><label></label></control>
-        <control type="radiobutton" id="70045"><width>920</width><height>72</height><label></label></control>
+        <control type="button" id="600"><width>920</width><height>72</height><label>$LOCALIZE[19063]</label>
+          <pulseonselect>false</pulseonselect><onclick>Dialog.Close(PVRGuideControls,true)</onclick><onclick>PVR.EpgGridControl(FirstProgramme)</onclick></control>
+        <control type="button" id="601"><width>920</width><height>72</height><label>$LOCALIZE[19317]</label>
+          <pulseonselect>false</pulseonselect><onclick>Dialog.Close(PVRGuideControls,true)</onclick><onclick>PVR.EpgGridControl(-12)</onclick></control>
+        <control type="button" id="602"><width>920</width><height>72</height><label>$LOCALIZE[19070]</label>
+          <pulseonselect>false</pulseonselect><onclick>Dialog.Close(PVRGuideControls,true)</onclick><onclick>PVR.EpgGridControl(CurrentProgramme)</onclick></control>
+        <control type="button" id="603"><width>920</width><height>72</height><label>$LOCALIZE[19318]</label>
+          <pulseonselect>false</pulseonselect><onclick>Dialog.Close(PVRGuideControls,true)</onclick><onclick>PVR.EpgGridControl(+12)</onclick></control>
+        <control type="button" id="604"><width>920</width><height>72</height><label>$LOCALIZE[19064]</label>
+          <pulseonselect>false</pulseonselect><onclick>Dialog.Close(PVRGuideControls,true)</onclick><onclick>PVR.EpgGridControl(LastProgramme)</onclick></control>
+        <control type="button" id="605"><width>920</width><height>72</height><label>$LOCALIZE[19288]</label>
+          <pulseonselect>false</pulseonselect><onclick>Dialog.Close(PVRGuideControls,true)</onclick><onclick>PVR.EpgGridControl(SelectDate)</onclick></control>
+        <control type="button" id="70040"><width>920</width><height>72</height><label>$LOCALIZE[19322]</label>
+          <pulseonselect>false</pulseonselect><onclick>Dialog.Close(PVRGuideControls,true)</onclick><onclick>PVR.EpgGridControl(FirstChannel)</onclick></control>
+        <control type="button" id="70041"><width>920</width><height>72</height><label>$LOCALIZE[19323]</label>
+          <pulseonselect>false</pulseonselect><onclick>Dialog.Close(PVRGuideControls,true)</onclick><onclick>PVR.EpgGridControl(PlayingChannel)</onclick>
+          <visible>PVR.IsPlayingTV | PVR.IsPlayingRadio | PVR.IsPlayingEpgTag</visible></control>
+        <control type="button" id="70042"><width>920</width><height>72</height><label>$LOCALIZE[19324]</label>
+          <pulseonselect>false</pulseonselect><onclick>Dialog.Close(PVRGuideControls,true)</onclick><onclick>PVR.EpgGridControl(LastChannel)</onclick></control>
+        <control type="button" id="70043"><width>920</width><height>72</height><label>$LOCALIZE[19319]</label>
+          <pulseonselect>false</pulseonselect><onclick>Dialog.Close(PVRGuideControls,true)</onclick><onclick>PVR.EpgGridControl(PreviousGroup)</onclick></control>
+        <control type="button" id="70044"><width>920</width><height>72</height><label>$LOCALIZE[19320]</label>
+          <pulseonselect>false</pulseonselect><onclick>Dialog.Close(PVRGuideControls,true)</onclick><onclick>PVR.EpgGridControl(NextGroup)</onclick></control>
+        <control type="button" id="70045"><width>920</width><height>72</height><label>$LOCALIZE[19321]</label>
+          <pulseonselect>false</pulseonselect><onclick>Dialog.Close(PVRGuideControls,true)</onclick><onclick>PVR.EpgGridControl(SelectGroup)</onclick></control>
       </control>
     </control>
   </controls>

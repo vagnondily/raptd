@@ -114,6 +114,7 @@ class Provider(object):
     site = ''              # page où se connecter / trouver sa clé
     device = False         # connexion par code à taper sur le téléphone
     vstream = None         # (réglage « premium », réglage du jeton) dans vStream
+    free = False           # un compte gratuit débride quand même quelques hébergeurs
 
     def secret(self):
         return settings.get(self.key + '_token')
@@ -260,7 +261,7 @@ class AllDebrid(Provider):
         if data.get('status') != 'success' or not user:
             return None
         return {'user': user.get('username', ''), 'premium': bool(user.get('isPremium')),
-                'until': _date(user.get('premiumUntil'))}
+                'until': _date(user.get('premiumUntil')), 'trial': bool(user.get('isTrial'))}
 
     def hosts(self):
         _, data = self._get('hosts/domains', auth=False)
@@ -300,6 +301,7 @@ class Premiumize(Provider):
 
 class TorBox(Provider):
     key, name, site = 'tb', 'TorBox', 'https://torbox.app/settings'
+    free = True
 
     def account(self):
         status, data = http('GET', TB_API + 'user/me', headers=self.headers())
@@ -338,7 +340,8 @@ class TorBox(Provider):
 
 class DebridLink(Provider):
     key, name, site = 'dl', 'Debrid-Link', 'https://debrid-link.com/webapp/apikey'
-    vstream = ('hoster_debridlink_premium', 'hoster_debridlink_token')
+    vstream = ('hoster_debridlink_premium', 'hoster_debridlink_token')     # (retiré seulement : push_to_vstream)
+    free = True
 
     def account(self):
         status, data = http('GET', DL_API + 'account/infos', headers=self.headers())
@@ -373,6 +376,61 @@ def active():
     return [p for p in PROVIDERS if p.connected()]
 
 
+# --- Abonnement fini (vérifié une fois par jour) ---------------------------------------------
+
+ACCOUNT_EVERY = 86400
+
+
+def ended(item):
+    """Abonnement fini, d'après la dernière réponse du service : ce compte ne débride plus rien. Avant, ses
+    hébergeurs (1fichier…) passaient encore les premiers, et échouaient à chaque lancement."""
+    return bool(((_read_hosts().get('accounts') or {}).get(item.key) or {}).get('ended'))
+
+
+def usable():
+    return [p for p in active() if not ended(p)]
+
+
+def _note_account(item, details, now=None):
+    """Retient si l'abonnement court encore ; vrai si ça a changé."""
+    over = not (item.free or details.get('premium') or details.get('trial'))
+    cache = _read_hosts()
+    accounts = cache.setdefault('accounts', {})
+    before = accounts.get(item.key) or {}
+    accounts[item.key] = {'asked': now or time.time(), 'ended': over, 'told': over and bool(before.get('told'))}
+    _write_hosts(cache)
+    return over != bool(before.get('ended'))
+
+
+def check_accounts(now=None):
+    """Une fois par jour et par compte. Réseau coupé ou clé refusée : rien ne change."""
+    now = now or time.time()
+    for item in active():
+        asked = ((_read_hosts().get('accounts') or {}).get(item.key) or {}).get('asked') or 0
+        if -60 < now - asked < ACCOUNT_EVERY:
+            continue
+        try:
+            details = item.account()
+        except Exception as error:
+            _log('Compte %s : %s' % (item.name, error))
+            continue
+        if details is not None and _note_account(item, details, now) and ended(item):
+            _log('%s : abonnement premium fini' % item.name)
+    _tell_ended()
+
+
+def _tell_ended():
+    """Dit une fois, et pas pendant une vidéo."""
+    from . import kodi
+    cache = _read_hosts()
+    for item in active():
+        entry = (cache.get('accounts') or {}).get(item.key) or {}
+        if entry.get('ended') and not entry.get('told') and not kodi.playing():
+            entry['told'] = True
+            _write_hosts(cache)
+            kodi.notify(kodi.T(33534).replace('%s', item.name), ms=8000)
+
+
 # --- Hébergeurs pris en charge (gardés 24 h) -------------------------------------------------
 
 def _hosts_path():
@@ -388,9 +446,17 @@ def _read_hosts():
         return {}
 
 
+def _write_hosts(cache):
+    try:
+        from .store import _write
+        _write(_hosts_path(), cache)         # (fichier temporaire puis remplacé : jamais lu à moitié)
+    except (IOError, OSError):
+        pass
+
+
 def supported_names(refresh=False, now=None):
     """{nom d'hébergeur (« 1fichier »…): [comptes qui le débrident]} pour les comptes connectés."""
-    providers = active()
+    providers = usable()
     if not providers:
         return {}
     now = now or time.time()
@@ -411,11 +477,7 @@ def supported_names(refresh=False, now=None):
         for name in entry.get('names') or []:
             names.setdefault(name, []).append(item.key)
     if changed:
-        try:
-            from .store import _write
-            _write(_hosts_path(), cache)     # (fichier temporaire puis remplacé : jamais lu à moitié)
-        except (IOError, OSError):
-            pass
+        _write_hosts(cache)
     return names
 
 
@@ -435,7 +497,7 @@ def unrestrict(candidate, names=None):
         return None
     names = supported_names() if names is None else names
     keys = names.get(host_name(candidate)) or []
-    for item in [p for p in active() if p.key in keys]:
+    for item in [p for p in usable() if p.key in keys]:
         try:
             direct = item.unrestrict(link)
         except Exception as error:
@@ -458,7 +520,11 @@ def _log(message):
 # --- vStream et entretien --------------------------------------------------------------------
 
 def push_to_vstream(vstream_settings=None):
-    """Real-Debrid, AllDebrid et Debrid-Link connectés ici le sont aussi dans vStream."""
+    """Real-Debrid et AllDebrid connectés ici le sont aussi dans vStream.
+
+    Pas Debrid-Link : vStream 4.3.4 lui parle par une ancienne adresse et ne revient jamais à l'hébergeur
+    quand le compte ne débride pas un lien ; plus aucune source ne démarrait. Raketa débride ces liens
+    elle-même. (La clé donnée par une ancienne version est reprise ci-dessous.)"""
     from . import kodi
     share = kodi.setting_bool('debrid_vstream', True)
     if vstream_settings is None:
@@ -473,7 +539,7 @@ def push_to_vstream(vstream_settings=None):
         if not item.vstream:
             continue
         premium, token = item.vstream
-        give = share and item.connected()
+        give = share and item.key != 'dl' and item.connected() and not ended(item)
         if give:
             vstream_settings.setSetting(premium, 'true')
             vstream_settings.setSetting(token, item.secret())
@@ -527,8 +593,10 @@ def maintain():
         # Renouvelé s'il expire avant le prochain entretien, que le service place juste avant
         # l'expiration (next_maintain) : jamais d'écart où vStream garde un jeton périmé.
         PROVIDERS[0].refresh(margin=SOON + 120)
+        check_accounts()
         push_to_vstream()
         supported_names()
+        publish_status()
     except Exception as error:
         _log('Comptes premium : %s' % error)
 
@@ -544,7 +612,8 @@ def manage():
         labels = []
         for item in PROVIDERS:
             if item.connected():
-                labels.append('%s  —  [COLOR FF35D0E0]%s[/COLOR]' % (item.name, T(32901)))
+                labels.append('%s  —  [COLOR FF35D0E0]%s[/COLOR]' % (
+                    item.name, ended(item) and T(33535) or T(32901)))
             else:
                 labels.append('%s  —  %s' % (item.name, T(32902)))
         choice = xbmcgui.Dialog().select(T(32900), labels)
@@ -571,6 +640,7 @@ def connect(item):
     ok = _device_login(item) if item.device else _key_login(item)
     if not ok:
         return False
+    _note_account(item, {'premium': True}, now=1)     # autre compte peut-être : revérifié, ici ou à l'entretien
     try:
         details = item.account()
     except Exception as error:          # pas de réseau : la clé reste, vérifiée plus tard
@@ -582,6 +652,7 @@ def connect(item):
         xbmcgui.Dialog().ok(item.name, T(32907))
         return False
     settings.put(item.key + '_user', details.get('user', ''))
+    _note_account(item, details)
     push_to_vstream()
     supported_names(refresh=True)
     if not details.get('premium'):
@@ -648,6 +719,9 @@ def show_account(item):
     if details is None:
         xbmcgui.Dialog().ok(item.name, T(32907))
         return
+    if _note_account(item, details):              # abonnement renouvelé, ou fini : pris en compte tout de suite
+        push_to_vstream()
+        publish_status()
     state = T(32914) % details['until'] if details.get('premium') and details.get('until') else (
         T(32915) if details.get('premium') else T(32908))
     count = len([n for n, keys in supported_names().items() if item.key in keys])
@@ -658,5 +732,6 @@ def publish_status():
     """« Real-Debrid, AllDebrid » (ou « Aucun compte premium ») sous le bouton des réglages du skin."""
     from . import kodi
     from .kodi import T
-    kodi.HOME.setProperty('raketa.debrid', ', '.join(p.name for p in active()) or T(32931))
+    names = ['%s (%s)' % (p.name, T(33535)) if ended(p) and T(33535) else p.name for p in active()]
+    kodi.HOME.setProperty('raketa.debrid', ', '.join(names) or T(32931))
 

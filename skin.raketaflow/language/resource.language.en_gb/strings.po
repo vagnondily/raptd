@@ -1347,3 +1347,11 @@ msgstr ""
 msgctxt "#31370"
 msgid "Trakt lists"
 msgstr ""
+
+msgctxt "#31375"
+msgid "On this TV, reopen Kodi from the TV home screen."
+msgstr ""
+
+msgctxt "#31376"
+msgid "Kodi font (Chinese, Japanese, Arabic, Hebrew)"
+msgstr ""

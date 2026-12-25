@@ -4,6 +4,8 @@
 La partie haute est pure (testable sans Kodi) ; l'affichage passe par les rangées du skin,
 comme les rubriques du menu de gauche.
 """
+from urllib.parse import quote
+
 from . import textmatch, vstream
 
 # Rangées de la recherche, dans l'ordre d'affichage.
@@ -35,10 +37,14 @@ def split(movies, shows):
 
 
 def search_paths(query):
-    """Listes TMDB de vStream pour une recherche (gardées en cache : chaque rangée les relit)."""
-    return {'movies': vstream.tmdb_url('showMovies', sSearch=query),
-            'shows': vstream.tmdb_url('showSeries', sSearch=query),
-            'sagas': vstream.tmdb_url('searchSagas', searchtext=query)}
+    """Listes TMDB de vStream pour une recherche (gardées en cache : chaque rangée les relit).
+
+    vStream décode le texte puis le colle tel quel dans l'adresse de TMDB : encodé une fois de plus,
+    sinon « Fast & Furious » n'y cherchait que « Fast », et « #Alive » rien du tout."""
+    text = quote(query, safe='')
+    return {'movies': vstream.tmdb_url('showMovies', sSearch=text),
+            'shows': vstream.tmdb_url('showSeries', sSearch=text),
+            'sagas': vstream.tmdb_url('searchSagas', searchtext=text)}
 
 
 def sagas_only(entries):
@@ -200,8 +206,9 @@ def search(query):
     elif len(plan) == 1:                                       # seulement « sur les sites »
         # Rien trouvé, ou rien reçu ? « Aucun résultat » était dit même quand le réseau était lent.
         from . import listing
-        paths = search_paths(query)
-        lost = any(paths[name] in listing.failed for name in ('movies', 'shows'))
+        # Seule la liste des films le dit : elle a toujours sa « page 2 » quand TMDB a répondu, alors
+        # que vStream rend une liste de séries vide dans les deux cas.
+        lost = search_paths(query)['movies'] in listing.failed
         kodi.notify(T(33401) if lost else T(32371) % query, ms=4000)
     show_rows(T(32372) % query, 'search', plan,
               lambda cat: catalog.plugin_url(a='found', c=cat, q=query, w=1))

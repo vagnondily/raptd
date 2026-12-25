@@ -1418,6 +1418,7 @@
         <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/) + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>
         <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true) + String.IsEmpty(ListItem.Property(raketa.page)) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
+        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>
         <onleft>9000</onleft>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !String.IsEmpty(Window(Home).Property(raketa.platform.parent))">RunPlugin(plugin://plugin.video.raketaflow/?a=platform&amp;id=$INFO[Window(Home).Property(raketa.platform.parent)])</onback>
@@ -1476,6 +1477,7 @@
         <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/) + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>
         <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true) + String.IsEmpty(ListItem.Property(raketa.page)) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
+        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>
         <onleft>9000</onleft>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !String.IsEmpty(Window(Home).Property(raketa.platform.parent))">RunPlugin(plugin://plugin.video.raketaflow/?a=platform&amp;id=$INFO[Window(Home).Property(raketa.platform.parent)])</onback>
@@ -1535,6 +1537,7 @@
         <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/) + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>
         <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true) + String.IsEmpty(ListItem.Property(raketa.page)) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
+        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>
         <onleft>9000</onleft>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !String.IsEmpty(Window(Home).Property(raketa.platform.parent))">RunPlugin(plugin://plugin.video.raketaflow/?a=platform&amp;id=$INFO[Window(Home).Property(raketa.platform.parent)])</onback>
@@ -1594,6 +1597,7 @@
         <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/) + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>
         <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true) + String.IsEmpty(ListItem.Property(raketa.page)) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
+        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>
         <onleft>9000</onleft>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !String.IsEmpty(Window(Home).Property(raketa.platform.parent))">RunPlugin(plugin://plugin.video.raketaflow/?a=platform&amp;id=$INFO[Window(Home).Property(raketa.platform.parent)])</onback>
@@ -1653,6 +1657,7 @@
         <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/) + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>
         <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true) + String.IsEmpty(ListItem.Property(raketa.page)) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
+        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>
         <onleft>9000</onleft>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !String.IsEmpty(Window(Home).Property(raketa.platform.parent))">RunPlugin(plugin://plugin.video.raketaflow/?a=platform&amp;id=$INFO[Window(Home).Property(raketa.platform.parent)])</onback>
@@ -1712,6 +1717,7 @@
         <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/) + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>
         <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true) + String.IsEmpty(ListItem.Property(raketa.page)) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
+        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>
         <onleft>9000</onleft>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !String.IsEmpty(Window(Home).Property(raketa.platform.parent))">RunPlugin(plugin://plugin.video.raketaflow/?a=platform&amp;id=$INFO[Window(Home).Property(raketa.platform.parent)])</onback>
@@ -1771,6 +1777,7 @@
         <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/) + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>
         <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true) + String.IsEmpty(ListItem.Property(raketa.page)) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
+        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>
         <onleft>9000</onleft>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !String.IsEmpty(Window(Home).Property(raketa.platform.parent))">RunPlugin(plugin://plugin.video.raketaflow/?a=platform&amp;id=$INFO[Window(Home).Property(raketa.platform.parent)])</onback>
@@ -1830,6 +1837,7 @@
         <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/) + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>
         <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true) + String.IsEmpty(ListItem.Property(raketa.page)) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
+        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>
         <onleft>9000</onleft>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !String.IsEmpty(Window(Home).Property(raketa.platform.parent))">RunPlugin(plugin://plugin.video.raketaflow/?a=platform&amp;id=$INFO[Window(Home).Property(raketa.platform.parent)])</onback>
@@ -1889,6 +1897,7 @@
         <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/) + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>
         <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true) + String.IsEmpty(ListItem.Property(raketa.page)) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
+        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>
         <onleft>9000</onleft>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !String.IsEmpty(Window(Home).Property(raketa.platform.parent))">RunPlugin(plugin://plugin.video.raketaflow/?a=platform&amp;id=$INFO[Window(Home).Property(raketa.platform.parent)])</onback>
@@ -1948,6 +1957,7 @@
         <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/) + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>
         <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true) + String.IsEmpty(ListItem.Property(raketa.page)) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
+        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>
         <onleft>9000</onleft>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !String.IsEmpty(Window(Home).Property(raketa.platform.parent))">RunPlugin(plugin://plugin.video.raketaflow/?a=platform&amp;id=$INFO[Window(Home).Property(raketa.platform.parent)])</onback>
@@ -2007,6 +2017,7 @@
         <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/) + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>
         <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true) + String.IsEmpty(ListItem.Property(raketa.page)) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
+        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>
         <onleft>9000</onleft>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !String.IsEmpty(Window(Home).Property(raketa.platform.parent))">RunPlugin(plugin://plugin.video.raketaflow/?a=platform&amp;id=$INFO[Window(Home).Property(raketa.platform.parent)])</onback>
@@ -2066,6 +2077,7 @@
         <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/) + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>
         <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true) + String.IsEmpty(ListItem.Property(raketa.page)) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
+        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>
         <onleft>9000</onleft>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !String.IsEmpty(Window(Home).Property(raketa.platform.parent))">RunPlugin(plugin://plugin.video.raketaflow/?a=platform&amp;id=$INFO[Window(Home).Property(raketa.platform.parent)])</onback>
@@ -2125,6 +2137,7 @@
         <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/) + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>
         <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true) + String.IsEmpty(ListItem.Property(raketa.page)) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
+        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>
         <onleft>9000</onleft>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !String.IsEmpty(Window(Home).Property(raketa.platform.parent))">RunPlugin(plugin://plugin.video.raketaflow/?a=platform&amp;id=$INFO[Window(Home).Property(raketa.platform.parent)])</onback>
@@ -2184,6 +2197,7 @@
         <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/) + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>
         <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true) + String.IsEmpty(ListItem.Property(raketa.page)) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
+        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>
         <onleft>9000</onleft>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !String.IsEmpty(Window(Home).Property(raketa.platform.parent))">RunPlugin(plugin://plugin.video.raketaflow/?a=platform&amp;id=$INFO[Window(Home).Property(raketa.platform.parent)])</onback>
@@ -2243,6 +2257,7 @@
         <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/) + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>
         <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true) + String.IsEmpty(ListItem.Property(raketa.page)) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
+        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>
         <onleft>9000</onleft>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !String.IsEmpty(Window(Home).Property(raketa.platform.parent))">RunPlugin(plugin://plugin.video.raketaflow/?a=platform&amp;id=$INFO[Window(Home).Property(raketa.platform.parent)])</onback>
@@ -2302,6 +2317,7 @@
         <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/) + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>
         <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true) + String.IsEmpty(ListItem.Property(raketa.page)) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
+        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>
         <onleft>9000</onleft>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9000,$VAR[RaketaMenuPos],absolute)</onback>
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !String.IsEmpty(Window(Home).Property(raketa.platform.parent))">RunPlugin(plugin://plugin.video.raketaflow/?a=platform&amp;id=$INFO[Window(Home).Property(raketa.platform.parent)])</onback>
@@ -2466,6 +2482,7 @@
         <onclick condition="!String.IsEmpty(ListItem.Property(raketa.page)) + !Skin.HasSetting(raketa_click_play)">Action(Info)</onclick>
         <include content="RaketaLaunch"><param name="when" value="!ListItem.IsFolder + String.IsEqual(ListItem.Property(IsPlayable),true) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/) + [String.IsEmpty(ListItem.Property(raketa.page)) | Skin.HasSetting(raketa_click_play)]" /></include>
         <onclick condition="!ListItem.IsFolder + !String.IsEqual(ListItem.Property(IsPlayable),true) + String.IsEmpty(ListItem.Property(raketa.page)) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">RunPlugin($ESCINFO[ListItem.FolderPath])</onclick>
+        <onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder) + String.StartsWith(ListItem.FolderPath,plugin://plugin.video.raketaflow/)">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath,,&amp;w=0],return)</onclick>
         <onfocus>ClearProperty(raketa.pills,home)</onfocus>
         <onback condition="!String.IsEqual(Window(Home).Property(raketa.section),home) + !String.IsEqual(Window(Home).Property(raketa.section),platform)">SetFocus(9099)</onback>
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + !String.IsEmpty(Window(Home).Property(raketa.platform.parent))">RunPlugin(plugin://plugin.video.raketaflow/?a=platform&amp;id=$INFO[Window(Home).Property(raketa.platform.parent)])</onback>

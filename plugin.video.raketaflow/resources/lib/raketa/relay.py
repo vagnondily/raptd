@@ -896,7 +896,8 @@ def through(cand, path, known='', cancelled=None):
     if not url and hoststats.one_connection(cand):
         # (10 s : un lien mort ne répond jamais ; vStream le dira aussi à Kodi)
         # Flux en morceaux : lu directement. La note reste : le même hébergeur donne aussi des fichiers.
-        url = downloads.resolve(dict(cand, debrid=None), 10, cancelled)
+        # Demandé à l'hébergeur lui-même : un compte premium qui ne débride pas ce lien ne répond rien.
+        url = downloads.resolve(dict(cand, debrid=None, path=downloads.without_debrider(cand)), 10, cancelled)
     ours = wrap(url)
     return vstream.with_media(path, ours) if ours else ''
 

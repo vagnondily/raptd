@@ -65,7 +65,8 @@ _NAVIGATION = ('page suivante', 'suivant', 'next page', 'page precedente', '>>>'
                'recherche', 'rechercher', 'search', 'bande annonce', 'trailer')
 
 
-_NEXT_PAGE = re.compile(r'^(?:page\s*\d+|page suivante|suivant|next|plus)\b.*(?:>|$)|>>+\s*$', re.I)
+# « Suivant », « Next », « Plus » seuls ou finis par « > » : « Plus belle la vie », « Next Exit » sont des titres.
+_NEXT_PAGE = re.compile(r'^(?:page\s*\d+\b.*|page suivante\b.*|(?:suivant|next|plus)(?:\s*|\b.*>\s*))$|>>+\s*$', re.I)
 
 
 def is_next_page(label, art=None):

@@ -6,6 +6,7 @@ vides de suite n'ont rien à montrer, donc rien où descendre : la rangée d'apr
 chargée et la touche Bas ne faisait plus rien. L'extension note ici les rangées vides et fait avancer
 raketa.depth. Une rangée vide parce que le site n'a pas répondu est relue plus tard.
 """
+import time
 import zlib
 from urllib.parse import parse_qsl
 
@@ -14,6 +15,9 @@ from . import kodi
 SKIN_ROWS = 16
 AHEAD = 2                    # rangées chargées d'avance (gen_sections.py : depth >= n - 2)
 NONE = 'raketa.none.%s'      # '1' : cette rangée a été lue et n'a rien
+# Rangées dont le contenu vient d'Internet : vides, est-ce la connexion ? (row : catalogue ; browse et
+# plat : pages d'une plateforme ou d'une liste Trakt ; les autres : suggestions et saga.)
+ONLINE = ('row', 'browse', 'plat', 'foryou', 'because', 'saga_row')
 _VOLATILE = ('v', 'w', 'rev', 'mk', 'raketa_new', 'raketa_opt', 'reload')
 
 
@@ -21,6 +25,10 @@ def key_of(path):
     """Même clé pour une rangée, quel que soit le numéro ajouté à son adresse pour la relire."""
     pairs = [(k, v) for k, v in parse_qsl((path or '').partition('?')[2]) if k not in _VOLATILE]
     return '%08x' % (zlib.crc32(repr(sorted(pairs)).encode('utf-8')) & 0xffffffff)
+
+
+def action_of(path):
+    return dict(parse_qsl((path or '').partition('?')[2])).get('a', '')
 
 
 def paths():
@@ -63,7 +71,7 @@ def served(path, count):
     else:
         kodi.HOME.setProperty(name, '1')
         advance()
-        if 'a=row' in path:                       # rangée du catalogue : site muet, ou connexion ?
+        if action_of(path) in ONLINE:             # site muet, ou connexion ?
             from . import network
             network.row_was_empty()
 
@@ -76,6 +84,26 @@ def empty_ids():
         if params.get('a') == 'row' and params.get('id') and is_none(path):
             out.append(params['id'])
     return out
+
+
+def reread_empty():
+    """La connexion est revenue : les rangées vides qui ne sont pas du catalogue (plateforme, liste Trakt,
+    « Pour toi »…) changent d'adresse, Kodi les relit. Celles du catalogue : perf.revive_rows."""
+    stamp = str(int(time.time()))
+    count = 0
+    for n in range(1, SKIN_ROWS + 1):
+        name = 'raketa.r%d.path' % n
+        path = kodi.HOME.getProperty(name)
+        if path.startswith('@'):
+            name = 'raketa.%s.path' % path[1:]
+            path = kodi.HOME.getProperty(name)
+        action = action_of(path)
+        if action == 'row' or action not in ONLINE or not is_none(path):
+            continue
+        base = path.split('raketa_new=')[0].rstrip('?&')
+        kodi.HOME.setProperty(name, base + '&raketa_new=' + stamp)
+        count += 1
+    return count
 
 
 def from_the_start():

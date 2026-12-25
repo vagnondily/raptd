@@ -328,7 +328,7 @@ def test_long_service_work_stops_with_kodi(monkeypatch):
     # C1 : recherche d'un téléchargement, reconnexion, partage et comptes premium continuaient
     # pendant l'arrêt de Kodi (ou une mise à jour) : Kodi coupait le service au bout de 5 s.
     body = _source(LIB, 'downloads.py')
-    assert 'player.find_ranked(work, key, should_stop=self._paused)' in body
+    assert 'player.find_ranked(work, key, should_stop=should_stop)' in body
     assert "raise InterruptedError('pause')" in body[body.index('def _segment('):]
 
     class _Stopping(object):

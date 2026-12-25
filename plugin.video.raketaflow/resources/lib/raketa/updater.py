@@ -294,11 +294,12 @@ def detect(seen, now, setup_done):
     """(avant, après) si Raketa Flow a changé de version depuis la dernière fois, sinon None.
 
     Rien de noté (versions d'avant 2.9.0, qui ne les notaient pas) : c'est une mise à jour si
-    Raketa Flow était déjà installé et réglé, une première installation sinon."""
+    Raketa Flow était déjà installé et réglé, une première installation sinon. Une extension
+    jamais notée (l'apparence, installée après l'extension) arrive : elle n'est pas mise à jour."""
     if not seen:
         main = now.get(IDS[0]) or now.get(IDS[1])
         return ('', main) if setup_done and main else None
-    newer = [k for k in IDS if now.get(k) and version_key(now[k]) > version_key(seen.get(k) or '0')]
+    newer = [k for k in IDS if now.get(k) and seen.get(k) and version_key(now[k]) > version_key(seen[k])]
     if not newer:
         return None
     top = max(newer, key=lambda k: version_key(now[k]))
@@ -325,7 +326,8 @@ def note_update(restarted, setup_done=None):
             seen = dict((addon_id, last) for addon_id in IDS)
     change = detect(seen, now, setup_done)
     if now.get(IDS[0]) or now.get(IDS[1]):
-        write_seen(now)
+        # (extension absente un instant, que Kodi remplace : sa version d'avant reste notée)
+        write_seen(dict(seen, **dict((k, v) for k, v in now.items() if v)))
     if not change:
         return None
     before, after = change

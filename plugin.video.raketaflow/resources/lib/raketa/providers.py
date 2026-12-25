@@ -657,8 +657,8 @@ def refresh_lists_if_due():
     lists = trakt_store()
     if not any(key != _META for key in lists.all()):
         return False
-    meta = lists.get(_META) or {}
-    if time.time() - float(meta.get('refreshed') or 0) < REFRESH_EVERY:
+    ago = time.time() - float((lists.get(_META) or {}).get('refreshed') or 0)
+    if -60 < ago < REFRESH_EVERY:        # (date future : l'horloge de la box était en avance)
         return False
     if refresh_lists():
         refresh_row()

@@ -36,6 +36,13 @@ def make_entry(kind, title, url, tmdb='', year='', art=None, folder=False):
             'added': int(time.time())}
 
 
+def _same(one, other):
+    """Le même titre ? L'adresse d'une série change d'une rangée à l'autre : son numéro TMDB la reconnaît."""
+    if one.get('kind') == other.get('kind') == 'show' and one.get('tmdb') and other.get('tmdb'):
+        return str(one['tmdb']) == str(other['tmdb'])
+    return one.get('key') == other.get('key')
+
+
 class Lists(object):
     """{'order': [noms], 'lists': {nom: [éléments]}} dans un fichier JSON."""
 
@@ -98,7 +105,7 @@ class Lists(object):
             data['lists'][name] = []
             data['order'].append(name)
         items = data['lists'][name]
-        if any(e.get('key') == entry.get('key') for e in items):
+        if any(_same(e, entry) for e in items):
             return False
         if len(items) >= MAX_ITEMS and not front:
             return False                    # liste pleine : rien n'est ajouté
@@ -109,6 +116,9 @@ class Lists(object):
         del items[MAX_ITEMS:]
         self._save(data)
         return True
+
+    def has(self, name, entry):
+        return any(_same(e, entry) for e in self.items(name))
 
     def remove(self, name, key):
         data = self._load()
@@ -306,8 +316,17 @@ def add_to_list(params):
     if store_.add(name, entry):
         kodi.notify(T(32426) % (entry['title'], name))
     else:
-        kodi.notify(T(32427) % (entry['title'], name))
+        _tell_refused(store_, name, entry, name)
     publish()
+
+
+def _tell_refused(store_, name, entry, label):
+    """Titre pas ajouté : il y était déjà, ou la liste est pleine."""
+    from . import kodi
+    if store_.has(name, entry):
+        kodi.notify(kodi.T(32427) % (entry['title'], label))
+    else:
+        kodi.notify(kodi.T(33533).replace('%s', label).replace('%d', str(MAX_ITEMS)), ms=4000)
 
 
 def play_after(params):
@@ -321,8 +340,10 @@ def play_after(params):
     entry['url'] = url
     entry['key'] = play_key(url)
     store_ = lists()
-    store_.add(QUEUE, entry)
-    kodi.notify(kodi.T(32429) % (entry['title'], len(store_.queue())))
+    if store_.add(QUEUE, entry):
+        kodi.notify(kodi.T(32429) % (entry['title'], len(store_.queue())))
+    else:
+        _tell_refused(store_, QUEUE, entry, kodi.T(32455))
     publish()
 
 

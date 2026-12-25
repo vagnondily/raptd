@@ -272,6 +272,7 @@ def test_turning_vstream_sharing_off_takes_the_premium_key_back(monkeypatch):
     _kodi = _kodi_module()
     memory = _Memory(rd_token='TOKEN')
     monkeypatch.setattr(debrid, 'settings', memory)
+    monkeypatch.setattr(debrid, '_read_hosts', dict)
     share = ['true']
     monkeypatch.setattr(_kodi, 'setting_bool', lambda key, default=False: share[0] == 'true' if key == 'debrid_vstream' else default)
     rd = debrid.PROVIDERS[0]

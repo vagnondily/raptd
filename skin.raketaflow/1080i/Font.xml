@@ -53,4 +53,66 @@
       <size>200</size>
     </font>
   </fontset>
+  <!-- Inter n'a ni chinois, ni japonais, ni arabe, ni hébreu : ces titres s'affichent en carrés vides.
+       Au choix dans Réglages → Interface → Apparence → Polices : l'arial.ttf fourni par Kodi, qui les a
+       (ni coréen ni thaï). Mêmes noms et mêmes tailles que ci-dessus. -->
+  <fontset id="Arial" idloc="31376">
+    <font>
+      <name>font10</name>
+      <filename>arial.ttf</filename>
+      <size>20</size>
+    </font>
+    <font>
+      <name>font12</name>
+      <filename>arial.ttf</filename>
+      <size>24</size>
+    </font>
+    <font>
+      <name>font13</name>
+      <filename>arial.ttf</filename>
+      <size>28</size>
+    </font>
+    <font>
+      <name>font13_semi</name>
+      <filename>arial.ttf</filename>
+      <size>28</size>
+      <style>bold</style>
+    </font>
+    <font>
+      <name>font14_bold</name>
+      <filename>arial.ttf</filename>
+      <size>32</size>
+      <style>bold</style>
+    </font>
+    <font>
+      <name>font_menu</name>
+      <filename>arial.ttf</filename>
+      <size>30</size>
+      <style>bold</style>
+    </font>
+    <font>
+      <name>font20_title</name>
+      <filename>arial.ttf</filename>
+      <size>42</size>
+      <style>bold</style>
+    </font>
+    <font>
+      <name>font30_title</name>
+      <filename>arial.ttf</filename>
+      <size>58</size>
+      <style>bold</style>
+    </font>
+    <font>
+      <name>font_hero</name>
+      <filename>arial.ttf</filename>
+      <size>76</size>
+      <style>bold</style>
+    </font>
+    <font>
+      <name>font_top</name>
+      <filename>arial.ttf</filename>
+      <size>200</size>
+      <style>bold</style>
+    </font>
+  </fontset>
 </fonts>

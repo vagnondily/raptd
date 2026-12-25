@@ -1757,7 +1757,7 @@ msgid "Prefer premium links"
 msgstr ""
 
 msgctxt "#32918"
-msgid "Share the accounts with vStream (Real-Debrid, AllDebrid, Debrid-Link)"
+msgid "Share the accounts with vStream (Real-Debrid, AllDebrid)"
 msgstr ""
 
 msgctxt "#32919"
@@ -3830,4 +3830,28 @@ msgstr ""
 
 msgctxt "#33522"
 msgid "This channel"
+msgstr ""
+
+msgctxt "#33530"
+msgid "Download folder not found: plug the USB drive back in, or pick another folder in Settings"
+msgstr ""
+
+msgctxt "#33531"
+msgid "Downloads cannot go to a network folder: pick a folder on this box or on a USB drive in Settings"
+msgstr ""
+
+msgctxt "#33532"
+msgid "File too big for this drive (FAT32: 4 GB at most)"
+msgstr ""
+
+msgctxt "#33533"
+msgid "« %s » is full (%d titles at most)"
+msgstr ""
+
+msgctxt "#33534"
+msgid "%s: your premium subscription has ended. Its links are no longer used"
+msgstr ""
+
+msgctxt "#33535"
+msgid "subscription ended"
 msgstr ""
