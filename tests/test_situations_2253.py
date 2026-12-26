@@ -676,3 +676,90 @@ def test_the_installer_opens_before_the_list_of_modules_is_known(home, settings,
     screen.render()
     assert [(i.label, i.props['state']) for i in screen.items.items] == [('vStream', 'run'), ('Elementum', '')]
     monkeypatch.delitem(sys.modules, 'raketa.windows', raising=False)
+
+
+def _facts(**known):
+    found = {'titles': [], 'parts': [], 'saga': [], 'when': {}, 'older': [], 'twins': [], 'near': [], 'runs': [],
+             'drawn': [], 'year': 0, 'season_years': {}}
+    return dict(found, **known)
+
+
+@pytest.mark.parametrize('name', [
+    'Breaking Bad Saisons 1 à 5 MULTI 1080p BluRay x265', 'Breaking Bad - Intégrale Saisons 1-5 - FRENCH 720p',
+    'Breaking Bad (Saisons 1 à 5) MULTI 1080p BluRay x265', 'www.CpasBien.cm Breaking.Bad.S03E04.FRENCH.720p.HDTV',
+    'Breaking Bad Complete Series MULTI 1080p BluRay x265', 'Breaking Bad Coffret Intégral FRENCH 1080p BluRay x265'])
+def test_a_french_pack_stays_before_the_english_episode(name):
+    from raketa import crawler, sources, torrents
+    work = crawler.Work('episode', 'Breaking Bad', season=3, episode=4, tmdb='1396')
+    work.about = lambda: _facts(titles=['Breaking Bad'], year=2008, near=[['El Camino', 2019]])
+    english = 'Breaking.Bad.S03E04.1080p.BluRay.x264-ROVERS'
+    found = [{'name': n, 'seeds': 40, 'peers': 3, 'uri': n} for n in (english, name)]
+    info = {'kind': 'episode', 'show': 'Breaking Bad', 'title': 'x', 'season': 3, 'episode': 4, 'tmdb': '1396'}
+    ranked = torrents.rank(found, sources.Prefs(lang_order=1), info, lambda n: crawler.judge_name(work, n))[0]
+    assert ranked[0]['name'] == name and not ranked[0].get('unsure')
+
+
+@pytest.mark.parametrize('title, name, verdict', [
+    ('Dexter', 'Dexter New Blood S01 Complete', 'other'), ('Dexter', 'Dexter: New Blood Integrale FRENCH', 'other'),
+    ('Dexter', 'www.site.com Dexter New Blood S02E01', 'other'), ('Dexter', 'Dexter Saisons 1-8', ''),
+    ('Dexter', 'Dexter.Laboratory.S02E01', 'unsure'), ('Dexter', 'Equipe-Raws Dexter S02E01 VOSTFR', '')])
+def test_a_pack_of_another_show_is_still_refused(title, name, verdict):
+    from raketa import crawler
+    work = crawler.Work('episode', title, season=2, episode=1, tmdb='1405')
+    work.about = lambda: _facts(titles=['Dexter'], year=2006, near=[['Dexter: New Blood', 2021]])
+    assert crawler.judge_name(work, name) == verdict
+
+
+def test_a_damaged_history_is_replaced_after_a_while(tmp_path, monkeypatch):
+    """Fichier que le stockage ne rend plus : 10 min plus tard, il est mis de côté et tout se note de nouveau."""
+    import builtins
+    import errno
+    from raketa import store
+    path = str(tmp_path / 'resume.json')
+    open(path, 'w').write('{"old": 1}')
+    real, clock, failure = builtins.open, [1000.0], [errno.EMFILE]
+
+    def refuse(name, *args, **kwargs):
+        if name == path and failure[0]:
+            raise OSError(failure[0], 'refusé')
+        return real(name, *args, **kwargs)
+    monkeypatch.setattr(builtins, 'open', refuse)
+    monkeypatch.setattr(store, 'time', types.SimpleNamespace(time=lambda: clock[0], sleep=lambda s: None))
+    monkeypatch.setattr(store, '_REFUSED', {})
+    for wait in (0, 5000):                                  # trop de fichiers ouverts : jamais mis de côté
+        clock[0] += wait
+        with pytest.raises(OSError):
+            store._read(path, {}, strict=True)
+    failure[0] = errno.EIO
+    with pytest.raises(OSError):
+        store._read(path, {}, strict=True)
+    clock[0] += 300
+    with pytest.raises(OSError):
+        store._read(path, {}, strict=True)
+    clock[0] += 400
+    assert store._read(path, {}, strict=True) == {}
+    assert not os.path.exists(path) and os.path.exists(path + '.bad')
+    store._write(path, {'new': 2})
+    failure[0] = 0
+    assert store._read(path, {}, strict=True) == {'new': 2} and not store._REFUSED
+
+
+def test_leaving_a_channel_never_stops_the_next_video(home, monkeypatch):
+    """Chaîne arrêtée pour lancer un épisode : son plein écran se ferme et demande « back ». Lu une fois
+    l'épisode ouvert, cet ordre le coupait, et son bon lien passait pour mort."""
+    import xbmc
+    from raketa import kodi, letgo
+    stops = []
+    guard = letgo.Guard(lambda ident: None)
+    monkeypatch.setattr(xbmc, 'getCondVisibility', lambda c: c == 'Player.HasMedia', raising=False)
+
+    def stop():
+        stops.append(1)
+        guard.ended()                                       # la chaîne s'arrête, son plein écran se ferme avec elle
+        home[letgo.BACK], home[letgo.ORDER] = '1', 'back'
+    monkeypatch.setattr(kodi, 'stop_player', stop)
+    monkeypatch.setattr(guard.closed, 'wait', lambda s: False)
+    guard.obey('stop')
+    assert stops == [1] and not home.get(letgo.ORDER) and not home.get(letgo.BACK)
+    full = open(os.path.join(ROOT, 'skin.raketaflow', '1080i', 'VideoFullScreen.xml'), encoding='utf-8').read()
+    assert full.count('[Player.HasVideo | Player.HasMedia + String.StartsWith(Player.Filenameandpath,pvr://)]') == 2

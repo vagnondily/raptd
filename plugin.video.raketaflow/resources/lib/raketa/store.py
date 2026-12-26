@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Fichiers JSON de l'add-on : points de reprise et cache. Sans dépendance à Kodi."""
 import contextlib
+import errno
 import hashlib
 import json
 import os
@@ -10,6 +11,27 @@ import time
 from . import textmatch
 
 
+# Fichier que le stockage de la box ne rend plus, toujours refusé depuis ce temps : mis de côté (.bad). Sinon plus
+# rien n'était jamais noté (reprise, « vu », liens). Manquer de mémoire ou de fichiers ouverts n'est pas une panne.
+BROKEN = (errno.EIO, errno.EACCES, errno.EPERM, getattr(errno, 'EBADMSG', errno.EIO), getattr(errno, 'EUCLEAN', errno.EIO))
+BROKEN_AFTER = 600           # s
+_REFUSED = {}                # {fichier : refusé depuis}
+
+
+def _set_aside(path, error):
+    """True : fichier abîmé pour de bon, renommé ; un nouveau le remplace."""
+    if error.errno not in BROKEN:
+        return False
+    if time.time() - _REFUSED.setdefault(path, time.time()) < BROKEN_AFTER:
+        return False
+    try:
+        os.replace(path, path + '.bad')
+    except OSError:
+        return False
+    _REFUSED.pop(path, None)
+    return True
+
+
 def _read(path, default, strict=False):
     """Contenu du fichier, `default` s'il n'existe pas ou n'est pas lisible. La box peut refuser de l'ouvrir un
     instant (trop de fichiers ouverts, stockage qui cale) : on réessaie, et strict=True (lecture faite pour le
@@ -17,13 +39,15 @@ def _read(path, default, strict=False):
     for again in (True, True, False):
         try:
             with open(path, 'r', encoding='utf-8') as handle:
-                return json.load(handle)
+                data = json.load(handle)
+            _REFUSED.pop(path, None)
+            return data
         except (FileNotFoundError, NotADirectoryError, ValueError):
             return default
-        except (IOError, OSError):
+        except (IOError, OSError) as error:
             if again:
                 time.sleep(0.05)
-            elif strict:
+            elif strict and not _set_aside(path, error):
                 raise
     return default
 

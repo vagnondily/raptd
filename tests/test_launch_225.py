@@ -643,7 +643,7 @@ def test_the_loading_window_tells_the_service():
     text = _read('skin.raketaflow/1080i/DialogBusy.xml')
     assert 'SetProperty(raketa.leave,opening,home)' in text and letgo.OPENING_CHANNEL in text
     full = _read('skin.raketaflow/1080i/VideoFullScreen.xml')
-    assert full.count('[Player.HasVideo | String.StartsWith(Player.Filenameandpath,pvr://)]') == 2
+    assert full.count('[Player.HasVideo | Player.HasMedia + String.StartsWith(Player.Filenameandpath,pvr://)]') == 2
 
 
 def test_address_of_a_channel(tmp_path, monkeypatch):

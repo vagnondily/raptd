@@ -210,7 +210,7 @@ _PARTS = frozenset('livre partie part volume vol chapitre chapter book arc cour 
 _BRACKETS = re.compile(r'\[[^\]]*\]|\([^)]*\)')
 # Saison, langue ou qualité : ce qui suit n'est plus le titre (« Dark.S01E05.FRENCH.720p.HDTV.x264-ÉQUIPE »).
 _AFTER = re.compile(
-    r"(?<![^\W_])(?:s\d{1,2}(?:[ ._-]?e\d{1,3})?|\d{1,2}x\d{2,3}|(?:saison|season)[ ._]*\d{1,2}|"
+    r"(?<![^\W_])(?:s\d{1,2}(?:[ ._-]?e\d{1,3})?|\d{1,2}x\d{2,3}|(?:saison|season)s?[ ._]*\d{1,2}|"
     r"vf[fiq2]?|vo|vost\w*|multi|truefrench|french|subfrench|qc|\d{3,4}[pi]|4k(?:light)?|"
     r"(?:full[ ._-]?|[uf])?hd(?:light|rip|cam|ts|tc|tv|r(?:10)?)?|(?:bd|br|web|dvd)[ ._-]?rip|blu[ ._-]?ray|"
     r"web[ ._-]?dl|dvd(?:scr)?|remux|[xh][ ._]?26[45]|hevc|xvid|divx|\d{1,2}[ ._-]?bits?|md|ld|"
@@ -311,24 +311,40 @@ def _another_run(work, year):
     return min(abs(year - run) for run in facts['runs']) < min(abs(year - own) for own in mine if own)
 
 
+# Noms de torrents : l'adresse du site ou l'équipe devant le titre, et les mots d'un lot de saisons.
+_FIRST = re.compile(r'^\W*(?:www[ ._][\w-]+[ ._][a-z]{2,6}|[\w-]+\.[a-z]{2,6}(?=[\])\s]*\s[-–|]\s)|'
+                    r'[\w.]+-(?:raws?|(?:fan)?subs?|team|rips?))(?![^\W_])[\W_]*', re.I)
+_PACK = frozenset('integrale integrales integral complete completes collection coffret pack serie series saison '
+                  'saisons season seasons episode episodes fr amzn nf dsnp hmax hulu atvp pcok pmtp adn'.split())
+
+
+def _without_site(work, name):
+    """« www.site.cm Breaking.Bad.S03E04 », « Équipe-Raws Titre S01E05 » : ce qui est devant ne compte pas. (Pas
+    « Breaking.Bad - S03E04 » : le titre serait perdu.)"""
+    rest = _FIRST.sub('', name, count=1)
+    titles = [work.title] + ((work.facts() or {}).get('titles') or [])
+    there = set(textmatch.title_words(rest))
+    return rest if any(set(textmatch.title_words(t) or ['?']) <= there for t in titles) else name
+
+
 def judge_name(work, name):
     """Nom d'un torrent d'épisode : '' (la bonne série), 'other' (une autre, connue : « Dexter: New Blood » pour
     « Dexter »), 'unsure' (des mots en plus que rien n'explique : essayé en dernier). Les traqueurs renvoient tout
     nom qui contient les mots demandés."""
     if not work.is_episode or not _extra_words(work, name) and not (work.facts() or {}).get('runs'):
         return ''
-    facts = work.facts()
+    facts, name = work.facts(), _without_site(work, name)
     if facts:
         year = textmatch.find_year(name, work.title)
         if _known_as_another(work, name, facts) or year and _another_run(work, year):
             return 'other'
     extra = _extra_words(work, name) or set()
-    # (« Kaamelott Livre I », « WWW Yggtorrent - Titre » : ni un chiffre romain, ni un site)
-    extra = set(word for word in extra if not re.match(r'(?:[ivx]+|www|torrent\w*|\w*torrents?)$', word))
-    if not extra or facts and any(extra <= set(textmatch.title_words(title))
-                                  for title in facts['titles'] + facts['parts']):
-        return ''
-    return 'unsure'
+    # (« Kaamelott Livre I », « WWW Yggtorrent - Titre », « Titre - Intégrale Saisons 1-5 » : c'est la même série)
+    extra = set(word for word in extra - _PACK if not re.match(r'(?:[ivx]+|www|torrent\w*|\w*torrents?)$', word))
+    for title in facts['titles'] + facts['parts'] if facts else []:
+        words = set(textmatch.title_words(title))
+        extra = set() if extra <= words | set(word + 's' for word in words) else extra       # (« Journey's » : « Journeys »)
+    return 'unsure' if extra else ''
 
 
 def _twin(work, label, year=None, near=False, from_animes=False):

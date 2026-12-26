@@ -272,6 +272,15 @@ class Guard(threading.Thread):
                 kodi.log('Vidéo à quitter : %s' % error)
             self.cutting = False
 
+    def _forget_back(self):
+        """Le plein écran de la vidéo qu'on vient d'arrêter s'est fermé avec elle, et l'a annoncé comme un Retour.
+        Lu un instant plus tard, cet ordre arrêtait la vidéo suivante, à peine ouverte : son bon lien passait pour
+        mort, et la recherche repartait."""
+        from . import kodi
+        if kodi.HOME.getProperty(ORDER) == 'back':
+            kodi.HOME.clearProperty(ORDER)
+            kodi.HOME.clearProperty(BACK)
+
     def _watch_end(self):
         """Vidéo disparue sans que sa fin soit annoncée. Dans son propre fil : quand Kodi se fige, run() reste
         bloqué sur la première question qu'il lui pose. (Touche Stop : l'écran vidéo se ferme, l'apparence donne
@@ -320,9 +329,11 @@ class Guard(threading.Thread):
         kodi.stop_player()
         # Serveur bavard : c'est déjà fait. (Coupée avant l'arrêt, la vidéo passerait pour finie.)
         if self.closed.wait(GRACE) or self.endings != endings:
+            self._forget_back()
             return
         self.release('*')
         total = self._cut(self.host, endings=endings)
+        self._forget_back()
         kodi.log('Vidéo quittée, serveur muet : %d connexion(s) coupée(s)' % total)
 
     def _free(self):
