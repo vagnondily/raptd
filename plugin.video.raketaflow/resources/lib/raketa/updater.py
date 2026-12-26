@@ -229,7 +229,7 @@ def ensure_repo(remote):
     try:
         place_zip(_download(_package_url(REPO, remote[REPO])), REPO, _addons_dir(),
                   xbmcvfs.translatePath('special://temp/'))
-        xbmc.executebuiltin('UpdateLocalAddons', True)
+        kodi.run_and_wait('UpdateLocalAddons')
         kodi.monitor().waitForAbort(1.5)
         kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': REPO, 'enabled': True})
         kodi.log('Mise à jour automatique : dépôt Raketa Flow installé')
@@ -542,7 +542,7 @@ def install():
         try:
             place_zip(_download(_package_url(REPO, remote[REPO])), REPO, _addons_dir(),
                       xbmcvfs.translatePath('special://temp/'))
-            xbmc.executebuiltin('UpdateLocalAddons', True)
+            kodi.run_and_wait('UpdateLocalAddons')
             xbmc.sleep(1500)
             kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': REPO, 'enabled': True})
         except Exception as error:
@@ -569,7 +569,7 @@ def install():
                 kodi.log('Mise à jour de %s impossible : %s' % (addon_id, error), xbmc.LOGWARNING)
                 xbmcgui.Dialog().ok(kodi.NAME, T(32982) % error)
                 return False
-        xbmc.executebuiltin('UpdateLocalAddons', True)
+        kodi.run_and_wait('UpdateLocalAddons')
         done = _wait_for(todo, 20, dialog, 90, 99)
     dialog.close()
     publish({} if done else todo)

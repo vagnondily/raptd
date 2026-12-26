@@ -1343,7 +1343,7 @@ def tv_in_use():
     if any(xbmc.getCondVisibility('Window.IsActive(%s)' % window) for window in TV_IN_USE):
         return True
     # Recherche de chaînes et « Gérer les chaînes » de Raketa Flow : des pages d'extension.
-    return '?a=tv' in str(xbmc.getInfoLabel('Container.FolderPath') or '')
+    return '?a=tv' in str(kodi.label('Container.FolderPath') or '')
 
 
 def reload_tv_if_due(idle=None):
@@ -1972,7 +1972,7 @@ def pvr_has_own_list():
 def configure_pvr(m3u_path, epg_url):
     """Crée (ou met à jour) une instance « Raketa TV » d'IPTV Simple qui lit la liste filtrée."""
     if not kodi.has_addon(PVR_ID):
-        xbmc.executebuiltin('InstallAddon(%s)' % PVR_ID, True)
+        kodi.run_and_wait('InstallAddon(%s)' % PVR_ID)
         if not kodi.has_addon(PVR_ID):
             kodi.notify(T(32632), ms=6000)
             return False

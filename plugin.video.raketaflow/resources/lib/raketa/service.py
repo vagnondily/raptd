@@ -589,7 +589,7 @@ class Service(object):
         step = 0.25 if channel is not None else 0.05      # (chaîne quittée : la fenêtre ne doit pas se voir)
         for _ in range(int(2 / step)):
             if (xbmc.getCondVisibility('Window.IsActive(okdialog)')
-                    and xbmc.getInfoLabel('Control.GetLabel(1)') == heading):
+                    and kodi.label('Control.GetLabel(1)') == heading):
                 xbmc.executebuiltin('Dialog.Close(okdialog)')
                 sure = True
                 break
@@ -2045,7 +2045,7 @@ class Service(object):
                 self.skin_tried = now
                 # L'installation de l'apparence a pu échouer en route : Kodi l'a retirée de sa liste.
                 # Relue depuis le disque d'abord, sinon ReloadSkin passerait à l'apparence de Kodi.
-                xbmc.executebuiltin('UpdateLocalAddons', True)
+                kodi.run_and_wait('UpdateLocalAddons')
                 present = xbmc.getCondVisibility('System.HasAddon(skin.raketaflow)')
                 kodi.log('Écran noir depuis %d s (apparence absente) : apparence rechargée%s'
                          % (int(now - self.skin_lost), '' if present else ' (introuvable : celle de Kodi)'),
@@ -2207,7 +2207,7 @@ def _focused_channel():
     if not xbmc.getCondVisibility('Window.IsActive(TVChannels) | Window.IsActive(TVGuide) | '
                                   'Window.IsActive(TVSearch)'):
         return None
-    return (xbmc.getInfoLabel('ListItem.ChannelName') or xbmc.getInfoLabel('ListItem.Label') or None)
+    return (kodi.label('ListItem.ChannelName') or kodi.label('ListItem.Label') or None)
 
 
 def _current_channel():

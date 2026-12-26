@@ -532,7 +532,7 @@ def test_continue_row_menu_names_the_show_and_its_number():
 
 def test_next_page_keeps_the_anime_flag():
     source = open(os.path.join(LIB, 'router.py'), encoding='utf-8').read()
-    start = source.index("item = xbmcgui.ListItem(T(32344))")
+    start = source.index("item = kodi.card(T(32344))")
     assert "an=params.get('an', '')" in source[start:start + 500]
 
 

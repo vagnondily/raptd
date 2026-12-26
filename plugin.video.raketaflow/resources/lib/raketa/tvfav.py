@@ -199,19 +199,19 @@ def dress(item, name, path, logo, favourite, now=''):
 
 def current_name(label=''):
     """Nom de la chaîne sélectionnée (celle du menu contextuel), sans ★ ni mise en forme."""
-    import xbmc
-    name = (xbmc.getInfoLabel('ListItem.Property(%s)' % NAME_PROPERTY)
-            or xbmc.getInfoLabel('ListItem.ChannelName') or label)
+    from . import kodi
+    name = (kodi.label('ListItem.Property(%s)' % NAME_PROPERTY)
+            or kodi.label('ListItem.ChannelName') or label)
     return textmatch.strip_tags(name).lstrip(u'\u2605 ').strip()
 
 
 def toggle_from_context():
     """Menu de Kodi sur une chaîne (pages TV) : favori ajouté ou retiré."""
     import sys
-    import xbmc
+    from . import kodi
     item = sys.listitem
     toggle(current_name(item.getLabel()),
-           item.getArt('thumb') or item.getArt('icon') or xbmc.getInfoLabel('ListItem.Icon'))
+           item.getArt('thumb') or item.getArt('icon') or kodi.label('ListItem.Icon'))
 
 
 def toggle(name, logo=''):
@@ -232,7 +232,7 @@ def toggle(name, logo=''):
     _reload_home_row()
     # Les étoiles d'une liste Raketa Flow (recherche de chaînes…) ; jamais sur la TV de Kodi, dont la
     # liste ne change qu'une fois relue.
-    if xbmc.getInfoLabel('Container.FolderPath').startswith('plugin://plugin.video.raketaflow/'):
+    if kodi.label('Container.FolderPath').startswith('plugin://plugin.video.raketaflow/'):
         xbmc.executebuiltin('Container.Refresh')
 
 

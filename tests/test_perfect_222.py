@@ -67,7 +67,7 @@ def box(monkeypatch):
 # --- Ouverture à la bonne position ------------------------------------------------------------------
 
 class _Item(object):
-    def __init__(self, label='', path=''):
+    def __init__(self, label='', label2='', path='', offscreen=False):
         self.props, self.resume = {}, None
 
     def setProperty(self, key, value):

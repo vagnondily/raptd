@@ -32,10 +32,29 @@ class _Base(xbmcgui.WindowXMLDialog):
             setattr(window, key, value)
         return window
 
+    # Ouvrir et fermer attendent le fil principal de Kodi en retenant tous les scripts (voir kodi.main_ready).
+    def show(self):
+        kodi.main_ready()
+        xbmcgui.WindowXMLDialog.show(self)
+
+    def doModal(self):
+        kodi.main_ready()
+        xbmcgui.WindowXMLDialog.doModal(self)
+
+    def close(self):
+        kodi.main_ready()
+        xbmcgui.WindowXMLDialog.close(self)
+
     def finish(self, result):
         self.result = result
         self.closed = True
         self.close()
+
+    def selected(self, control_id):
+        """La carte choisie dans cette liste (voir kodi.screen_free)."""
+        control = self.getControl(control_id)
+        kodi.screen_free()
+        return control.getSelectedItem()
 
     def onAction(self, action):
         if action.getId() in ACTION_BACK:
@@ -142,6 +161,7 @@ class ProfilesScreen(_Base):
             item.setProperty('color', 'FF1A1F30')
             items.append(item)
         listing = self.getControl(100)
+        kodi.screen_free()
         # Kodi calcule le nombre de tuiles visibles avec la largeur du XML (6 tuiles) : changer la
         # largeur ici ne servirait à rien et ferait défiler la liste. On ne fait que la centrer.
         listing.setPosition(max(0, (1920 - self.TILE * len(items)) // 2), 380)
@@ -152,7 +172,7 @@ class ProfilesScreen(_Base):
 
     def onClick(self, control_id):
         if control_id == 100:
-            item = self.getControl(100).getSelectedItem()
+            item = self.selected(100)
             if item:
                 self.finish('add' if item.getProperty('add') else item.getProperty('id'))
         elif control_id == 201:
@@ -184,7 +204,7 @@ class EndScreen(_Base):
 
     def onClick(self, control_id):
         if control_id == 3201:
-            item = self.getControl(3201).getSelectedItem()
+            item = self.selected(3201)
             if item:
                 self.finish({'path': item.getProperty('path'), 'folder': item.getProperty('folder') == 'true'})
         elif control_id == 3202:
@@ -264,6 +284,7 @@ class TracksPanel(_Base):
         self.setProperty('subs_state', self.tracks.subtitle_state(self.props))
         for control_id, entries in rows.items():
             control = self.getControl(control_id)
+            kodi.screen_free()
             position = control.getSelectedPosition() if control.size() else -1
             items = []
             chosen = 0
@@ -287,7 +308,7 @@ class TracksPanel(_Base):
     def onClick(self, control_id):
         if control_id not in (4101, 4102, 4103) or self.closed:      # (OK appuyé deux fois : une seule compte)
             return
-        item = self.getControl(control_id).getSelectedItem()
+        item = self.selected(control_id)
         if not item:
             return
         index = item.getProperty('index')

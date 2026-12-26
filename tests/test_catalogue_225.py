@@ -84,7 +84,7 @@ def screen(box, monkeypatch):
 
 
 class _Item(object):
-    def __init__(self, label='', label2=''):
+    def __init__(self, label='', label2='', *more):
         self.label = label
 
     def __getattr__(self, name):

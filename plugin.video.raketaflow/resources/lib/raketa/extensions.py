@@ -80,7 +80,7 @@ def list_addons(handle):
     for addon in installed.get('addons') or []:
         if addon['addonid'] == kodi.ADDON_ID:
             continue
-        item = xbmcgui.ListItem(addon.get('name') or addon['addonid'])
+        item = kodi.card(addon.get('name') or addon['addonid'])
         item.setArt({'icon': addon.get('thumbnail'), 'thumb': addon.get('thumbnail'),
                      'poster': addon.get('thumbnail'), 'fanart': addon.get('fanart')})
         kodi.set_info(item, {'title': addon.get('name'), 'plot': addon.get('summary')})
@@ -89,7 +89,7 @@ def list_addons(handle):
              % (kodi.ADDON_ID, quote('plugin://%s/' % addon['addonid']), quote(addon.get('name') or addon['addonid'])))])
         xbmcplugin.addDirectoryItem(handle, 'plugin://%s/' % addon['addonid'], item, True)
     for entry in partners.suggestions():
-        item = xbmcgui.ListItem(T(32412) % entry['name'])
+        item = kodi.card(T(32412) % entry['name'])
         if entry.get('icon'):
             item.setArt({'icon': entry['icon'], 'thumb': entry['icon']})
         # sans image, la tuile du skin affiche le nom en grand

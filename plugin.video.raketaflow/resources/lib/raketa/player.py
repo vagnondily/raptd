@@ -435,8 +435,9 @@ class _Progress(object):
         if not self.shown or time.time() - self.checked < 1.0:
             return
         self.checked = time.time()
-        if not xbmc.getCondVisibility('Window.IsVisible(progressdialog)'):
-            self.dialog.create(*self.shown)
+        shown = self.shown                   # (fermée par un autre fil entre-temps : plus rien à rouvrir)
+        if shown and not xbmc.getCondVisibility('Window.IsVisible(progressdialog)'):
+            self.dialog.create(*shown)
 
     def update(self, pct, text=''):
         loading_beat()
@@ -564,21 +565,21 @@ def _gather_details(work_info):
     préparé par le service, sinon sur ce qui a été gardé lors d'une lecture précédente.
     """
     wanted = work_info.get('show') or work_info.get('title', '')
-    shown = xbmc.getInfoLabel('ListItem.TVShowTitle') or xbmc.getInfoLabel('ListItem.Title') \
-        or xbmc.getInfoLabel('ListItem.Label')
+    shown = kodi.label('ListItem.TVShowTitle') or kodi.label('ListItem.Title') \
+        or kodi.label('ListItem.Label')
     saved = resume_store().get(work_info.get('key')) or {}
     if details.same_title(wanted, shown):
         work_info['art'] = _art_from_listitem() or saved.get('art') or {}
-        work_info['plot'] = xbmc.getInfoLabel('ListItem.Plot') or saved.get('plot', '')
-        if trailer.address(xbmc.getInfoLabel('ListItem.Trailer')):
-            work_info['trailer'] = xbmc.getInfoLabel('ListItem.Trailer')
-        work_info['genres'] = xbmc.getInfoLabel('ListItem.Genre') or saved.get('genres', '')   # « Pour toi »
+        work_info['plot'] = kodi.label('ListItem.Plot') or saved.get('plot', '')
+        if trailer.address(kodi.label('ListItem.Trailer')):
+            work_info['trailer'] = kodi.label('ListItem.Trailer')
+        work_info['genres'] = kodi.label('ListItem.Genre') or saved.get('genres', '')   # « Pour toi »
         work_info['meta'] = details.meta_line(
-            xbmc.getInfoLabel('ListItem.Year'), xbmc.getInfoLabel('ListItem.Genre'),
-            xbmc.getInfoLabel('ListItem.Duration(mins)'), xbmc.getInfoLabel('ListItem.Rating'),
-            xbmc.getInfoLabel('ListItem.MPAA')) or saved.get('meta', '')
+            kodi.label('ListItem.Year'), kodi.label('ListItem.Genre'),
+            kodi.label('ListItem.Duration(mins)'), kodi.label('ListItem.Rating'),
+            kodi.label('ListItem.MPAA')) or saved.get('meta', '')
         if work_info.get('kind') == 'episode':
-            name = xbmc.getInfoLabel('ListItem.Title')
+            name = kodi.label('ListItem.Title')
             if name and not details.same_title(wanted, name):
                 work_info['name'] = name
         return work_info
@@ -642,10 +643,10 @@ def _complete_details(work_info):
 
 def _find_imdb(work_info):
     """Identifiant IMDb cherché pendant la recherche des sources (pour les sous-titres en ligne)."""
-    listed = xbmc.getInfoLabel('ListItem.IMDBNumber')
+    listed = kodi.label('ListItem.IMDBNumber')
     if listed.startswith('tt') and (work_info.get('art') or {}).get('fanart') and details.same_title(work_info.get('show') or work_info.get('title', ''),
-                                                      xbmc.getInfoLabel('ListItem.TVShowTitle')
-                                                      or xbmc.getInfoLabel('ListItem.Title')):
+                                                      kodi.label('ListItem.TVShowTitle')
+                                                      or kodi.label('ListItem.Title')):
         work_info['imdb'] = listed
         return
     import threading
@@ -897,7 +898,7 @@ def _noted_as(work_info):
 def _listitem(work_info, path, start=0, resolved=False):
     """start : la vidéo s'ouvre directement là (5 s avant). resolved : l'élément répond à Kodi
     (setResolvedUrl), qui oublie StartOffset mais suit un point de reprise."""
-    item = xbmcgui.ListItem(work_info.get('title', ''), path=path)
+    item = kodi.card(work_info.get('title', ''), path=path)
     offset = max(0, start - 5)
     if not offset:
         # vStream garde aussi sa position et la donne à Kodi, qui l'applique d'office : « Recommencer »
@@ -1367,7 +1368,7 @@ def kodi_answer(argv, handle):
         if not xbmc.getCondVisibility('Window.IsActive(videos) + ListItem.IsResumable'):
             return None
         url = (argv[0] or '') + (argv[2] if len(argv) > 2 else '')
-        if xbmc.getInfoLabel('ListItem.FileNameAndPath') != url:
+        if kodi.label('ListItem.FileNameAndPath') != url:
             return None
         action = (kodi.jsonrpc('Settings.GetSettingValue', {'setting': 'myvideos.selectaction'}) or {}).get('value')
     except Exception as error:                     # jamais bloquant : Raketa Flow demande
@@ -2719,7 +2720,7 @@ def play_url(url, behind=False, auto=False, go=False):
 def _art_from_listitem():
     art = {}
     for key in ('poster', 'fanart', 'thumb', 'landscape', 'clearlogo'):
-        value = xbmc.getInfoLabel('ListItem.Art(%s)' % key)
+        value = kodi.label('ListItem.Art(%s)' % key)
         if value:
             art[key] = value
     return art

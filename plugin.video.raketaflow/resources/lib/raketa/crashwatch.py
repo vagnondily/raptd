@@ -125,7 +125,7 @@ def doing_now():
     activity = kodi.HOME.getProperty('raketa.activity')
     if activity:
         parts.append(activity)
-    window = xbmc.getInfoLabel('System.CurrentWindow')
+    window = kodi.label('System.CurrentWindow')
     if window:
         parts.append(window)
     return ' · '.join(parts)

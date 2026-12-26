@@ -122,7 +122,7 @@ def test_the_columns_open_where_the_first_button_plays():
 # --- Liste des boutons lue par le skin --------------------------------------------------------------
 
 class _Item(object):
-    def __init__(self, label='', label2=''):
+    def __init__(self, label='', label2='', *more):
         self.label, self.label2, self.props = label, label2, {}
 
     def setProperty(self, key, value):

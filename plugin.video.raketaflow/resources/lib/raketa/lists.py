@@ -274,10 +274,10 @@ def publish():
 
 
 def _focused_art():
-    import xbmc
+    from . import kodi
     art = {}
     for key in ('poster', 'fanart', 'thumb', 'landscape', 'clearlogo'):
-        value = xbmc.getInfoLabel('ListItem.Art(%s)' % key)
+        value = kodi.label('ListItem.Art(%s)' % key)
         if value:
             art[key] = value
     return art

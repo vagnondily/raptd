@@ -307,7 +307,7 @@ def close_play_error():
     """Ferme « Échec de lecture » de Kodi. Celle d'une vidéo abandonnée n'avait plus personne pour la fermer : ouverte
     par-dessus le « Patiente… » de Kodi, elle le retenait, et le titre suivant attendait 45 s pour rien."""
     if xbmc.getCondVisibility('Window.IsActive(okdialog)') \
-            and xbmc.getInfoLabel('Control.GetLabel(1)') == xbmc.getLocalizedString(16026):
+            and label('Control.GetLabel(1)') == xbmc.getLocalizedString(16026):
         xbmc.executebuiltin('Dialog.Close(okdialog,true)')
         return True
     return False
@@ -403,6 +403,44 @@ def stop_player():
 def toggle_pause():
     """Pause, ou reprise si la vidéo est déjà en pause (voir stop_player)."""
     xbmc.executebuiltin('PlayerControl(Play)')
+
+
+# Le verrou commun des scripts. Python n'en fait tourner qu'un à la fois, tous scripts confondus, et certains appels
+# à Kodi gardent ce verrou pendant qu'ils attendent l'écran ou le fil principal de Kodi. Si ce dernier est alors en
+# train de fermer une vidéo, il attend la suite du relais, un script lui aussi, qui n'a plus la main : tout Kodi
+# restait figé, plus d'une minute (Retour juste au moment où l'image arrive). Les quatre aides ci-dessous attendent
+# d'abord d'une façon qui laisse la main aux autres.
+
+def screen_free():
+    """Attend que l'écran de Kodi soit libre. À appeler juste avant un appel qui en a besoin et qui, lui, retiendrait
+    tous les scripts : getInfoLabel d'une carte ou d'une fenêtre, contrôle obtenu par getControl."""
+    xbmc.getCondVisibility('true')
+
+
+def label(name):
+    """xbmc.getInfoLabel pour ce qui est à l'écran (ListItem, Container, Control, fenêtre) : voir screen_free."""
+    screen_free()
+    return xbmc.getInfoLabel(name)
+
+
+def card(label='', label2='', path=''):
+    """Une carte de liste, remplie « hors écran » : sinon chaque titre ou résumé posé attend l'écran."""
+    return xbmcgui.ListItem(label, label2, path, True)
+
+
+def main_ready():
+    """Attend que le fil principal de Kodi réponde. À appeler juste avant ce qui l'attend en retenant tous les
+    scripts : ouvrir ou fermer une de nos fenêtres, executebuiltin(..., True)."""
+    try:
+        jsonrpc('XBMC.GetInfoBooleans', {'booleans': ['System.AlwaysTrue']})
+    except Exception:                       # (jamais au point d'empêcher une fenêtre de se fermer)
+        pass
+
+
+def run_and_wait(command):
+    """xbmc.executebuiltin(command, True) : voir main_ready."""
+    main_ready()
+    xbmc.executebuiltin(command, True)
 
 
 def jsonrpc(method, params=None):

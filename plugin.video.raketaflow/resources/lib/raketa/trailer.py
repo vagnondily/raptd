@@ -19,7 +19,6 @@ import threading
 import time
 
 import xbmc
-import xbmcgui
 
 from . import kodi
 
@@ -307,7 +306,7 @@ class Trailer(object):
                 _note_muted(True)
                 _set_mute(True)
             self.events = _Events(self.player)
-            item = xbmcgui.ListItem(self.work_info.get('title', ''), path=url)
+            item = kodi.card(self.work_info.get('title', ''), path=url)
             kodi.log('Bande-annonce pendant la recherche : %s' % url)
             kodi.HOME.setProperty(WINDOWED, '1')
             self.events.play(url, item, True)        # dans le cadre de l'écran, pas en plein écran
@@ -430,7 +429,7 @@ def play_full(url, player=None, monitor=None, clock=time.time, start_wait=START_
     kodi.HOME.setProperty(PAGE, url)
     started = gave_up = False
     try:
-        player.play(url, xbmcgui.ListItem(path=url))
+        player.play(url, kodi.card(path=url))
         begin = last = clock()
         waited = 0.0
         mine = ''

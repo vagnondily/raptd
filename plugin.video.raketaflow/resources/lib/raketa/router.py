@@ -46,7 +46,7 @@ def _listitem(entry, resume=None, near_end=False, index=None, list_name=None, ma
     """page : un clic sur ce film ou cette série ouvre sa page (pas dans « Continuer » ni
     « Téléchargements », où le clic reprend la lecture). menu : entrées en plus dans le menu de la carte
     (appui long) ; only : ces entrées seules."""
-    item = xbmcgui.ListItem(card_label(entry))
+    item = kodi.card(card_label(entry))
     art = catalog.clean_art(entry.get('art'))      # anciens éléments en cache : « False » écarté
     if art:
         item.setArt(art)
@@ -191,7 +191,7 @@ def list_path(handle, path, widget, params=None):
         # Dossier de liens : pas de choix à faire, on lance le meilleur. Le skin ne doit pas s'en mêler
         # (raketa_cancelled_folder : son Retour annulerait le lancement).
         kodi.HOME.clearProperty(OPENING)
-        title = (xbmc.getInfoLabel('ListItem.Label') or xbmc.getInfoLabel('Container.FolderName')
+        title = (kodi.label('ListItem.Label') or kodi.label('Container.FolderName')
                  or params.get('n') or '')
         xbmcplugin.endOfDirectory(handle, succeeded=False, cacheToDisc=False)
         _leave_videos_root()
@@ -217,14 +217,14 @@ def list_path(handle, path, widget, params=None):
     if not entries and not hosters and not widget:
         # Rien reçu (site lent, réseau, box occupée) : pas de dossier vide, Kodi reviendrait à
         # l'accueil. On propose de réessayer.
-        item = xbmcgui.ListItem(T(33400))
+        item = kodi.card(T(33400))
         item.setArt({'icon': 'special://skin/media/icons/refresh.png'})
         kodi.set_info(item, {'plot': T(33401)})
         _put(handle, plugin_url(a='refresh'), item, False)
     if next_page and entries and widget and params.get('pages'):
         _rest_tile(handle, path, params.get('an', ''), pages)
     if next_page and not more and not widget:
-        item = xbmcgui.ListItem(T(32344))
+        item = kodi.card(T(32344))
         item.setArt({'icon': 'special://skin/media/icons/next.png'})
         _put(handle, plugin_url(a='browse', u=next_page, n=params.get('n', ''),
                                                        an=params.get('an', '')), item, True)   # animés : saut d'intro
@@ -234,7 +234,7 @@ def list_path(handle, path, widget, params=None):
 def _rest_tile(handle, path, anime, pages):
     """Fin d'une rangée dont la liste continue : la liste entière, dans la fenêtre Vidéos. (Au-delà de sa
     limite, Kodi met sa propre tuile « Plus… » à la place : voir MORE_TILE dans gen_sections.py.)"""
-    item = xbmcgui.ListItem(T(32344))
+    item = kodi.card(T(32344))
     item.setArt({'icon': 'special://skin/media/icons/next.png'})
     _put(handle, plugin_url(a='browse', u=path, an=anime, pages=pages + MORE_PAGES), item, True)
 
@@ -248,9 +248,9 @@ def _leave_videos_root():
         if xbmc.getCondVisibility('!Window.IsActive(busydialog) + !Window.IsActive(busydialognocancel)'
                                   ' + !Container.IsUpdating + !System.HasActiveModalDialog'):
             if xbmc.getCondVisibility('String.IsEmpty(Container.FolderPath) + Integer.IsGreater(Container.NumItems,0)'):
-                xbmc.executebuiltin('Action(Back)', True)
+                kodi.run_and_wait('Action(Back)')
                 return
-            if xbmc.getInfoLabel('Container.FolderPath'):
+            if kodi.label('Container.FolderPath'):
                 return
         xbmc.sleep(50)
 
@@ -348,7 +348,7 @@ def list_anime_genres(handle, widget):
                 used.add(fanart)
                 art.update(fanart=fanart, landscape=fanart, thumb=fanart)
                 break
-        item = xbmcgui.ListItem(label)
+        item = kodi.card(label)
         item.setArt(art)
         kodi.set_info(item, {'title': label})
         _put(handle, plugin_url(a='browse', u=path, n=label, an='1'), item, True)
@@ -608,7 +608,7 @@ def list_info_cast(handle, params, page_q=''):
     if found is None and conf:
         kodi.HOME.setProperty('raketa.castfail', '1')          # TMDB n'a pas répondu : voir InfoCastPath
     for person in found or ():
-        item = xbmcgui.ListItem(person['name'])
+        item = kodi.card(person['name'])
         item.setLabel2(T(33494) if person.get('job') else person.get('role') or '')
         if person.get('photo'):
             item.setArt({'thumb': person['photo'], 'icon': person['photo']})
@@ -620,7 +620,7 @@ def list_info_cast(handle, params, page_q=''):
         item.setProperty('raketa.person', '%s&b=%s&z=%d' % (path, quote(page_q, safe=''), int(time.time())))
         _put(handle, path, item, True)
     if not found:
-        item = xbmcgui.ListItem('')
+        item = kodi.card('')
         item.setProperty('raketa.for', page_q)
         item.setProperty('raketa.none', '1')
         _put(handle, plugin_url(a='refresh'), item, False)
@@ -641,7 +641,7 @@ def list_person(handle, params):
     _add(handle, entries, page=True)
     if not entries:
         # Jamais un dossier vide : Kodi enverrait à la racine des vidéos, sans rien à choisir.
-        item = xbmcgui.ListItem(T(33495) % name if found else T(33400))
+        item = kodi.card(T(33495) % name if found else T(33400))
         item.setArt({'icon': 'special://skin/media/icons/%s.png' % ('person' if found else 'refresh')})
         if not found:
             kodi.set_info(item, {'plot': T(33401)})
@@ -672,7 +672,7 @@ def list_info_play(handle, params, page_q=''):
         else:
             label = T(33429) % (button['season'], button['episode']) if show else T(33426)
             label2 = ''
-        item = xbmcgui.ListItem(label, label2)
+        item = kodi.card(label, label2)
         item.setProperty('IsPlayable', 'true')
         item.setProperty('raketa.role', role)
         item.setProperty('raketa.for', page_q)
@@ -689,7 +689,7 @@ def list_info_trailer(handle, params, page_q=''):
     lance l'adresse de cet élément (a=page_trailer) ; raketa.for comme pour les boutons de lecture."""
     kind = 'show' if params.get('k') in ('show', 'tvshow') else 'movie'
     if trailer.for_page(kind, params.get('id')):
-        item = xbmcgui.ListItem(T(33449))
+        item = kodi.card(T(33449))
         item.setProperty('raketa.for', page_q)
         _put(handle, plugin_url(**dict(params, a='page_trailer')), item, False)
     _end(handle, 'videos', True)
@@ -793,7 +793,7 @@ def list_list(handle, name, widget):
     if more:
         items = items[:ROW_LIMIT - 2]
     if items and name != lists.QUEUE:
-        play_all = xbmcgui.ListItem(T(32440))        # tuile sans image : le texte s'affiche en grand
+        play_all = kodi.card(T(32440))        # tuile sans image : le texte s'affiche en grand
         if widget:                                   # l'écran de chargement s'affiche dès le clic
             play_all.setProperty('IsPlayable', 'true')
         _put(handle, plugin_url(a='list_play', n=name), play_all, False)
@@ -806,7 +806,7 @@ def list_list(handle, name, widget):
         entry['folder'] = bool(saved.get('folder'))
         _add_item(handle, entry, _listitem(entry, list_name=name, mark=mark, page=not queue), pages)
     if more:
-        tile = xbmcgui.ListItem(T(32344))
+        tile = kodi.card(T(32344))
         tile.setArt({'icon': 'special://skin/media/icons/next.png'})
         _put(handle, plugin_url(a='list', n=name), tile, True)
     _end(handle, 'movies' if not widget else 'videos', widget)
@@ -818,7 +818,7 @@ def list_manage_row(handle, widget):
     tiles = [(T(32441), plugin_url(a='list_new'), 'list')]
     tiles += [(T(32442) % name, plugin_url(a='list_manage', n=name), 'mylist') for name in lists.lists().names()]
     for label, path, icon in tiles:
-        item = xbmcgui.ListItem(label)
+        item = kodi.card(label)
         item.setArt({'icon': 'special://skin/media/icons/%s.png' % icon,
                      'thumb': 'special://skin/media/icons/%s.png' % icon})
         _put(handle, path, item, False)
@@ -901,7 +901,7 @@ def play_live(handle, channel_id):
         return
     found = ytlive.resolve_within(channel_id)
     if found['hls']:
-        item = xbmcgui.ListItem(path=found['hls'])
+        item = kodi.card(path=found['hls'])
         item.setMimeType('application/vnd.apple.mpegurl')
         item.setContentLookup(False)
         kodi.log('Direct YouTube %s : %s' % (channel_id, found['title'] or found['video_id']))
@@ -918,7 +918,7 @@ def list_suggestions(handle, query):
     """Rangée de propositions du clavier : affiches TMDb, ou dernières recherches."""
     from . import suggest
     for entry in suggest.items(query):
-        item = xbmcgui.ListItem(entry['title'], entry.get('year', ''))
+        item = kodi.card(entry['title'], entry.get('year', ''))
         if entry.get('history'):
             item.setArt({'icon': 'special://skin/media/icons/search.png',
                          'thumb': 'special://skin/media/icons/search.png'})
@@ -955,7 +955,7 @@ def root(handle):
         # TV LG sans Elementum qui marche (pas encore vérifié, ou ne démarre pas) : Trakt passe par lui.
         menu = [entry for entry in menu if entry[1] != plugin_url(a='trakt')]
     for label, path, icon in menu:
-        item = xbmcgui.ListItem(label)
+        item = kodi.card(label)
         item.setArt({'icon': 'special://skin/media/icons/%s.png' % icon, 'thumb': kodi.ICON})
         _put(handle, path, item, True)
     _end(handle, 'files', False)
@@ -1004,7 +1004,7 @@ def trakt_menu(handle):
         entries = [(T(33476), plugin_url(a='lgtorrent'))]       # TV LG : vérifier Elementum
     for label, path in entries:
         folder = not path.endswith(('authorize', 'a=setup'))
-        item = xbmcgui.ListItem(label)
+        item = kodi.card(label)
         item.setArt({'icon': 'special://skin/media/icons/mylist.png'})
         if folder and path.startswith(ELEMENTUM):
             # Liste lue par Raketa Flow : ses titres suivent tes règles (vStream puis Elementum).

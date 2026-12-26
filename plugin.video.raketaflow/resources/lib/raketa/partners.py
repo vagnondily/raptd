@@ -95,7 +95,7 @@ def refresh_available(want=(), timeout=45, on_wait=None):
 
     S'arrête dès que tous les add-ons voulus sont proposés, ou quand la liste ne bouge plus.
     """
-    xbmc.executebuiltin('UpdateAddonRepos', True)
+    kodi.run_and_wait('UpdateAddonRepos')
     monitor = kodi.monitor()
     ids, last, stable, waited = set(), -1, 0, 0
     while waited <= timeout and not monitor.abortRequested():
@@ -203,7 +203,7 @@ def install_repo(entry):
     if not url:
         kodi.log('%s : aucun zip utilisable' % entry['id'], xbmc.LOGWARNING)
         return False
-    xbmc.executebuiltin('UpdateLocalAddons', True)
+    kodi.run_and_wait('UpdateLocalAddons')
     monitor = kodi.monitor()
     for _ in range(40):
         if installed(entry['id']):
@@ -282,7 +282,7 @@ def install_addon(addon_id, timeout=420, on_wait=None, own_progress=False):
             xbmc.executebuiltin('SendClick(yesnodialog,11)')
         if hands_off and xbmc.getCondVisibility('Window.IsActive(okdialog)'):
             # Message d'erreur de Kodi (dépendance introuvable…) : on le note et on le ferme.
-            kodi.log('%s : Kodi signale « %s »' % (addon_id, xbmc.getInfoLabel('Control.GetLabel(9)')),
+            kodi.log('%s : Kodi signale « %s »' % (addon_id, kodi.label('Control.GetLabel(9)')),
                      xbmc.LOGWARNING)
             xbmc.executebuiltin('Dialog.Close(okdialog)')
             idle += 5

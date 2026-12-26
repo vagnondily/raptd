@@ -376,7 +376,7 @@ class _Home(object):
 
 
 class _Item(object):
-    def __init__(self, label='', path=''):
+    def __init__(self, label='', label2='', path='', offscreen=False):
         self.path, self.mime, self.lookup, self.props = path, '', True, {}
 
     def setMimeType(self, value):

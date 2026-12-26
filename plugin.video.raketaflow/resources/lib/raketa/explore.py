@@ -51,7 +51,7 @@ def row(handle, widget=False):
     path = kodi.ADDON.getAddonInfo('path')
     for key in shown(kids=home.getProperty('raketa.kids') == '1',
                      has_mylist=bool(home.getProperty('raketa.trakt.elementum'))):
-        item = xbmcgui.ListItem(kodi.T(texts[key]))
+        item = kodi.card(kodi.T(texts[key]))
         item.setArt(tile_art(path, key))
         item.setProperty('raketa.tile', '1')
         cardmenu.tile(item)

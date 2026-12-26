@@ -423,3 +423,76 @@ def test_connecting_trakt_in_elementum_always_says_something(settings, monkeypat
     monkeypatch.setattr(router.xbmc, 'executebuiltin', lambda what, *a: ran.append(what), raising=False)
     router._run(['plugin://plugin.video.raketaflow/', '-1', '?a=trakt_auth'], -1, {'a': 'trakt_auth'})
     assert told == said and bool([r for r in ran if 'trakt/authorize' in r]) is run
+
+
+# --- Aucun script ne retient les autres pendant que Kodi ferme une vidéo (Kodi figé 69 s) ----------
+
+LIB = os.path.dirname(kodi.__file__)
+
+
+def _sources():
+    for name in sorted(os.listdir(LIB)):
+        if name.endswith('.py'):
+            with open(os.path.join(LIB, name), encoding='utf-8') as handle:
+                yield name, handle.read()
+
+
+def test_no_call_waits_for_the_screen_while_holding_every_script():
+    import re
+    screen = re.compile(r"xbmc\.getInfoLabel\('(ListItem|Container|Control|System\.CurrentWindow|Window)")
+    waits = re.compile(r'xbmc\.executebuiltin\(.*,\s*(wait=)?True\)')
+    card = re.compile(r'xbmcgui\.ListItem\((?!\))')
+    for name, text in _sources():
+        assert not screen.search(text), name                  # kodi.label
+        if name != 'kodi.py':
+            assert not waits.search(text), name               # kodi.run_and_wait
+        if name not in ('kodi.py', 'windows.py'):             # (windows.py : nos listes, jamais de fiche vidéo)
+            assert not card.search(text), name                # kodi.card
+    windows = dict(_sources())['windows.py']
+    assert 'getVideoInfoTag' not in windows and 'set_info(' not in windows
+    assert '.getSelectedItem()' in windows and windows.count('.getSelectedItem()') == 1     # par selected() seulement
+
+
+def test_cards_are_filled_off_screen(monkeypatch):
+    made = []
+    monkeypatch.setattr(kodi.xbmcgui, 'ListItem', lambda *a: made.append(a), raising=False)
+    kodi.card('Titre', path='plugin://x')
+    assert made == [('Titre', '', 'plugin://x', True)]
+
+
+def test_waiting_helpers_let_the_other_scripts_run_first(monkeypatch):
+    seen = []
+    monkeypatch.setattr(kodi.xbmc, 'getCondVisibility', lambda c: seen.append('écran') or True, raising=False)
+    monkeypatch.setattr(kodi.xbmc, 'getInfoLabel', lambda n: seen.append(n) or 'x', raising=False)
+    monkeypatch.setattr(kodi.xbmc, 'executebuiltin', lambda *a: seen.append(a), raising=False)
+    monkeypatch.setattr(kodi, 'jsonrpc', lambda method, params=None: seen.append('fil principal'))
+    assert kodi.label('ListItem.Title') == 'x' and seen == ['écran', 'ListItem.Title']
+    del seen[:]
+    kodi.run_and_wait('UpdateLocalAddons')
+    assert seen == ['fil principal', ('UpdateLocalAddons', True)]
+
+    def broken(method, params=None):
+        raise ValueError('réponse illisible')
+    monkeypatch.setattr(kodi, 'jsonrpc', broken)
+    kodi.main_ready()                                         # jamais au point d'empêcher une fenêtre de se fermer
+
+
+def test_our_windows_wait_for_kodi_before_opening_and_closing(monkeypatch):
+    import importlib
+    seen = []
+
+    class Dialog(object):
+        def __init__(self, *a): pass
+        def show(self): seen.append('show')
+        def doModal(self): seen.append('modal')
+        def close(self): seen.append('close')
+    monkeypatch.setattr(kodi.xbmcgui, 'WindowXMLDialog', Dialog, raising=False)
+    monkeypatch.delitem(sys.modules, 'raketa.windows', raising=False)
+    windows = importlib.import_module('raketa.windows')
+    monkeypatch.setattr(kodi, 'main_ready', lambda: seen.append('prêt'))
+    window = windows.EndScreen()
+    window.show()
+    window.doModal()
+    window.finish('cancel')
+    assert seen == ['prêt', 'show', 'prêt', 'modal', 'prêt', 'close'] and window.result == 'cancel'
+    monkeypatch.delitem(sys.modules, 'raketa.windows', raising=False)          # (les autres essais ont leur fenêtre)

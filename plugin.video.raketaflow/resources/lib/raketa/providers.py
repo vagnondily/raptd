@@ -275,12 +275,12 @@ def tile_art(key):
 
 def list_row(handle, widget):
     """Rangée « Plateformes » (Accueil, Mes listes) : une tuile par plateforme."""
-    import xbmcgui
     import xbmcplugin
     from . import cardmenu
     from .catalog import plugin_url
+    _, kodi = _kodi()
     for key, name, _ids, _region, _anime in PLATFORMS:
-        item = xbmcgui.ListItem(name)
+        item = kodi.card(name)
         item.setArt(tile_art(key))
         item.setProperty('raketa.platform', key)
         item.setProperty('raketa.tile', '1')
@@ -302,13 +302,12 @@ def _account_linked():
 
 def trakt_row(handle, widget):
     """Rangée « Listes Trakt » de « Mes listes » : les listes ajoutées, celles du compte, « Ajouter »."""
-    import xbmcgui
     import xbmcplugin
     from . import cardmenu, profiles, vstream
     from .catalog import plugin_url
     _, kodi = _kodi()
     for info in trakt_lists():
-        item = xbmcgui.ListItem(info.get('name') or info['path'])
+        item = kodi.card(info.get('name') or info['path'])
         item.setArt({'icon': 'special://skin/media/icons/mylist.png',
                      'thumb': 'special://skin/media/icons/mylist.png'})
         cardmenu.put(item, info.get('name') or info['path'], 'Trakt', [
@@ -322,13 +321,13 @@ def trakt_row(handle, widget):
                                                (33528, 33511, 'users/likes/lists', '1'),
                                                (33529, 33511, 'users/likes/lists', '2')):
             name = kodi.T(text_id) or kodi.T(old_id)        # (mise à jour : textes pas encore relus par Kodi)
-            item = xbmcgui.ListItem(name)
+            item = kodi.card(name)
             item.setArt({'icon': 'special://skin/media/icons/person.png',
                          'thumb': 'special://skin/media/icons/person.png'})
             cardmenu.tile(item)
             path = vstream.url(site='cTrakt', function='getLists', siteUrl=site_url, sCat=cat)
             xbmcplugin.addDirectoryItem(handle, plugin_url(a='browse', u=path, n=name), item, True)
-    item = xbmcgui.ListItem(kodi.T(ADD_TRAKT))
+    item = kodi.card(kodi.T(ADD_TRAKT))
     item.setArt({'icon': 'special://skin/media/icons/list.png', 'thumb': 'special://skin/media/icons/list.png'})
     # Profils suivis : pas de tuile à eux, on arrête de les suivre depuis l'appui long sur « Ajouter ».
     cardmenu.put(item, kodi.T(ADD_TRAKT), '', [
@@ -349,14 +348,14 @@ def _text(text_id, genre_text):
 
 def lists_row(handle, key):
     """Rangée « Listes Trakt : Netflix » : une tuile par liste trouvée, la meilleure d'abord."""
-    import xbmcgui
     import xbmcplugin
     from . import cardmenu, platlists
     from .catalog import plugin_url
+    _, kodi = _kodi()
     found = platlists.lists_of(key)
     for info in found:
         count = info.get('count') or 0
-        item = xbmcgui.ListItem(info.get('name') or info['id'], _kodi()[1].T(33512).replace('%d', str(count)) if count else '')
+        item = kodi.card(info.get('name') or info['id'], kodi.T(33512).replace('%d', str(count)) if count else '')
         item.setArt({'icon': 'special://skin/media/icons/mylist.png',
                      'thumb': 'special://skin/media/icons/mylist.png'})
         cardmenu.tile(item)

@@ -202,8 +202,8 @@ def save_search(query):
 
 
 def _keyboard_text():
-    import xbmc
-    return xbmc.getInfoLabel('Control.GetLabel(312).index(1)')
+    from . import kodi
+    return kodi.label('Control.GetLabel(312).index(1)')
 
 
 def items(query):
