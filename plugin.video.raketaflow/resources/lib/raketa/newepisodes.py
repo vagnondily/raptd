@@ -472,8 +472,16 @@ def show(force=False):
 
 def publish(force=True):
     """Recalcul et affichage, sans réseau (démarrage, fin d'épisode, retrait, profil, langue)."""
-    update()
+    _update()
     return show(force)
+
+
+def _update():
+    try:
+        update()
+    except (IOError, OSError) as error:        # box pleine : les cartes déjà gardées s'affichent quand même
+        from . import kodi
+        kodi.log('Nouveaux épisodes : %s' % error)
 
 
 def flush():
@@ -484,7 +492,7 @@ def flush():
     if not 0 <= now - _LAST.get('at', 0) < 60:         # (appelée chaque seconde : le jour, une fois par minute)
         _LAST['at'], day = now, today().isoformat()
         if _LAST.get('day') and _LAST['day'] != day:
-            update()
+            _update()
             kodi.HOME.setProperty(PENDING, '1')
         _LAST['day'] = day
     if not kodi.HOME.getProperty(PENDING) or not show():

@@ -346,13 +346,18 @@ def _trakt_get(conf, site_url, page):
                           'trakt-api-version': '2'})
 
 
+_TRAKT_LIST = re.compile(r'^users/[^/]+/lists/[^/?]+/items$')
+
+
 def _read_trakt(params, conf):
     plan = _trakt_plan(params)
     if not plan or not conf.trakt_key or not conf.api_key:
         return None
     site_url, cat = plan
     page = int(params.get('sPage') or 1) if str(params.get('sPage') or '1').isdigit() else 1
-    answer = _trakt_get(conf, site_url, page)
+    # Liste mélangée : vStream n'y garde que les films (sCat 1) ou que les séries (sCat 2).
+    only = {'1': '/movie', '2': '/show'}.get(cat, '') if _TRAKT_LIST.match(site_url) else ''
+    answer = _trakt_get(conf, site_url + only, page)
     if not answer or not isinstance(answer[0], list):
         return None
     data, headers = answer

@@ -195,14 +195,18 @@ def title_entries(entry, page=True, seen=False, saving=True, queue=True, on_page
 def mark_seen(params):
     """« Marquer comme vu » / « pas vu » : la même marque que Raketa Flow pose à la fin d'une vidéo
     (icône sur l'affiche, « Continuer », « Nouveaux épisodes »)."""
-    from . import kodi, player
+    from . import kodi, listing, player
     info = player.work_from_params(params)[1]
     undo = params.get('v') == '0'
-    # Dit tout de suite : sur une petite box, l'icône de l'affiche met quelques secondes à changer.
+    try:
+        if undo:
+            player.resume_store().forget_watching(info['key'])
+        else:
+            fields = dict((k, v) for k, v in info.items() if k not in ('key', 'subtitle') and v not in ('', None))
+            player.resume_store().mark_seen(info['key'], **fields)
+    except (IOError, OSError) as error:        # box pleine : rien n'est noté, on ne dit pas le contraire
+        listing.box_full(error)
+        return
+    # Dit avant de refaire les rangées : sur une petite box, l'icône de l'affiche met quelques secondes à changer.
     kodi.notify(kodi.T(MARKED_UNSEEN if undo else MARKED_SEEN), heading=info['title'], ms=2000)
-    if undo:
-        player.resume_store().forget_watching(info['key'])
-    else:
-        fields = dict((k, v) for k, v in info.items() if k not in ('key', 'subtitle') and v not in ('', None))
-        player.resume_store().mark_seen(info['key'], **fields)
     player.bump_continue_row()

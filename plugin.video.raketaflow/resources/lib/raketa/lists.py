@@ -374,8 +374,12 @@ def play_all(name):
         player.drop_click()
         kodi.notify(kodi.T(32428))
         return
-    lists().replace(QUEUE, entries[1:])
-    publish()
+    try:
+        lists().replace(QUEUE, entries[1:])
+        publish()
+    except (IOError, OSError) as error:        # box pleine : le premier titre part quand même
+        from . import listing
+        listing.box_full(error)
     player.play_url(entries[0]['url'])
 
 
