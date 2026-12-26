@@ -1447,6 +1447,17 @@ def channel_by_name(name, text=None):
     return found[0] if found else None
 
 
+def address_of(name):
+    """Adresse d'une chaîne de la TV, trouvée sans relire toute la liste (elle s'ouvre en ce moment même)."""
+    text = _read_text(_paths()[0]) or ''
+    mark = ',%s\n' % name
+    at = text.find(mark)
+    if at < 0 or text.find(mark, at + 1) >= 0:            # nom écrit autrement, ou deux fois
+        return (channel_by_name(name, text) or {}).get('url') or ''
+    lines = text[at + len(mark):at + len(mark) + 8000].splitlines()
+    return next((line.strip() for line in lines if line.strip() and not line.startswith('#')), '')
+
+
 def check_channel(name, timeout=OPEN_PROBE_TIMEOUT):
     """(chaîne, résultat du test) : la box teste elle-même le flux d'une chaîne de la TV.
     (None, None) si la chaîne n'est pas dans la liste ou ne se teste pas (plugin://, rtmp…)."""

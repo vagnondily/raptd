@@ -2,6 +2,9 @@
 <!-- Indicateur « Chargement » (aussi utilisé pour l'attente sans annulation). -->
 <window>
   <defaultcontrol always="true">1182</defaultcontrol>
+  <!-- Retour pendant qu'une chaîne s'ouvre ferme cette fenêtre, mais Kodi continuait d'attendre la chaîne
+       (30 s) et oubliait la suivante : le service coupe l'ouverture. Il vérifie que l'image n'est pas arrivée. -->
+  <onunload condition="Player.HasMedia + !Player.HasVideo + !Player.HasAudio + String.StartsWith(Player.Filenameandpath,pvr://)">SetProperty(raketa.leave,opening,home)</onunload>
   <depth>0.60</depth>
   <controls>
     <include>RaketaLoadingBack</include>

@@ -119,6 +119,9 @@ HOST = 'raketa.letgo'        # serveur de la vidéo donnée à Kodi (voir where)
 DONE = 'raketa.letgo.done'   # Kodi n'attend plus rien : l'arrêter est immédiat
 BACK = 'raketa.backstop'     # posé par l'apparence : elle arrête la vidéo elle-même si le service ne répond pas
 FULL_SCREEN = 'Window.IsActive(fullscreenvideo) | Window.IsActive(fullscreenlivetv)'
+# Chaîne de la TV dont ni l'image ni le son ne sont encore là.
+OPENING_CHANNEL = ('Player.HasMedia + !Player.HasVideo + !Player.HasAudio + '
+                   'String.StartsWith(Player.Filenameandpath,pvr://)')
 
 
 def remember(url):
@@ -169,6 +172,12 @@ def stop(patience=1.0):
         kodi.stop_player()
 
 
+def order_stop():
+    """stop(), sans attendre (rappels de Kodi : ils ne doivent jamais traîner)."""
+    from . import kodi
+    kodi.HOME.setProperty(ORDER, 'stop')
+
+
 def relay_ident(url):
     match = re.search(r'127\.0\.0\.1:\d+/raketa/(\w+)', url)
     return match.group(1) if match else ''
@@ -182,12 +191,14 @@ class Guard(threading.Thread):
     finie). Ordres, posés dans ORDER :
     - « back » : l'utilisateur a quitté le plein écran avec Retour ;
     - « stop » : bouton Arrêter, ou une autre extension de Raketa Flow ;
+    - « opening » : la petite fenêtre « Chargement » d'une chaîne qui s'ouvre a été fermée ;
     - « drop <vidéo du relais> » ou « drop * <serveur> » : ouverture abandonnée, à couper sans arrêter Kodi."""
 
-    def __init__(self, release):
+    def __init__(self, release, abandon=lambda: None):
         threading.Thread.__init__(self, name='raketa-retour')
         self.daemon = True
         self.release = release                   # coupe la vidéo du relais (« * » : celle en cours)
+        self.abandon = abandon                   # dit au service que la chaîne qui s'ouvre n'est plus voulue
         self.host, self.endings, self.closed = '', 0, threading.Event()
 
     def run(self):
@@ -220,7 +231,13 @@ class Guard(threading.Thread):
                 kodi.HOME.clearProperty(BACK)
                 return                           # de nouveau en plein écran : il regarde toujours
         kodi.HOME.clearProperty(BACK)
-        if not xbmc.getCondVisibility('Player.HasMedia'):
+        if word == 'opening' and self.closed.wait(0.1):
+            return                               # (fermée aussi quand l'image arrive : on vérifie juste après)
+        if xbmc.getCondVisibility(OPENING_CHANNEL):
+            if word != 'opening' or not xbmc.getCondVisibility('Window.IsVisible(busydialog)'):
+                self._leave_channel()
+            return
+        if word == 'opening' or not xbmc.getCondVisibility('Player.HasMedia'):
             return
         endings = self.endings
         kodi.stop_player()
@@ -230,6 +247,15 @@ class Guard(threading.Thread):
         self.release('*')
         total = self._cut(self.host, endings=endings)
         kodi.log('Vidéo quittée, serveur muet : %d connexion(s) coupée(s)' % total)
+
+    def _leave_channel(self):
+        """Chaîne quittée avant son image. Kodi la garderait jusqu'à 30 s, et oublierait celle choisie ensuite ;
+        lui dire de l'arrêter figerait tout l'écran ce temps-là. Sa connexion coupée, il renonce tout seul."""
+        from . import kodi
+        endings = self.endings
+        self.abandon()
+        total = self._cut(self.host, endings=endings)
+        kodi.log('Chaîne quittée pendant son ouverture : %d connexion(s) coupée(s)' % total)
 
     def _cut(self, target, first=lambda: None, endings=None):
         endings = self.endings if endings is None else endings

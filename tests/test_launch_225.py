@@ -562,3 +562,119 @@ def test_a_stop_without_jump_is_not_the_end(home, monkeypatch):
     svc.sought(2800)
     svc.ended(False)
     assert svc.saved == [False]
+
+
+# --- Chaîne quittée pendant son ouverture ---------------------------------------------------------------
+
+class _Xbmc(object):
+    def __init__(self, true):
+        self.true = set(true)
+
+    def getCondVisibility(self, condition):
+        return condition in self.true
+
+
+def _guard(monkeypatch, true, host='80 192.0.2.7'):
+    seen = []
+    monkeypatch.setitem(sys.modules, 'xbmc', _Xbmc(true))
+    from raketa import kodi
+    monkeypatch.setattr(kodi, 'stop_player', lambda: seen.append('stop'))
+    guard = letgo.Guard(lambda ident: seen.append('relais'), lambda: seen.append('abandon'))
+    guard.host = host
+    monkeypatch.setattr(letgo, 'cut', lambda target, busy, first=None, **k: seen.append(target) or 1)
+    monkeypatch.setattr(guard.closed, 'wait', lambda seconds: False)
+    return guard, seen
+
+
+@pytest.mark.parametrize('order', ['opening', 'back', 'stop'])
+def test_a_channel_left_while_opening_is_cut_never_stopped(home, monkeypatch, order):
+    """Dire à Kodi d'arrêter une chaîne qui s'ouvre fige l'écran jusqu'à 30 s ; et sans rien faire, il la garde
+    et oublie la chaîne choisie ensuite."""
+    guard, seen = _guard(monkeypatch, [letgo.OPENING_CHANNEL, 'Player.HasMedia'])
+    guard.obey(order)
+    assert seen == ['abandon', '80 192.0.2.7']
+
+
+def test_loading_window_closed_because_the_picture_came(home, monkeypatch):
+    guard, seen = _guard(monkeypatch, ['Player.HasMedia'])
+    guard.obey('opening')
+    assert not seen
+
+
+def test_loading_window_back_for_another_reason(home, monkeypatch):
+    guard, seen = _guard(monkeypatch, [letgo.OPENING_CHANNEL, 'Player.HasMedia', 'Window.IsVisible(busydialog)'])
+    guard.obey('opening')
+    assert not seen
+
+
+def test_an_unwanted_channel_that_opens_anyway_is_stopped(home, monkeypatch):
+    from raketa import service
+    svc = service.Service.__new__(service.Service)
+    svc.media_since, svc.opening_channel, svc.open_token = 0.0, 12, 4
+    monkeypatch.setattr(svc, '_tv_check_failed', lambda channel, sure: None)
+    svc._abandon_channel()
+    assert svc.opening_channel is None and svc.unwanted == 4 and svc.channel_handled
+    svc.started()
+    assert home[letgo.ORDER] == 'stop' and not svc.unwanted
+
+
+def _read(name):
+    with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), name), encoding='utf-8') as handle:
+        return handle.read()
+
+
+def test_the_loading_window_tells_the_service():
+    text = _read('skin.raketaflow/1080i/DialogBusy.xml')
+    assert 'SetProperty(raketa.leave,opening,home)' in text and letgo.OPENING_CHANNEL in text
+    full = _read('skin.raketaflow/1080i/VideoFullScreen.xml')
+    assert full.count('[Player.HasVideo | String.StartsWith(Player.Filenameandpath,pvr://)]') == 2
+
+
+def test_address_of_a_channel(tmp_path, monkeypatch):
+    from raketa import iptvkodi
+    path = tmp_path / 'raketa.m3u'
+    path.write_text('#EXTM3U\n#EXTINF:-1 tvg-name="A",TVM\n#KODIPROP:mimetype=video/x-stream\nhttp://h.example/a\n'
+                    '#EXTINF:-1,TVM HD\nhttp://h.example/b.m3u8\n#EXTINF:-1,Deux\nhttp://x/1\n#EXTINF:-1,Deux\nhttp://x/2\n',
+                    encoding='utf-8')
+    monkeypatch.setattr(iptvkodi, '_paths', lambda: (str(path), ''))
+    assert iptvkodi.address_of('TVM') == 'http://h.example/a'
+    assert iptvkodi.address_of('TVM HD') == 'http://h.example/b.m3u8'
+    assert iptvkodi.address_of('Deux') == ''                 # deux fois ce nom : on ne devine pas
+    assert iptvkodi.address_of('Absente') == ''
+
+
+# --- Chaînes dont l'adresse ne dit pas le type ------------------------------------------------------------
+
+def _written(tmp_path, **channel):
+    from raketa import iptv
+    path = str(tmp_path / 'x.m3u')
+    iptv.write_m3u([dict({'name': 'A', 'attrs': {}, 'source': 'L'}, **channel)], path)
+    return [line for line in open(path, encoding='utf-8').read().split('\n') if line.startswith('#KODIPROP')]
+
+
+PLAIN = ['#KODIPROP:inputstream=inputstream.ffmpeg', '#KODIPROP:mimetype=video/x-stream']
+
+
+def test_a_channel_without_known_extension_is_opened_aside(tmp_path):
+    """Sinon IPTV Simple puis Kodi interrogent son serveur en figeant l'écran, avant même de l'ouvrir."""
+    assert _written(tmp_path, url='http://h.example/live/user/1234') == PLAIN
+    assert _written(tmp_path, url='http://h.example/v.php?id=3|User-Agent=x') == PLAIN
+
+
+@pytest.mark.parametrize('channel', [
+    {'url': 'https://h.example/a.m3u8?token=1'}, {'url': 'https://h.example/a.mpd'},
+    {'url': 'plugin://plugin.video.raketaflow/?a=yt_live&id=UC1'}, {'url': 'srt://h.example:9000'},
+    {'url': 'http://h.example/radio', 'attrs': {'radio': 'true'}},
+    {'url': 'http://h.example/live/1', 'attrs': {'catchup': 'shift', 'catchup-days': '7'}}])
+def test_the_others_keep_their_own_rules(tmp_path, channel):
+    assert _written(tmp_path, **channel) == []
+
+
+def test_a_list_that_says_it_already_is_kept_and_nothing_is_doubled(tmp_path):
+    from raketa import iptv
+    own = ['#KODIPROP:inputstream=inputstream.adaptive']
+    assert _written(tmp_path, url='http://h.example/live/1', extras=own) == own
+    assert _written(tmp_path, url='http://h.example/live/1', probe={'kind': 'dash'}) == [
+        '#KODIPROP:mimetype=application/xml+dash']
+    again = iptv.parse_m3u('#EXTM3U\n#EXTINF:-1,A\n%s\nhttp://h.example/live/1\n' % '\n'.join(PLAIN), 'L')[0]
+    assert _written(tmp_path, url=again['url'], extras=again['extras']) == PLAIN

@@ -575,6 +575,29 @@ def player_options(extras):
     return lines + ['#KODIPROP:%s=%s' % (name, value) for name, value in wanted if value and name not in declared]
 
 
+# Adresses qu'IPTV Simple reconnaît seul (StreamUtils::GetStreamType) : rien à lui dire.
+_KNOWN_STREAM = re.compile(r'\.m3u8|\.mpd|\.ism', re.I)
+# Type déclaré pour les autres. Neutre exprès : « video/mp2t » forcerait Kodi à lire un flux HLS comme du TS.
+PLAIN_STREAM = ('inputstream=inputstream.ffmpeg', 'mimetype=video/x-stream')
+
+
+def stream_options(channel, options):
+    """Lignes à ajouter pour une chaîne dont l'adresse ne dit pas le type (« /live/user/1234 », .php…).
+    Sans elles, IPTV Simple puis Kodi interrogent le serveur AVANT d'ouvrir la chaîne, en bloquant tout
+    l'écran (20 s s'il ne répond pas), et Retour attend encore la fin de ces essais. Avec elles, la
+    chaîne s'ouvre à côté de l'écran, comme les .m3u8, et Kodi reconnaît le format en la lisant."""
+    url, attrs = channel['url'], channel.get('attrs') or {}
+    if not url.lower().startswith(('http://', 'https://')) or _KNOWN_STREAM.search(url):
+        return []
+    if (attrs.get('radio') or '').lower() == 'true' or any(name.startswith('catchup') for name in attrs):
+        return []                        # radio, rattrapage : IPTV Simple a ses propres règles
+    if (channel.get('probe') or {}).get('kind') == 'dash':
+        return ['#KODIPROP:mimetype=application/xml+dash']
+    if any(re.match(r'#KODIPROP:\s*(inputstream|mimetype)', line, re.I) for line in options):
+        return []                        # la liste le dit déjà
+    return ['#KODIPROP:' + option for option in PLAIN_STREAM]
+
+
 def write_m3u(channels, path, epg_url='', missing_modules=()):
     header = '#EXTM3U'
     if epg_url:
@@ -595,7 +618,8 @@ def write_m3u(channels, path, epg_url='', missing_modules=()):
         attr_text = ' '.join('%s="%s"' % (k, v.replace('"', "'")) for k, v in sorted(attrs.items()))
         # Pas de guillemet dans le nom : Kodi le coupait à la virgule suivante (« ON » pour une chaîne).
         lines.append('#EXTINF:-1 %s,%s' % (attr_text, channel['name'].replace('"', "'")))
-        lines.extend(player_options(drop_missing_modules(channel.get('extras'), missing_modules)))
+        options = player_options(drop_missing_modules(channel.get('extras'), missing_modules))
+        lines.extend(options + stream_options(channel, options))
         lines.append(channel['url'])
     write_text(path, '\n'.join(lines) + '\n')
 

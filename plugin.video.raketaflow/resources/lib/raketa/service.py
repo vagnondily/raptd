@@ -127,6 +127,7 @@ class Service(object):
     cuts = stall.Cuts()         # coupures du titre en cours (relances comptées d'une lecture à l'autre)
     media_since = 0.0           # valeurs par défaut (aussi pour les services créés sans __init__)
     opening_channel = None
+    unwanted = 0                    # numéro (open_token) de la chaîne quittée avant son image
     tv_failures = ()
     tv_restarted = 0.0
     setup_offered = False           # assistant du premier lancement : proposé, ou déjà fait
@@ -156,7 +157,7 @@ class Service(object):
         self.skin_beat_at = 0.0                # dernier signe de l'apparence vu
         self.freeze_shown = ''
         self.playing_file = ''                 # adresse lue par Kodi (pour savoir si son serveur répond)
-        self.guard = letgo.Guard(lambda ident: self.relay and self.relay.release(ident))
+        self.guard = letgo.Guard(lambda ident: self.relay and self.relay.release(ident), self._abandon_channel)
         self.tv_channel = None                 # chaîne TV en cours (relancée après une coupure)
         self.media_since = 0.0                 # une lecture s'ouvre ou joue depuis (0 : aucune)
         self.opening_channel = None            # chaîne en train de s'ouvrir (image pas encore là)
@@ -204,6 +205,16 @@ class Service(object):
         if kodi.HOME.getProperty(player.PLAYING_PROPERTY) == old.raw:
             kodi.HOME.clearProperty(player.PLAYING_PROPERTY)
 
+    def _abandon_channel(self):
+        """La chaîne qui s'ouvre n'est plus voulue (Retour) : rien à expliquer si elle échoue, et si son image
+        arrive quand même, elle est arrêtée au lieu de surgir par-dessus autre chose."""
+        self.opening_channel = None
+        self.channel_handled = time.time()
+        self.unwanted = self.open_token
+        closer = threading.Thread(target=self._tv_check_failed, args=(None, False))
+        closer.daemon = True
+        closer.start()
+
     def _still_opening(self, channel, token):
         return self.opening_channel == channel and self.open_token == token
 
@@ -212,11 +223,17 @@ class Service(object):
         flux. S'il ne répond pas depuis la box, la chaîne est arrêtée tout de suite (Kodi, lui,
         attend 30 s avant d'abandonner) et on dit pourquoi."""
         monitor = kodi.monitor()
+        from . import iptvkodi
+        name = _channel_name(channel)
+        try:
+            host = letgo.where(iptvkodi.address_of(name))       # (à qui couper la parole si on la quitte)
+            if self.open_token == token:
+                self.guard.host = host
+        except Exception as error:
+            kodi.log('Adresse de la chaîne : %s' % type(error).__name__, xbmc.LOGWARNING)
         if monitor.waitForAbort(OPEN_CHECK_AFTER) or not self._still_opening(channel, token):
             return
         try:
-            from . import iptvkodi
-            name = _channel_name(channel)
             found, result = iptvkodi.check_channel(name)
         except Exception as error:
             kodi.log('Test de la chaîne qui s\'ouvre : %s' % error, xbmc.LOGWARNING)
@@ -248,6 +265,10 @@ class Service(object):
         if trailer.playing():
             return                      # bande-annonce de l'écran de recherche : pas une vraie lecture
         self.media_since = self.media_since or time.time()
+        if self.unwanted and self.unwanted == self.open_token:
+            self.unwanted = 0
+            letgo.order_stop()               # chaîne quittée pendant son ouverture : trop tard, on n'en veut plus
+            return
         if self.opening_channel:
             with _TV_LOCK:
                 self.tv_failures = []    # une chaîne s'ouvre : la TV marche
@@ -300,6 +321,8 @@ class Service(object):
         self._begin_session()
 
     def _note_host(self, playing_file):
+        if playing_file.startswith('pvr://'):
+            return                           # chaîne : son serveur est noté dès son ouverture
         host = letgo.adopt(playing_file)
         if self.playing_file == playing_file and self.media_since:
             self.guard.host = host
@@ -514,15 +537,16 @@ class Service(object):
         explication claire, et la chaîne est comptée comme en panne."""
         monitor = kodi.monitor()
         heading = xbmc.getLocalizedString(16026)
-        for _ in range(8):
+        step = 0.25 if channel is not None else 0.05      # (chaîne quittée : la fenêtre ne doit pas se voir)
+        for _ in range(int(2 / step)):
             if (xbmc.getCondVisibility('Window.IsActive(okdialog)')
                     and xbmc.getInfoLabel('Control.GetLabel(1)') == heading):
                 xbmc.executebuiltin('Dialog.Close(okdialog)')
                 sure = True
                 break
-            if monitor.waitForAbort(0.25):
+            if monitor.waitForAbort(step):
                 return
-        if sure:
+        if sure and channel is not None:
             self._tv_failed(channel)
 
     def _tv_failed(self, channel, checked=None):
