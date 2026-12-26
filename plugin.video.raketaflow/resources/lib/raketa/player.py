@@ -1562,6 +1562,13 @@ def background_search():
     return title if title and time.time() - beat < BG_ALIVE else ''
 
 
+def stop_background_search():
+    """La recherche en arrière-plan s'arrête : elle ne lancera rien."""
+    kodi.HOME.setProperty(BG_TOKEN, 'stop')
+    kodi.HOME.clearProperty(BG_TITLE)
+    kodi.HOME.clearProperty(BG_BEAT)
+
+
 def _end_background(token):
     if kodi.HOME.getProperty(BG_TOKEN) == token:
         for name in (BG_TITLE, BG_TOKEN, BG_BEAT):
@@ -1611,9 +1618,7 @@ def _while_searching(handle, work_info):
     finally:
         kodi.HOME.clearProperty(ASKING)
     if choice == 1:
-        kodi.HOME.setProperty(BG_TOKEN, 'stop')          # la recherche en cours s'arrête
-        kodi.HOME.clearProperty(BG_TITLE)
-        kodi.HOME.clearProperty(BG_BEAT)
+        stop_background_search()
         return True
     _fail(handle, None)
     if choice == 0:
@@ -1675,7 +1680,9 @@ def _page_target(params):
 def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=None, skip_link=None):
     """Point d'entrée « a=play » : un film ou un épisode demandé depuis le catalogue."""
     work, work_info = work_from_params(params)
-    if params.get('air') and not manual:
+    from . import downloads
+    if params.get('air') and not manual and not downloads.local_file(work_info.get('key')):
+        # (téléchargé : il est sorti, quoi que dise l'heure de la box)
         from . import episodes
         day = episodes.coming_day(params['air'])
         if day:                                    # pas encore sorti : dit tout de suite, sans chercher
@@ -1688,7 +1695,6 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
     kodi.HOME.clearProperty('raketa.slow_told')
     key = work_info['key']
 
-    from . import downloads
     local = None if manual else downloads.local_file(key)
     if local and local in bad_sources(key):
         local = None                           # signalé « Mauvaise source » : la recherche en ligne
@@ -3709,6 +3715,11 @@ def run_job(do, token):
         kodi.log('Relance abandonnée : un autre titre a été lancé')
         kodi.HOME.setProperty(JOB_RESULT % token, '2')
         return
+    if do == 'reconnect' and back_pressed():
+        kodi.log('Relance abandonnée : Retour')       # (new_launch l'effaçait : la vidéo repartait)
+        clear_loading()
+        kodi.HOME.setProperty(JOB_RESULT % token, '2')
+        return
     new_launch()
     try:
         info = data.get('info') or {}
@@ -3767,9 +3778,16 @@ def show_episodes():
         play_url(items[choice]['path'], behind=True)
 
 
+def _still_playing(info):
+    """La vidéo dont parle info est toujours celle qui joue."""
+    return _position_now() is not None and _playing_info().get('key') == info.get('key')
+
+
 def switch_quality(info, direction):
     """Qualité adaptative (appelée par le service). True si une autre source a été lancée."""
     from . import adaptive
+    if not _still_playing(info):
+        return False        # quittée entre-temps : elle repartait toute seule, depuis le début
     if info.get('torrent') or str(info.get('source') or '').startswith('plugin://' + ELEMENTUM_ID):
         return False        # torrent : sa qualité ne change pas en cours de route (la liste est vStream)
     key = info.get('key')
@@ -3813,12 +3831,13 @@ def switch_quality(info, direction):
         work_info = dict((k, v) for k, v in info.items() if k not in ('source', 'downgraded_from'))
         # Source d'origine morte entre-temps : on reste sur celle qui jouait.
         backups = [c for c in ranked if c.get('path') == current]
-    try:
-        position = int(xbmc.Player().getTime())
-    except RuntimeError:
-        position = 0
+    position = _position_now()
+    if position is None or not _still_playing(info):
+        return False                              # (quittée pendant la question)
     kodi.log('Qualité adaptative (%s) : %s' % (direction, sources.describe(chosen)))
-    return play_candidates(None, [chosen] + backups, work_info, position if position > 10 else 0)
+    # L'écran de chargement d'abord : l'accueil ne se voit pas entre les deux vidéos, et Retour l'annule.
+    set_loading(work_info, T(32301))
+    return play_candidates(None, [chosen] + backups, work_info, position if position > 10 else 0, stop_first=True)
 
 
 def change_voice(number):

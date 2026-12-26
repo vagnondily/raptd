@@ -240,7 +240,8 @@
         <onclick>ReloadSkin()</onclick>
         <visible>String.IsEqual(Container(9100).ListItem.Property(cat),ui)</visible>
       </control>
-      <control type="label">
+      <!-- (les textes d'aide ont un numéro : sans lui, Kodi ne saute pas au réglage suivant avec les flèches) -->
+      <control type="label" id="141">
         <width>780</width><height>50</height>
         <font>font12</font><textcolor>mute</textcolor><label>$LOCALIZE[31340]</label>
         <visible>String.IsEqual(Container(9100).ListItem.Property(cat),ui)</visible>
@@ -254,7 +255,7 @@
         <onclick>ReloadSkin()</onclick>
         <visible>String.IsEqual(Container(9100).ListItem.Property(cat),ui) + !Skin.HasSetting(raketa_touch)</visible>
       </control>
-      <control type="label">
+      <control type="label" id="142">
         <width>780</width><height>50</height>
         <font>font12</font><textcolor>mute</textcolor><label>$LOCALIZE[31366]</label>
         <visible>String.IsEqual(Container(9100).ListItem.Property(cat),ui) + !Skin.HasSetting(raketa_touch)</visible>

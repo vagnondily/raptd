@@ -1869,7 +1869,7 @@ msgid "%d rows ready"
 msgstr ""
 
 msgctxt "#32946"
-msgid "vStream did not answer, rows will load later"
+msgid "later, by itself"
 msgstr ""
 
 msgctxt "#32947"
@@ -3185,7 +3185,7 @@ msgid "Sharing code of your boxes:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]To li
 msgstr ""
 
 msgctxt "#33348"
-msgid "Sharing code (12 digits, shown on a box already linked)"
+msgid "Sharing code (12 digits) shown on a box already linked"
 msgstr ""
 
 msgctxt "#33349"

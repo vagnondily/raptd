@@ -54,6 +54,13 @@ KEEP_FOR = 15                               # s laissées pour répondre « Gard
 IDLE_FOR_WORK = 20                          # secondes sans toucher la télécommande avant un travail de fond
 
 
+def _history(session):
+    """Historique où noter cette vidéo : celui du profil qui l'a lancée."""
+    if getattr(session, 'history', None) is None:
+        session.history = player.resume_store()
+    return session.history
+
+
 class Session(object):
     """Une lecture lancée par Raketa Flow."""
 
@@ -87,6 +94,8 @@ class Session(object):
         self.voice_checked = False     # comparée à celle choisie pour ce titre
         self.voice_until = 0.0         # Kodi change de piste : il dit encore l'ancienne langue
         self.busy_at = 0.0             # dernière fois que la vidéo rechargeait (avance, réseau lent)
+        # Historique du profil qui a lancé la vidéo : un autre profil peut être choisi pendant qu'elle joue.
+        self.history = None            # (voir _history)
 
     def steady(self, now=None):
         """La vidéo joue sans recharger depuis un moment : on peut chercher les liens de la suite. (Une
@@ -353,6 +362,7 @@ class Service(object):
             kodi.log('Adresse de la chaîne : %s' % type(error).__name__, xbmc.LOGWARNING)
 
     def _begin_session(self):
+        _history(self.session)
         kodi.HOME.setProperty(player.SOURCE_LABEL, self.session.info.get('source_label') or '')
         kodi.HOME.clearProperty(player.SOURCE_CHECK)
         auto = kodi.HOME.getProperty('raketa.autonext') == '1'
@@ -562,6 +572,7 @@ class Service(object):
         if decision == 'other' or dead:
             info['avoid_current'] = True
         player.set_loading(info, T(32300) % player.fmt_time(position))
+        player.hold_remote()              # sinon Retour allait à l'accueil, caché dessous, et la vidéo repartait
         self._start_reconnect(lambda: self._run_job('reconnect', info, position),
                               stall.hosts_of([self.playing_file]), suspect)
 
@@ -815,6 +826,7 @@ class Service(object):
                 if player.back_pressed():
                     kodi.log('Relance arrêtée avec Retour')
                     return
+                player.hold_remote()                     # (cette fenêtre se ferme seule après 30 s)
                 online = stall.online(hosts, should_stop=lambda: cancel.is_set() or self.monitor.abortRequested())
                 if self._other_launch():
                     continue                             # (cliqué pendant ce test, qui prend quelques secondes)
@@ -892,7 +904,7 @@ class Service(object):
             fields = dict((k, info[k]) for k in ('kind', 'title', 'year', 'tmdb', 'show', 'season', 'episode',
                                                  'art', 'play_url', 'show_key', 'anime', 'name')
                           if info.get(k) not in (None, ''))
-            player.resume_store().save_position(info['key'], session.position, session.total, **fields)
+            _history(session).note_position(info['key'], session.position, session.total, **fields)
         except Exception as error:          # jamais gênant pour la lecture
             kodi.log('Position (en cours) : %s' % error, xbmc.LOGDEBUG)
 
@@ -908,7 +920,7 @@ class Service(object):
                                              'art', 'play_url', 'show_key', 'anime', 'name', 'genres')
                       if info.get(k) not in (None, ''))
         try:
-            player.resume_store().save_position(info['key'], position, session.total, **fields)
+            _history(session).save_position(info['key'], position, session.total, **fields)
             kodi.log('Position enregistrée : %s à %ds/%ds' % (info['key'], position, session.total))
         except (IOError, OSError) as error:        # box pleine : la suite (épisode suivant) se fait quand même
             from . import listing
@@ -1060,7 +1072,8 @@ class Service(object):
             answer = xbmcgui.Dialog().yesnocustom(kodi.NAME, text, '', nolabel=T(33324), yeslabel=T(33325),
                                                   autoclose=KEEP_FOR * 1000)
             keep = answer != 1
-            session.kept = answer == 0 and time.time() - asked < KEEP_FOR - 0.5
+            # (un clip fini pendant la question la ferme : Kodi répond « 0 », comme « Garder cette vidéo »)
+            session.kept = answer == 0 and time.time() - asked < KEEP_FOR - 0.5 and kodi.playing_video()
         if not keep:
             self._leaving(session)
         if keep or session.over == 'stopped' or (self.session or session) is not session \
@@ -1111,7 +1124,9 @@ class Service(object):
 
     def _switch_quality(self, session, state):
         try:
-            done = self._run_job('down' if state == 'slow' else 'up', session.info)
+            # (une vidéo quittée ou un autre titre lancé avant que l'extension démarre passe avant)
+            done = self._run_job('down' if state == 'slow' else 'up', session.info, 0,
+                                 kodi.HOME.getProperty(player.LOADING_LAUNCH))
             if state == 'fast' and not done:
                 session.declined_up = True
         except Exception as error:
@@ -1660,6 +1675,7 @@ class Service(object):
                 self.session = None
         if self.session:
             kodi.log('Lecture en cours reprise par le service : %s' % self.session.info.get('title', ''))
+            _history(self.session)
             if self.session.is_episode:
                 self._load_segments(self.session)
 

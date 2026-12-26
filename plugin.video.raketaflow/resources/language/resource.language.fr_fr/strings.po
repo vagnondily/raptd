@@ -1869,8 +1869,8 @@ msgid "%d rows ready"
 msgstr "%d rangées prêtes"
 
 msgctxt "#32946"
-msgid "vStream did not answer, rows will load later"
-msgstr "vStream n'a pas répondu, les rangées se chargeront plus tard"
+msgid "later, by itself"
+msgstr "plus tard, tout seul"
 
 msgctxt "#32947"
 msgid "Done: %.0f MB freed."
@@ -3185,8 +3185,8 @@ msgid "Sharing code of your boxes:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]To li
 msgstr "Code de partage de tes box :[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Pour relier une autre box : sur elle, Relier ou gérer mes box… → Relier cette box, le même compte GitHub, puis tape ce code."
 
 msgctxt "#33348"
-msgid "Sharing code (12 digits, shown on a box already linked)"
-msgstr "Code de partage (12 chiffres, visible sur une box déjà reliée)"
+msgid "Sharing code (12 digits) shown on a box already linked"
+msgstr "Code de partage (12 chiffres), affiché sur une box déjà reliée"
 
 msgctxt "#33349"
 msgid "Wrong code: try again (12 digits)"

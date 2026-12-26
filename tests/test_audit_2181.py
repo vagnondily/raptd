@@ -371,6 +371,7 @@ def test_a_remembered_link_marked_bad_is_not_relaunched(monkeypatch):
 
 def test_quality_never_switches_during_a_torrent(monkeypatch):
     monkeypatch.setattr(player, 'source_cache', lambda: (_ for _ in ()).throw(AssertionError('liste lue')))
+    monkeypatch.setattr(player, '_still_playing', lambda info: True)
     assert player.switch_quality({'key': 'k', 'torrent': {'hash': 'A'}, 'source': 'x'}, 'down') is False
     assert player.switch_quality({'key': 'k', 'source': 'plugin://plugin.video.elementum/play?x'}, 'down') is False
 

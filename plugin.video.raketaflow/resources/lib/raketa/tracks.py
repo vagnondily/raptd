@@ -325,6 +325,13 @@ def subtitle_style():
     """Menu : Taille / Couleur / Fond. Retour revient à la vidéo."""
     import xbmcgui
     dialog = xbmcgui.Dialog()
+    playing = kodi.playing_video()
+
+    def pick(title, options, now):
+        # La vidéo qui s'arrête ferme la liste, et Kodi rend alors la ligne d'avant comme si on l'avait choisie.
+        picked = dialog.select(T(title) % '', [T(i) for _v, i in options], preselect=now)
+        return None if playing and not kodi.playing_video() else picked
+
     while True:
         size = _get('subtitles.fontsize', 42)
         color = _get('subtitles.colorpick', 'FFFFFFFF')
@@ -335,17 +342,22 @@ def subtitle_style():
         if choice < 0:
             return
         if choice == 0:
-            picked = dialog.select(T(32836) % '', [T(i) for _v, i in SIZES], preselect=_nearest(SIZES, size))
+            picked = pick(32836, SIZES, _nearest(SIZES, size))
+            if picked is None:
+                return
             if picked >= 0:
                 _set('subtitles.fontsize', SIZES[picked][0])
         elif choice == 1:
             current = [c for c, _i in COLORS].index(color.upper()) if color.upper() in [c for c, _i in COLORS] else 0
-            picked = dialog.select(T(32837) % '', [T(i) for _v, i in COLORS], preselect=current)
+            picked = pick(32837, COLORS, current)
+            if picked is None:
+                return
             if picked >= 0:
                 _set('subtitles.colorpick', COLORS[picked][0])
         else:
-            picked = dialog.select(T(32838) % '', [T(i) for _v, i in BACKGROUNDS],
-                                   preselect=_nearest(BACKGROUNDS, background))
+            picked = pick(32838, BACKGROUNDS, _nearest(BACKGROUNDS, background))
+            if picked is None:
+                return
             if picked >= 0:
                 _set('subtitles.backgroundtype', BACKGROUNDS[picked][0])
                 if BACKGROUNDS[picked][0] == 2:

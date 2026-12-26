@@ -465,7 +465,7 @@
 32943	Catalogue ready: %d rows	Catalogue prêt : %d rangées
 32944	Catalogue preparation	Préparation du catalogue
 32945	%d rows ready	%d rangées prêtes
-32946	vStream did not answer, rows will load later	vStream n'a pas répondu, les rangées se chargeront plus tard
+32946	later, by itself	plus tard, tout seul
 32947	Done: %.0f MB freed.	Terminé : %.0f Mo libérés.
 32948	Elementum is not available right now.	Elementum n'est pas disponible pour le moment.
 32950	Box and performance	Box et performances
@@ -794,7 +794,7 @@
 33345	Starting the link found by your other box…	Lancement du lien trouvé par ton autre box…
 33346	Link or manage my boxes…	Relier ou gérer mes box…
 33347	Sharing code of your boxes:[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]To link another box: on it, Link or manage my boxes… → Link this box, same GitHub account, then enter this code.	Code de partage de tes box :[CR][B][COLOR FF35D0E0]%s[/COLOR][/B][CR]Pour relier une autre box : sur elle, Relier ou gérer mes box… → Relier cette box, le même compte GitHub, puis tape ce code.
-33348	Sharing code (12 digits, shown on a box already linked)	Code de partage (12 chiffres, visible sur une box déjà reliée)
+33348	Sharing code (12 digits) shown on a box already linked	Code de partage (12 chiffres), affiché sur une box déjà reliée
 33349	Wrong code: try again (12 digits)	Code incorrect : réessaie (12 chiffres)
 33350	Show the sharing code	Voir le code de partage
 33351	Sharing code changed on another box: link this box again (only the new code is asked)	Code de partage changé sur une autre box : relie celle-ci (seul le nouveau code est demandé)

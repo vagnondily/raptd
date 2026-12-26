@@ -189,9 +189,15 @@ def note_crash(when, path=None):
     return times
 
 
-def in_loop(times, now):
-    """Deux arrêts brusques à moins de 30 min d'écart, le dernier récent : Kodi replante en boucle."""
-    recent = sorted(t for t in times if now - t < LOOP_WINDOW + SAFE_FOR)
+def in_loop(times, now, lasted=None):
+    """Deux arrêts brusques à moins de 30 min d'écart, le dernier récent : Kodi replante en boucle.
+
+    lasted : durée de la séance qui vient de s'arrêter. Une soirée entière n'est pas une boucle, même si l'heure de
+    la box (revenue en arrière sans internet) rapproche des coupures de courant de jours différents. Au-delà de
+    trois jours, c'est l'heure qui a changé pendant la séance : la durée ne dit rien."""
+    if lasted is not None and LOOP_WINDOW <= lasted < 3 * 86400:
+        return False
+    recent = sorted(t for t in times if -60 <= now - t < LOOP_WINDOW + SAFE_FOR)
     return any(b - a < LOOP_WINDOW for a, b in zip(recent, recent[1:]))
 
 
@@ -233,7 +239,8 @@ def after_crash(flag, now=None, paths=None):
     if not kodi.setting_bool('crash_clean', True):
         return []
     paths = paths or _paths()
-    loop = in_loop(note_crash(flag.get('beat') or now), now)
+    lasted = flag['beat'] - flag['started'] if flag.get('beat') and flag.get('started') else None
+    loop = in_loop(note_crash(flag.get('beat') or now), now, lasted)
     freed = clear_temp(paths['temp'], now)
     if loop:
         bad, cache_freed = clear_folder_json(paths['cache'])

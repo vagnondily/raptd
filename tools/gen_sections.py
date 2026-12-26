@@ -342,7 +342,10 @@ def section_actions(key, title, rows, go_home=True):
         actions.append('RunPlugin(%sa=elementum_wake)' % P)
     for n in range(1, ROWS + 1):
         label, path, style = rows[n - 1] if n <= len(rows) else ('', '', 'poster')
-        actions.append('SetProperty(raketa.r%d.label,"%s",home)' % (n, label))
+        if label.startswith('$INFO['):        # nom choisi par l'utilisateur : ses guillemets sont protégés
+            actions.append('SetProperty(raketa.r%d.label,$ESC%s,home)' % (n, label[1:]))
+        else:
+            actions.append('SetProperty(raketa.r%d.label,"%s",home)' % (n, label))
         actions.append('SetProperty(raketa.r%d.path,"%s",home)' % (n, path))
         actions.append('SetProperty(raketa.r%d.style,%s,home)' % (n, style))
     actions.append('SetProperty(raketa.section,%s,home)' % key)   # en dernier : sert de condition au démarrage
@@ -716,11 +719,15 @@ def timers():
             'SetFocus(%d,0,absolute)</onstart>' % ((list_id(n),) * 3) for n in range(1, ROWS + 1)]
     out += ['    <onstart>ClearProperty(raketa.fresh,home)</onstart>',
             '  </timer>']
-    # Une rangée apparaît ou disparaît (« Continuer », chaînes TV) ou l'accueil se rouvre :
-    # on redonne le focus à la rangée active pour que la liste défile jusqu'à elle.
+    # Une rangée apparaît ou disparaît (« Continuer », chaînes TV, « À suivre », téléchargements…) ou
+    # l'accueil se rouvre : on redonne le focus à la rangée active pour que la liste défile jusqu'à elle.
+    # Si c'est elle qui vient de disparaître, on passe à la suivante (Kodi restait dans la rangée cachée).
     flags = [('continue_on', 'Skin.HasSetting(raketa_has_continue)'),
              ('continue_off', '!Skin.HasSetting(raketa_has_continue)'),
              ('tv_on', 'PVR.HasTVChannels'), ('tv_off', '!PVR.HasTVChannels')]
+    for name in ('queue', 'downloads', 'newep', 'shows'):
+        flags += [(name + '_on', '!String.IsEmpty(%s)' % prop(name + '.path')),
+                  (name + '_off', 'String.IsEmpty(%s)' % prop(name + '.path'))]
     for name, cond in flags:
         out += ['  <timer>',
                 '    <name>raketa_refocus_%s</name>' % name,
@@ -729,6 +736,9 @@ def timers():
                 '    <stop>!Window.IsActive(Home) | ![%s]</stop>' % cond]
         out += ['    <onstart condition="Control.HasFocus(%d)">SetFocus(%d)</onstart>' % (list_id(n), list_id(n))
                 for n in range(1, ROWS + 1)]
+        if name.endswith('_off'):
+            gone = ' | '.join('[Control.HasFocus(%d) + ![%s]]' % (list_id(n), row_visible(n)) for n in range(1, ROWS + 1))
+            out.append('    <onstart condition="%s">Action(Down)</onstart>' % escape(gone))
         out.append('  </timer>')
     # Vue imposée selon le contenu du dossier (vStream, Elementum, Raketa) : affiches pour les
     # films, séries et saisons, vignettes pour les épisodes, liste pour le reste (menus, liens).

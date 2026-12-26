@@ -232,7 +232,8 @@ def test_a_lighter_link_keeps_the_language(monkeypatch, voice, expected):
     monkeypatch.setattr(voices, 'choice', lambda info: {'lang': voice} if voice else {})
     monkeypatch.setattr(player.xbmc, 'Player', lambda: types.SimpleNamespace(getTime=lambda: 120.0), raising=False)
     tried = []
-    monkeypatch.setattr(player, 'play_candidates', lambda handle, cands, info, position: tried.extend(cands) or True)
+    monkeypatch.setattr(player, 'play_candidates', lambda handle, cands, info, position, **more: tried.extend(cands) or True)
+    monkeypatch.setattr(player, '_playing_info', lambda: {'key': 'k'})
     info = {'key': 'k', 'source': 'now', 'source_lang': 'multi', 'title': 'Film'}
     assert player.switch_quality(info, 'down') and [c['path'] for c in tried] == [expected, 'now']
 
@@ -1011,7 +1012,8 @@ def test_a_slow_original_link_may_become_a_subtitled_one(monkeypatch):
     monkeypatch.setattr(voices, 'choice', lambda info: {'lang': 'fre'})
     monkeypatch.setattr(player.xbmc, 'Player', lambda: types.SimpleNamespace(getTime=lambda: 120.0), raising=False)
     tried = []
-    monkeypatch.setattr(player, 'play_candidates', lambda handle, cands, info, position: tried.extend(cands) or True)
+    monkeypatch.setattr(player, 'play_candidates', lambda handle, cands, info, position, **more: tried.extend(cands) or True)
+    monkeypatch.setattr(player, '_playing_info', lambda: {'key': 'k'})
     assert player.switch_quality({'key': 'k', 'source': 'now', 'source_lang': 'vo', 'title': 'F'}, 'down')
     assert tried[0]['path'] == 'sub'
 

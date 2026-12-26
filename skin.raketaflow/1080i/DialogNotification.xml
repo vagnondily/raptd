@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Notifications (toasts) : icône 400, titre 401, message 402.
-     - Message sur 2 lignes au plus, sans défilement : Kodi garde un toast affiché tant que son texte
-       défile, et une longue erreur (adresse web) restait des minutes à l'écran.
+     - Message sur 2 lignes, sans défilement : Kodi garde un toast affiché tant que son texte défile, et
+       une longue erreur (adresse web) restait des minutes à l'écran. (Le défilement d'une zone de texte
+       ne va pas non plus : au deuxième toast, Kodi saute tout de suite la première ligne.)
+     - Long message de Raketa Flow (kodi.notify le met dans raketa.toast) : cadre plus haut, 4 lignes.
      - Les erreurs techniques de vStream (délai dépassé, adresse d'un hébergeur…) ne s'affichent pas :
        Raketa Flow essaie seul la source suivante. Elles restent dans le journal de Kodi
        (Réglages > Box et performances > Journal), et Réglages > « Afficher les erreurs techniques »
@@ -22,10 +24,28 @@
       <control type="image">
         <left>0</left><top>0</top><width>720</width><height>150</height>
         <texture>white.png</texture><colordiffuse>F015151B</colordiffuse>
+        <visible>![!String.IsEmpty(Window(Home).Property(raketa.toast)) + String.IsEqual(Control.GetLabel(402),Window(Home).Property(raketa.toast))]</visible>
       </control>
       <control type="image">
         <left>0</left><top>0</top><width>8</width><height>150</height>
         <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+        <visible>![!String.IsEmpty(Window(Home).Property(raketa.toast)) + String.IsEqual(Control.GetLabel(402),Window(Home).Property(raketa.toast))]</visible>
+      </control>
+      <control type="group">
+        <visible>!String.IsEmpty(Window(Home).Property(raketa.toast)) + String.IsEqual(Control.GetLabel(402),Window(Home).Property(raketa.toast))</visible>
+        <control type="image">
+          <left>0</left><top>0</top><width>720</width><height>212</height>
+          <texture>white.png</texture><colordiffuse>F015151B</colordiffuse>
+        </control>
+        <control type="image">
+          <left>0</left><top>0</top><width>8</width><height>212</height>
+          <texture>white.png</texture><colordiffuse>accent</colordiffuse>
+        </control>
+        <control type="textbox" id="403">
+          <left>130</left><top>70</top><width>560</width><height>124</height>
+          <font>font12</font><textcolor>text</textcolor>
+          <label>$INFO[Window(Home).Property(raketa.toast)]</label>
+        </control>
       </control>
       <control type="image" id="400">
         <left>30</left><top>35</top><width>80</width><height>80</height>
@@ -38,6 +58,7 @@
       <control type="textbox" id="402">
         <left>130</left><top>70</top><width>560</width><height>66</height>
         <font>font12</font><textcolor>text</textcolor>
+        <animation effect="fade" start="100" end="0" time="0" condition="!String.IsEmpty(Window(Home).Property(raketa.toast)) + String.IsEqual(Control.GetLabel(402),Window(Home).Property(raketa.toast))">Conditional</animation>
       </control>
     </control>
   </controls>

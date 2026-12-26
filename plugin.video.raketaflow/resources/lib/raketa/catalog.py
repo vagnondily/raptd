@@ -236,8 +236,9 @@ def clean_art(art):
 def convert(item, widget=False, anime=False):
     """Transforme un élément vStream en élément Raketa (dict sérialisable) ou None.
 
-    anime : la liste vient des rubriques Animes (saut d'intro AniSkip à la lecture)."""
-    an = '1' if anime else ''
+    anime : la liste vient des rubriques Animes (saut d'intro AniSkip à la lecture). Une série
+    d'animation japonaise l'est aussi ailleurs (plateforme, recherche, suggestions…) : direct.is_anime."""
+    an = '1' if anime or item.get('anime') else ''
     params = item.get('params') or vstream.params_of(item.get('path'))
     site, function = params.get('site', ''), params.get('function', '')
     label = textmatch.strip_tags(item.get('label', ''))

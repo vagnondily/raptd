@@ -124,7 +124,7 @@ def test_no_card_during_a_removed_clip(monkeypatch):
 def test_a_removed_clip_writes_no_position(monkeypatch, tmp_path):
     written = []
     monkeypatch.setattr(service.player, 'resume_store', lambda: types.SimpleNamespace(
-        save_position=lambda key, position, total, **fields: written.append(position)))
+        note_position=lambda key, position, total, **fields: written.append(position)))
     svc = _tracker(monkeypatch, None)
     svc._checkpoint(_playing(200, 100))
     assert not written
@@ -151,6 +151,7 @@ def test_only_a_real_answer_keeps_the_short_video(monkeypatch, kind, answer, wai
             return answer
     monkeypatch.setattr(sys.modules['xbmcgui'], 'Dialog', _Dialog, raising=False)
     svc._run_job = lambda do, info, position=0, launch=None: jobs.append(do)
+    monkeypatch.setattr(service.kodi, 'playing_video', lambda: True)
     svc._offer_other_source(session, 'very_short')
     assert buttons == [('', '33324', '33325', 15000) if kind == 'episode' else ('', '33325', '33324', 15000)]
     assert session.kept is kept and jobs == (['reject'] if other else [])

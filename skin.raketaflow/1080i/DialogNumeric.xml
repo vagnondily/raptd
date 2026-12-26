@@ -10,9 +10,10 @@
         <param name="width" value="760" />
         <param name="height" value="740" />
       </include>
+      <!-- Titre : sur deux lignes s'il est long (« Code de partage… »). -->
       <control type="label" id="1">
-        <left>40</left><top>24</top><width>680</width><height>56</height>
-        <font>font20_title</font><textcolor>text</textcolor>
+        <left>40</left><top>12</top><width>680</width><height>76</height>
+        <font>font13</font><textcolor>text</textcolor><aligny>center</aligny><wrapmultiline>true</wrapmultiline>
       </control>
       <control type="image">
         <left>40</left><top>96</top><width>680</width><height>90</height>

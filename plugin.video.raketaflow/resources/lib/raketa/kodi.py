@@ -4,6 +4,7 @@ import json
 import os
 import threading
 import time
+from urllib.parse import unquote
 
 import xbmc
 import xbmcaddon
@@ -351,6 +352,9 @@ T = lang          # T(32300) : texte traduit dans la langue de Kodi
 
 
 def notify(message, heading=NAME, ms=3000, icon=None):
+    if len(str(message)) > 70:
+        ms = max(ms, 60 * len(str(message)))      # plus de deux lignes : un cadre plus haut, le temps de tout lire
+        HOME.setProperty('raketa.toast', str(message))
     xbmcgui.Dialog().notification(heading, message, icon or ICON, ms, False)
 
 
@@ -432,6 +436,19 @@ DIRECTORY_PROPERTIES = ['title', 'year', 'art', 'plot', 'genre', 'rating', 'seas
                         'showtitle', 'runtime', 'thumbnail']
 
 
+def _plain_art(art):
+    """Kodi rend les images d'un dossier sous la forme image://adresse%20encodée/ : l'adresse d'origine,
+    la même que dans les listes lues sans vStream (la page d'une série ouverte depuis la recherche ne
+    retrouvait pas ses saisons). Les images que Kodi fabrique (image://video@…) restent telles quelles."""
+    out = {}
+    for key, value in (art or {}).items():
+        if isinstance(value, str) and value.startswith('image://'):
+            inner = unquote(value[8:].rstrip('/'))
+            value = inner if inner.startswith(('http://', 'https://')) else value
+        out[key] = value
+    return out
+
+
 def list_directory(path):
     """Contenu d'un dossier (y compris plugin://) sous forme de dicts simples."""
     result = jsonrpc('Files.GetDirectory', {'directory': path, 'media': 'files',
@@ -451,7 +468,7 @@ def list_directory(path):
             'episode': entry.get('episode', -1),
             'showtitle': entry.get('showtitle') or '',
             'runtime': entry.get('runtime') or 0,
-            'art': entry.get('art') or {},
+            'art': _plain_art(entry.get('art')),
         })
     return items
 

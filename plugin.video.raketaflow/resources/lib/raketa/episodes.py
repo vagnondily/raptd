@@ -2,6 +2,7 @@
 """Saisons et épisodes d'une série (catalogue TMDB de vStream) : épisode suivant, liste du lecteur."""
 import datetime
 import re
+import time
 
 from . import catalog, kodi, listing, nextup, vstream
 from .torrents import parse_day
@@ -20,10 +21,27 @@ def number_label(season, episode):
     return kodi.T(33242).replace('%d', str(season), 1).replace('%d', str(episode), 1)
 
 
+_TODAY = {'day': None, 'until': 0.0}
+
+
+def _today():
+    """La date, même sur une box rallumée des mois en arrière, sans internet (newepisodes.today). Gardée une minute :
+    demandée pour chaque épisode d'une rangée."""
+    now = time.monotonic()
+    if _TODAY['day'] is None or now > _TODAY['until']:
+        from . import newepisodes
+        try:
+            _TODAY['day'] = newepisodes.today()
+        except Exception:
+            _TODAY['day'] = datetime.date.today()
+        _TODAY['until'] = now + 60
+    return _TODAY['day']
+
+
 def coming_day(aired, today=None):
     """Jour de sortie (date) d'un épisode pas encore sorti, sinon None."""
     day = parse_day(aired)
-    return day if day and day > (today or datetime.date.today()) else None
+    return day if day and day > (today or _today()) else None
 
 
 class Unreadable(LookupError):

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""2.25.3 : défauts trouvés en suivant des situations entières (deux choses à la fois, box qui vieillit…)."""
+"""2.25.3 : défauts trouvés en suivant des situations entières (deux choses à la fois, animés, écrans…)."""
+import json
 import os
 import sys
 import types
@@ -10,9 +11,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 from test_french_and_rows_222 import home, settings        # noqa: E402,F401
 from test_play_2231 import _play_one                       # noqa: E402
 
-from raketa import letgo, links, player                    # noqa: E402
+from raketa import catalog, direct, kodi, letgo, links, player, service, vstream     # noqa: E402
 
 FIXTURES = (home, settings)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 # --- Un titre lancé pendant qu'un autre s'ouvre -----------------------------------------------------
@@ -56,3 +58,203 @@ def test_drop_uses_the_server_of_the_video_that_is_left(home, monkeypatch):     
     assert home[letgo.ORDER] == 'drop * 443 1.1.1.1'
     letgo.drop('https://slow.test/v.mp4')
     assert home[letgo.ORDER] == 'drop * 443 2.2.2.2'
+
+
+# --- Lecture coupée : Retour pendant « Reprise à … » ------------------------------------------------
+
+def test_the_remote_is_held_as_soon_as_a_cut_video_restarts(home, settings, monkeypatch):       # noqa: F811
+    """Rien ne recevait Retour : l'accueil, caché dessous, le prenait, et le film repartait tout seul."""
+    order = []
+    monkeypatch.setattr(service.player, 'set_loading', lambda *a, **k: order.append('écran'))
+    monkeypatch.setattr(service.player, 'hold_remote', lambda *a: order.append('télécommande'))
+    monkeypatch.setattr(service, 'T', lambda number: '%s')
+    svc = service.Service.__new__(service.Service)
+    svc.cuts = types.SimpleNamespace(decide=lambda *a: 'same')
+    svc.playing_file = 'https://h.test/v.mp4'
+    svc._start_reconnect = lambda *a: order.append('relance')
+    svc._relaunch_after_cut(types.SimpleNamespace(info={'key': 'k', 'title': 'Dune'}, position=600))
+    assert order == ['écran', 'télécommande', 'relance']
+
+
+@pytest.mark.parametrize('do, runs', [('reconnect', False), ('down', True)])
+def test_back_pressed_before_the_relaunch_starts_is_obeyed(home, settings, monkeypatch, do, runs):   # noqa: F811
+    ran = []
+    for name in ('reconnect', 'switch_quality'):
+        monkeypatch.setattr(player, name, lambda *a: ran.append(1) or True)
+    monkeypatch.setattr(player, 'release_click', lambda: None)
+    home.update({player.JOB_INFO % 't': json.dumps({'info': {'key': 'k'}, 'position': 5}), player.LOADING_CANCEL: '1',
+                 'raketa.loading.title': 'Dune'})
+    player.run_job(do, 't')
+    assert bool(ran) is runs
+    if not runs:
+        assert home[player.JOB_RESULT % 't'] == '2' and not home.get('raketa.loading.title')
+
+
+# --- Qualité baissée au moment où l'on quitte la vidéo ----------------------------------------------
+
+@pytest.mark.parametrize('playing, position, starts', [
+    ({'key': 'k'}, 1510, True), ({'key': 'k'}, None, False), ({'key': 'autre'}, 40, False)])
+def test_a_video_just_left_does_not_come_back_in_a_lighter_quality(home, settings, monkeypatch, playing, position,   # noqa: F811,E501
+                                                                   starts):
+    ranked = [{'path': 'now', 'lang': 'vf', 'height': 1080}, {'path': 'low', 'lang': 'vf', 'height': 480}]
+    monkeypatch.setattr(player, 'source_cache', lambda: types.SimpleNamespace(get=lambda k, a: {'ranked': ranked}))
+    monkeypatch.setattr(player, 'without_bad', lambda cands, key: list(cands))
+    monkeypatch.setattr(player, 'T', lambda number: '%s')
+    monkeypatch.setattr(kodi, 'notify', lambda *a, **k: told.append(a))
+    monkeypatch.setattr(player, '_playing_info', lambda: playing)
+    monkeypatch.setattr(player, '_position_now', lambda: position)
+    monkeypatch.setattr(player, 'set_loading', lambda *a, **k: None)
+    told, tried = [], []
+    monkeypatch.setattr(player, 'play_candidates', lambda handle, cands, info, at, stop_first=False:
+                        tried.append((cands[0]['path'], at, stop_first)) or True)
+    done = player.switch_quality({'key': 'k', 'source': 'now', 'source_lang': 'vf', 'title': 'F'}, 'down')
+    assert done is starts and tried == ([('low', 1510, True)] if starts else []) and bool(told) is starts
+
+
+def test_the_quality_change_knows_which_launch_it_belongs_to(home, monkeypatch):                 # noqa: F811
+    home[player.LOADING_LAUNCH] = 'celui-ci'
+    asked = []
+    svc = service.Service.__new__(service.Service)
+    svc._run_job = lambda *a: asked.append(a) or True
+    svc._switch_quality(types.SimpleNamespace(info={'key': 'k'}, switching=True, declined_up=False), 'slow')
+    assert asked == [('down', {'key': 'k'}, 0, 'celui-ci')]
+
+
+# --- La vidéo s'arrête pendant une question -----------------------------------------------------------
+
+@pytest.mark.parametrize('row', [0, 1, 2])
+def test_a_list_closed_by_the_end_of_the_video_changes_nothing(monkeypatch, row):
+    """Kodi rend alors la ligne d'avant, et le menu revenait par-dessus l'accueil."""
+    from raketa import tracks
+    playing, written, shown = [True], [], []
+
+    def select(title, lines, preselect=-1):
+        shown.append(preselect)
+        if len(shown) == 1:
+            return row
+        playing[0] = False                         # la vidéo finit, Kodi ferme la liste
+        return preselect if len(shown) == 2 else -1
+    monkeypatch.setattr(sys.modules['xbmcgui'], 'Dialog', lambda: types.SimpleNamespace(select=select), raising=False)
+    monkeypatch.setattr(tracks, '_get', lambda setting, default: default)
+    monkeypatch.setattr(tracks, '_set', lambda *a: written.append(a))
+    monkeypatch.setattr(tracks, 'T', lambda number: '%s')
+    monkeypatch.setattr(tracks.kodi, 'playing_video', lambda: playing[0])
+    tracks.subtitle_style()
+    assert not written and len(shown) == 2
+
+
+# --- Animés ouverts ailleurs que dans « Animés » -------------------------------------------------------
+
+ANIME = {'id': 37854, 'name': 'One Piece', 'genre_ids': [16, 10759], 'original_language': 'ja', 'poster_path': '/p.jpg'}
+CARTOON = {'id': 60625, 'name': 'Rick et Morty', 'genre_ids': [16, 35], 'original_language': 'en',
+           'origin_country': ['US']}
+
+
+class _Conf(object):
+    api_key, lang, adult, cache = 'x', 'fr', False, None
+
+    def __init__(self, results):
+        self.results, self.asked = results, []
+
+    def poster(self, path):
+        return 'https://img.test%s' % path if path else ''
+    fanart = poster
+
+    def get(self, url, *a):
+        self.asked.append(url)
+        return {'results': self.results, 'total_pages': 3}, {}
+
+
+@pytest.mark.parametrize('row, anime', [(ANIME, '1'), (CARTOON, ''), (dict(ANIME, original_language='',
+                                                                             origin_country=['JP']), '1')])
+def test_an_anime_is_one_wherever_it_is_opened_from(row, anime):
+    conf = _Conf([row])
+    items, _ = direct.read(vstream.tmdb_url('showSeries', siteUrl='tv/popular'), conf)
+    entry = catalog.convert(items[0], True)
+    assert vstream.params_of(entry['path']).get('an', '') == anime
+
+
+def test_the_search_is_read_directly_and_knows_the_animes():
+    from raketa import discover
+    conf = _Conf([ANIME, CARTOON])
+    path = discover.search_paths('Fast & Furious')['shows']
+    items, following = direct.read(path, conf)
+    assert '/search/tv?' in conf.asked[0] and conf.asked[0].endswith('&query=Fast%20%26%20Furious&page=1')
+    assert [vstream.params_of(catalog.convert(i, True)['path']).get('an', '') for i in items] == ['1', '']
+    direct.read(following, conf)
+    assert conf.asked[1].endswith('&query=Fast%20%26%20Furious&page=2')
+    direct.read(discover.search_paths('Dune')['movies'], conf)
+    assert '/search/movie?' in conf.asked[2]
+
+
+def test_pictures_wrapped_by_kodi_get_their_address_back(monkeypatch):
+    """La page d'une série ouverte depuis la recherche ne retrouvait pas ses saisons."""
+    art = {'poster': 'image://https%3a%2f%2fimg.test%2fp.jpg/', 'thumb': 'image://video@%2fa%2fb.mp4/',
+           'fanart': 'https://img.test/f.jpg', 'icon': 'image://DefaultVideo.png/'}
+    monkeypatch.setattr(kodi, 'jsonrpc', lambda *a: {'files': [{'label': 'x', 'file': 'plugin://x', 'art': art}]})
+    assert kodi.list_directory('plugin://x')[0]['art'] == dict(art, poster='https://img.test/p.jpg')
+
+
+# --- Écrans -------------------------------------------------------------------------------------------
+
+def _xml(*parts):
+    from xml.etree import ElementTree
+    return ElementTree.parse(os.path.join(ROOT, *parts)).getroot()
+
+
+@pytest.mark.parametrize('name', ['MusicOSD', 'PlayerControls', 'GameOSD'])
+def test_every_player_button_has_a_number(name):
+    """Kodi ne va jamais, avec les flèches, sur un bouton sans numéro."""
+    ids = [c.get('id') for c in _xml('skin.raketaflow', '1080i', name + '.xml').iter('control')
+           if c.get('type') == 'button']
+    assert ids == [str(9001 + n) for n in range(6)]
+
+
+def test_no_unnumbered_control_cuts_a_settings_list():
+    for group in _xml('skin.raketaflow', '1080i', 'SkinSettings.xml').iter('control'):
+        if group.get('type') == 'grouplist':
+            assert all(c.get('id') for c in group.findall('control')), group.get('id')
+
+
+def test_long_messages_are_shown_whole_and_long_enough(home, monkeypatch):                       # noqa: F811
+    controls = dict((c.get('id'), c) for c in _xml('skin.raketaflow', '1080i', 'DialogNotification.xml').iter('control'))
+    assert controls['403'].findtext('label') == '$INFO[Window(Home).Property(raketa.toast)]'
+    shown = []
+    monkeypatch.setattr(kodi.xbmcgui, 'Dialog', lambda: types.SimpleNamespace(
+        notification=lambda heading, text, icon, ms, sound: shown.append(ms)), raising=False)
+    kodi.notify('court')
+    assert not home.get('raketa.toast')
+    kodi.notify('x' * 150)
+    assert home['raketa.toast'] == 'x' * 150
+    kodi.notify('x' * 150, ms=20000)
+    assert shown == [3000, 9000, 20000]
+
+
+def test_personal_rows_give_the_focus_back():
+    """« À suivre », téléchargements… : la carte choisie sortait de l'écran, ou la télécommande restait
+    dans la rangée disparue."""
+    timers = dict((t.findtext('name'), t) for t in _xml('skin.raketaflow', '1080i', 'Timers.xml').iter('timer'))
+    for name in ('continue', 'tv', 'queue', 'downloads', 'newep', 'shows'):
+        gone = [a.text for a in timers['raketa_refocus_%s_off' % name].findall('onstart')]
+        assert 'Action(Down)' in gone and 'SetFocus(5011)' in gone
+        assert 'Action(Down)' not in [a.text for a in timers['raketa_refocus_%s_on' % name].findall('onstart')]
+
+
+def test_the_name_of_a_list_may_hold_quotes():
+    with open(os.path.join(ROOT, 'skin.raketaflow', '1080i', 'Includes_Sections.xml'), encoding='utf-8') as handle:
+        text = handle.read()
+    assert '.label,"$INFO[' not in text and '.label,$ESCINFO[Window(Home).Property(raketa.lists.r1.label)],home)' in text
+
+
+@pytest.mark.parametrize('awake, said, run', [(True, ['32940'], True), (False, ['32940', '32948'], False)])
+def test_connecting_trakt_in_elementum_always_says_something(settings, monkeypatch, awake, said, run):       # noqa: F811
+    from raketa import lgtorrent, perf, router
+    told, ran = [], []
+    monkeypatch.setattr(router, 'T', lambda number: str(number))
+    monkeypatch.setattr(kodi, 'notify', lambda text, **k: told.append(text))
+    monkeypatch.setattr(kodi, 'has_addon', lambda name: True)
+    monkeypatch.setattr(lgtorrent, 'torrents_ok', lambda: True)
+    monkeypatch.setattr(perf, 'elementum_wake', lambda *a: awake)
+    monkeypatch.setattr(router.xbmc, 'executebuiltin', lambda what, *a: ran.append(what), raising=False)
+    router._run(['plugin://plugin.video.raketaflow/', '-1', '?a=trakt_auth'], -1, {'a': 'trakt_auth'})
+    assert told == said and bool([r for r in ran if 'trakt/authorize' in r]) is run

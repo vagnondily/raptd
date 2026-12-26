@@ -143,18 +143,13 @@ def _slim(credit, plot=_PLOT):
     return kept
 
 
-def _is_anime(credit):
-    return 16 in (credit.get('genre_ids') or ()) and (credit.get('original_language') == 'ja'
-                                                       or 'JP' in (credit.get('origin_country') or ()))
-
-
 def entries_of(credits, conf):
     """Éléments Raketa (mêmes adresses que les rangées TMDB : même page, mêmes règles de lecture)."""
     out = []
     for credit in credits or []:
         make = direct._movie_item if credit.get('media_type') == 'movie' else direct._show_item
         item = make(conf, credit)
-        entry = catalog.convert(item, True, _is_anime(credit)) if item else None
+        entry = catalog.convert(item, True, direct.is_anime(credit)) if item else None
         if entry:
             out.append(entry)
     return out

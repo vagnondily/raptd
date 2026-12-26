@@ -71,6 +71,40 @@ def work_key(kind, title, year=None, tmdb=None, season=None, episode=None):
     return 'movie:%s:%s' % (base, year or '')
 
 
+KEEP_DECODED = 4 * 1024 * 1024     # octets : au-delà, le garder en mémoire pèserait trop sur une petite box
+_DECODED = {}            # adresse d'un gros fichier -> (date, taille, numéro), contenu déjà lu
+
+
+def _stamp(path):
+    try:
+        info = os.stat(path)
+    except OSError:
+        return None
+    return info.st_mtime_ns, info.st_size, info.st_ino
+
+
+def _read_entries(path):
+    """{clé: entrée}, relu seulement si le fichier a changé : après des années, l'historique pèse plusieurs Mo,
+    et il était lu huit fois avant l'ouverture de l'accueil. Chaque appel reçoit ses propres entrées."""
+    stamp = _stamp(path)
+    kept = _DECODED.get(path)
+    if stamp is None or not kept or kept[0] != stamp:
+        data = _read(path, {})
+        data = data if isinstance(data, dict) else {}
+        kept = stamp, dict((k, v) for k, v in data.items() if isinstance(v, dict))
+        if stamp and stamp[1] <= KEEP_DECODED:
+            _DECODED[path] = kept
+    return dict((key, dict(entry)) for key, entry in kept[1].items())
+
+
+def _clock(data):
+    """L'heure à noter : jamais avant ce qui est déjà noté. Une box rallumée sans internet est souvent en 1970 ou
+    des mois en arrière, et ce qu'on y regardait passait pour très vieux (absent de « Continuer »)."""
+    now = int(time.time())
+    latest = max([entry.get('updated') or 0 for entry in data.values()] or [0])
+    return now if now >= latest else int(latest) + 1
+
+
 class ResumeStore(object):
     """Où en est-on de chaque film ou épisode."""
 
@@ -79,9 +113,33 @@ class ResumeStore(object):
 
     def __init__(self, path):
         self.path = path
+        self.playing = path + '.now'      # position de la vidéo en cours, notée chaque minute (voir note_position)
 
     def _all(self):
-        return _read(self.path, {})
+        data = _read_entries(self.path)
+        late = _read(self.playing, None)
+        if isinstance(late, dict) and late.get('key') and isinstance(late.get('fields'), dict):
+            self._apply(data, late['key'], late['fields'], late.get('updated'))
+        return data
+
+    def _write(self, data):
+        """Tout l'historique (position de la vidéo en cours comprise : _all l'y a mise)."""
+        _write(self.path, data)
+        try:
+            os.remove(self.playing)
+        except OSError:
+            pass
+
+    @staticmethod
+    def _apply(data, key, fields, updated=None):
+        entry = data.setdefault(key, {'key': key})
+        if entry.get('watched') and fields.get('watched') is False:
+            entry['seen'] = True              # déjà vu en entier, relancé un moment (entrées d'avant la 2.23 aussi)
+        entry.update(fields)
+        if updated:
+            entry['updated'] = updated
+            entry.pop('row_off', None)        # relancé : il revient dans « Continuer »
+        return entry
 
     def get(self, key):
         return self._all().get(key)
@@ -94,16 +152,25 @@ class ResumeStore(object):
         """touch=False : complète l'entrée sans changer sa place dans « Continuer » (travail de fond)."""
         with locked(self.path):
             data = self._all()
-            entry = data.get(key, {'key': key})
-            if entry.get('watched') and fields.get('watched') is False:
-                entry['seen'] = True          # déjà vu en entier, relancé un moment (entrées d'avant la 2.23 aussi)
-            entry.update(fields)
-            if touch or 'updated' not in entry:
-                entry['updated'] = int(time.time())
-                entry.pop('row_off', None)    # relancé : il revient dans « Continuer »
-            data[key] = entry
-            _write(self.path, data)
+            fresh = touch or 'updated' not in (data.get(key) or {})
+            entry = self._apply(data, key, fields, _clock(data) if fresh else None)
+            self._write(data)
         return entry
+
+    def note_position(self, key, position, total, **fields):
+        """Position pendant la lecture, chaque minute : dans un petit fichier à part. Tout l'historique était
+        réécrit à chaque fois (près de 600 Mo par heure de vidéo après des années). _all() y ajoute cette position ;
+        elle entre dans l'historique à la fin de la vidéo, ou dès qu'autre chose y est écrit."""
+        if position < self.MIN_SECONDS or not total or position / float(total) >= self.WATCHED_RATIO:
+            return self.save_position(key, position, total, **fields)
+        fields.update(position=int(position), total=int(total), watched=False)
+        with locked(self.path):
+            data = self._all()
+            late = _read(self.playing, None)
+            if isinstance(late, dict) and late.get('key') not in (None, key):
+                self._write(data)             # la position d'un autre titre, jamais reprise : gardée d'abord
+            _write(self.playing, {'key': key, 'fields': fields, 'updated': _clock(data)})
+        return None
 
     def save_position(self, key, position, total, **fields):
         """Enregistre la position ; au-delà de 92 % l'œuvre est vue et sort de la reprise."""
@@ -120,7 +187,7 @@ class ResumeStore(object):
             data = self._all()
             if key in data:
                 data[key]['art'] = dict(art, **(data[key].get('art') or {}))
-                _write(self.path, data)
+                self._write(data)
 
     def resume_point(self, key):
         entry = self.get(key) or {}
@@ -132,7 +199,7 @@ class ResumeStore(object):
         with locked(self.path):          # comme update : une écriture d'un autre appel n'est pas perdue
             data = self._all()
             if data.pop(key, None) is not None:
-                _write(self.path, data)
+                self._write(data)
 
     WATCHING = ('kind', 'tmdb', 'position', 'total', 'watched', 'seen', 'play_url', 'show_key', 'updated')
 
@@ -153,7 +220,7 @@ class ResumeStore(object):
             return int(entry.get('season') or 0), int(entry.get('episode') or 0)
         with locked(self.path):
             data = self._all()
-            now = when = int(time.time())
+            now = when = _clock(data)
             mine = dict(data.get(key) or {'key': key}, **fields)
             if mine.get('kind') == 'episode':
                 # Où en est la série : le dernier épisode lancé (hors spéciaux), comme sur sa page.
@@ -168,7 +235,7 @@ class ResumeStore(object):
             for other in self._same_film(data, key):
                 if data[other].get('position') or data[other].get('play_url'):
                     data[other].update(position=0, watched=True, seen=True)
-            _write(self.path, data)
+            self._write(data)
 
     def forget_watching(self, key):
         """« Marquer comme pas vu » : comme si on ne l'avait jamais lancé. Le lien qui a marché reste."""
@@ -178,7 +245,7 @@ class ResumeStore(object):
             for one in mine:
                 data[one] = dict((k, v) for k, v in data[one].items() if k not in self.WATCHING)
             if mine:
-                _write(self.path, data)
+                self._write(data)
 
     def take_off(self, key):
         """« Retirer de cette rangée » dans « Continuer » : la carte s'en va, sans oublier où l'on en est.
@@ -187,7 +254,7 @@ class ResumeStore(object):
             data = self._all()
             if key in data:
                 data[key]['row_off'] = True   # pas une date : l'heure de la box est parfois fausse
-                _write(self.path, data)
+                self._write(data)
 
     @staticmethod
     def _left_further(entry, entries):
@@ -256,13 +323,13 @@ class ResumeStore(object):
     def take_show_off(self, tmdb):
         """Retire une série de « Mes séries en cours » sans oublier où l'on en est : elle y revient au
         prochain épisode lancé."""
-        now = int(time.time())
         with locked(self.path):
             data = self._all()
+            now = _clock(data)
             for entry in data.values():
                 if entry.get('kind') == 'episode' and str(entry.get('tmdb') or '') == str(tmdb):
                     entry['shelf_off'] = now
-            _write(self.path, data)
+            self._write(data)
 
 
 class Cache(object):

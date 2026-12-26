@@ -229,6 +229,10 @@ def switch(pid, startup=False, checked=False):
     if (pid != active_id() or startup) and not checked:
         if not _ask_pin(profile) and not (startup and pid == active_id() and not profile.get('pin')):
             return False
+    if pid != active_id():
+        from . import player
+        if player.background_search():
+            player.stop_background_search()       # le film cherché pour l'autre personne partait dans ce profil
     kodi.set_setting('profile_id', pid)
     kodi.HOME.setProperty('raketa.profile.id', pid)
     publish()

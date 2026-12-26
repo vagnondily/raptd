@@ -193,6 +193,7 @@ def test_lighter_source_failing_falls_back_to_the_one_playing(home, monkeypatch)
     tried = []
     monkeypatch.setattr(player, 'play_candidates', lambda handle, cands, info, pos, **k: tried.append(
         [c['path'] for c in cands]) or False)
+    monkeypatch.setattr(player, '_playing_info', lambda: {'key': 'movie:1'})
     player.switch_quality({'key': 'movie:1', 'source': 'hd'}, 'down')
     assert tried == [['sd', 'hd']]
 

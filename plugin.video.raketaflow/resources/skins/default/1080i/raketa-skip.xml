@@ -14,7 +14,7 @@
       <control type="button" id="3101">
         <left>1574</left><top>812</top><width>250</width><height>56</height>
         <label>$INFO[Window.Property(label)]  ›</label>
-        <font>font12</font><align>center</align><aligny>center</aligny>
+        <font>font12</font><align>center</align><aligny>center</aligny><textoffsetx>16</textoffsetx>
         <textcolor>FFF5F7FA</textcolor><focusedcolor>FFF5F7FA</focusedcolor>
         <shadowcolor>99000000</shadowcolor>
         <texturenofocus border="28">raketa_pill_quiet.png</texturenofocus>

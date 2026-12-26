@@ -48,6 +48,7 @@ class Slot(object):
         # les rangées chargées en fond ne prennent pas les places qui se libèrent.
         self.priority = priority
         self.want = None
+        self.full = False                 # box pleine : appel laissé passer sans place
 
     def _someone_waits(self, now):
         try:
@@ -91,8 +92,19 @@ class Slot(object):
             except OSError:
                 continue
             self.token = '%d.%d.%f' % (os.getpid(), threading.get_ident(), now)
-            os.write(handle, self.token.encode('ascii'))
-            os.close(handle)
+            try:
+                os.write(handle, self.token.encode('ascii'))
+            except OSError:
+                # Box pleine : la place ne pourrait plus être rendue. On s'en passe, ce n'est qu'une précaution.
+                self.full = True
+            finally:
+                os.close(handle)
+            if self.full:
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+                return None
             return path
         return None
 
@@ -107,7 +119,7 @@ class Slot(object):
         try:
             while True:
                 self.path = self._try()
-                if self.path:
+                if self.path or self.full:
                     return True
                 if time.time() - begin > self.wait or not self.still_wanted() or _aborting():
                     return False

@@ -330,40 +330,40 @@
     <onclick>SetProperty(raketa.title,"$LOCALIZE[31343]",home)</onclick>
     <onclick>SetProperty(raketa.depth,1,home)</onclick>
     <onclick>SetProperty(raketa.touchmax,5,home)</onclick>
-    <onclick>SetProperty(raketa.r1.label,"$INFO[Window(Home).Property(raketa.foryou.r1.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r1.label,$ESCINFO[Window(Home).Property(raketa.foryou.r1.label)],home)</onclick>
     <onclick>SetProperty(raketa.r1.path,"$INFO[Window(Home).Property(raketa.foryou.r1.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r1.style,poster,home)</onclick>
-    <onclick>SetProperty(raketa.r2.label,"$INFO[Window(Home).Property(raketa.foryou.r2.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r2.label,$ESCINFO[Window(Home).Property(raketa.foryou.r2.label)],home)</onclick>
     <onclick>SetProperty(raketa.r2.path,"$INFO[Window(Home).Property(raketa.foryou.r2.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r2.style,poster,home)</onclick>
-    <onclick>SetProperty(raketa.r3.label,"$INFO[Window(Home).Property(raketa.foryou.r3.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r3.label,$ESCINFO[Window(Home).Property(raketa.foryou.r3.label)],home)</onclick>
     <onclick>SetProperty(raketa.r3.path,"$INFO[Window(Home).Property(raketa.foryou.r3.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r3.style,poster,home)</onclick>
-    <onclick>SetProperty(raketa.r4.label,"$INFO[Window(Home).Property(raketa.foryou.r4.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r4.label,$ESCINFO[Window(Home).Property(raketa.foryou.r4.label)],home)</onclick>
     <onclick>SetProperty(raketa.r4.path,"$INFO[Window(Home).Property(raketa.foryou.r4.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
-    <onclick>SetProperty(raketa.r5.label,"$INFO[Window(Home).Property(raketa.foryou.r5.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r5.label,$ESCINFO[Window(Home).Property(raketa.foryou.r5.label)],home)</onclick>
     <onclick>SetProperty(raketa.r5.path,"$INFO[Window(Home).Property(raketa.foryou.r5.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
-    <onclick>SetProperty(raketa.r6.label,"$INFO[Window(Home).Property(raketa.foryou.r6.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r6.label,$ESCINFO[Window(Home).Property(raketa.foryou.r6.label)],home)</onclick>
     <onclick>SetProperty(raketa.r6.path,"$INFO[Window(Home).Property(raketa.foryou.r6.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
-    <onclick>SetProperty(raketa.r7.label,"$INFO[Window(Home).Property(raketa.foryou.r7.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r7.label,$ESCINFO[Window(Home).Property(raketa.foryou.r7.label)],home)</onclick>
     <onclick>SetProperty(raketa.r7.path,"$INFO[Window(Home).Property(raketa.foryou.r7.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r7.style,poster,home)</onclick>
-    <onclick>SetProperty(raketa.r8.label,"$INFO[Window(Home).Property(raketa.foryou.r8.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r8.label,$ESCINFO[Window(Home).Property(raketa.foryou.r8.label)],home)</onclick>
     <onclick>SetProperty(raketa.r8.path,"$INFO[Window(Home).Property(raketa.foryou.r8.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r8.style,poster,home)</onclick>
-    <onclick>SetProperty(raketa.r9.label,"$INFO[Window(Home).Property(raketa.foryou.r9.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r9.label,$ESCINFO[Window(Home).Property(raketa.foryou.r9.label)],home)</onclick>
     <onclick>SetProperty(raketa.r9.path,"$INFO[Window(Home).Property(raketa.foryou.r9.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r9.style,poster,home)</onclick>
-    <onclick>SetProperty(raketa.r10.label,"$INFO[Window(Home).Property(raketa.foryou.r10.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r10.label,$ESCINFO[Window(Home).Property(raketa.foryou.r10.label)],home)</onclick>
     <onclick>SetProperty(raketa.r10.path,"$INFO[Window(Home).Property(raketa.foryou.r10.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r10.style,poster,home)</onclick>
-    <onclick>SetProperty(raketa.r11.label,"$INFO[Window(Home).Property(raketa.foryou.r11.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r11.label,$ESCINFO[Window(Home).Property(raketa.foryou.r11.label)],home)</onclick>
     <onclick>SetProperty(raketa.r11.path,"$INFO[Window(Home).Property(raketa.foryou.r11.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r11.style,poster,home)</onclick>
-    <onclick>SetProperty(raketa.r12.label,"$INFO[Window(Home).Property(raketa.foryou.r12.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r12.label,$ESCINFO[Window(Home).Property(raketa.foryou.r12.label)],home)</onclick>
     <onclick>SetProperty(raketa.r12.path,"$INFO[Window(Home).Property(raketa.foryou.r12.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r12.style,poster,home)</onclick>
     <onclick>SetProperty(raketa.r13.label,"",home)</onclick>
@@ -728,22 +728,22 @@
     <onclick>SetProperty(raketa.r4.label,"@queue",home)</onclick>
     <onclick>SetProperty(raketa.r4.path,"@queue",home)</onclick>
     <onclick>SetProperty(raketa.r4.style,poster,home)</onclick>
-    <onclick>SetProperty(raketa.r5.label,"$INFO[Window(Home).Property(raketa.lists.r1.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r5.label,$ESCINFO[Window(Home).Property(raketa.lists.r1.label)],home)</onclick>
     <onclick>SetProperty(raketa.r5.path,"$INFO[Window(Home).Property(raketa.lists.r1.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r5.style,poster,home)</onclick>
-    <onclick>SetProperty(raketa.r6.label,"$INFO[Window(Home).Property(raketa.lists.r2.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r6.label,$ESCINFO[Window(Home).Property(raketa.lists.r2.label)],home)</onclick>
     <onclick>SetProperty(raketa.r6.path,"$INFO[Window(Home).Property(raketa.lists.r2.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r6.style,poster,home)</onclick>
-    <onclick>SetProperty(raketa.r7.label,"$INFO[Window(Home).Property(raketa.lists.r3.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r7.label,$ESCINFO[Window(Home).Property(raketa.lists.r3.label)],home)</onclick>
     <onclick>SetProperty(raketa.r7.path,"$INFO[Window(Home).Property(raketa.lists.r3.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r7.style,poster,home)</onclick>
-    <onclick>SetProperty(raketa.r8.label,"$INFO[Window(Home).Property(raketa.lists.r4.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r8.label,$ESCINFO[Window(Home).Property(raketa.lists.r4.label)],home)</onclick>
     <onclick>SetProperty(raketa.r8.path,"$INFO[Window(Home).Property(raketa.lists.r4.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r8.style,poster,home)</onclick>
-    <onclick>SetProperty(raketa.r9.label,"$INFO[Window(Home).Property(raketa.lists.r5.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r9.label,$ESCINFO[Window(Home).Property(raketa.lists.r5.label)],home)</onclick>
     <onclick>SetProperty(raketa.r9.path,"$INFO[Window(Home).Property(raketa.lists.r5.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r9.style,poster,home)</onclick>
-    <onclick>SetProperty(raketa.r10.label,"$INFO[Window(Home).Property(raketa.lists.r6.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r10.label,$ESCINFO[Window(Home).Property(raketa.lists.r6.label)],home)</onclick>
     <onclick>SetProperty(raketa.r10.path,"$INFO[Window(Home).Property(raketa.lists.r6.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r10.style,poster,home)</onclick>
     <onclick>SetProperty(raketa.r11.label,"$LOCALIZE[31226]",home)</onclick>
@@ -943,22 +943,22 @@
     <onclick>SetProperty(raketa.r1.label,"$LOCALIZE[31145]",home)</onclick>
     <onclick>SetProperty(raketa.r1.path,"plugin://plugin.video.raketaflow/?a=addons&amp;w=1",home)</onclick>
     <onclick>SetProperty(raketa.r1.style,wide,home)</onclick>
-    <onclick>SetProperty(raketa.r2.label,"$INFO[Window(Home).Property(raketa.custom.r1.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r2.label,$ESCINFO[Window(Home).Property(raketa.custom.r1.label)],home)</onclick>
     <onclick>SetProperty(raketa.r2.path,"$INFO[Window(Home).Property(raketa.custom.r1.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r2.style,$INFO[Window(Home).Property(raketa.custom.r1.style)],home)</onclick>
-    <onclick>SetProperty(raketa.r3.label,"$INFO[Window(Home).Property(raketa.custom.r2.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r3.label,$ESCINFO[Window(Home).Property(raketa.custom.r2.label)],home)</onclick>
     <onclick>SetProperty(raketa.r3.path,"$INFO[Window(Home).Property(raketa.custom.r2.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r3.style,$INFO[Window(Home).Property(raketa.custom.r2.style)],home)</onclick>
-    <onclick>SetProperty(raketa.r4.label,"$INFO[Window(Home).Property(raketa.custom.r3.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r4.label,$ESCINFO[Window(Home).Property(raketa.custom.r3.label)],home)</onclick>
     <onclick>SetProperty(raketa.r4.path,"$INFO[Window(Home).Property(raketa.custom.r3.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r4.style,$INFO[Window(Home).Property(raketa.custom.r3.style)],home)</onclick>
-    <onclick>SetProperty(raketa.r5.label,"$INFO[Window(Home).Property(raketa.custom.r4.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r5.label,$ESCINFO[Window(Home).Property(raketa.custom.r4.label)],home)</onclick>
     <onclick>SetProperty(raketa.r5.path,"$INFO[Window(Home).Property(raketa.custom.r4.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r5.style,$INFO[Window(Home).Property(raketa.custom.r4.style)],home)</onclick>
-    <onclick>SetProperty(raketa.r6.label,"$INFO[Window(Home).Property(raketa.custom.r5.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r6.label,$ESCINFO[Window(Home).Property(raketa.custom.r5.label)],home)</onclick>
     <onclick>SetProperty(raketa.r6.path,"$INFO[Window(Home).Property(raketa.custom.r5.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r6.style,$INFO[Window(Home).Property(raketa.custom.r5.style)],home)</onclick>
-    <onclick>SetProperty(raketa.r7.label,"$INFO[Window(Home).Property(raketa.custom.r6.label)]",home)</onclick>
+    <onclick>SetProperty(raketa.r7.label,$ESCINFO[Window(Home).Property(raketa.custom.r6.label)],home)</onclick>
     <onclick>SetProperty(raketa.r7.path,"$INFO[Window(Home).Property(raketa.custom.r6.path)]",home)</onclick>
     <onclick>SetProperty(raketa.r7.style,$INFO[Window(Home).Property(raketa.custom.r6.style)],home)</onclick>
     <onclick>SetProperty(raketa.r8.label,"",home)</onclick>

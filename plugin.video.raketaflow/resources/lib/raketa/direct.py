@@ -131,7 +131,14 @@ def _tmdb_plan(params, adult):
     function = params.get('function', '')
     site_url = params.get('siteUrl', '')
     page = params.get('page') or '1'
-    if not site_url or not str(page).isdigit():
+    if not str(page).isdigit():
+        return None
+    if params.get('sSearch') and function in ('showMovies', 'showSeries'):
+        # Recherche par nom (le texte est déjà encodé : discover.search_paths). Lue ici, elle dit aussi
+        # quelles séries sont des animés, ce que les listes de vStream ne disent pas.
+        kind = 'movie' if function == 'showMovies' else 'tv'
+        return kind, 'search/' + kind, 'query=' + params['sSearch'], int(page)
+    if not site_url:
         return None
     if function == 'showMovies' or function in _MOVIE_HELPERS:
         kind = 'movie'
@@ -152,8 +159,6 @@ def _tmdb_plan(params, adult):
             term = _SERIES_DEFAULT
     else:
         return None
-    if params.get('sSearch'):
-        return None                           # recherche par nom : vStream s'en charge
     return kind, site_url, term, int(page)
 
 
@@ -231,6 +236,12 @@ def _show_item(conf, info):
     return _item(path, title, poster, fanart, info, _year(info.get('first_air_date')))
 
 
+def is_anime(info):
+    """Animation japonaise (fiche ou ligne de liste TMDB)."""
+    ids = info.get('genre_ids') or [g.get('id') for g in info.get('genres') or [] if isinstance(g, dict)]
+    return 16 in ids and (info.get('original_language') == 'ja' or 'JP' in (info.get('origin_country') or ()))
+
+
 def _item(path, title, poster, fanart, info, year):
     ids = info.get('genre_ids') or [g.get('id') for g in info.get('genres') or [] if isinstance(g, dict)]
     art = {}
@@ -239,7 +250,7 @@ def _item(path, title, poster, fanart, info, year):
     if fanart:
         art['fanart'] = fanart
     return {'label': title, 'path': path, 'folder': True, 'art': art, 'plot': info.get('overview') or '',
-            'year': year, 'genre': [GENRES[g] for g in ids if g in GENRES],
+            'anime': is_anime(info), 'year': year, 'genre': [GENRES[g] for g in ids if g in GENRES],
             'rating': round(float(info.get('vote_average') or 0), 1)}
 
 
@@ -282,7 +293,8 @@ def _read_tmdb(params, conf):
     following = None
     if page < min(int(data.get('total_pages') or 1), 500):
         function = 'showMovies' if kind == 'movie' else 'showSeries'
-        following = vstream.tmdb_url(function, siteUrl=site_url, page=page + 1, term=term)
+        following = vstream.tmdb_url(function, sSearch=params['sSearch'], page=page + 1) if params.get('sSearch') \
+            else vstream.tmdb_url(function, siteUrl=site_url, page=page + 1, term=term)
     return items, following
 
 

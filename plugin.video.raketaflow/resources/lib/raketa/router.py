@@ -455,7 +455,7 @@ def list_downloads(handle, widget):
     order = {downloads.DONE: 0, downloads.RUNNING: 1, downloads.QUEUED: 2, downloads.PAUSED: 3,
              downloads.FAILED: 4}
     items = sorted(downloads.store().all(), key=lambda e: (order.get(e.get('state'), 5), -e.get('added', 0)))
-    resume = player.resume_store()
+    resume = player.resume_store().all()                     # une seule lecture, quel que soit le nombre de cartes
     if handle >= 0 and not widget:
         xbmcplugin.setPluginCategory(handle, T(33091))       # titre de l'en-tête du skin
     for entry in items:
@@ -1397,8 +1397,11 @@ def _run(argv, handle, params):
             kodi.notify(T(32528))
         elif not lgtorrent.torrents_ok():
             lgtorrent.manage()                     # TV LG : Elementum vérifié d'abord
-        elif perf.elementum_wake():
-            if action == 'trakt_auth':
+        else:
+            kodi.notify(T(32940))                  # jusqu'à 45 s : la page Réglages n'a pas de pastille d'attente
+            if not perf.elementum_wake():
+                kodi.notify(T(32948), ms=5000)
+            elif action == 'trakt_auth':
                 xbmc.executebuiltin('RunPlugin(%strakt/authorize)' % ELEMENTUM)
             else:
                 xbmc.executebuiltin('Addon.OpenSettings(plugin.video.elementum)')

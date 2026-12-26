@@ -238,7 +238,8 @@ def test_lowering_the_quality_always_comes_back_to_the_playing_source(monkeypatc
     monkeypatch.setattr(player, 'T', lambda number: '%s')
     monkeypatch.setattr(player.xbmc, 'Player', lambda: type('P', (), {'getTime': lambda self: 120.0})())
     tried = []
-    monkeypatch.setattr(player, 'play_candidates', lambda handle, cands, info, position: tried.append(cands) or True)
+    monkeypatch.setattr(player, 'play_candidates', lambda handle, cands, info, position, **more: tried.append(cands) or True)
+    monkeypatch.setattr(player, '_playing_info', lambda: {'key': 'k'})
     assert player.switch_quality({'key': 'k', 'source': 'now', 'title': 'Film'}, 'down')
     order = [c['path'] for c in tried[0]]
     assert order[0] == 'p0' and order.index('now') <= 2

@@ -287,8 +287,10 @@ def player_controls(name, wid):
     buttons = (('$LOCALIZE[31321]', 'PlayerControl(Previous)'), ('$LOCALIZE[31322]', 'PlayerControl(Play)'),
                ('$LOCALIZE[31053]', 'PlayerControl(Stop)'), ('$LOCALIZE[31087]', 'PlayerControl(Next)'),
                ('$LOCALIZE[31323]', 'PlayerControl(Random)'), ('$LOCALIZE[31324]', 'PlayerControl(Repeat)'))
-    items = ''.join('        <control type="button"><width>240</width><height>72</height><label>%s</label>'
-                    '<align>center</align><textoffsetx>0</textoffsetx><onclick>%s</onclick></control>\n' % b for b in buttons)
+    # (sans numéro, un bouton n'est pas accessible avec les flèches)
+    items = ''.join('        <control type="button" id="%d"><width>240</width><height>72</height><label>%s</label>'
+                    '<align>center</align><textoffsetx>0</textoffsetx><onclick>%s</onclick></control>\n' % ((9001 + n,) + b)
+                    for n, b in enumerate(buttons))
     return '''<?xml version="1.0" encoding="UTF-8"?>
 <!-- %s : commandes de lecture simples. Écrit par tools/gen_fallback_windows.py. -->
 <window>
