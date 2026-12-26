@@ -540,7 +540,7 @@ def test_only_fake_torrents_is_told_apart_from_back(launch, monkeypatch):
             ('prefs_from_settings', lambda: sources.Prefs())):
         monkeypatch.setattr(player, name, value)
     state = {}
-    assert not player.try_elementum(-1, FILM, state=state) and state == {'told': True, 'fakes': True}
+    assert not player.try_elementum(-1, FILM, state=state) and state == {'told': True, 'nothing': True, 'fakes': True}
     monkeypatch.setattr(player, '_torrent_search', lambda *a: 'stop')          # Retour
     state = {}
     assert not player.try_elementum(-1, FILM, state=state) and state == {'told': True}
