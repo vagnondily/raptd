@@ -1092,6 +1092,8 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             if not answer:
                 return False                   # rien n'a été lancé
             path, state['mime'] = answer
+            if state['mime'] == links.VOICES and hoststats.wants_plain(cand):
+                state['mime'] = links.HLS
         relayed = relay.original(path) != path
         direct = path if path.startswith('http') else ''
         # Hébergeur nouveau : la vidéo s'ouvre au début et la reprise attend de savoir s'il accepte une
@@ -1168,10 +1170,13 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             return False
         if xbmc.Player().isPlaying():
             letgo.stop()
-        if by_voice and not waited.get('slow'):
+        if by_voice:
             # Ce lecteur (une seule langue téléchargée) refuse ce flux : l'autre essaie, sans rien redemander.
             kodi.log('Flux à plusieurs langues refusé, lecteur habituel de Kodi : %s' % sources.describe(cand))
-            return attempt(cand, at, path, True)
+            done = attempt(cand, at, path, True)
+            if done:
+                hoststats.note_plain(cand)
+            return done
         if start and waited.get('opened') and not waited.get('slow'):
             # Flux ouvert puis coupé : ce serveur ne sait pas partir du milieu d'une vidéo.
             state.setdefault('no_middle', []).append(cand)

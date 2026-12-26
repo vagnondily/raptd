@@ -106,8 +106,25 @@ def links_unknown(cand):
     return not links(load_local(), host_key(cand))
 
 
+PLAIN_KEPT = 3 * 86400       # s : flux à plusieurs langues lus par le lecteur habituel de Kodi, puis réessayés
+
+
+def wants_plain(cand, now=None):
+    entry = load_local().get(host_key(cand)) or {}
+    return (now or time.time()) - entry.get('plain_at', 0) < PLAIN_KEPT
+
+
+def note_plain(cand):
+    """Le lecteur qui ne télécharge qu'une langue n'a pas su lire cet hébergeur ; celui de Kodi, oui."""
+    _note(cand, plain_at=int(time.time()))
+
+
 def note_links(cand, count):
     """Retenu après vérification (relay.Probe) : cet hébergeur accepte 1 connexion, ou plusieurs."""
+    _note(cand, links=count, links_at=int(time.time()))
+
+
+def _note(cand, **known):
     try:
         from . import store
         with _LOCK:
@@ -115,7 +132,7 @@ def note_links(cand, count):
             with store.locked(box.path):
                 stats = box.all()
                 entry = dict(stats.get(host_key(cand)) or {'ok': 0.0, 'fail': 0.0, 'start': 0.0})
-                entry.update(links=count, links_at=int(time.time()))
+                entry.update(known)
                 stats[host_key(cand)] = entry
                 store._write(box.path, stats)
     except Exception:

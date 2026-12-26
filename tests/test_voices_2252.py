@@ -118,9 +118,11 @@ def test_several_languages_open_with_the_light_reader(monkeypatch, installed):
     assert item.props.get('inputstream') == ('inputstream.adaptive' if installed else None)
 
 
-@pytest.mark.parametrize('slow, back, tries', [(False, False, 2), (True, False, 1), (False, True, 1)])
-def test_a_refused_stream_is_retried_with_the_usual_reader(monkeypatch, box, slow, back, tries):
-    opened, asked, gone = [], [], []
+@pytest.mark.parametrize('slow, back, plain, tries', [
+    (False, False, False, 2), (True, False, False, 2), (False, True, False, 1), (False, False, True, 1)])
+def test_a_refused_stream_is_retried_with_the_usual_reader(monkeypatch, box, slow, back, plain, tries):
+    """plain : ce lecteur a déjà refusé cet hébergeur, l'habituel est pris tout de suite."""
+    opened, asked, gone, noted = [], [], [], []
 
     class _Watcher(object):
         def play(self, path, item):
@@ -129,7 +131,7 @@ def test_a_refused_stream_is_retried_with_the_usual_reader(monkeypatch, box, slo
     def wait(watcher, timeout, cancelled, outcome=None, on_wait=None, give_up=None, before=False):
         gone.append(back)
         outcome.update({'slow': True} if slow else {})
-        return len(opened) > 1
+        return plain or len(opened) > 1
 
     monkeypatch.setattr(player, '_Watcher', _Watcher)
     monkeypatch.setattr(player, '_listitem', lambda info, path, at=0, resolved=False: _Item())
@@ -143,6 +145,8 @@ def test_a_refused_stream_is_retried_with_the_usual_reader(monkeypatch, box, slo
     monkeypatch.setattr(player.vstream, 'params_of', lambda path: {})
     monkeypatch.setattr(player.hoststats, 'load', lambda: {})
     monkeypatch.setattr(player.hoststats, 'record', lambda *a: None)
+    monkeypatch.setattr(player.hoststats, 'wants_plain', lambda cand: plain)
+    monkeypatch.setattr(player.hoststats, 'note_plain', noted.append)
     monkeypatch.setattr(links, 'checked',
                         lambda url, *a, **k: asked.append(url) or (links.OK, url, links.VOICES))
     monkeypatch.setattr(links, 'dress', lambda item, path, mime, wish=None: mime == links.VOICES)
@@ -154,8 +158,18 @@ def test_a_refused_stream_is_retried_with_the_usual_reader(monkeypatch, box, slo
     monkeypatch.setattr(voices, 'before_open', lambda info: None)
     cand = {'path': 'https://a/m.m3u8', 'host': 'a', 'lang': 'multi'}
     result = player.play_candidates(None, [cand], {'title': 'T'})
-    assert len(opened) == tries and bool(result) is (tries == 2)
+    assert len(opened) == tries and bool(result) is not back and len(noted) == (1 if tries == 2 else 0)
     assert len(asked) <= 1                                       # le lien n'est pas redemandé
+
+
+def test_a_host_the_light_reader_cannot_play_is_remembered(box):
+    from raketa import hoststats
+    cand = {'host': 'Voe'}
+    assert not hoststats.wants_plain(cand)
+    hoststats.note_links(cand, 2)
+    hoststats.note_plain(cand)
+    assert hoststats.wants_plain(cand) and not hoststats.one_connection(cand) and not hoststats.links_unknown(cand)
+    assert not hoststats.wants_plain(cand, now=2e9 + hoststats.PLAIN_KEPT) and not hoststats.wants_plain({'host': 'autre'})
 
 
 # --- La langue choisie décide des liens ----------------------------------------------------------------
@@ -244,7 +258,7 @@ def box(monkeypatch, tmp_path):
     monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
     monkeypatch.setattr(kodi, 'notify', lambda text, **k: found.told.append(text))
     monkeypatch.setattr(kodi, 'user_path', lambda name: str(tmp_path / name))
-    monkeypatch.setattr(kodi, 'profile_path', lambda name: str(tmp_path / ('p_' + name)))
+    monkeypatch.setattr(kodi, 'profile_path', lambda *names: str(tmp_path / ('p_' + '_'.join(names))))
     monkeypatch.setattr(voices, '_english', lambda code: {'jpn': 'Japanese', 'fre': 'French', 'eng': 'English'}.get(code, ''))
     monkeypatch.setattr(player, '_playing_info', lambda: dict(EPISODE))
     return found
