@@ -2430,7 +2430,8 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
             break                                  # Retour, ou autre titre lancé : pas de torrent suivant
         entry = torrents.lasting(entry, now=True)
         play, label = entry['play'], entry.get('label') or ''
-        _tell_unsure([entry])                     # autre série peut-être (« Titre Quelque chose ») : à vérifier
+        if not entry.get('mine'):
+            _tell_unsure([entry])                 # autre série peut-être (« Titre Quelque chose ») : à vérifier
         if not index and (handle is None or handle < 0):
             _stop_current(settle=True)            # (rien ne joue : sans effet)
         playing_info = dict(work_info, source=play, torrent=entry, source_label=torrent_label(entry))
@@ -2479,7 +2480,8 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
                 kodi.notify(T(33318), ms=6000)
                 continue
             remember_torrent(work_info, entry)
-            sync.note_torrent(work_info.get('key'), torrents.lasting(entry))     # les autres box reliées aussi
+            if not entry.get('unsure'):          # (peut-être une autre série : pas envoyé aux autres box)
+                sync.note_torrent(work_info.get('key'), torrents.lasting(entry))
             if resume_at and _ends_before(resume_at, back_pressed):
                 kodi.notify(T(33478) % fmt_time(resume_at), ms=8000)      # (elle joue depuis le début)
             elif resume_at:
@@ -2506,7 +2508,7 @@ def _note(key, **fields):
         listing.box_full(error)
 
 
-TORRENT_KEEP = ('play', 'label', 'name', 'provider', 'seeds', 'size', 'height', 'lang', 'hash', 'uri')
+TORRENT_KEEP = ('play', 'label', 'name', 'provider', 'seeds', 'size', 'height', 'lang', 'hash', 'uri', 'unsure')
 
 
 def remember_torrent(work_info, entry):
@@ -2526,11 +2528,12 @@ def _known_torrent(work_info, shared_too=True):
     key = work_info.get('key')
     if key and kodi.setting_bool('remember_source', True):
         try:
-            mine = (resume_store().get(key) or {}).get('last_torrent') or {}
+            saved = resume_store().get(key) or {}
         except Exception as error:          # fichier illisible : la recherche normale suit
             kodi.log('Torrent retenu : %s' % error, xbmc.LOGWARNING)
-            mine = {}
-        if mine.get('play') and source_id(mine) not in bad_sources(key) and _allowed_here(mine, 'vo'):
+            saved = {}
+        mine = saved.get('last_torrent') or {}
+        if mine.get('play') and _sure_enough(saved, mine) and source_id(mine) not in bad_sources(key) and _allowed_here(mine, 'vo'):
             return dict(mine, mine=True)
     return _shared_torrent(work_info) if shared_too else None
 
@@ -3561,10 +3564,10 @@ def _mark_next(work_info, state):
 SURE_AFTER = 300        # s regardées : quitté avant, un film au titre non confirmé était sans doute le mauvais
 
 
-def _sure_enough(saved):
-    """Lien retenu qu'on peut relancer sans chercher (un titre court non confirmé, « unsure » : seulement si le
+def _sure_enough(saved, info=None):
+    """Lien ou torrent (info) retenu qu'on peut relancer sans chercher (un titre court non confirmé, « unsure » : seulement si le
     film a été regardé un moment)."""
-    return not (saved.get('last_source_info') or {}).get('unsure') \
+    return not (info or saved.get('last_source_info') or {}).get('unsure') \
         or bool(saved.get('watched')) or int(saved.get('position') or 0) >= SURE_AFTER
 
 

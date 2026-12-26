@@ -135,10 +135,11 @@ def same_kind_first(cands, pref, torrent=False):
     # non plus : « même genre » ne passe jamais devant les règles de l'utilisateur.
     # « Français d'abord » : un épisode joué en version sous-titrée faute de mieux ne fait pas passer
     # la version sous-titrée du suivant devant la française (sauf si l'utilisateur l'a choisie).
-    # La langue du son choisie à la main pour la série décide avant tout ça.
-    scored = [(c.get('alive') == DEAD, speaks(c.get('lang') or ('vo' if torrent else ''), voice) is False if voice
+    # La langue du son choisie à la main pour la série décide avant tout ça. Un titre que rien ne confirme
+    # (« Dexter New Blood » pour « Dexter ») reste derrière les autres, même de la même équipe.
+    scored = [(c.get('alive') == DEAD, bool(c.get('unsure')), speaks(c.get('lang') or ('vo' if torrent else ''), voice) is False if voice
                else bool(c.get('foreign')) and not pref.get('chosen'),
                bool(c.get('below_min')), -_score(c, pref, torrent), i, c)
               for i, c in enumerate(cands)]
-    scored.sort(key=lambda t: t[:5])
-    return [t[5] for t in scored]
+    scored.sort(key=lambda t: t[:6])
+    return [t[6] for t in scored]

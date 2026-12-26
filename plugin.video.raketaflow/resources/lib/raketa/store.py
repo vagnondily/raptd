@@ -126,9 +126,10 @@ class ResumeStore(object):
         self.playing = path + '.now'      # position de la vidéo en cours, notée chaque minute (voir note_position)
 
     def _all(self, strict=False):
+        late = _read(self.playing, None, strict)      # (lu avant l'historique : la vidéo qui finit l'y met, puis l'efface)
         data = _read_entries(self.path, strict)
-        late = _read(self.playing, None, strict)
-        if isinstance(late, dict) and late.get('key') and isinstance(late.get('fields'), dict):
+        if isinstance(late, dict) and late.get('key') and isinstance(late.get('fields'), dict) \
+                and (late.get('updated') or 0) >= ((data.get(late['key']) or {}).get('updated') or 0):
             self._apply(data, late['key'], late['fields'], late.get('updated'))
         return data
 

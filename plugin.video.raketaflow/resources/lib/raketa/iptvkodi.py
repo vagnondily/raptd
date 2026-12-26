@@ -912,7 +912,7 @@ def iptv_report():
     except (IOError, OSError, ValueError):
         xbmcgui.Dialog().ok(kodi.NAME, T(32609))
         return
-    stats = report['stats']
+    stats = dict({'total': 0, 'working': 0, 'kept': 0, 'by_quality': {}}, **report.get('stats') or {})
     lines = [
         T(32610) % time.strftime('%d/%m/%Y %H:%M', time.localtime(report['time'])),
         T(32611) % stats['total'],

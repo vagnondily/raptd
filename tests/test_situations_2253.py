@@ -171,6 +171,50 @@ def test_a_failed_read_never_erases_the_history(tmp_path, monkeypatch):
         values.set('d', 1)
 
 
+def test_an_old_position_never_replaces_a_newer_one(tmp_path):
+    """Position notée avant une coupure de courant, puis l'épisode fini avec une version d'avant : il redevenait
+    « pas vu »."""
+    from raketa import store
+    resume = store.ResumeStore(str(tmp_path / 'resume.json'))
+    resume.update('ep', position=100, total=3000)
+    resume.note_position('ep', 1200, 3000)
+    assert resume.get('ep')['position'] == 1200
+    with open(resume.playing, encoding='utf-8') as handle:
+        late = handle.read()
+    resume.save_position('ep', 3000, 3000)
+    data = json.loads((tmp_path / 'resume.json').read_text(encoding='utf-8'))
+    data['ep']['updated'] += 60
+    (tmp_path / 'resume.json').write_text(json.dumps(data), encoding='utf-8')
+    with open(resume.playing, 'w', encoding='utf-8') as handle:
+        handle.write(late)
+    assert resume.get('ep')['watched'] is True
+
+
+def test_a_doubtful_torrent_stays_doubtful(home, settings, tmp_path, monkeypatch):              # noqa: F811
+    """« Dexter New Blood » joué faute de mieux pour « Dexter » : il repartait ensuite sans recherche, comme sûr."""
+    from raketa import linkpref, store
+    resume = store.ResumeStore(str(tmp_path / 'resume.json'))
+    monkeypatch.setattr(player, 'resume_store', lambda: resume)
+    monkeypatch.setattr(player, 'note_pref', lambda *a, **k: None)
+    monkeypatch.setattr(player, '_shared_torrent', lambda info: None)
+    monkeypatch.setattr(player, '_allowed_here', lambda *a: True)
+    monkeypatch.setattr(player, 'bad_sources', lambda key: [])
+    info = {'key': 'ep:tmdb1:1:5', 'kind': 'episode', 'title': 'Dexter S01E05'}
+    entry = {'play': 'plugin://plugin.video.elementum/play?uri=magnet:?xt=urn:btih:' + 'a' * 40, 'name': 'Dexter.New.Blood',
+             'uri': 'magnet:?xt=urn:btih:' + 'a' * 40, 'unsure': True}
+    player.remember_torrent(info, entry)
+    assert player._known_torrent(info) is None                          # quitté tout de suite : cherché à nouveau
+    resume.save_position(info['key'], player.SURE_AFTER, 3000)
+    assert player._known_torrent(info)['mine']                          # regardé un moment : c'était le bon
+    player.remember_torrent(info, dict(entry, unsure=False))
+    resume.update(info['key'], position=0)
+    assert player._known_torrent(info)['mine']
+    # Épisode suivant : même équipe que le précédent, mais jamais devant le titre confirmé.
+    pref = {'kind': 'torrent', 'height': 1080, 'team': 'x', 'provider': 'p'}
+    cands = [{'name': 'Dexter.S01E06', 'height': 720}, {'name': 'New.Blood', 'height': 1080, 'provider': 'p', 'unsure': True}]
+    assert [c['name'] for c in linkpref.same_kind_first(cands, pref, torrent=True)] == ['Dexter.S01E06', 'New.Blood']
+
+
 def test_a_relaunched_film_stays_with_the_person_who_started_it(home, settings, monkeypatch):      # noqa: F811
     monkeypatch.setattr(player, 'clear_next', lambda *a: None)
     monkeypatch.setattr(player, 'resume_store', lambda: profile[0])

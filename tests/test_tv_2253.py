@@ -279,6 +279,11 @@ def test_no_list_left_takes_its_channels_off_the_tv(tmp_path, monkeypatch):
     assert iptvkodi.forget_lists() is True
     assert box.m3u.read_text(encoding='utf-8') == '#EXTM3U\n' and iptvkodi.load_own() == []
     assert calls == [('Addons.SetAddonEnabled', {'addonid': iptvkodi.PVR_ID, 'enabled': False})]
+    shown = []                                            # « Voir le dernier rapport » s'ouvre encore
+    monkeypatch.setattr(iptvkodi, 'T', lambda number: '%s')
+    monkeypatch.setattr(iptvkodi.xbmcgui, 'Dialog', lambda: type('D', (), {'textviewer': lambda s, *a: shown.append(a)})(), raising=False)
+    iptvkodi.iptv_report()
+    assert shown
     assert not iptvkodi.sources_changed() and iptvkodi.forget_lists() is False       # une seule fois
     # Réglages illisibles un instant (tout vide) : la TV n'est jamais vidée.
     box.m3u.write_text(listed, encoding='utf-8')
