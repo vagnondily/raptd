@@ -79,6 +79,7 @@ def trimmed(entries, now):
 
 SETTING = 'locale.audiolanguage'
 FORCED = 'raketa.voice'                # langue mise dans Kodi pour un titre ('' : celle de l'utilisateur)
+REOPENING = 'raketa.voice.reopen'     # titre en train d'être rouvert dans une autre langue : il n'est pas fini
 CHANGED = 'raketa.voice.at'            # piste changée depuis le panneau : le service laisse la vidéo recharger
 
 

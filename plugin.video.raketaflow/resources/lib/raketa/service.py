@@ -914,6 +914,8 @@ class Service(object):
             from . import listing
             listing.box_full(error)
         player.bump_continue_row()
+        if not finished and kodi.HOME.getProperty(voices.REOPENING) == info['key']:
+            return                                 # rouvert dans une autre langue : Trakt le notait vu deux fois
         if not self.monitor.abortRequested():      # (Kodi se ferme : pas de nouvelle requête)
             threading.Thread(target=_publish_rows).start()
             threading.Thread(target=self._mark_on_trakt, args=(info, position, session.total)).start()

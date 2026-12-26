@@ -305,7 +305,7 @@ class Auto(object):
         mode = kodi.setting_int('subs_mode', AUTO)
         lang, second = languages()
         props = tracks.state()
-        audio = voice or (props.get('currentaudiostream') or {}).get('language', '')
+        audio = voice or (props.get('currentaudiostream') or {}).get('language', '').replace('\x00', '')
         streams = props.get('subtitles') or []
         embedded = pick_embedded(streams, lang)
         action = decide(mode, lang, audio, info.get('source_lang', ''), embedded)

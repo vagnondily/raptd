@@ -1152,6 +1152,10 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             kodi.log('Une seule connexion acceptée : la vidéo passe par le relais (%s)' % sources.describe(cand))
             _stop_current(settle=True)
             return attempt(cand, at, probe.url)
+        if started and single and _no_sound(dialog.iscanceled):
+            kodi.log('Aucun son dans cette langue, liste entière : %s' % sources.describe(cand))
+            _stop_current(settle=True)
+            return attempt(cand, at, whole, True)
         if started and dialog.iscanceled():
             state['back'] = True               # Retour pendant cette vérification : la vidéo s'arrête aussi
             if _still_mine():
@@ -1481,9 +1485,10 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
             and not any(linkpref.same_site(c.get('site'), pref) for c in cached.get('ranked') or []):
         kodi.log('%s : recherche refaite, sur le site de l\'épisode en cours' % work.title)
         before, cached = cached, None
-    if cached and voice and cached.get('voice', '') != voice \
-            and not any(linkpref.speaks(c.get('lang'), voice) is not False for c in cached.get('ranked') or []):
-        before, cached = cached, None        # langue choisie après cette recherche, et aucun de ses liens ne l'a
+    if cached and cached.get('voice', '') != voice and not any(
+            linkpref.speaks(c.get('lang'), voice or voices.FRENCH) is not False for c in cached.get('ranked') or []):
+        before, cached = cached, None        # langue choisie après cette recherche (ou par un autre profil), et
+        #                                      aucun de ses liens ne l'a
     if cached and cached.get('ranked'):
         # Sources signalées « Mauvaise source » (ici ou sur une autre box) : jamais reprises, quel
         # que soit le chemin (lecture, suite préparée, changement de qualité, reconnexion).
@@ -1515,8 +1520,10 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
         slim = [dict((k, v) for k, v in c.items() if k != 'score_key') for c in ranked[:40]]
         old = cache.get(key, SOURCES_MAX_AGE) if aimed else None
         if old:
-            paths = set(c['path'] for c in slim)
-            cache.put(key, dict(old, ranked=slim + [c for c in old.get('ranked') or [] if c.get('path') not in paths]))
+            # (à la fin : après une coupure ou « Mauvaise source », l'ordre gardé décide du lien suivant)
+            kept = old.get('ranked') or []
+            paths = set(c.get('path') for c in kept)
+            cache.put(key, dict(old, ranked=kept + [c for c in slim if c['path'] not in paths]))
         elif not aimed:
             cache.put(key, {'ranked': slim, 'dropped': dropped, 'near': near, 'voice': voice,
                             'results': [{'label': r.get('label', ''), 'path': r.get('path', '')} for r in results[:6]]})
@@ -2902,7 +2909,7 @@ def prepare_sources(info, upcoming, should_stop=lambda: False, sleep=time.sleep)
             # L'épisode en cours a joué en torrent : ceux de la suite d'abord (même équipe si possible).
             torrent_list = find_torrents_quiet(next_info, should_stop, torrent_progress,
                                                wake=not perf.light_mode()) or []
-        if not has_good(torrent_list) and not should_stop():
+        if not _fits_series(torrent_list, next_info, True) and not should_stop():
             # (torrents tous sous la qualité minimale : vStream aussi, la qualité minimale d'abord)
             try:
                 ranked, _, _, _ = find_ranked(work, key, progress=progress, should_stop=should_stop,
@@ -2910,7 +2917,8 @@ def prepare_sources(info, upcoming, should_stop=lambda: False, sleep=time.sleep)
             except Exception as error:
                 kodi.log('Préparation de l’épisode suivant : %s' % error, xbmc.LOGWARNING)
                 ranked, sure = [], False
-            if torrent_list and has_good(ranked):
+            if torrent_list and has_good(ranked) \
+                    and (_fits_series(ranked, next_info) or not has_good(torrent_list)):
                 torrent_list = []              # lu par vStream, en bonne qualité
             elif torrent_list:
                 ranked = []                    # vStream pas mieux : les torrents (même genre) d'abord
@@ -3321,7 +3329,7 @@ def _play_behind(params, auto=False, player=None, sleep=None, go=False):
             torrent_list = find_torrents_quiet(work_info, cancelled, torrent_progress) or []
         # Des torrents tous sous la qualité minimale ne suffisent pas : vStream est cherché aussi (la
         # qualité minimale passe avant le « même genre de lien »), les torrents restent en secours.
-        if not instant and not has_good(torrent_list) and not cancelled():
+        if not instant and not _fits_series(torrent_list, work_info, True) and not cancelled():
             if followed is not None:
                 state = followed
             else:
@@ -3332,7 +3340,8 @@ def _play_behind(params, auto=False, player=None, sleep=None, go=False):
                     cancelled)
                 kodi.log('%s : %d résultats, %d sources, %d écartées (pendant la vidéo)'
                          % (work.title, len(results), len(ranked), dropped))
-            if torrent_list and has_good(ranked):
+            if torrent_list and has_good(ranked) \
+                    and (_fits_series(ranked, work_info) or not has_good(torrent_list)):
                 torrent_list = []              # un lien vStream de bonne qualité passe devant
             elif torrent_list:
                 ranked = []                    # vStream pas mieux : les torrents (même genre) d'abord
@@ -3426,6 +3435,13 @@ def _play_behind(params, auto=False, player=None, sleep=None, go=False):
 def has_good(entries):
     """Au moins une source (lien ou torrent) à la qualité minimale ou au-dessus."""
     return any(not entry.get('below_min') for entry in entries or [])
+
+
+def _fits_series(entries, work_info, torrent=False):
+    """has_good(), parmi les sources qui ont la langue du son choisie à la main pour cette série (s'il y en a une)."""
+    voice = show_pref(work_info).get('voice', '')
+    return has_good([e for e in entries or []
+                     if linkpref.speaks(e.get('lang') or ('vo' if torrent else ''), voice) is not False])
 
 
 def _torrents_first(work_info):
@@ -3791,10 +3807,19 @@ def change_voice(number):
         info['voice'] = {'lang': stream.get('language', ''), 'name': voices._name(stream)}
     kodi.log('Langue du son : %s, même lien' % name)
     outcome = {}
-    if reconnect(info, position, outcome, said):
-        kodi.notify(said, ms=4000)
-    else:
+    kodi.HOME.setProperty(voices.REOPENING, info.get('key') or '')
+    try:
+        done = reconnect(info, position, outcome, said)
+    finally:
+        kodi.HOME.clearProperty(voices.REOPENING)
+    if not done:
         _tell_not_started(info, outcome)
+        return
+    now = _playing_info()
+    if now.get('source') != info.get('source') \
+            and linkpref.speaks(now.get('source_lang'), voices.code(stream.get('language'))) is False:
+        said = T(33548)                          # (ce lien ne s'ouvre plus : un autre a pris la suite, sans cette langue)
+    kodi.notify(said, ms=4000)
 
 
 def reconnect(info, position, outcome=None, voice=''):
@@ -3841,6 +3866,8 @@ def reconnect(info, position, outcome=None, voice=''):
             first[0]['offline'] = True       # vidéo téléchargée : ni « lien retenu » ni habitude de la série
     others = linkpref.speaking_first([c for c in ranked if c.get('path') != current],
                                      voices.choice(info).get('lang'))
+    if info.get('chosen') and not voices.choice(info):
+        others = _same_sound_first(others, info.get('source_lang'))        # (lien pris pour sa langue)
     if not first + others:
         return False
     if voice:
@@ -3852,6 +3879,44 @@ def reconnect(info, position, outcome=None, voice=''):
     # (sa source à elle jamais oubliée : avec max_tries essais, elle passe au plus tard en deuxième)
     ordered = others[:1] + first + others[1:] if avoid else first + others
     return play_candidates(None, ordered, work_info, start, stop_first=bool(voice), report=outcome)
+
+
+def _same_sound_first(cands, lang, torrent=False):
+    """Les liens de la même langue que celle-ci d'abord, sans changer l'ordre du reste."""
+    same = {'lang': lang, 'chosen': True}
+    return sorted(cands, key=lambda c: (c.get('alive') == linkcheck.DEAD, linkpref.other_language(
+        dict(c, lang=c.get('lang') or ('vo' if torrent else '')), same)))
+
+
+def _then_current(cands, current, lang, room, torrent=False):
+    """Au plus room liens de la langue voulue, puis la source qui jouait, puis le reste."""
+    playing = [c for c in cands if (source_id(c) if torrent else c.get('path')) == current]
+    same = [c for c in cands if c not in playing
+            and (c.get('lang') or ('vo' if torrent else '')) == lang][:max(0, room)]
+    return same + playing + [c for c in cands if c not in playing and c not in same]
+
+
+def _version_playing(info):
+    """Version de la vidéo qui joue (« vf », « multi », « vostfr », « vo ») ; '' : inconnue."""
+    said = info.get('source_lang') or (info.get('torrent') or {}).get('lang')
+    if said:
+        return said
+    heard = voices.code(xbmc.getInfoLabel('VideoPlayer.AudioLanguage'))       # ni le site ni le fichier ne le dit
+    return 'vf' if heard == voices.FRENCH else 'vo' if heard or info.get('torrent') else ''
+
+
+def _no_sound(cancelled=lambda: False, limit=2.0):
+    """La vidéo joue sans aucune piste de son (attendue un instant : elle peut arriver après l'image)."""
+    monitor, began = kodi.monitor(), time.time()
+    while time.time() - began < limit:
+        try:
+            if xbmc.Player().getAvailableAudioStreams():
+                return False
+        except RuntimeError:
+            return False                    # plus rien ne joue
+        if cancelled() or monitor.waitForAbort(0.2):
+            return False
+    return True
 
 
 def _position_now():
@@ -3870,8 +3935,8 @@ def change_source(other_voice=False):
     if not info.get('play_url'):
         return
     work, work_info, current, ranked, torrent_list = _playing_context(info)
-    playing = info.get('source_lang') or ('vo' if info.get('torrent') else 'vf')
-    wanted = ('fre' if playing in ('vo', 'vostfr') else 'und') if other_voice else ''
+    playing = _version_playing(info)
+    target = wanted = (voices.FRENCH if playing in ('vo', 'vostfr') else 'und') if other_voice else ''
     if not ranked and not torrent_list:
         # Pas de liste en mémoire : la recherche se fait PENDANT la vidéo (petite jauge en haut à
         # droite, comme pour l'épisode suivant) ; la liste s'ouvre quand elle est prête.
@@ -3880,27 +3945,28 @@ def change_source(other_voice=False):
             return                      # vidéo arrêtée ou remplacée entre-temps
         ranked, torrent_list = found
         wanted = ''
-    options = source_choices(ranked[:40], torrent_list, current)
+    options = source_choices(ranked if other_voice else ranked[:40], torrent_list, current)
     if other_voice:
-        options = other_voices(options, current, playing)
-        if not options and wanted:
+        options = other_voices(options, current, playing)[:40]
+        if wanted and not [o for o in options if playing != 'multi' or _sound(*o[1:]) != 'vf']:
             # La recherche s'était arrêtée aux premiers liens de cette langue : elle va jusqu'aux autres.
             found = _sources_behind(work, work_info, info, voice=wanted)
             if found is None:
                 return
-            options = other_voices(source_choices(found[0][:40], found[1], current), current, playing)
             paths = set(c.get('path') for c in found[0])
             ranked = found[0] + [c for c in ranked if c.get('path') not in paths]
             torrent_list = found[1] or torrent_list
+            options = other_voices(source_choices(ranked, torrent_list, current), current, playing)[:40]
     if not [o for o in options if o[1] != 'bad']:
         kodi.notify(T(33548 if other_voice else 33399), ms=5000)
         return
     # Image figée : la vidéo peut s'arrêter pendant que la liste est ouverte (et repartir du début).
     before = _position_now()
-    # (OK appuyé une fois de trop : la source en cours, qui ne change rien, plutôt que « Mauvaise source ».)
-    first = [n for n, (label, kind, _) in enumerate(options) if kind != 'bad' and label.startswith(u'▶')]
+    # (OK appuyé une fois de trop : la source en cours, qui ne change rien, plutôt que « Mauvaise source ». Aucune
+    # autre ligne : fermée de force, quand la vidéo s'arrête, la fenêtre rend celle-là comme si elle était choisie.)
+    first = [n for n, (label, kind, _) in enumerate(options) if kind != 'bad' and label.startswith(u'▶')] + [-1]
     choice = xbmcgui.Dialog().select(T(33544) if other_voice else T(32316), [label for label, _, _ in options],
-                                     preselect=first[0] if first else len([o for o in options if o[1] == 'bad']))
+                                     preselect=first[0])
     if choice < 0:
         return
     _, kind, chosen = options[choice]
@@ -3919,17 +3985,34 @@ def change_source(other_voice=False):
     # une série, son genre de lien passe devant aux épisodes suivants. L'écran de chargement couvre
     # le changement (plus de passage par l'accueil).
     work_info['chosen'] = True
-    voices.follow_link(work_info, chosen.get('lang') or ('vo' if kind == 'torrent' else ''))
+    lang = chosen.get('lang') or ('vo' if kind == 'torrent' else '')
+    # (« Autre langue… » depuis une version sous-titrée : c'est le français qu'on veut entendre dans ce MULTI)
+    voices.follow_link(work_info, 'vf' if target == voices.FRENCH and lang == 'multi' else lang)
+    if other_voice:
+        # Lien mort : d'autres de la langue choisie, puis celui qui jouait, avant la fin des essais (il repartait
+        # tout de suite dans la langue à quitter, sans un mot).
+        ranked = _then_current(_same_sound_first([c for c in ranked if c is not chosen], lang), current, lang,
+                               max(1, kodi.setting_int('max_tries', 5)) - 2)
+        torrent_list = _then_current(_same_sound_first([e for e in torrent_list if e is not chosen], lang, torrent=True),
+                                     current, lang, TORRENT_TRIES - 2, torrent=True)
     if kind == 'torrent':
         set_loading(work_info, T(33317))
         rest = [e for e in torrent_list if e is not chosen]
-        _play_torrents(None, [chosen] + rest[:TORRENT_TRIES - 1], work_info, position)
+        if _play_torrents(None, [chosen] + rest[:TORRENT_TRIES - 1], work_info, position) and other_voice \
+                and lang == 'multi' and target != voices.FRENCH:
+            _show_languages()
         return
     set_loading(work_info, T(32301))
     outcome = {}
     if not play_candidates(None, [chosen] + [c for c in ranked if c is not chosen], work_info, position,
                            stop_first=True, report=outcome):
         _tell_not_started(work_info, outcome)       # (avant : la vidéo s'arrêtait sans un mot)
+    elif other_voice:
+        now = _version_playing(_playing_info())
+        if linkpref.other_language({'lang': now}, {'lang': lang, 'chosen': True}):
+            kodi.notify(T(33548), ms=5000)
+        elif now == 'multi' and target != voices.FRENCH:
+            _show_languages()
 
 
 def _sources_behind(work, work_info, info, player=None, voice=''):
@@ -3946,7 +4029,8 @@ def _sources_behind(work, work_info, info, player=None, voice=''):
 
     ranked, torrent_list = [], []
     try:
-        if not elementum_file(info.get('source')) or not elementum_url(work_info):
+        # (langue voulue : les sites aussi, même si la vidéo est un torrent)
+        if voice or not elementum_file(info.get('source')) or not elementum_url(work_info):
             ranked, _, _, _ = find_ranked(work, key, lambda text, pct: gauge.update(pct * 100 // (SEARCH_SHARE + 5), text),
                                           cancelled, check=False, fresh=bool(voice), voice=voice)
             ranked = without_bad(ranked, key)
@@ -4050,16 +4134,26 @@ def report_bad(work_info, info, current, ranked, torrent_list, position):
     return False
 
 
+def _show_languages():
+    """Plusieurs langues dans le lien qui vient de partir, et Kodi a pris celle d'office : le panneau les montre."""
+    xbmc.executebuiltin('RunPlugin(plugin://%s/?a=tracks&f=audio)' % kodi.ADDON_ID)
+
+
+def _sound(kind, source):
+    """Langue(s) qu'on entend dans une source : « vf », « multi » ou « vo »."""
+    lang = source.get('lang') or ('vf' if kind == 'link' else 'vo')
+    return 'vo' if lang == 'vostfr' else lang
+
+
 def other_voices(options, current, playing):
     """Les lignes de source_choices() pour qui veut une langue absente de la vidéo (version playing) : ni la source
     en cours, ni « Mauvaise source » (elle est bonne), ni les liens qui ont le même son."""
-    def sound(kind, source):
-        lang = source.get('lang') or ('vf' if kind == 'link' else 'vo')
-        return 'vo' if lang == 'vostfr' else lang
     now = 'vo' if playing == 'vostfr' else playing
-    return [(label, kind, source) for label, kind, source in options if kind != 'bad'
-            and (source.get('path') if kind == 'link' else source_id(source)) != current
-            and (sound(kind, source) == 'multi' or sound(kind, source) != now)]
+    found = [(label, kind, source) for label, kind, source in options if kind != 'bad'
+             and (source.get('path') if kind == 'link' else source_id(source)) != current
+             and (_sound(kind, source) == 'multi' or _sound(kind, source) != now)]
+    # (une MULTI a presque toujours le français : la VF n'apporte rien, elle passe en dernier)
+    return sorted(found, key=lambda o: _sound(*o[1:]) == 'vf') if playing == 'multi' else found
 
 
 def source_choices(ranked, torrent_list, current):

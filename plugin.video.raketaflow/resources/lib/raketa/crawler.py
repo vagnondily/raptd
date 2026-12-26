@@ -784,11 +784,12 @@ def _enough(work, ranked, prefs, near):
     de l'épisode précédent."""
     if not ranked or not work.anime:
         return bool(ranked)
-    if near and near.get('lang') and near['lang'] not in linkpref.FRENCH:
+    if near and near.get('lang') and near['lang'] not in linkpref.FRENCH \
+            and linkpref.speaks(near['lang'], prefs.voice) is not False:
         return True                       # l'épisode précédent n'existait qu'en version sous-titrée
     if near and near.get('site'):
         return any(linkpref.same_site(c.get('site'), near) and not linkpref.other_language(c, near) for c in ranked)
-    return not ranked[0]['foreign']
+    return not ranked[0]['foreign'] and linkpref.speaks(ranked[0].get('lang'), prefs.voice) is not False
 
 
 def _explore_all(results, explorer, prefs, near, over, should_stop, progress, parallel, texts,

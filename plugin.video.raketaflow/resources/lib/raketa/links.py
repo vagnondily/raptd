@@ -86,6 +86,20 @@ def several_voices(text):
     return apart and len(names) > 1
 
 
+def join(base, address):
+    """Adresse complète d'une ligne de liste. (urljoin retire les « // » du chemin : une adresse qui en contient
+    une autre, celle d'un relais par exemple, n'existait plus.)"""
+    if '//' not in urlsplit(base).path or not address or address[0] in '/?#' or urlsplit(address).scheme:
+        return urljoin(base, address)
+    folder = re.split(r'[?#]', base, maxsplit=1)[0].rpartition('/')[0]
+    root = len(urlsplit(base).scheme) + 3 + len(urlsplit(base).netloc)
+    while address.startswith(('./', '../')):
+        if address.startswith('../'):
+            folder = folder[:max(root, folder.rfind('/'))]
+        address = address.partition('/')[2]
+    return folder + '/' + address
+
+
 _ATTRIBUTE = re.compile(r'([A-Z0-9-]+)=("[^"]*"|[^",]*)')
 
 
@@ -124,11 +138,14 @@ def one_voice(text, base, wish=None, usual=''):
         if number in gone:
             continue
         if line.startswith('#'):
-            line = re.sub(r'URI="([^"]+)"', lambda m: 'URI="%s"' % urljoin(base, m.group(1)), line)
+            line = re.sub(r'URI="([^"]+)"', lambda m: 'URI="%s"' % join(base, m.group(1)), line)
             if number in [one[1] for one in kept.values()]:
                 line = re.sub(r'\b(DEFAULT|AUTOSELECT)=(YES|NO),?', '', line).rstrip(',') + ',DEFAULT=YES,AUTOSELECT=YES'
+                own = next(track['ident'][0] for track in tracks if track['line'] == number)
+                if own and 'LANGUAGE=' not in line:      # dite seulement par son nom : Kodi ne le lit pas
+                    line += ',LANGUAGE="%s"' % own
         elif line.strip():
-            line = urljoin(base, line.strip())
+            line = join(base, line.strip())
         out.append(line)
     return '\n'.join(out) + '\n', [
         {'language': s['language'], 'name': s['name'], 'isimpaired': s['isimpaired']} for s in streams], chosen['index']

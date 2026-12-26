@@ -216,8 +216,9 @@ def test_torrents_below_the_minimum_quality_do_not_stop_the_vstream_search():
     assert player.has_good([{'below_min': True}, {}])
     assert not player.has_good([])
     body = _source(LIB, 'player.py')
-    assert body.count('if not has_good(torrent_list) and not should_stop():') == 1
-    assert body.count('if not instant and not has_good(torrent_list) and not cancelled():') == 1
+    # (2.25.2 : has_good(), parmi ceux qui ont la langue choisie à la main pour la série)
+    assert body.count('if not _fits_series(torrent_list, next_info, True) and not should_stop():') == 1
+    assert body.count('if not instant and not _fits_series(torrent_list, work_info, True) and not cancelled():') == 1
 
 
 def test_lowering_the_quality_always_comes_back_to_the_playing_source(monkeypatch):

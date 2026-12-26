@@ -249,7 +249,12 @@ class TracksPanel(_Base):
     def state(self, playerid=None):
         from . import player
         self.info = player._playing_info()
-        return self.tracks.offered(self.tracks.state(playerid), self.info)
+        found = self.tracks.state(playerid)
+        try:
+            ours = '/voices/' in xbmc.Player().getPlayingFile()
+        except RuntimeError:
+            ours = False                 # (une vidéo envoyée d'un téléphone par-dessus : ses pistes à elle)
+        return self.tracks.offered(found, self.info) if ours else found
 
     def fill(self):
         # « Autre langue… » : seulement pour un titre lancé par Raketa Flow (il sait quoi chercher).
