@@ -176,6 +176,7 @@ def remember(url):
         kodi.HOME.setProperty(HOST, target)
     else:
         kodi.HOME.clearProperty(HOST)
+    return target
 
 
 def adopt(url):
@@ -198,11 +199,13 @@ def forget(target):
         kodi.HOME.clearProperty(HOST)
 
 
-def drop(url):
-    """Ouverture abandonnée (Retour) : la connexion est coupée, Kodi renonce tout seul. DONE dit quand."""
+def drop(url, target=None):
+    """Ouverture abandonnée (Retour) : la connexion est coupée, Kodi renonce tout seul. DONE dit quand.
+    target : son serveur, si un autre titre a déjà noté le sien."""
     from . import kodi
     kodi.HOME.clearProperty(DONE)
-    kodi.HOME.setProperty(ORDER, 'drop %s' % (relay_ident(url) or '* ' + kodi.HOME.getProperty(HOST)))
+    kodi.HOME.setProperty(ORDER, 'drop %s' % (
+        relay_ident(url) or '* ' + (kodi.HOME.getProperty(HOST) if target is None else target)))
 
 
 def stop(patience=1.0):

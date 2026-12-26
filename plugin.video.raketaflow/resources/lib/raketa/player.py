@@ -795,6 +795,7 @@ def _hidden_wait():
 
 
 ABANDONED = 'raketa.abandoned'       # vidéo quittée avec Retour alors que son serveur ne disait encore rien
+OPENING = 'raketa.opening'           # lancement dont Kodi a reçu la vidéo en dernier
 
 
 def _same_address(path, playing):
@@ -806,12 +807,12 @@ def _silent(path):
     return bool(path) and xbmc.getCondVisibility('Player.HasMedia') and not xbmc.getCondVisibility(SPEAKING)
 
 
-def _drop_silent_opening(path):
+def _drop_silent_opening(path, target=None):
     """Retour, mais le serveur n'a encore rien envoyé : arrêter Kodi maintenant le figerait jusqu'à 20 s
     (il attend la réponse pour s'arrêter). L'écran est rendu tout de suite ; la vidéo est arrêtée dès que
     le service a coupé sa connexion (letgo.py), ou dès qu'elle s'ouvre, avant l'image. Un autre titre
     lancé entre-temps attend cette fin (_old_opening_gone)."""
-    letgo.drop(path)
+    letgo.drop(path, target)
     monitor = kodi.monitor()
     kodi.HOME.setProperty(ABANDONED, path)
     end, asked = time.time() + 60, False
@@ -846,11 +847,11 @@ def _old_opening_gone(cancelled, on_wait=None, limit=45):
     return True
 
 
-def _abandon_opening(seconds=10, path=''):
+def _abandon_opening(seconds=10, path='', target=None):
     """Retour pendant l'ouverture : la vidéo ne doit pas démarrer quand même quelques secondes après.
-    path : adresse directe donnée à Kodi (vide : une extension la cherche encore)."""
+    path : adresse directe donnée à Kodi (vide : une extension la cherche encore). target : voir letgo.drop."""
     if _silent(path):
-        _drop_silent_opening(path)
+        _drop_silent_opening(path, target)
         return
     monitor = kodi.monitor()
     end = time.time() + seconds
@@ -862,7 +863,7 @@ def _abandon_opening(seconds=10, path=''):
         if xbmc.getCondVisibility('Player.HasMedia'):
             calm = 0
             if asked is None and _silent(path):               # (elle vient seulement de s'ouvrir)
-                _drop_silent_opening(path)
+                _drop_silent_opening(path, target)
                 return
             if asked is None or time.time() - asked > 3:      # Kodi peut mettre ce temps à s'arrêter
                 letgo.stop()                                  # (le serveur peut s'être tu entre-temps)
@@ -1118,7 +1119,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
         start = 0 if probe.wanted else at
         item = _listitem(work_info, path, start, resolved=not state['resolved'])
         links.dress(item, path, state.get('mime') or '', wish)
-        letgo.remember('' if relayed or known and not plain else whole)
+        target = letgo.remember('' if relayed or known and not plain else whole)
         voices.before_open(work_info)
         kodi.HOME.setProperty(PLAYING_PROPERTY, json.dumps(dict(work_info, source=cand['path'],
                                                                 source_lang=cand.get('lang') or '',
@@ -1128,6 +1129,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
                                                                 source_label=T(33321) % sources.describe(cand))))
         traktmark.announce(work_info)
         if not state['resolved']:
+            kodi.HOME.setProperty(OPENING, _LAUNCH['id'])
             xbmcplugin.setResolvedUrl(handle, True, item)
             state['resolved'] = True
         else:
@@ -1140,6 +1142,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             hold_remote(before_play=True)
             kodi.close_play_error()      # (celle de la vidéo d'avant : ce lien-ci passait pour mort)
             before = kodi.playing_video()
+            kodi.HOME.setProperty(OPENING, _LAUNCH['id'])
             watcher.play(path, item)
         # Un hébergeur qui démarre d'habitude en 4 s n'a pas besoin de 30 s d'attente.
         wait = hoststats.wait_for(host_stats, hoststats.host_key(cand), timeout)
@@ -1148,7 +1151,9 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
         started = _wait_for_start(watcher, wait, dialog.iscanceled, waited, on_wait,
                                   None if before else probe.refused, before)
         if not _still_mine():
-            state['back'] = True               # rien à arrêter ni à noter : la suite n'est plus à lui
+            state['back'] = True               # rien à noter : la suite n'est plus à lui
+            if _silent(direct) and kodi.HOME.getProperty(OPENING) == _LAUNCH['id']:
+                _drop_silent_opening(direct, target)       # l'autre titre attend que celui-ci ait fini de s'ouvrir
             return False
         if (started or waited.get('opened') and not before) and not dialog.iscanceled() \
                 and probe.refused(dialog.iscanceled):
@@ -1165,7 +1170,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             state['back'] = True               # Retour pendant cette vérification : la vidéo s'arrête aussi
             if _still_mine():
                 clear_loading()
-                _abandon_opening(path=direct)
+                _abandon_opening(path=direct, target=target)
             return False
         if started and at and _ends_before(at, dialog.iscanceled):
             # Clip « fichier supprimé » ou première moitié du film : l'endroit à reprendre n'y est pas. Un
@@ -1187,7 +1192,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             kodi.log('Ouverture arrêtée avec Retour (%.0f s) : %s' % (time.time() - began, sources.describe(cand)))
             clear_loading()                    # l'écran part tout de suite
             kodi.monitor().waitForAbort(0.2)
-            _abandon_opening(path=direct)
+            _abandon_opening(path=direct, target=target)
             return False
         if xbmc.Player().isPlaying():
             letgo.stop()
