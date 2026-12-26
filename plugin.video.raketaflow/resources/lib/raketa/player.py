@@ -1881,8 +1881,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
                 xbmcplugin.setResolvedUrl(bg['handle'], False, xbmcgui.ListItem())
                 _hide_kodi_failure()
                 bg['handle'] = -1
-            bar = xbmcgui.DialogProgressBG()
-            bar.create(kodi.NAME, T(32444) % work_info['title'])
+            bar = kodi.Bar(kodi.NAME, T(32444) % work_info['title'])
             kodi.HOME.setProperty(BG_TITLE, work_info['title'])
             kodi.HOME.setProperty(BG_TOKEN, bg['token'])
             kodi.HOME.setProperty(BG_BEAT, str(time.time()))
@@ -3153,8 +3152,7 @@ class _Gauge(object):
         kodi.HOME.clearProperty(PREP_MINI)
         self.update(0, '')
         kodi.HOME.setProperty(PREP, title)       # en dernier : le skin affiche la jauge
-        self.bar = xbmcgui.DialogProgressBG()    # fenêtre de fond de Kodi : jamais de focus
-        self.bar.create(head, title)
+        self.bar = kodi.Bar(head, title)         # fenêtre de fond de Kodi : jamais de focus
         if self.HEARTBEAT:
             beat = threading.Thread(target=self._heartbeat)
             beat.daemon = True
@@ -3207,8 +3205,9 @@ class _Gauge(object):
             kodi.HOME.clearProperty(PREP_MINI)  # « Lancement… » : la jauge revient en entier
             self.collapse_after = float('inf')
         self.tick()
-        if self.bar:
-            self.bar.update(self.pct)
+        bar = self.bar                           # (la jauge peut être fermée par l'autre fil)
+        if bar:
+            bar.update(self.pct)
 
     def close(self):
         self.done.set()

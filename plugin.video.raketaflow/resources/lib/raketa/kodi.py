@@ -434,6 +434,27 @@ def card(label='', label2='', path=''):
     return xbmcgui.ListItem(label, label2, path, True)
 
 
+class Bar(object):
+    """Petite barre de fond de Kodi (en haut à droite), déjà ouverte. Kodi libère sa mémoire dès qu'elle est fermée :
+    mise à jour ou refermée ensuite, souvent par un autre fil, elle écrirait n'importe où. Ici, plus rien ne passe."""
+
+    def __init__(self, heading, message=''):
+        self.lock = threading.Lock()
+        self.bar = xbmcgui.DialogProgressBG()
+        self.bar.create(heading, message)
+
+    def update(self, percent=0, heading='', message=''):
+        with self.lock:
+            if self.bar is not None:
+                self.bar.update(percent, heading, message)
+
+    def close(self):
+        with self.lock:
+            bar, self.bar = self.bar, None
+            if bar is not None:
+                bar.close()
+
+
 def main_ready():
     """Attend que le fil principal de Kodi réponde. À appeler juste avant ce qui l'attend en retenant tous les
     scripts : ouvrir ou fermer une de nos fenêtres, executebuiltin(..., True). (Reste le risque, infime, d'un arrêt

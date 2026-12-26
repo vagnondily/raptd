@@ -230,7 +230,7 @@ class ScanScreen(object):
     def __init__(self, background):
         self.monitor = kodi.monitor()
         self.background = background
-        self.stop = False
+        self.stop = self.closed = False
         self.pct, self.text = 0, T(32603)
         if background:
             self._open_background()
@@ -239,8 +239,7 @@ class ScanScreen(object):
             self.dialog.create(kodi.NAME, T(32603))
 
     def _open_background(self):
-        self.dialog = xbmcgui.DialogProgressBG()
-        self.dialog.create(kodi.NAME, T(32602))
+        self.dialog = kodi.Bar(kodi.NAME, T(32602))
         kodi.set_activity(T(32602))
 
     def set(self, pct, text):            # depuis n'importe quel fil
@@ -288,6 +287,10 @@ class ScanScreen(object):
             self.monitor.waitForAbort(0.3)
 
     def close(self):
+        """Une seule fois : la deuxième effacerait le texte d'une autre tâche de fond."""
+        if self.closed:
+            return
+        self.closed = True
         kodi.HOME.clearProperty(SCAN_TEXT)
         try:
             self.dialog.close()
@@ -1978,7 +1981,7 @@ def configure_pvr(m3u_path, epg_url):
     """Crée (ou met à jour) une instance « Raketa TV » d'IPTV Simple qui lit la liste filtrée."""
     if not kodi.has_addon(PVR_ID):
         from . import partners
-        if not partners.install_addon(PVR_ID, timeout=180):
+        if not partners.install_addon(PVR_ID, timeout=180, own_progress=True):
             kodi.notify(T(32632), ms=6000)
             return False
     folder = xbmcvfs.translatePath('special://profile/addon_data/%s/' % PVR_ID)

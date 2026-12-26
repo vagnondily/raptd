@@ -185,11 +185,9 @@ def show_rows(title, section, plan, path_for):
 
 def search(query):
     """Recherche rangée par catégories : Films, Séries, Animés, Sagas, Chaînes TV, sites."""
-    import xbmcgui
     _, catalog, kodi, _ = _kodi()
     T = kodi.T
-    bar = xbmcgui.DialogProgressBG()
-    bar.create(kodi.NAME, T(32370) % query)
+    bar = kodi.Bar(kodi.NAME, T(32370) % query)
     try:
         counts = counts_for(query, lambda pct: bar.update(pct, kodi.NAME, T(32370) % query))
     finally:

@@ -529,8 +529,7 @@ def manage():
     if checking():
         dialog.ok(T(33476), T(33471))     # déjà en cours en arrière-plan : le résultat suivra
         return load().get('mode', '')
-    progress = xbmcgui.DialogProgressBG()
-    progress.create(T(33476), T(33471))
+    progress = kodi.Bar(T(33476), T(33471))
     try:
         mode = check(force=True, step=lambda text: progress.update(50, T(33476), text))
     finally:

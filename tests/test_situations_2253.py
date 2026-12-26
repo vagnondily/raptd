@@ -577,3 +577,102 @@ def test_a_window_is_let_go_only_once_it_has_faded_out(monkeypatch):
     monkeypatch.setattr(xbmc, 'sleep', waited.append, raising=False)
     kodi.window_gone('raketa-skip.xml')
     assert waited == [20, 20] and answers == []
+
+
+def test_a_bar_already_closed_is_never_touched_again(monkeypatch):
+    """Kodi libère la barre de fond dès qu'elle est fermée : la toucher ensuite écrit dans sa mémoire."""
+    from raketa import kodi
+    done = []
+
+    class Bar(object):
+        def create(self, *a):
+            done.append(('create',) + a)
+
+        def update(self, *a):
+            done.append(('update',) + a)
+
+        def close(self):
+            done.append(('close',))
+    monkeypatch.setattr(kodi.xbmcgui, 'DialogProgressBG', Bar, raising=False)
+    bar = kodi.Bar('Raketa Flow', 'Recherche')
+    bar.update(40), bar.close(), bar.update(60, 'x', 'y'), bar.close()
+    assert done == [('create', 'Raketa Flow', 'Recherche'), ('update', 40, '', ''), ('close',)]
+    for name in sorted(os.listdir(LIB)):
+        if name.endswith('.py') and name != 'kodi.py':
+            assert 'DialogProgressBG(' not in open(os.path.join(LIB, name), encoding='utf-8').read(), name
+
+
+def test_the_scan_bar_is_closed_once(monkeypatch):
+    from raketa import iptvkodi, kodi
+    closed, told = [], []
+    monkeypatch.setattr(kodi, 'Bar', lambda *a: types.SimpleNamespace(close=lambda: closed.append(1)))
+    monkeypatch.setattr(kodi, 'set_activity', told.append)
+    monkeypatch.setattr(kodi, 'monitor', lambda: None)
+    monkeypatch.setattr(iptvkodi, 'T', lambda number: str(number))
+    monkeypatch.setattr(kodi, 'HOME', types.SimpleNamespace(clearProperty=lambda name: None))
+    screen = iptvkodi.ScanScreen(True)
+    screen.close(), screen.close()
+    assert closed == [1] and told[1:] == ['']
+
+
+@pytest.mark.parametrize('ready', [False, True])
+def test_the_installer_opens_before_the_list_of_modules_is_known(home, settings, monkeypatch, ready):
+    """Premier lancement : la liste vient de GitHub, la fenêtre s'ouvre avant. Ses étapes arrivent ensuite."""
+    import importlib
+    from raketa import kodi
+
+    class Control(object):
+        def __init__(self):
+            self.items = []
+
+        def size(self):
+            return len(self.items)
+
+        def reset(self):
+            self.items = []
+
+        def addItems(self, items):
+            self.items = self.items + list(items)
+
+        def selectItem(self, index):
+            pass
+
+        def setPercent(self, pct):
+            pass
+
+    class Item(object):
+        def __init__(self, label='', *rest):
+            self.label, self.props = label, {}
+
+        def setLabel(self, text):
+            self.label = text
+
+        def setLabel2(self, text):
+            self.label2 = text
+
+        def setProperty(self, key, value):
+            self.props[key] = value
+
+    class Dialog(object):
+        def __init__(self, *args):
+            self.controls, self.props = {}, {}
+
+        def getControl(self, number):
+            return self.controls.setdefault(number, Control())
+
+        def setProperty(self, key, value):
+            self.props[key] = value
+    monkeypatch.setattr(kodi.xbmcgui, 'WindowXMLDialog', Dialog, raising=False)
+    monkeypatch.setattr(kodi.xbmcgui, 'ListItem', Item, raising=False)
+    monkeypatch.setattr(kodi, 'window_gone', lambda xml: None)
+    monkeypatch.delitem(sys.modules, 'raketa.windows', raising=False)
+    windows = importlib.import_module('raketa.windows')
+    steps = [{'name': 'vStream', 'note': '', 'state': 'run'}, {'name': 'Elementum', 'note': '', 'state': ''}]
+    job = types.SimpleNamespace(steps=list(steps) if ready else [], pct=3, status='', done=False, counts=lambda: (0, 0))
+    screen = windows.InstallScreen.create(job=job)
+    screen.items, screen.shown, screen.T = screen.getControl(5100), None, lambda number: '%s'
+    screen.render()                                            # (liste vide : ne lève rien)
+    job.steps = steps
+    screen.render()
+    assert [(i.label, i.props['state']) for i in screen.items.items] == [('vStream', 'run'), ('Elementum', '')]
+    monkeypatch.delitem(sys.modules, 'raketa.windows', raising=False)

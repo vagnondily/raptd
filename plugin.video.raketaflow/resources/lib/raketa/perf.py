@@ -789,9 +789,7 @@ def restamp_rows():
 
 def warm_now():
     """Réglages > « Préparer le catalogue maintenant » (avec une barre de progression)."""
-    import xbmcgui
-    dialog = xbmcgui.DialogProgressBG()
-    dialog.create(kodi.NAME, T(32942))
+    dialog = kodi.Bar(kodi.NAME, T(32942))
 
     def on_row(number, total):
         dialog.update(int(100 * (number - 1) / max(1, total)), kodi.NAME, T(32941) % (number, total))

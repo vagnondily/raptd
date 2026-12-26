@@ -18,6 +18,7 @@ ont été relues à leur tour. En même temps, un programme a cliqué au hasard 
 | **Menu d'une chaîne TV** : Kodi pouvait se fermer d'un coup | Le menu ne touche plus à ce qui faisait fermer Kodi |
 | Film cherché en arrière-plan, puis changement de profil : il partait chez l'autre, profil Enfants compris | La recherche s'arrête avec le changement de profil |
 | Vidéo laissée en fond pendant un changement de profil : notée dans le mauvais « Continuer à regarder » | Notée chez celui qui l'a lancée, même si le lien coupe et repart |
+| **Retour pendant la recherche** : une fenêtre d'attente vide pouvait revenir sur l'accueil, et le film partait avec du retard | Elle ne revient plus |
 | Vidéo finie pendant que la liste « Taille / Couleur / Fond des sous-titres » était ouverte : un réglage changeait tout seul | Rien ne change |
 
 ## Trouver le bon titre
@@ -58,6 +59,7 @@ ont été relues à leur tour. En même temps, un programme a cliqué au hasard 
 - Boutons de la musique et de la radio : tous accessibles aux flèches (un seul l'était).
 - « Rangées pour pointeur » dans les réglages : accessible aux flèches.
 - Elementum qui met du temps à démarrer : un message le dit.
+- Touche Info sur un simple dossier : « Fermer » au lieu d'un « Lecture » qui ne faisait rien.
 - Textes coupés : code de partage, installation, « Passer le récap ».
 
 ## Une box qui vieillit
@@ -78,7 +80,10 @@ Cinq relecteurs ont repris toutes les corrections avant la publication. Rien de 
 - Naruto, Dragon Ball ou Bleach en version française passaient après la version sous-titrée ;
 - une liste de chaînes françaises ajoutée à un très long abonnement n'était jamais testée, et « Tout retester sur cette box »
   affichait des chaînes jamais testées ;
-- un lien mort pendant un changement de qualité montrait l'accueil quelques secondes, et Retour n'y faisait rien.
+- un lien mort pendant un changement de qualité montrait l'accueil quelques secondes, et Retour n'y faisait rien ;
+- l'écran d'installation du premier lancement restait vide si la liste des modules tardait à arriver ;
+- la barre de l'analyse TV était fermée deux fois. Kodi libère sa mémoire dès la première : y toucher ensuite pouvait le faire
+  planter plus tard. Toutes nos barres de fond sont maintenant protégées contre ça.
 
 ## Kodi figé plus d'une minute : la cause
 
@@ -93,6 +98,15 @@ Mesuré dans Kodi 21, pendant qu'il ferme une vidéo dont le serveur se tait :
 |---|---|---|
 | Remplir une carte | tous les scripts arrêtés 64 s | 0,1 s |
 | Fermer une de nos fenêtres | 3,8 s | 0,1 s |
+| Fenêtre fermée puis oubliée avant la fin de son fondu | 23,8 s | 0,1 s |
+| Lire la liste de lecture de Kodi (pendant que vStream cherche un lien) | 25 s | aucun arrêt |
+| Avancer ou reculer (sur un serveur lent, à chaque saut) | 0,5 s | 0,1 s |
+
+Tous les appels de l'extension à Kodi ont été relus un par un dans le code de Kodi. Les autres du même genre sont corrigés
+aussi : le relais qui sert la vidéo n'attend plus jamais l'écran, et installer IPTV Simple ne bloque plus le reste.
+
+vStream remplit ses propres dossiers de la même façon, et ce code-là n'est pas le nôtre : ouvrir un dossier vStream au moment
+précis où une vidéo se ferme peut encore donner un court blocage.
 
 ## Ce qui reste
 
@@ -104,5 +118,6 @@ Mesuré dans Kodi 21, pendant qu'il ferme une vidéo dont le serveur se tait :
 - **Tests automatiques** : @TESTS@, tous passent, plus la vérification du code en Python 3.11 (celui de Kodi sur Android).
 - **Catalogue simulé** de 936 recherches avec les vrais modules de vStream : 23 mauvais premiers choix avant, aucun maintenant.
 - **Dans Kodi 21 sur PC**, avec des serveurs simulés : lien coupé puis Retour, baisse de qualité avec Stop et Retour, rangées
-  qui apparaissent et disparaissent, menu d'une chaîne, recherche, messages, pavé numérique, clics au hasard pendant 14 minutes.
+  qui apparaissent et disparaissent, menu d'une chaîne, recherche, messages, pavé numérique, reprise, avances, changement de
+  langue, « Passer l'intro », épisode suivant, et plus de mille touches au hasard : la réponse la plus lente a pris 0,5 s.
 - **Pas encore** sur une vraie box, un téléphone ni une TV LG, ni avec les vrais sites.

@@ -350,6 +350,7 @@ class InstallScreen(_Base):
 
     job = None
     slides = ()
+    rows = ()                    # (la liste des étapes peut encore être vide quand la fenêtre s'ouvre)
     SLIDE_SECONDS = 7
 
     def onInit(self):

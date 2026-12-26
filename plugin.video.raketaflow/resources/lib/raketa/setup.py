@@ -140,6 +140,7 @@ def _run_install(groups, language, threading, windows):
             monitor = kodi.monitor()
             while worker.is_alive() and not monitor.abortRequested():
                 monitor.waitForAbort(1)
+            job._background.close()          # (installation finie juste avant que la barre s'ouvre)
             kodi.notify(job.summary(), ms=6000)
         return job
 
@@ -179,8 +180,7 @@ class InstallJob(object):
                 pass
 
     def go_background(self):
-        self._background = xbmcgui.DialogProgressBG()
-        self._background.create(T(32867), self.status)
+        self._background = kodi.Bar(T(32867), self.status)
         kodi.notify(T(32887), ms=4000)
 
     def counts(self):
