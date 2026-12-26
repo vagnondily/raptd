@@ -331,9 +331,9 @@ class Guard(threading.Thread):
         if self.closed.wait(GRACE) or self.endings != endings:
             self._forget_back()
             return
+        self._forget_back()                  # (avant de couper : ensuite, un Retour peut viser la vidéo suivante)
         self.release('*')
         total = self._cut(self.host, endings=endings)
-        self._forget_back()
         kodi.log('Vidéo quittée, serveur muet : %d connexion(s) coupée(s)' % total)
 
     def _free(self):

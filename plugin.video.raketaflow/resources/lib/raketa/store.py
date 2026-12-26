@@ -14,15 +14,18 @@ from . import textmatch
 # Fichier que le stockage de la box ne rend plus, toujours refusé depuis ce temps : mis de côté (.bad). Sinon plus
 # rien n'était jamais noté (reprise, « vu », liens). Manquer de mémoire ou de fichiers ouverts n'est pas une panne.
 BROKEN = (errno.EIO, errno.EACCES, errno.EPERM, getattr(errno, 'EBADMSG', errno.EIO), getattr(errno, 'EUCLEAN', errno.EIO))
-BROKEN_AFTER = 600           # s
-_REFUSED = {}                # {fichier : refusé depuis}
+BROKEN_AFTER, BROKEN_TIMES = 600, 5         # s, lectures refusées
+_REFUSED = {}                # {fichier : [refusé depuis, combien de fois]}
 
 
 def _set_aside(path, error):
     """True : fichier abîmé pour de bon, renommé ; un nouveau le remplace."""
     if error.errno not in BROKEN:
         return False
-    if time.time() - _REFUSED.setdefault(path, time.time()) < BROKEN_AFTER:
+    now = time.monotonic()                       # (l'heure de la box peut sauter de plusieurs années)
+    seen = _REFUSED.setdefault(path, [now, 0])
+    seen[1] += 1
+    if now - seen[0] < BROKEN_AFTER or seen[1] < BROKEN_TIMES:
         return False
     try:
         os.replace(path, path + '.bad')

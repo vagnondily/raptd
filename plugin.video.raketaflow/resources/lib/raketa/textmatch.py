@@ -150,11 +150,11 @@ def title_similarity(wanted, candidate, numbers=False):
     if score < 0.9 and _INITIALS.search(strip_tags(wanted)) and _INITIALS.search(strip_tags(candidate)):
         # Le même sigle des deux côtés compte pour plus d'un mot : « Marvel : Les Agents du S.H.I.E.L.D. »
         # et « Marvel's Agents of S.H.I.E.L.D. ».
-        score = max(score, _similarity(_letters_apart(wanted), _letters_apart(candidate), numbers))
+        score = max(score, _similarity(letters_apart(wanted), letters_apart(candidate), numbers))
     return score
 
 
-def _letters_apart(text):
+def letters_apart(text):
     return _INITIALS.sub(lambda match: match.group().replace('.', ' '), strip_tags(text))
 
 

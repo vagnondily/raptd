@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <addons>
-<addon id="skin.raketaflow" name="Raketa Flow" version="2.25.2" provider-name="Raketa Flow">
+<addon id="skin.raketaflow" name="Raketa Flow" version="2.25.3" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
     <!-- Version minimale basse, jamais celle de la version publiée : pendant une mise à jour, Kodi
@@ -13,7 +13,8 @@
     <res width="1920" height="1080" aspect="16:9" default="true" folder="1080i" />
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.25.2 : écran simple pendant un changement de langue ou de source.
+    <news>2.25.3 : rangées de l'accueil toujours à l'écran, longs messages en entier, boutons de la musique et de la radio, menu d'une chaîne.
+2.25.2 : écran simple pendant un changement de langue ou de source.
 2.25.1 : page Radio, ligne choisie lisible, plus de « Suivant » pendant une bande-annonce, boutons sans effet retirés.
 2.25.0 : titres longs qui défilent, boutons des questions lisibles, grand « 1 » du Top 10, logos des chaînes, rangées vides sans erreur.
 2.24.3 : corrections de l'extension.
@@ -39,7 +40,7 @@
     </assets>
   </extension>
 </addon>
-<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.25.2" provider-name="Raketa Flow">
+<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.25.3" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
     <!-- a4kSubtitles lu sans sa fenêtre (son API) : il a besoin de requests sur le chemin de Raketa Flow -->
@@ -62,7 +63,14 @@
     </menu>
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.25.2 :
+    <news>2.25.3 :
+• Retour au moment où l'image arrive : Kodi pouvait rester figé plus d'une minute, il répond maintenant tout de suite.
+• Retour et Stop pendant « Reprise à… » ou un changement de qualité arrêtent pour de bon : la vidéo ne repart plus toute seule, et ta position est gardée.
+• Un titre lancé pendant qu'un autre s'ouvre, ou par-dessus une chaîne, part tout de suite.
+• Recherche : séries du même nom départagées par l'année, torrents de séries dérivées écartés, animés mieux trouvés.
+• TV : environ 770 chaînes disparues reviennent, guide TV corrigé, tes chaînes principales en haut.
+• Accueil : la carte choisie ne sort plus de l'écran. Box rallumée sans internet : les téléchargements se lisent. Détail : docs/AUDIT-2.25.3.md.
+2.25.2 :
 • Vidéo MULTI : changer de langue garde la même vidéo au même endroit, sans nouvelle recherche, et avancer marche ensuite.
 • La langue choisie est retenue pour les épisodes suivants.
 • « Autre langue… » cherche un autre lien pendant que la vidéo continue.

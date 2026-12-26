@@ -210,7 +210,8 @@ _PARTS = frozenset('livre partie part volume vol chapitre chapter book arc cour 
 _BRACKETS = re.compile(r'\[[^\]]*\]|\([^)]*\)')
 # Saison, langue ou qualité : ce qui suit n'est plus le titre (« Dark.S01E05.FRENCH.720p.HDTV.x264-ÉQUIPE »).
 _AFTER = re.compile(
-    r"(?<![^\W_])(?:s\d{1,2}(?:[ ._-]?e\d{1,3})?|\d{1,2}x\d{2,3}|(?:saison|season)s?[ ._]*\d{1,2}|"
+    r"(?<![^\W_])(?:s\d{1,2}(?:[ ._-]?x?ep?\d{1,4}(?:[ ._-]?e\d{1,4})*(?:v\d)?)?|ep?\d{1,4}|\d{1,2}x\d{2,3}|"
+    r"(?:saison|season)s?[ ._]*\d{1,2}|"
     r"vf[fiq2]?|vo|vost\w*|multi|truefrench|french|subfrench|qc|\d{3,4}[pi]|4k(?:light)?|"
     r"(?:full[ ._-]?|[uf])?hd(?:light|rip|cam|ts|tc|tv|r(?:10)?)?|(?:bd|br|web|dvd)[ ._-]?rip|blu[ ._-]?ray|"
     r"web[ ._-]?dl|dvd(?:scr)?|remux|[xh][ ._]?26[45]|hevc|xvid|divx|\d{1,2}[ ._-]?bits?|md|ld|"
@@ -321,9 +322,13 @@ _PACK = frozenset('integrale integrales integral complete completes collection c
 def _without_site(work, name):
     """« www.site.cm Breaking.Bad.S03E04 », « Équipe-Raws Titre S01E05 » : ce qui est devant ne compte pas. (Pas
     « Breaking.Bad - S03E04 » : le titre serait perdu.)"""
-    rest = _FIRST.sub('', name, count=1)
-    titles = [work.title] + ((work.facts() or {}).get('titles') or [])
+    facts, rest = work.facts() or {}, _FIRST.sub('', name, count=1)
+    titles = [work.title] + (facts.get('titles') or [])
     there = set(textmatch.title_words(rest))
+    gone = set(textmatch.title_words(name)) - there
+    # (« Dark.Winds - S01E05 - The Dark », « www.Site.Fear.The.Walking.Dead » : le titre d'une autre série)
+    if _AFTER.match(rest) or any(gone & set(textmatch.title_words(title)) for title, _ in facts.get('near') or []):
+        return name
     return rest if any(set(textmatch.title_words(t) or ['?']) <= there for t in titles) else name
 
 
@@ -331,7 +336,11 @@ def judge_name(work, name):
     """Nom d'un torrent d'épisode : '' (la bonne série), 'other' (une autre, connue : « Dexter: New Blood » pour
     « Dexter »), 'unsure' (des mots en plus que rien n'explique : essayé en dernier). Les traqueurs renvoient tout
     nom qui contient les mots demandés."""
-    if not work.is_episode or not _extra_words(work, name) and not (work.facts() or {}).get('runs'):
+    if not work.is_episode or not textmatch.title_words(work.title):
+        # (« 1923 » : aucun mot à comparer, seulement le nombre. « 1883 » est une autre série.)
+        return '' if not work.is_episode or set(textmatch.fold(work.title).split()) <= set(
+            textmatch.fold(name).split()) else 'unsure'
+    if not _extra_words(work, name) and not (work.facts() or {}).get('runs'):
         return ''
     facts, name = work.facts(), _without_site(work, name)
     if facts:
@@ -340,9 +349,10 @@ def judge_name(work, name):
             return 'other'
     extra = _extra_words(work, name) or set()
     # (« Kaamelott Livre I », « WWW Yggtorrent - Titre », « Titre - Intégrale Saisons 1-5 » : c'est la même série)
-    extra = set(word for word in extra - _PACK if not re.match(r'(?:[ivx]+|www|torrent\w*|\w*torrents?)$', word))
+    extra = set(word for word in extra - _PACK
+                if not re.match(r'(?:[ivx]+|www|torrent\w*|\w*torrents?|mkv|mp4|avi|\d+v\d)$', word))
     for title in facts['titles'] + facts['parts'] if facts else []:
-        words = set(textmatch.title_words(title))
+        words = set(textmatch.title_words(title) + textmatch.title_words(textmatch.letters_apart(title)))   # (« M.D. »)
         extra = set() if extra <= words | set(word + 's' for word in words) else extra       # (« Journey's » : « Journeys »)
     return 'unsure' if extra else ''
 

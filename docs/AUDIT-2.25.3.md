@@ -12,6 +12,7 @@ ont été relues à leur tour. En même temps, un programme a cliqué au hasard 
 | **Retour pile au moment où l'image arrive : tout Kodi pouvait rester figé plus d'une minute** | Kodi répond tout de suite |
 | **Le lien lâche, l'écran dit « Reprise à… », et Retour ne faisait rien** : la vidéo repartait quand même | Retour arrête tout de suite |
 | **La vidéo rame, Raketa Flow passe à un lien plus léger, et tu quittes à ce moment-là** : elle repartait toute seule, du début, et ta position était perdue | Rien ne repart, la position est gardée |
+| **Un film ou une chaîne lancé par-dessus une chaîne** : son bon lien était parfois coupé une demi-seconde après, et tout était recherché de nouveau | La chaîne quittée n'arrête plus la vidéo suivante |
 | Touche **Stop** pendant un changement de source : le nouveau lien partait quand même | Annulé aussi |
 | **Un titre lancé pendant qu'un autre s'ouvrait encore** pouvait attendre jusqu'à 28 s | Il part tout de suite |
 | Petit clip « fichier supprimé » de 10 à 30 s : si personne ne répondait à la question, l'épisode était noté vu et le suivant partait | Ni vu, ni suivant |
@@ -73,7 +74,7 @@ ont été relues à leur tour. En même temps, un programme a cliqué au hasard 
 
 ## Relecture des corrections
 
-Cinq relecteurs ont repris toutes les corrections avant la publication. Rien de ce qui suit n'a été publié :
+Neuf relecteurs, en plusieurs tours, ont repris toutes les corrections avant la publication. Rien de ce qui suit n'a été publié :
 
 - une seule lecture ratée de l'historique (box à court de fichiers ouverts) pouvait l'effacer : elle est maintenant refaite, et
   l'historique n'est jamais réécrit sans avoir été lu ;
@@ -82,6 +83,10 @@ Cinq relecteurs ont repris toutes les corrections avant la publication. Rien de 
   affichait des chaînes jamais testées ;
 - un lien mort pendant un changement de qualité montrait l'accueil quelques secondes, et Retour n'y faisait rien ;
 - l'écran d'installation du premier lancement restait vide si la liste des modules tardait à arriver ;
+- pour un épisode cherché en torrent, un lot français (« Intégrale Saisons 1-5 FRENCH »), un épisode double, One Piece après
+  l'épisode 999 ou la série « 1923 » passaient après la version anglaise. Remesuré sur 14 000 noms de torrents ;
+- si le stockage de la box abîmait l'historique pour de bon, plus rien n'était noté. Refusé plusieurs fois pendant 10 minutes,
+  il est mis de côté et un nouveau commence ;
 - la barre de l'analyse TV était fermée deux fois. Kodi libère sa mémoire dès la première : y toucher ensuite pouvait le faire
   planter plus tard. Toutes nos barres de fond sont maintenant protégées contre ça.
 
@@ -115,9 +120,10 @@ précis où une vidéo se ferme peut encore donner un court blocage.
 
 ## Essais
 
-- **Tests automatiques** : @TESTS@, tous passent, plus la vérification du code en Python 3.11 (celui de Kodi sur Android).
+- **Tests automatiques** : 2327, tous passent, plus la vérification du code en Python 3.11 (celui de Kodi sur Android).
 - **Catalogue simulé** de 936 recherches avec les vrais modules de vStream : 23 mauvais premiers choix avant, aucun maintenant.
 - **Dans Kodi 21 sur PC**, avec des serveurs simulés : lien coupé puis Retour, baisse de qualité avec Stop et Retour, rangées
   qui apparaissent et disparaissent, menu d'une chaîne, recherche, messages, pavé numérique, reprise, avances, changement de
-  langue, « Passer l'intro », épisode suivant, et plus de mille touches au hasard : la réponse la plus lente a pris 0,5 s.
+  langue, « Passer l'intro », épisode suivant, épisode lancé par-dessus une chaîne, analyse des chaînes, écran d'installation, et
+  plus de mille touches au hasard : la réponse la plus lente a pris 0,5 s.
 - **Pas encore** sur une vraie box, un téléphone ni une TV LG, ni avec les vrais sites.

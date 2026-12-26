@@ -724,18 +724,23 @@ def test_a_damaged_history_is_replaced_after_a_while(tmp_path, monkeypatch):
             raise OSError(failure[0], 'refusé')
         return real(name, *args, **kwargs)
     monkeypatch.setattr(builtins, 'open', refuse)
-    monkeypatch.setattr(store, 'time', types.SimpleNamespace(time=lambda: clock[0], sleep=lambda s: None))
+    monkeypatch.setattr(store, 'time', types.SimpleNamespace(monotonic=lambda: clock[0], sleep=lambda s: None))
     monkeypatch.setattr(store, '_REFUSED', {})
-    for wait in (0, 5000):                                  # trop de fichiers ouverts : jamais mis de côté
+
+    def refused(wait):
         clock[0] += wait
         with pytest.raises(OSError):
             store._read(path, {}, strict=True)
+    for wait in (0, 5000, 60, 60, 60, 60):                  # trop de fichiers ouverts : jamais mis de côté
+        refused(wait)
     failure[0] = errno.EIO
-    with pytest.raises(OSError):
-        store._read(path, {}, strict=True)
-    clock[0] += 300
-    with pytest.raises(OSError):
-        store._read(path, {}, strict=True)
+    for wait in (0, 3600):                                  # deux refus isolés ne suffisent pas
+        refused(wait)
+    failure[0] = 0
+    assert store._read(path, {}, strict=True) == {'old': 1} and not store._REFUSED
+    failure[0] = errno.EIO
+    for wait in (0, 60, 60, 60, 60, 60):
+        refused(wait)
     clock[0] += 400
     assert store._read(path, {}, strict=True) == {}
     assert not os.path.exists(path) and os.path.exists(path + '.bad')
@@ -763,3 +768,20 @@ def test_leaving_a_channel_never_stops_the_next_video(home, monkeypatch):
     assert stops == [1] and not home.get(letgo.ORDER) and not home.get(letgo.BACK)
     full = open(os.path.join(ROOT, 'skin.raketaflow', '1080i', 'VideoFullScreen.xml'), encoding='utf-8').read()
     assert full.count('[Player.HasVideo | Player.HasMedia + String.StartsWith(Player.Filenameandpath,pvr://)]') == 2
+
+
+@pytest.mark.parametrize('title, known, name, verdict', [
+    ('One Piece', {}, 'One.Piece.S22E1089.FRENCH.1080p.WEB.x264-TEAM', ''),
+    ('Breaking Bad', {}, 'Breaking.Bad.S01E01E02.FRENCH.720p', ''), ('Breaking Bad', {}, 'Breaking Bad S01EP05 VF', ''),
+    ('1923', {}, '1923.S01E05.FRENCH.1080p.WEB.H264-FW', ''),
+    ('1923', {}, 'www.CpasBien.cm 1883.S01E05.FRENCH.HDTV', 'unsure'),
+    ('House', {'titles': ['House', 'House M.D.']}, 'House.M.D.S01E05.FRENCH.720p', ''),
+    ('Frieren', {'titles': ['Sousou no Frieren']}, '[SubsPlease] Sousou no Frieren - 05v2 (1080p) [ABCD1234].mkv', ''),
+    ('Dark', {'near': [['Dark Winds', 2022]]}, 'Dark.Winds - S01E05 - The Dark FRENCH', 'other'),
+    ('The Walking Dead', {'near': [['Fear the Walking Dead', 2015]]},
+     'www.Torrent9.Fear.The.Walking.Dead.S01E05.FRENCH', 'unsure')])
+def test_usual_torrent_names_are_recognized(title, known, name, verdict):
+    from raketa import crawler
+    work = crawler.Work('episode', title, season=1, episode=5, tmdb='1')
+    work.about = lambda: _facts(**known)
+    assert crawler.judge_name(work, name) == verdict

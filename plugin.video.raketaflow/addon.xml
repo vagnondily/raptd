@@ -25,7 +25,7 @@
     <news>2.25.3 :
 • Retour au moment où l'image arrive : Kodi pouvait rester figé plus d'une minute, il répond maintenant tout de suite.
 • Retour et Stop pendant « Reprise à… » ou un changement de qualité arrêtent pour de bon : la vidéo ne repart plus toute seule, et ta position est gardée.
-• Un titre lancé pendant qu'un autre s'ouvre part tout de suite.
+• Un titre lancé pendant qu'un autre s'ouvre, ou par-dessus une chaîne, part tout de suite.
 • Recherche : séries du même nom départagées par l'année, torrents de séries dérivées écartés, animés mieux trouvés.
 • TV : environ 770 chaînes disparues reviennent, guide TV corrigé, tes chaînes principales en haut.
 • Accueil : la carte choisie ne sort plus de l'écran. Box rallumée sans internet : les téléchargements se lisent. Détail : docs/AUDIT-2.25.3.md.
