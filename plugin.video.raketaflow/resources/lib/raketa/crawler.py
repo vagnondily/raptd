@@ -4,6 +4,7 @@
 Le parcours ne dépend pas de Kodi : il reçoit une fonction `lister(adresse)` qui renvoie
 les éléments d'un dossier sous forme de dicts {'label', 'path', 'folder'}.
 """
+import difflib
 import re
 import threading
 import time
@@ -291,10 +292,51 @@ def _another_film(work, label, others, titles):
     return best >= MIN_SIMILARITY and best >= _fit(work, label, [work.title] + titles)
 
 
-def _twin(work, label):
-    """Un autre film connu a le même titre, aux petits mots près : 'same', le libellé dit l'un ou l'autre
-    (« Le Roi lion », 1994 ou 2019) ; 'other', il dit plutôt l'autre (« The Batman » pour « Batman »)."""
-    facts = None if work.is_episode else work.facts()
+def _known_as_another(work, label, facts, year=None):
+    """Le libellé est le titre d'une autre œuvre connue, trouvée par TMDB sous des mots proches : « Fear the
+    Walking Dead », « La Nouvelle Guerre des boutons ». year : seulement celles sorties cette année-là."""
+    others = [title for title, when in facts.get('near') or [] if not year or abs((when or 0) - year) <= 1]
+    theirs = _fit(work, label, others)
+    return theirs >= 0.9 and theirs > _fit(work, label, [work.title] + facts['titles'])
+
+
+def _another_run(work, year):
+    """Série refaite sous le même titre (« Charmed » 1998 et 2018, « The Office » 2001 et 2005) : l'année du site
+    est celle de l'autre. (Un site peut donner l'année de la série ou celle de la saison.)"""
+    facts = work.facts() if work.is_episode else None
+    if not facts or not facts.get('runs') or not facts.get('year'):
+        return False
+    mine = [facts['year'], (facts.get('season_years') or {}).get(str(work.season))]
+    return min(abs(year - run) for run in facts['runs']) < min(abs(year - own) for own in mine if own)
+
+
+def judge_name(work, name):
+    """Nom d'un torrent d'épisode : '' (la bonne série), 'other' (une autre, connue : « Dexter: New Blood » pour
+    « Dexter »), 'unsure' (des mots en plus que rien n'explique : essayé en dernier). Les traqueurs renvoient tout
+    nom qui contient les mots demandés."""
+    if not work.is_episode or not _extra_words(work, name) and not (work.facts() or {}).get('runs'):
+        return ''
+    facts = work.facts()
+    if facts:
+        year = textmatch.find_year(name, work.title)
+        if _known_as_another(work, name, facts) or year and _another_run(work, year):
+            return 'other'
+    extra = _extra_words(work, name) or set()
+    # (« Kaamelott Livre I », « WWW Yggtorrent - Titre » : ni un chiffre romain, ni un site)
+    extra = set(word for word in extra if not re.match(r'(?:[ivx]+|www|torrent\w*|\w*torrents?)$', word))
+    if not extra or facts and any(extra <= set(textmatch.title_words(title))
+                                  for title in facts['titles'] + facts['parts']):
+        return ''
+    return 'unsure'
+
+
+def _twin(work, label, year=None, near=False):
+    """Une autre œuvre connue a le même titre, aux petits mots près : 'same', le libellé dit l'une ou l'autre
+    (« Le Roi lion », 1994 ou 2019) ; 'other', il dit plutôt l'autre (« The Batman » pour « Batman »).
+    Série : 'same' si le site ne donne pas l'année, et que ce n'est pas celui qui a joué l'épisode d'avant."""
+    if work.is_episode:
+        return 'same' if not year and not near and (work.facts() or {}).get('runs') else ''
+    facts = work.facts()
     theirs = _fit(work, label, facts['twins']) if facts and facts.get('twins') else 0
     mine = _fit(work, label, [work.title] + facts['titles']) if theirs else 0
     return '' if theirs < max(mine, MIN_SIMILARITY) else 'same' if theirs == mine else 'other'
@@ -322,9 +364,29 @@ def _missing_words(work, label):
     return set(textmatch.title_words(work.title)) - small - set(textmatch.title_words(_bare(work, label)))
 
 
+def _swapped(work, label):
+    """Film dont il manque un vrai mot au libellé : « La Guerre des boutons » pour « La Guerre des mondes », « Le
+    Cercle des disparus » pour « Le Cercle des poètes disparus ». (« Rocky 3 » pour « Rocky III : L'Œil du
+    tigre », « Le Retour du Jedi » sans « Star Wars » : une partie entière en moins, pas un mot.)"""
+    if not _missing_words(work, label) or _after_the_saga(work, label) \
+            or textmatch.title_similarity(work.title, label, numbers=True) >= 0.9:   # « (500) jours ensemble »
+        return False
+    parts, theirs = _SUBTITLE.split(work.title or ''), _bare(work, label)
+    forms = [parts] + [piece for i in range(1, len(parts)) for piece in (parts[:i], parts[i:])]
+    return all(textmatch.title_similarity(' '.join(form), theirs, numbers=True) < 0.9 for form in forms)
+
+
+def _other_words(work, label):
+    """Un mot qui manque est remplacé par un tout autre (« mondes » / « boutons » ; « anneaux » / « aneaux » est une
+    faute de frappe)."""
+    theirs = set(textmatch.title_words(_bare(work, label))) - set(textmatch.title_words(work.title)) - _ADDED
+    return bool(theirs) and any(all(difflib.SequenceMatcher(None, word, other).ratio() < 0.75 for other in theirs)
+                                for word in _missing_words(work, label))
+
+
 def _same_work(work, label):
     """Un titre proche, sans année ni numéro TMDB qui le confirme, est-il bien cette œuvre ? None : on ne
-    peut pas le savoir (série dont il manque des mots, et TMDB ne répond pas)."""
+    peut pas le savoir (des mots manquent, et TMDB ne répond pas ou ne dit rien)."""
     if work.is_episode and work.anime:
         return True                       # titres d'animés trop variés d'un site à l'autre
     if _loses_its_number(work.title, label):
@@ -333,17 +395,21 @@ def _same_work(work, label):
     if work.is_episode and extra is None and _missing_words(work, label):
         other = _other_series(work, label)
         return None if other is None else not other
-    if not extra and (extra is not None or work.is_episode):
-        return True
+    if not extra and (extra is not None or work.is_episode) and (
+            work.is_episode or textmatch.title_numbers(work.title) == textmatch.title_numbers(label)):
+        return True                       # (« Expendables 2 : Unité spéciale » : sa saga le dit, plus bas)
+    swapped = extra is None and not work.is_episode and _swapped(work, label)
     facts = work.facts()
     if facts is None:
-        return not extra
+        return None if swapped else not extra
     if not work.is_episode and _after_the_saga(work, label):
         # (« Le Monde perdu : Jurassic Park » finit par « Jurassic Park », et c'est un autre film)
         whole = sorted(textmatch.title_words(_bare(work, label)))
         return not any(sorted(textmatch.title_words(title)) == whole for title in facts['saga'])
-    if _another_film(work, label, facts['saga'], facts['titles']):
+    if _another_film(work, label, facts['saga'], facts['titles']) or _known_as_another(work, label, facts):
         return False
+    if swapped and _fit(work, label, facts['titles']) < 0.9:
+        return False if _other_words(work, label) else None
     return not extra or any(extra <= set(textmatch.title_words(title)) for title in facts['titles'] + facts['parts'])
 
 
@@ -352,10 +418,12 @@ def tmdb_facts(work, conf):
     'titles' ses autres titres, 'parts' les noms de ses saisons, 'saga' les titres des autres films de sa saga,
     'when' leur année, 'older' les films d'avant qui portent exactement son titre court, 'twins' les titres
     d'autres films connus qui ont le même, aux petits mots près (« Le Roi lion », 1994 et 2019 ; « Dune », 1984,
-    et « Dune : Première partie »). conf : direct.Config."""
+    et « Dune : Première partie »), 'near' [titre, année] des autres œuvres trouvées avec les mots du titre.
+    Séries : 'year' et 'season_years' leurs années, 'runs' celles des autres séries du même titre.
+    conf : direct.Config."""
     if conf is None or not str(work.tmdb or '').isdigit():
         return None
-    name = 'facts2:%s:%s' % (work.kind, work.tmdb)
+    name = 'facts3:%s:%s' % (work.kind, work.tmdb)
     kept = conf.cache.get(name, FACTS_AGE) if conf.cache else None
     if kept:
         return kept
@@ -368,7 +436,7 @@ def tmdb_facts(work, conf):
         return [film for film in films or [] if str(film.get('id')) != str(work.tmdb)]
 
     def released(film):
-        return _int((film.get('release_date') or '')[:4]) or 0
+        return _int((film.get('release_date') or film.get('first_air_date') or film.get('air_date') or '')[:4]) or 0
 
     def words(title):
         return [w for w in textmatch.title_words(title) if w not in _ARTICLES]
@@ -383,10 +451,26 @@ def tmdb_facts(work, conf):
     more = more.get('titles') or more.get('results') or []
     facts = {'titles': names(data) + [title for item in more for title in names(item)],
              'parts': [part['name'] for part in data.get('seasons') or [] if part.get('name')],
-             'saga': [], 'when': {}, 'older': [], 'twins': []}
+             'saga': [], 'when': {}, 'older': [], 'twins': [], 'near': [], 'runs': []}
+    whole = True
     # Une de ces listes manque : on ne peut rien affirmer. (Demandées ensemble.)
     group = (data.get('belongs_to_collection') or {}).get('id')
     saga = _start(lambda: ask('collection/%s' % group)) if group else None
+    if work.is_episode:
+        facts['year'] = released(data)
+        facts['season_years'] = dict((str(part.get('season_number')), released(part))
+                                     for part in data.get('seasons') or [] if released(part))
+        shows = ask('search/tv', '&query=' + quote_plus(work.title.encode('utf-8')))
+        whole = bool(shows)               # (sans cette réponse, le reste sert quand même, mais n'est pas gardé)
+        own = [words(title) for title in [work.title] + facts['titles']]
+        for show in others((shows or {}).get('results')):
+            count = show.get('vote_count') or 0
+            same = any(words(title) in own for title in names(show))
+            if count >= 5 and not same:
+                facts['near'] += [[title, released(show)] for title in names(show)]
+            if same and released(show) and facts['year'] and abs(released(show) - facts['year']) > 1 \
+                    and count * TWIN_SHARE >= (data.get('vote_count') or 0):
+                facts['runs'].append(released(show))
     if not work.is_episode:
         short = short_title(work.title)
         films = ask('search/movie', '&query=' + quote_plus(short.encode('utf-8')))
@@ -398,6 +482,7 @@ def tmdb_facts(work, conf):
             count = film.get('vote_count') or 0
             if count < 10:
                 continue
+            facts['near'] += [[title, released(film)] for title in names(film)]
             if short != work.title and work.year \
                     and '1900' < (film.get('release_date') or '')[:4] <= str(work.year):
                 facts['older'] += [title for title in names(film)
@@ -413,7 +498,7 @@ def tmdb_facts(work, conf):
         for film in others(films.get('parts')):
             facts['saga'] += names(film)
             facts['when'].update((title, released(film)) for title in names(film))
-    if conf.cache:
+    if conf.cache and whole:
         conf.cache.put(name, facts)
     return facts
 
@@ -441,6 +526,8 @@ def pick_results(work, items, prefs=None, near=None, aside=None):
         year = _int(params.get('sYear')) or textmatch.find_year(label, work.title)
         if work.year and year and abs(year - work.year) > 1 and not work.is_episode:
             continue
+        if work.is_episode and year and not same and _another_run(work, year):
+            continue                      # « Charmed » (1998) pour celle de 2018
         if not work.is_episode and _another_number(work, label, year):
             continue
         if str(work.tmdb or '').isdigit() and theirs.isdigit() and int(theirs) and theirs != str(work.tmdb):
@@ -453,6 +540,13 @@ def pick_results(work, items, prefs=None, near=None, aside=None):
             when = (facts or {}).get('when') or {}
             if facts and _another_film(work, label, [title for title in facts['saga']
                                                      if abs((when.get(title) or year) - year) <= 1], facts['titles']):
+                continue
+        if close and sim < 0.95 and not same and not work.is_episode:
+            # La même année ne suffit pas : « La Nouvelle Guerre des boutons » et « La Guerre des boutons » (2011),
+            # « Le Chant du Danube » et « Le Chant du loup » (2019).
+            facts = work.facts()
+            if facts and (_known_as_another(work, label, facts, year) or _swapped(work, label)
+                          and _other_words(work, label) and _fit(work, label, facts['titles']) < 0.9):
                 continue
         if not same and not close:
             if _only_the_short_title(work, label):
@@ -487,7 +581,9 @@ def pick_results(work, items, prefs=None, near=None, aside=None):
                 if same is None and aside is not None:
                     aside.append(item)
                 continue
-            twin = _twin(work, item.get('label', ''))
+            params = item.get('params') or {}
+            twin = _twin(work, item.get('label', ''), _int(params.get('sYear'))
+                         or textmatch.find_year(item.get('label', ''), work.title), _near(item, near))
             if twin == 'other':
                 continue
             if item.get('contrary') and (twin or entry[1] > -0.95 or not work.facts()):
@@ -649,7 +745,9 @@ class Explorer(object):
                             # vStream écrit « saison 1 » quand le site ne donne que le numéro d'épisode : le
                             # dossier parent dit la vraie saison, et au-delà de 100 le numéro est absolu
                             # (« One Piece » 1071). Sans cela, tout animé après la saison 1 était écarté.
-                            if season != 1 or not (season_ok or self.work.episode >= 100):
+                            # (« Kaiju No. 8 Épisode 11 » : vStream lit « saison 8 », le numéro du titre)
+                            if not (season_ok and str(season) in textmatch.title_numbers(self.work.title)
+                                    or season == 1 and (season_ok or self.work.episode >= 100)):
                                 continue
                         if season is None and not season_ok:
                             continue

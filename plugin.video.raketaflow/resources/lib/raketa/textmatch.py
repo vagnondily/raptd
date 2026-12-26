@@ -228,7 +228,9 @@ def season_episode(text):
 LANGS = ('multi', 'vf', 'vostfr', 'vo')
 
 _LANG_RULES = (
-    ('multi', re.compile(r'\bmulti\b|\bdual\b|\bvf\s*(?:\+|et)\s*vo|\bvo\s*(?:\+|et)\s*vf')),
+    # (« Multi-Subs » : plusieurs sous-titres ; « Dual Audio » : japonais ou hindi, et anglais. Pas du français.)
+    ('multi', re.compile(r'\bmulti\b(?! *(?:subs?|subbed|subtitles?|sous)\b)|'
+                         r'\bvf\s*(?:\+|et)\s*vo|\bvo\s*(?:\+|et)\s*vf')),
     ('vostfr', re.compile(r'\bvostfr\b|\bvost\b|\bvosta\b|\bsub\s*fr|\bsous titre|\bvo\s*st')),
     ('vf', re.compile(r'\bvff\b|\bvfq\b|\bvfi\b|\bvf\b|\btruefrench\b|\bfrench\b|\bversion francaise\b')),
     ('vo', re.compile(r'\bvo\b|\bvoa\b|\benglish\b|\bvost?en\b')),

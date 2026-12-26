@@ -40,7 +40,7 @@ _BAD_WORDS = frozenset(('exe', 'msi', 'lnk', 'apk', 'zip', 'rar', 'pif', 'vbs'))
 BURST_BLOCK = ('exe', 'msi', 'lnk', 'apk', 'zip', 'rar', 'pif', 'vbs')
 
 _YEAR = re.compile(r'\b(19[2-9]\d|20[0-4]\d)\b')
-_SXE = re.compile(r'\bs(\d{1,2}) ?e(\d{1,3})\b|\b(\d{1,2})x(\d{2,3})\b')
+_SXE = re.compile(r'\bs(\d{1,2}) ?e(\d{1,4})\b|\b(\d{1,2})x(\d{2,3})\b')
 _SEASON = re.compile(r'\bs(\d{1,2})\b|\b(?:saison|season) (\d{1,2})\b')
 _TAG = re.compile(r'\[/?(?:COLOR|B|I)[^\]]*\]', re.I)
 
@@ -231,12 +231,12 @@ _TO = u'(?:-|~|(?:to|thru|through|\u00e0|au?)(?![^\\W_]))'
 _AND = r'(?:&|,|\+|(?:et|and)(?![^\W_]))'
 _WORD = r'(?<![^\W_])'                                        # début d'un mot
 _END = r'(?![^\W_])(?!\.[01](?!\d))(?![ ._-]?bits?\b)'        # ni « 720p », ni « 5.1 », ni « 10 bit »
-_FIRST = re.compile(_WORD + r'(?:s(\d{1,2})[ ._-]?e(\d{1,3})|(\d{1,2})x(\d{2,3}))(?!\d)')
+_FIRST = re.compile(_WORD + r'(?:s(\d{1,2})[ ._-]?e(\d{1,4})|(\d{1,2})x(\d{2,3}))(?!\d)')
 _THEN = re.compile(
-    r'(' + _SPACE + '(?:' + _TO + '|' + _AND + ')?' + _SPACE + r')(?:s(\d{1,2})[ ._-]?)?e(\d{1,3})(?!\d)|'
+    r'(' + _SPACE + '(?:' + _TO + '|' + _AND + ')?' + _SPACE + r')(?:s(\d{1,2})[ ._-]?)?e(\d{1,4})(?!\d)|'
     r'(' + _SPACE + '(?:' + _TO + '|' + _AND + ')' + _SPACE + r')(\d{1,2})x(\d{2,3})(?!\d)|'
     # Sans lettre, seulement collé : « S02E08 - 13 Reasons » n'est pas une suite.
-    r'[-~](\d{1,3})' + _END)
+    r'[-~](\d{1,4})' + _END)
 _NOT_A_NUMBER = (360, 480, 540, 576, 720)                    # « S02E08-720 » : une qualité
 _SEASONS = re.compile(
     _WORD + r'(?:s(\d{1,2})' + _SPACE + _TO + _SPACE + r's(\d{1,2})(?![ ._-]?e\d)|s(\d{2})-(\d{2})|'
@@ -244,9 +244,9 @@ _SEASONS = re.compile(
     r'(?:saisons|seasons)[ ._]*(\d{1,2})' + _SPACE + _TO + _SPACE + r'(\d{1,2})|'
     r'(?:saison|season)[ ._]*(\d{1,2})(?:-|[ ._]+' + _TO.replace('-|~|', '') + r'[ ._]+)(\d{1,2}))' + _END)
 _BARE = re.compile(
-    _WORD + u'(e|ep[ ._:-]*|[e\u00e9]pisode[ ._:-]*|(?:eps|[e\u00e9]pisodes)[ ._:-]*)(\\d{1,3})'
+    _WORD + u'(e|ep[ ._:-]*|[e\u00e9]pisode[ ._:-]*|(?:eps|[e\u00e9]pisodes)[ ._:-]*)(\\d{1,4})'
     r'((?:(?:' + _SPACE + '(?:' + _TO + '|' + _AND + ')' + _SPACE + u'(?:e|ep|[e\u00e9]pisodes?)?' + _SPACE
-    + r'|e)\d{1,3}(?!\d))*)' + _END)
+    + r'|e)\d{1,4}(?!\d))*)' + _END)
 
 
 def _named_episodes(text):
@@ -262,8 +262,8 @@ def _named_episodes(text):
             if not more:
                 break
             link, season, episode, xlink, xseason, xepisode, glued = more.groups()
-            if glued and int(glued) in _NOT_A_NUMBER:
-                break
+            if glued and (int(glued) in _NOT_A_NUMBER or len(glued) == 4 and last[1] < 900):
+                break                     # (« One Piece S21E1071-1085 », mais « S02E08-1080 », « S02E08-2019 »)
             number = (int(season or xseason or last[0]), int(episode or xepisode or glued))
             link = (link or xlink or '').strip(' ._')
             to = bool(glued) or bool(link) and not re.match(_AND, link)     # une suite, pas une liste
@@ -294,6 +294,8 @@ def _bare_episodes(text):
     spans = []
     for word, first, more in _BARE.findall(text):
         others = [int(number) for number in re.findall(r'\d+', more)]
+        if int(first) >= 1900:
+            continue                      # une année
         if others or not word.rstrip(' ._:-').endswith('s'):
             spans.append((int(first), max([int(first)] + others)))
     return spans
@@ -330,14 +332,13 @@ def _wrong_episode(flat, season, episode, name='', anime=False):
                     and all(high < (100 if season == 1 else 25) for low, high in spans)
                     and not any(low <= episode <= high for low, high in spans))
     numbers = _anime_numbers(name)
-    if numbers is None or episode is None:
-        return False
-    low, high = numbers
-    if low <= episode <= high:
+    spans = [numbers] if numbers else _bare_episodes(text)
+    if not spans or episode is None or any(low <= episode <= high for low, high in spans):
         return False
     # Saison 1 : le numéro est celui de l'épisode. Plus loin, il peut compter depuis le début de la
-    # série (« Titre - 19 » pour S2E7), jamais moins que le numéro dans la saison.
-    return season == 1 or high < episode
+    # série (« Titre - 19 » pour S2E7), jamais moins que le numéro dans la saison. Au-delà de 100, TMDB
+    # compte aussi depuis le début (« One Piece » S21E1071) : c'est le même numéro.
+    return season == 1 or episode >= 100 or all(high < episode for low, high in spans)
 
 
 def _wrong_year(flat, year):
@@ -369,8 +370,9 @@ def analyse(torrent, work_info):
     return found
 
 
-def rank(found, prefs, work_info):
-    """Torrents du meilleur au moins bon, avec les règles de Raketa Flow.
+def rank(found, prefs, work_info, judge=None):
+    """Torrents du meilleur au moins bon, avec les règles de Raketa Flow. judge(nom) : 'other' si le nom est
+    celui d'une autre série (« Dexter: New Blood » pour « Dexter »), 'unsure' si rien ne le confirme.
 
     Un nom sans langue annoncée vient presque toujours d'un site anglais : compté comme VO (et
     non comme VF, comme pour les sites français de vStream). À règles égales, le plus partagé
@@ -387,7 +389,13 @@ def rank(found, prefs, work_info):
         if torrent.get('seeds', 0) <= 0 and torrent.get('peers', 0) <= 0:
             rejected += 1
             continue
+        verdict = judge(torrent.get('name', '')) if judge else ''
+        if verdict == 'other':
+            rejected += 1
+            continue
         cand = dict(torrent, **details)
+        if verdict:
+            cand['unsure'] = torrent.get('name', '')      # essayé après les autres
         cand['order'] = (0 if torrent.get('seeds', 0) >= MIN_SEEDS else 1, -torrent.get('seeds', 0))
         candidates.append(cand)
     unknown = prefs.unknown_lang

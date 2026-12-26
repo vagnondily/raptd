@@ -174,9 +174,9 @@ def test_what_a_site_adds_after_a_title_changes_nothing(kind, title, other):
 
 def test_the_year_or_the_tmdb_number_still_confirms_a_longer_title():
     work = _work(MOVIE, 'Joker', 2019)
-    assert _kept(work, _item('Joker : le film', sYear='2019')) == ['Joker : le film']
     assert _kept(work, _item('Joker : le film', sTmdbId='999')) == ['Joker : le film']
     assert not work.asked                                          # déjà confirmé : TMDB n'est pas interrogé
+    assert _kept(work, _item('Joker : le film', sYear='2019')) == ['Joker : le film']      # (TMDB muet : gardé)
 
 
 @pytest.mark.parametrize('title, year, label', [
@@ -211,13 +211,13 @@ def test_a_season_name_known_by_tmdb_is_kept():
     assert _kept(_work(EPISODE, 'American Horror Story', facts=facts), label) == [label]
     label = 'Kaamelott : Livre 1 - Saison 1'
     work = _work(EPISODE, 'Kaamelott')
-    assert _kept(work, label) == [label] and not work.asked
+    assert _kept(work, label) == [label]                          # (TMDB muet : gardé quand même)
 
 
 def test_anime_titles_stay_tolerant():
     label = "Frieren : Beyond Journey's End - Saison 1"
     work = _work(EPISODE, 'Frieren', anime=True)
-    assert _kept(work, label) == [label] and not work.asked
+    assert _kept(work, label) == [label]
 
 
 def test_tmdb_is_asked_once_and_never_waited_for_long(monkeypatch):

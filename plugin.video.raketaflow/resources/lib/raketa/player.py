@@ -1977,7 +1977,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
         offer_manual(work, ranked, work_info, resume_at)
         return
     outcome = {}
-    if candidates[0].get('unsure'):
+    if candidates[0].get('unsure') and work.kind != 'episode':
         # Les sites n'ont écrit que « Vaiana », ou « Le Roi lion » sans année : un torrent (trouvé par le numéro
         # TMDB du film) passe devant.
         clear_loading()
@@ -2156,6 +2156,24 @@ def _prefetch_allowed(work_info):
     return torrents.has_list_mode(_elementum_version())
 
 
+def _torrent_judge(work_info):
+    """Pour torrents.rank : dit si un nom de torrent est bien celui de cette série (crawler.judge_name)."""
+    if work_info.get('kind') != 'episode' or not work_info.get('show'):
+        return None
+    work = crawler.Work('episode', work_info['show'], season=work_info.get('season'), episode=work_info.get('episode'),
+                        tmdb=work_info.get('tmdb'), anime=work_info.get('anime'))
+    work.about = lambda: _tmdb_facts(work)
+    work.ask()
+
+    def judge(name):
+        try:
+            return crawler.judge_name(work, name)
+        except Exception as error:         # un nom bizarre ne doit pas perdre tous les torrents
+            kodi.log('Nom de torrent : %s' % error, xbmc.LOGWARNING)
+            return ''
+    return judge
+
+
 def _torrent_search(work_info, dialog):
     """Torrents trouvés par Elementum, sur l'écran de recherche de Raketa Flow (la barre avance
     pendant que Burst interroge les sites). None : Elementum ne sait pas les donner en liste."""
@@ -2272,7 +2290,8 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_s
             handle = -1
         return try_elementum(handle, work_info, resume_at, asked=True, state=state, use_shared=False)
     pref = show_pref(work_info)
-    ranked, rejected, fakes = torrents.rank(found, prefs_from_settings(pref.get('voice', '')), work_info)
+    ranked, rejected, fakes = torrents.rank(found, prefs_from_settings(pref.get('voice', '')), work_info,
+                                             _torrent_judge(work_info))
     ranked = without_bad(ranked, work_info.get('key'))     # torrents signalés « mauvais » pour ce titre
     kodi.log('%s : %d torrents, %d gardés, %d écartés dont %d faux fichiers'
              % (title, len(found), len(ranked), rejected, fakes))
@@ -2339,7 +2358,8 @@ def find_torrents_quiet(work_info, should_stop=lambda: False, progress=lambda pc
     found = torrents.fetch(work_info, should_stop=stop)
     if not isinstance(found, list):
         return None
-    ranked, rejected, fakes = torrents.rank(found, prefs_from_settings(pref.get('voice', '')), work_info)
+    ranked, rejected, fakes = torrents.rank(found, prefs_from_settings(pref.get('voice', '')), work_info,
+                                             _torrent_judge(work_info))
     ranked = without_bad(ranked, key)
     kodi.log('%s : %d torrents, %d gardés (pendant la vidéo)' % (work_info.get('title', ''), len(found), len(ranked)))
     slim = [torrent_entry(cand, work_info) for cand in ranked[:20]]
@@ -2357,6 +2377,8 @@ def torrent_entry(cand, work_info):
                                           'hash', 'uri') if cand.get(k) not in (None, ''))
     if cand.get('below_min'):
         keep['below_min'] = True       # sous la qualité minimale : jamais remonté par « même genre »
+    if cand.get('unsure'):
+        keep['unsure'] = cand['unsure']
     keep['play'] = torrents.play_url(cand, work_info)
     keep['label'] = torrents.describe(cand)
     return keep
@@ -2382,6 +2404,7 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
             break                                  # Retour, ou autre titre lancé : pas de torrent suivant
         entry = torrents.lasting(entry, now=True)
         play, label = entry['play'], entry.get('label') or ''
+        _tell_unsure([entry])                     # autre série peut-être (« Titre Quelque chose ») : à vérifier
         if not index and (handle is None or handle < 0):
             _stop_current(settle=True)            # (rien ne joue : sans effet)
         playing_info = dict(work_info, source=play, torrent=entry, source_label=torrent_label(entry))

@@ -719,7 +719,7 @@ def test_next_episode_torrent_search_puts_the_same_team_first(monkeypatch):
     found = [{'name': 'Show.S01E03.FRENCH.1080p.WEB.x264-AUTRE', 'seeds': 900, 'height': 1080, 'lang': 'fr'},
              {'name': 'Show.S01E03.FRENCH.1080p.WEB.x264-BON', 'seeds': 120, 'height': 1080, 'lang': 'fr'}]
     monkeypatch.setattr(player, '_torrent_search', lambda info, dialog: found)
-    monkeypatch.setattr(player.torrents, 'rank', lambda found, prefs, info: (list(found), 0, 0))
+    monkeypatch.setattr(player.torrents, 'rank', lambda found, prefs, info, judge=None: (list(found), 0, 0))
     monkeypatch.setattr(player.torrents, 'play_url', lambda cand, info: 'plugin://elementum/' + cand['name'])
     monkeypatch.setattr(player.torrents, 'describe', lambda cand: cand['name'])
     monkeypatch.setattr(player, 'without_bad', lambda cands, key, cache=None: list(cands))
