@@ -92,7 +92,7 @@ def test_a_title_in_japanese_is_not_the_name_of_every_anime():
     work = _series('Naruto', 2002, others, alternative=['\u30ca\u30eb\u30c8', 'Naruto'])
     assert work.about()['runs'] == [] and ['Naruto Shippuden', 2007] in work.about()['near']
     assert _kept(work, _item('Naruto', 'vf')) == [('Naruto', False)]
-    # Le vrai même titre, en japonais aussi : deux « Bleach » restent deux séries.
+    # Le vrai même titre, en japonais aussi : deux séries, une seule convient.
     twin = _series('Hunter', 1999, [anime('Hunter 2011', '\u30cf\u30f3\u30bf\u30fc', 2011)], alternative=['\u30cf\u30f3\u30bf\u30fc'])
     assert twin.about()['runs'] == [2011]
 

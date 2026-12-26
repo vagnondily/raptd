@@ -10,12 +10,22 @@ import time
 from . import textmatch
 
 
-def _read(path, default):
-    try:
-        with open(path, 'r', encoding='utf-8') as handle:
-            return json.load(handle)
-    except (IOError, OSError, ValueError):
-        return default
+def _read(path, default, strict=False):
+    """Contenu du fichier, `default` s'il n'existe pas ou n'est pas lisible. La box peut refuser de l'ouvrir un
+    instant (trop de fichiers ouverts, stockage qui cale) : on réessaie, et strict=True (lecture faite pour le
+    réécrire) lève alors l'erreur. Pris pour vide, tout l'historique était remplacé par un seul titre."""
+    for again in (True, True, False):
+        try:
+            with open(path, 'r', encoding='utf-8') as handle:
+                return json.load(handle)
+        except (FileNotFoundError, NotADirectoryError, ValueError):
+            return default
+        except (IOError, OSError):
+            if again:
+                time.sleep(0.05)
+            elif strict:
+                raise
+    return default
 
 
 def temp_name(path):
@@ -83,16 +93,16 @@ def _stamp(path):
     return info.st_mtime_ns, info.st_size, info.st_ino
 
 
-def _read_entries(path):
+def _read_entries(path, strict=False):
     """{clé: entrée}, relu seulement si le fichier a changé : après des années, l'historique pèse plusieurs Mo,
     et il était lu huit fois avant l'ouverture de l'accueil. Chaque appel reçoit ses propres entrées."""
     stamp = _stamp(path)
     kept = _DECODED.get(path)
     if stamp is None or not kept or kept[0] != stamp:
-        data = _read(path, {})
-        data = data if isinstance(data, dict) else {}
+        found = _read(path, None, strict)
+        data = found if isinstance(found, dict) else {}
         kept = stamp, dict((k, v) for k, v in data.items() if isinstance(v, dict))
-        if stamp and stamp[1] <= KEEP_DECODED:
+        if stamp and stamp[1] <= KEEP_DECODED and found is not None:      # (lecture ratée : jamais retenue)
             _DECODED[path] = kept
     return dict((key, dict(entry)) for key, entry in kept[1].items())
 
@@ -115,9 +125,9 @@ class ResumeStore(object):
         self.path = path
         self.playing = path + '.now'      # position de la vidéo en cours, notée chaque minute (voir note_position)
 
-    def _all(self):
-        data = _read_entries(self.path)
-        late = _read(self.playing, None)
+    def _all(self, strict=False):
+        data = _read_entries(self.path, strict)
+        late = _read(self.playing, None, strict)
         if isinstance(late, dict) and late.get('key') and isinstance(late.get('fields'), dict):
             self._apply(data, late['key'], late['fields'], late.get('updated'))
         return data
@@ -151,7 +161,7 @@ class ResumeStore(object):
     def update(self, key, touch=True, **fields):
         """touch=False : complète l'entrée sans changer sa place dans « Continuer » (travail de fond)."""
         with locked(self.path):
-            data = self._all()
+            data = self._all(strict=True)
             fresh = touch or 'updated' not in (data.get(key) or {})
             entry = self._apply(data, key, fields, _clock(data) if fresh else None)
             self._write(data)
@@ -165,8 +175,8 @@ class ResumeStore(object):
             return self.save_position(key, position, total, **fields)
         fields.update(position=int(position), total=int(total), watched=False)
         with locked(self.path):
-            data = self._all()
-            late = _read(self.playing, None)
+            data = self._all(strict=True)
+            late = _read(self.playing, None, True)
             if isinstance(late, dict) and late.get('key') not in (None, key):
                 self._write(data)             # la position d'un autre titre, jamais reprise : gardée d'abord
             _write(self.playing, {'key': key, 'fields': fields, 'updated': _clock(data)})
@@ -184,7 +194,7 @@ class ResumeStore(object):
     def set_art(self, key, art):
         """Complète les images d'une reprise sans changer sa place dans la rangée."""
         with locked(self.path):
-            data = self._all()
+            data = self._all(strict=True)
             if key in data:
                 data[key]['art'] = dict(art, **(data[key].get('art') or {}))
                 self._write(data)
@@ -197,7 +207,7 @@ class ResumeStore(object):
 
     def remove(self, key):
         with locked(self.path):          # comme update : une écriture d'un autre appel n'est pas perdue
-            data = self._all()
+            data = self._all(strict=True)
             if data.pop(key, None) is not None:
                 self._write(data)
 
@@ -219,7 +229,7 @@ class ResumeStore(object):
         def number(entry):
             return int(entry.get('season') or 0), int(entry.get('episode') or 0)
         with locked(self.path):
-            data = self._all()
+            data = self._all(strict=True)
             now = when = _clock(data)
             mine = dict(data.get(key) or {'key': key}, **fields)
             if mine.get('kind') == 'episode':
@@ -240,7 +250,7 @@ class ResumeStore(object):
     def forget_watching(self, key):
         """« Marquer comme pas vu » : comme si on ne l'avait jamais lancé. Le lien qui a marché reste."""
         with locked(self.path):
-            data = self._all()
+            data = self._all(strict=True)
             mine = [k for k in [key] + self._same_film(data, key) if k in data]
             for one in mine:
                 data[one] = dict((k, v) for k, v in data[one].items() if k not in self.WATCHING)
@@ -251,7 +261,7 @@ class ResumeStore(object):
         """« Retirer de cette rangée » dans « Continuer » : la carte s'en va, sans oublier où l'on en est.
         Elle y revient dès que le titre est relancé."""
         with locked(self.path):
-            data = self._all()
+            data = self._all(strict=True)
             if key in data:
                 data[key]['row_off'] = True   # pas une date : l'heure de la box est parfois fausse
                 self._write(data)
@@ -324,7 +334,7 @@ class ResumeStore(object):
         """Retire une série de « Mes séries en cours » sans oublier où l'on en est : elle y revient au
         prochain épisode lancé."""
         with locked(self.path):
-            data = self._all()
+            data = self._all(strict=True)
             now = _clock(data)
             for entry in data.values():
                 if entry.get('kind') == 'episode' and str(entry.get('tmdb') or '') == str(tmdb):
@@ -399,14 +409,14 @@ class JsonDict(object):
 
     def set(self, key, value):
         with locked(self.path):
-            data = self.all()
+            data = _read(self.path, {}, True)
             data[key] = value
             _write(self.path, data)
 
     def pop(self, key, default=None):
         """Retire la clé et rend sa valeur (comme dict.pop)."""
         with locked(self.path):
-            data = self.all()
+            data = _read(self.path, {}, True)
             if key not in data:
                 return default
             value = data.pop(key)
@@ -417,7 +427,7 @@ class JsonDict(object):
         """Écrit plusieurs clés d'un coup. Seules les clés encore présentes sont remplacées, plus
         celles de new_keys : une clé retirée entre-temps (autre fil) n'est pas remise."""
         with locked(self.path):
-            data = self.all()
+            data = _read(self.path, {}, True)
             for key, value in values.items():
                 if key in data or key in new_keys:
                     data[key] = value

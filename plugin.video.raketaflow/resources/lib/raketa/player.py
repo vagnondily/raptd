@@ -463,13 +463,11 @@ class _Progress(object):
             self.dialog.close()
 
 
-def _stopped_since(since):
-    """L'utilisateur a arrêté la vidéo (Stop) depuis cette heure : le service l'a vu."""
-    word, _, at = kodi.HOME.getProperty(OVER).partition('@')
-    try:
-        return word == 'stopped' and float(at) >= since
-    except ValueError:
-        return False
+def _stopped_since(mark):
+    """L'utilisateur a arrêté la vidéo (Stop) depuis que cette marque (OVER) a été lue : le service l'a vu.
+    (Comparée telle quelle, pas à l'heure : la box peut la corriger en pleine lecture.)"""
+    now = kodi.HOME.getProperty(OVER)
+    return now != mark and now.startswith('stopped@')
 
 
 def own_skin():
@@ -806,7 +804,7 @@ def _hidden_wait():
 
 
 ABANDONED = 'raketa.abandoned'       # vidéo quittée avec Retour alors que son serveur ne disait encore rien
-OPENING = 'raketa.opening'           # lancement dont Kodi a reçu la vidéo en dernier
+OPENING = 'raketa.opening.by'        # lancement dont Kodi a reçu la vidéo en dernier (« raketa.opening » : un dossier)
 
 
 def _same_address(path, playing):
@@ -1040,7 +1038,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
     if handle is None and not stop_first and kodi.playing_video():
         # Autre qualité, autre source : la vidéo joue encore pendant que vStream ouvre le lien. Stop l'arrêtait,
         # puis le nouveau lien partait quand même.
-        dialog.left = functools.partial(_stopped_since, time.time())
+        dialog.left = functools.partial(_stopped_since, kodi.HOME.getProperty(OVER))
     state = {'resolved': handle is None or handle < 0}
     winner = None
     host_stats = hoststats.load()

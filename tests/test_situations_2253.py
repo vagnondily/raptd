@@ -128,12 +128,87 @@ def test_stop_also_cancels_the_link_being_prepared(home, settings, monkeypatch, 
     from raketa import links
     from test_play_2231 import _play_one
 
+    home[player.OVER] = 'stopped@1.0'                # l'heure de la box peut avoir été corrigée depuis
+
     def checked(path, *a):
-        home[player.OVER] = 'stopped@%.6f' % (time.time() + (0.01 if not ago else -ago))
+        if not ago:
+            home[player.OVER] = 'stopped@0.5'
         return 'ok', path, ''
     monkeypatch.setattr(links, 'checked', checked)
     out, report, _ = _play_one(monkeypatch, lambda *a, **k: True, lambda *a: False, playing=playing)
     assert out is starts and bool(home.get(player.OPENING)) is starts and report['cancelled'] is not starts
+
+
+def test_a_failed_read_never_erases_the_history(tmp_path, monkeypatch):
+    """La box refusait un instant d'ouvrir le fichier (trop de fichiers ouverts) : retenu comme vide, il était
+    réécrit avec un seul titre."""
+    from raketa import store
+    path = str(tmp_path / 'resume.json')
+    store.ResumeStore(path).update('a', position=5)
+    store.ResumeStore(path).update('b', position=6)
+    real, broken = open, {'left': 99}
+
+    def refused(name, mode='r', *a, **k):
+        if name == path and 'r' in mode and broken['left'] > 0:
+            broken['left'] -= 1
+            raise OSError(24, 'Too many open files')
+        return real(name, mode, *a, **k)
+    monkeypatch.setattr('builtins.open', refused)
+    monkeypatch.setattr(store.time, 'sleep', lambda s: None)
+    store._DECODED.clear()
+    fresh = store.ResumeStore(path)
+    assert fresh.all() == {}                               # illisible en ce moment
+    with pytest.raises(OSError):
+        fresh.update('c', position=7)                      # … donc rien n'est réécrit par-dessus
+    broken['left'] = 0
+    fresh.update('c', position=7)
+    assert sorted(fresh.all()) == ['a', 'b', 'c']
+    broken['left'], store._DECODED = 2, {}                 # deux refus de suite : le troisième essai suffit
+    assert sorted(fresh.all()) == ['a', 'b', 'c']
+    values = store.JsonDict(path)
+    broken['left'] = 99
+    with pytest.raises(OSError):
+        values.set('d', 1)
+
+
+def test_a_relaunched_film_stays_with_the_person_who_started_it(home, settings, monkeypatch):      # noqa: F811
+    monkeypatch.setattr(player, 'clear_next', lambda *a: None)
+    monkeypatch.setattr(player, 'resume_store', lambda: profile[0])
+    profile = ['parent']
+
+    def begin(svc, key):
+        svc.session = types.SimpleNamespace(info={'key': key}, history=None, is_episode=False)
+        try:
+            svc._begin_session()
+        except (AttributeError, TypeError):                # (la suite a besoin d'un vrai service)
+            pass
+        return svc.session.history
+    svc = service.Service.__new__(service.Service)
+    assert begin(svc, 'film') == 'parent'
+    profile[0] = 'enfant'
+    svc.relaunching = 'film'                               # coupure, ou qualité changée
+    assert begin(svc, 'film') == 'parent' and svc.relaunching == ''
+    home[player.voices.REOPENING] = 'film'                 # autre langue
+    assert begin(svc, 'film') == 'parent'
+    del home[player.voices.REOPENING]
+    assert begin(svc, 'film') == 'enfant'                  # choisi par l'enfant lui-même
+
+
+def test_a_dead_link_takes_the_loading_screen_from_a_quality_change(home, settings, monkeypatch):   # noqa: F811
+    svc = service.Service.__new__(service.Service)
+    svc.session, svc.playing_file = types.SimpleNamespace(info={'title': 'F'}, position=900), 'https://h/v.mp4'
+    svc.player = types.SimpleNamespace(isPlayingVideo=lambda: True, getTime=lambda: 900.0)
+    svc.freeze = types.SimpleNamespace(update=lambda *a: 'slow', stuck=lambda *a: True)
+    svc._show_freeze, svc._online_now = (lambda state: None), (lambda now: True)
+    monkeypatch.setattr(service.trailer, 'playing', lambda: False)
+    monkeypatch.setattr(service.xbmc, 'getCondVisibility', lambda c: False, raising=False)
+    monkeypatch.setattr(service, 'T', lambda number: '%s')
+    seen = []
+    monkeypatch.setattr(player, 'set_loading', lambda *a: seen.append(home[player.LOADING_LAUNCH]))
+    monkeypatch.setattr(letgo, 'stop', lambda *a: seen.append('stop'))
+    home[player.LOADING_LAUNCH] = 'autre qualité'
+    svc._watch_freeze()
+    assert svc.stuck_stop and len(seen) == 2 and seen[0] != 'autre qualité' and seen[1] == 'stop'
 
 
 def test_stop_just_before_the_new_link_opens(home, settings, monkeypatch):                       # noqa: F811

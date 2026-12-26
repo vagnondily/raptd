@@ -149,6 +149,8 @@ class Service(object):
     setup_offered = False           # assistant du premier lancement : proposé, ou déjà fait
     screen_free_at = None           # écran libre depuis ce moment (aucune question de Kodi ouverte)
     open_token = 0
+    viewer = ('', None)             # titre en cours, et l'historique du profil qui l'a lancé
+    relaunching = ''                # titre que Raketa Flow relance de lui-même (coupure, autre qualité)
     channel_handled = 0.0
     voice_idle = 0.0                # depuis quand rien ne joue alors que Kodi a la langue d'un titre
     launch_mark = ''                # lancement au début de l'attente d'une relance (LOADING_LAUNCH)
@@ -362,7 +364,10 @@ class Service(object):
             kodi.log('Adresse de la chaîne : %s' % type(error).__name__, xbmc.LOGWARNING)
 
     def _begin_session(self):
-        _history(self.session)
+        key = self.session.info.get('key') or ''
+        if key and key == self.viewer[0] and key in (self.relaunching, kodi.HOME.getProperty(voices.REOPENING)):
+            self.session.history = self.viewer[1]        # relancé : à la même personne, même si le profil a changé
+        self.relaunching, self.viewer = '', (key, _history(self.session))
         kodi.HOME.setProperty(player.SOURCE_LABEL, self.session.info.get('source_label') or '')
         kodi.HOME.clearProperty(player.SOURCE_CHECK)
         auto = kodi.HOME.getProperty('raketa.autonext') == '1'
@@ -748,6 +753,9 @@ class Service(object):
                 # Kodi peut garder l'image figée des minutes entières : on relance au même endroit.
                 kodi.log('Vidéo figée depuis %ds avec internet : ce lien ne répond plus' % int(limit))
                 self.stuck_stop = True
+                # L'écran est à cette relance : un changement de qualité en préparation, abandonné par cet arrêt,
+                # l'effaçait (l'accueil restait 2 à 5 s, et Retour n'y faisait rien).
+                kodi.HOME.setProperty(player.LOADING_LAUNCH, '%.3f' % now)
                 player.set_loading(self.session.info, T(32300) % player.fmt_time(self.session.position))
                 letgo.stop()                # (l'écran de chargement est déjà là : l'accueil ne clignote pas)
 
@@ -878,12 +886,14 @@ class Service(object):
             # (l'extension vérifie encore en démarrant, 1 à 2 s : un titre cliqué entre-temps passe avant)
             order['launch'] = self.launch_mark if launch is None else launch
         kodi.HOME.setProperty(player.JOB_INFO % token, json.dumps(order, default=str))
+        self.relaunching, started = info.get('key') or '', False
         xbmc.executebuiltin('RunPlugin(plugin://%s/?a=job&do=%s&token=%s)' % (kodi.ADDON_ID, do, token))
         begin = time.time()
         try:
             while not self.monitor.abortRequested():
                 result = kodi.HOME.getProperty(player.JOB_RESULT % token)
                 if result:
+                    started = result == '1'
                     return result in ('1', '2')      # '2' : arrêté avec Retour, on ne relance pas
                 waited = time.time() - begin
                 if waited > JOB_LIMIT:
@@ -895,6 +905,8 @@ class Service(object):
                     break
             return False
         finally:
+            if not started:
+                self.relaunching = ''                # rien n'est reparti : la suite est un choix de l'utilisateur
             kodi.HOME.clearProperty(player.JOB_INFO % token)
             kodi.HOME.clearProperty(player.JOB_RESULT % token)
 
