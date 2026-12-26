@@ -44,7 +44,7 @@ class _Base(xbmcgui.WindowXMLDialog):
 
 class SkipDialog(_Base):
     """Bouton « Passer l'intro / le récap / le générique », focus direct : OK suffit. Les flèches
-    restent celles de la vidéo (« +10 s », « -10 s »…) : le bouton les gardait pour lui."""
+    restent celles de la vidéo (« +10 s », « -10 s »…) et Retour aussi : le bouton les gardait pour lui."""
     xml = 'raketa-skip.xml'
     # Au doigt : glisser recule ou avance, toucher la vidéo (à côté du bouton) montre les commandes.
     ARROWS = {1: 'stepback', 2: 'stepforward', 3: 'chapterorbigstepforward', 4: 'chapterorbigstepback',
@@ -76,8 +76,10 @@ class SkipDialog(_Base):
         elif action.getId() in self.TOUCHES:
             if not self.closed:                  # (sur le bouton : onClick l'a déjà fermé)
                 xbmc.executebuiltin('Action(OSD,fullscreenvideo)')
-        else:
-            _Base.onAction(self, action)
+        elif action.getId() in ACTION_BACK and not self.closed:
+            # Retour arrête la vidéo, bouton ou pas : discret, il avalait un appui sans qu'on comprenne.
+            self.finish('cancel')
+            xbmc.executebuiltin('Action(back,fullscreenvideo)')
 
 
 class UpNextDialog(_Base):

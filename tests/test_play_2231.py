@@ -65,8 +65,9 @@ def test_arrows_still_move_the_video_while_the_skip_button_shows(monkeypatch, wi
     press(2)
     press(1)
     assert sent == ['Action(stepforward)', 'Action(stepback)'] and not dialog.closed
-    press(92)                                                # Retour : le bouton s'en va
-    assert dialog.closed and dialog.result == 'cancel'
+    press(92)                                                # Retour : la vidéo s'arrête, comme sans bouton
+    press(92)
+    assert dialog.closed and dialog.result == 'cancel' and sent[2:] == ['Action(back,fullscreenvideo)']
 
 
 # --- Sous-titres : français, puis anglais ---------------------------------------------------------
