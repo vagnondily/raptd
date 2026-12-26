@@ -30,6 +30,7 @@ SILENT_FAMILY = 'raketa.silent_family'     # adresses (IPv6…) sans réponse : 
 HLS, DASH = 'application/vnd.apple.mpegurl', 'application/dash+xml'
 VOICES = HLS + ';voices'     # flux HLS avec une liste de morceaux par langue
 PLAYLIST = 256 * 1024        # octets lus au plus d'une liste qui annonce plusieurs langues
+MASTERS = {}                 # adresse finale -> cette liste, gardée pour one_voice()
 PAGE = 'text/html'           # une page (« fichier supprimé »), pas une vidéo
 _BY_NAME = {'mkv': 'video/x-matroska', 'webm': 'video/webm', 'mp4': 'video/mp4', 'm4v': 'video/mp4',
             'mov': 'video/mp4', 'avi': 'video/x-msvideo', 'ts': 'video/mp2t', 'flv': 'video/x-flv',
@@ -83,6 +84,54 @@ def several_voices(text):
         names.add((found.get('LANGUAGE', '').lower(), found.get('NAME', '').lower()))
         apart = apart or bool(found.get('URI'))
     return apart and len(names) > 1
+
+
+_ATTRIBUTE = re.compile(r'([A-Z0-9-]+)=("[^"]*"|[^",]*)')
+
+
+def one_voice(text, base, wish=None, usual=''):
+    """La liste (ouverte à l'adresse base) réduite à une seule langue : (texte, langues de la vidéo, numéro de
+    celle gardée). wish : {'lang', 'name'} voulu ; usual : langue d'office. Le lecteur de Kodi ne télécharge
+    alors plus que celle-là."""
+    from . import voices
+    lines, tracks, streams = text.splitlines(), [], []
+    for number, line in enumerate(lines):
+        said = dict((k, v.strip('"')) for k, v in _ATTRIBUTE.findall(line)) if line.startswith('#EXT-X-MEDIA:') else {}
+        if said.get('TYPE') != 'AUDIO':
+            continue
+        name = ' '.join(said.get('NAME', '').split())
+        one = {'language': voices.code(said.get('LANGUAGE')) or voices.spoken(name), 'name': name}
+        ident = (one['language'], name.lower())
+        if ident not in [track['ident'] for track in tracks]:
+            streams.append(dict(one, index=len(streams), first=said.get('DEFAULT') == 'YES',
+                                isimpaired='describes-video' in said.get('CHARACTERISTICS', '')))
+        tracks.append({'line': number, 'group': said.get('GROUP-ID', ''), 'ident': ident,
+                       'first': said.get('DEFAULT') == 'YES'})
+    wish = wish or {}
+    exact = [s['index'] for s in streams if wish and (s['language'], voices._name(s))
+             == (voices.code(wish.get('lang')), wish.get('name') or '')]
+    tries = exact + [voices.pick(streams, wish), voices.pick(streams, {'lang': usual})] \
+        + [s['index'] for s in streams if s['first']] + [0]
+    chosen = streams[next(n for n in tries if n is not None)]
+    ident, kept = (chosen['language'], chosen['name'].lower()), {}
+    for track in tracks:                         # une seule par groupe (qualités du son)
+        rank = (track['ident'] != ident, track['ident'][0] != ident[0], not track['first'])
+        if rank < kept.get(track['group'], ((2,), 0))[0]:
+            kept[track['group']] = (rank, track['line'])
+    gone = set(track['line'] for track in tracks) - set(line for _, line in kept.values())
+    out = []
+    for number, line in enumerate(lines):
+        if number in gone:
+            continue
+        if line.startswith('#'):
+            line = re.sub(r'URI="([^"]+)"', lambda m: 'URI="%s"' % urljoin(base, m.group(1)), line)
+            if number in [one[1] for one in kept.values()]:
+                line = re.sub(r'\b(DEFAULT|AUTOSELECT)=(YES|NO),?', '', line).rstrip(',') + ',DEFAULT=YES,AUTOSELECT=YES'
+        elif line.strip():
+            line = urljoin(base, line.strip())
+        out.append(line)
+    return '\n'.join(out) + '\n', [
+        {'language': s['language'], 'name': s['name'], 'isimpaired': s['isimpaired']} for s in streams], chosen['index']
 
 
 def _more(answer, head):
@@ -174,8 +223,10 @@ def look(url, agent=''):
             if not head:
                 return UNSURE, url, ''
             mime = mime_of(answer.getheader('Content-Type'), head, base)
-            if mime == HLS and several_voices(_more(answer, head).decode('utf-8', 'replace')):
-                mime = VOICES
+            if mime == HLS:
+                text = _more(answer, head).decode('utf-8', 'replace').lstrip(u'\ufeff')
+                if several_voices(text):
+                    mime, MASTERS[base + bar + options] = VOICES, text
             return (DEAD if mime == PAGE else OK), base + bar + options, mime
         return DEAD, url, ''                     # il tourne en rond
     except ssl.SSLError:
@@ -233,21 +284,59 @@ def checked(url, cancelled, on_wait=None):
     return found or (UNSURE, url, '')
 
 
+KEPT = 'raketa.voices.list'  # dernière liste réduite : changer de langue ne redemande rien à vStream
+
+
+def light_reader():
+    """Le lecteur des flux en morceaux (inputstream.adaptive) est là : il ne télécharge que la langue écoutée."""
+    import xbmc
+    return bool(xbmc.getCondVisibility('System.AddonIsEnabled(inputstream.adaptive)'))
+
+
+def with_one_voice(url, info, path):
+    """Vidéo à plusieurs langues pour le lecteur habituel de Kodi : (adresse de la liste réduite, langues,
+    numéro de celle qui jouera), ou None. path : la source, pour again()."""
+    from . import kodi, voices
+    text = MASTERS.get(url)
+    if not text:
+        return None
+    try:
+        short, names, on = one_voice(text, url.partition('|')[0], info.get('voice') or voices.choice(info),
+                                     voices.usual())
+    except Exception as error:                   # liste bizarre : lue comme avant
+        kodi.log('Langues de la vidéo : %s' % error)
+        return None
+    given = relay.lend(url, short)
+    if not given:
+        return None
+    kodi.HOME.setProperty(KEPT, json.dumps([path, url, text]))
+    return given, names, on
+
+
+def again(path):
+    """La source qui joue, rouverte dans une autre langue : (adresse, type) déjà connus, ou None."""
+    from . import kodi
+    try:
+        source, url, text = json.loads(kodi.HOME.getProperty(KEPT) or '[]')
+    except ValueError:
+        return None
+    if source != path:
+        return None
+    MASTERS[url] = text
+    return url, VOICES
+
+
 def dress(item, url, mime, adaptive=False):
     """Prépare l'élément donné à Kodi : type connu (il ne redemande rien à l'hébergeur), et lecteur des
-    flux en morceaux quand vStream le veut (mêmes règles que son lecteur, resources/lib/player.py), ou que
-    chaque langue a ses propres morceaux (several_voices). True : ce lecteur-là est utilisé."""
-    import xbmc
+    flux en morceaux quand vStream le veut (mêmes règles que son lecteur, resources/lib/player.py)."""
     if not item or not mime:
         return False
-    adaptive = adaptive or mime == VOICES
     mime = mime.partition(';')[0]
     item.setMimeType(mime)
     item.setContentLookup(False)
     base, _, options = url.partition('|')
     okru = '&ct=6&' in base                      # (ok.ru en DASH, sans extension dans l'adresse)
-    if not (mime == DASH or okru or adaptive and mime == HLS) \
-            or not xbmc.getCondVisibility('System.AddonIsEnabled(inputstream.adaptive)'):
+    if not (mime == DASH or okru or adaptive and mime == HLS) or not light_reader():
         return False
     if 'user-agent' not in options.lower():
         options = 'User-Agent=%s%s' % (AGENT, '&' + options if options else '')

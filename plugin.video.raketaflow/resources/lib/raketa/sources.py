@@ -41,6 +41,7 @@ class Prefs(object):
         self.debrid_first = debrid_first
         self.prefer_hdr = prefer_hdr               # TV HDR : HDR10 / Dolby Vision d'abord, à qualité égale
         self.prefer_surround = prefer_surround     # barre de son / ampli : 5.1 / Atmos d'abord
+        self.voice = ''                            # langue du son choisie à la main pour ce titre (voices.py)
         self.host_stats = {}                       # hébergeurs appris sur cette box (hoststats)
 
 

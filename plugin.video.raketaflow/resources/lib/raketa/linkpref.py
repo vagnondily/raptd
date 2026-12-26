@@ -74,9 +74,12 @@ def speaks(lang, voice):
     return lang in FRENCH if voice == 'fre' else lang != 'vf'
 
 
-def speaking_first(cands, voice):
+def speaking_first(cands, voice, torrent=False):
     """Les sources qui n'ont pas la langue choisie passent à la fin, sans changer l'ordre du reste."""
-    return sorted(cands, key=lambda c: speaks(c.get('lang'), voice) is False) if voice else list(cands)
+    if not voice:
+        return list(cands)
+    return sorted(cands, key=lambda c: (c.get('alive') == DEAD, bool(c.get('unsure')),
+                                        speaks(c.get('lang') or ('vo' if torrent else ''), voice) is False))
 
 
 def other_language(info, pref):
@@ -126,14 +129,14 @@ def same_kind_first(cands, pref, torrent=False):
     autres ensuite, chacune dans l'ordre reçu (qui suit déjà les règles de l'utilisateur)."""
     voice = (pref or {}).get('voice')
     if not cands or not pref or not pref.get('kind') or (pref['kind'] == 'torrent') != bool(torrent):
-        return speaking_first(cands or [], voice)
+        return speaking_first(cands or [], voice, torrent)
     # Un lien marqué mort n'est jamais remonté (site du même genre en panne : ses liens morts
     # passaient devant les vivants et usaient tous les essais). Un lien sous la qualité minimale
     # non plus : « même genre » ne passe jamais devant les règles de l'utilisateur.
     # « Français d'abord » : un épisode joué en version sous-titrée faute de mieux ne fait pas passer
     # la version sous-titrée du suivant devant la française (sauf si l'utilisateur l'a choisie).
     # La langue du son choisie à la main pour la série décide avant tout ça.
-    scored = [(c.get('alive') == DEAD, speaks(c.get('lang'), voice) is False if voice
+    scored = [(c.get('alive') == DEAD, speaks(c.get('lang') or ('vo' if torrent else ''), voice) is False if voice
                else bool(c.get('foreign')) and not pref.get('chosen'),
                bool(c.get('below_min')), -_score(c, pref, torrent), i, c)
               for i, c in enumerate(cands)]

@@ -192,8 +192,17 @@ COMMANDS['source'] = 'raketa:source'
 
 
 def command_for(key):
-    return COMMANDS.get(key, '')
+    return 'raketa:' + key if key.startswith('voice:') else COMMANDS.get(key, '')
 
+
+def offered(props, info):
+    """Toutes les langues de la vidéo, même si Kodi n'en a reçu qu'une (links.one_voice)."""
+    names, on = info.get('voices') or [], info.get('voice_on') or 0
+    if len(names) < 2 or on >= len(names):
+        return props
+    streams = [dict(name, index='voice:%d' % number) for number, name in enumerate(names)]
+    streams[on] = dict(props.get('currentaudiostream') or {}, **streams[on])
+    return dict(props, audiostreams=streams, currentaudiostream=streams[on])
 
 
 def set_audio(playerid, index):
@@ -207,11 +216,13 @@ def choose_audio(props, index):
     streams = props.get('audiostreams') or []
     stream = next((s for s in streams if str(s.get('index')) == str(index)), {})
     info = player._playing_info()
-    kept = voices.note(info, stream)
+    several = len(set(voices.code(s.get('language')) for s in streams)) > 1
+    kept = several and voices.note(info, stream)
     if str((props.get('currentaudiostream') or {}).get('index')) == str(index):
         return False
     set_audio(props.get('playerid', 1), index)
-    kodi.HOME.setProperty(voices.CHANGED, voices.code(stream.get('language')) or '?')
+    if info.get('play_url'):                     # (une chaîne, une autre extension : rien à en retenir)
+        kodi.HOME.setProperty(voices.CHANGED, voices.code(stream.get('language')) or '?')
     name = language_name(stream.get('language'), stream.get('name'))
     kodi.notify((T(33546) if kept and info.get('kind') == 'episode' else T(33547)).replace('%s', name), ms=4000)
     return True
@@ -249,6 +260,9 @@ def open_panel(focus='audio'):
         elif command == 'raketa:source':
             from . import player
             player.change_source(other_voice=True)
+        elif command.startswith('raketa:voice:'):
+            from . import player
+            player.change_voice(int(command[13:]))
         elif command == 'raketa:subauto':
             from . import subs
             subs.AUTO_SUBS.search(tell=True)

@@ -9,6 +9,7 @@ Kodi choisit lui-même la piste à l'ouverture, d'après son réglage « Langue 
 met la langue choisie juste avant d'ouvrir le titre (la bonne piste joue dès la première image, sans saut),
 puis remet le réglage de l'utilisateur. La première moitié n'a pas besoin de Kodi.
 """
+import re
 import time
 
 MAX_AGE = 180 * 24 * 3600         # s : une série reprise après quelques mois garde sa langue
@@ -28,6 +29,17 @@ def code(language):
     (Le lecteur de Kodi rend « fr\\0 » pour certains flux : elle s'affichait « Inconnue ».)"""
     found = (language or '').replace('\x00', '').strip().lower().replace('_', '-').partition('-')[0]
     return '' if found in UNKNOWN else _SAME.get(found, found)
+
+
+_SPOKEN = {'fre': ('french', 'français', 'francais', 'truefrench', 'vf', 'vff', 'vfq', 'vfi'),
+           'eng': ('english', 'anglais'), 'jpn': ('japanese', 'japonais'), 'spa': ('spanish', 'espagnol', 'español'),
+           'kor': ('korean', 'coréen'), 'ger': ('german', 'allemand'), 'ita': ('italian', 'italien')}
+
+
+def spoken(name):
+    """Langue d'une piste d'après son nom (« French », « VF »), quand le flux ne la dit pas autrement."""
+    words = re.split(r'[\W_]+', (name or '').lower())
+    return next((lang for lang, known in _SPOKEN.items() if set(words) & set(known)), '')
 
 
 def _name(stream):
@@ -119,6 +131,21 @@ def note(info, stream):
     return True
 
 
+def follow_link(info, lang):
+    """Lien choisi à la main : s'il n'a pas la langue retenue, elle ne l'est plus (VF : le français à la place)."""
+    from . import kodi, linkpref
+    before = choice(info).get('lang')
+    if linkpref.speaks(lang, before) is not False:
+        return
+    if before != FRENCH:
+        note(info, {'language': FRENCH})
+        return
+    try:
+        _box().pop(_key(info))
+    except Exception as error:
+        kodi.log('Langue du son : %s' % error)
+
+
 def _english(language):
     """« jpn » → « Japanese », le nom que le réglage de Kodi attend ('' : langue que Kodi ne connaît pas)."""
     import xbmc
@@ -147,6 +174,13 @@ def _set(value):
     return kodi.jsonrpc('Settings.SetSettingValue', {'setting': SETTING, 'value': value}) is not None
 
 
+def _write_down():
+    """Kodi écrit ses réglages (il ne le fait pas pour un réglage changé par une extension) : la langue d'un titre,
+    écrite à la fermeture de la vidéo, devenait celle de tout le reste au démarrage suivant."""
+    import xbmc
+    xbmc.executebuiltin('Skin.SetBool(raketa_saved)')
+
+
 def before_open(info):
     """Juste avant d'ouvrir une vidéo : Kodi prendra d'office la piste choisie pour ce titre."""
     from . import kodi
@@ -154,7 +188,7 @@ def before_open(info):
         wanted = choice(info).get('lang')
         name = _english(wanted) if wanted else ''
         if not name:
-            restore()
+            restore(at_start=not kodi.HOME.getProperty(FORCED))      # (Kodi coupé net pendant un autre titre)
             return
         now = _setting()
         if not now:
@@ -163,8 +197,9 @@ def before_open(info):
             if _base().get('forced') == name:        # gardée d'un arrêt brutal : elle sert encore cette fois
                 kodi.HOME.setProperty(FORCED, name)
             return
-        if not kodi.HOME.getProperty(FORCED):
-            _base().set('base', now)
+        noted = _base()
+        if not kodi.HOME.getProperty(FORCED) and not (noted.get('base') and noted.get('forced') == now):
+            noted.set('base', now)
         _base().set('forced', name)
         if _set(name):
             kodi.HOME.setProperty(FORCED, name)
@@ -188,8 +223,10 @@ def restore(at_start=False):
         base, now = box.get('base'), _setting() if box.get('base') else None
         if base and not now:
             return False                         # Kodi pas prêt : au prochain passage
-        if base and now == box.get('forced') and not _set(base):       # (changée entre-temps par l'utilisateur :
-            return False                                               # sa nouvelle langue reste)
+        if base and now == box.get('forced'):    # (changée entre-temps par l'utilisateur : la sienne reste)
+            if not _set(base):
+                return False
+            _write_down()
         for name in ('base', 'forced'):
             box.pop(name)
         kodi.HOME.clearProperty(FORCED)

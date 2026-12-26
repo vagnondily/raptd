@@ -2,6 +2,7 @@
 """2.25.2 : changer la langue d'une vidéo MULTI (une touche, sans recherche, retenue pour la série), avancer
 ensuite, et bouton « Passer l'intro » discret."""
 import os
+import re
 import sys
 import types
 import xml.etree.ElementTree as ET
@@ -113,7 +114,8 @@ def test_several_languages_open_with_the_light_reader(monkeypatch, installed):
     import xbmc
     monkeypatch.setattr(xbmc, 'getCondVisibility', lambda cond: installed, raising=False)
     item = _Item()
-    assert links.dress(item, 'https://a/m.m3u8|Referer=x', links.VOICES) is installed
+    assert not links.dress(item, 'https://a/m.m3u8|Referer=x', links.VOICES)       # vStream n'en veut pas : respecté
+    assert links.dress(item, 'https://a/m.m3u8|Referer=x', links.VOICES, True) is installed
     assert item.mime == links.HLS                                      # Kodi ne connaît pas « ;voices »
     assert item.props.get('inputstream') == ('inputstream.adaptive' if installed else None)
 
@@ -149,7 +151,8 @@ def test_a_refused_stream_is_retried_with_the_usual_reader(monkeypatch, box, slo
     monkeypatch.setattr(player.hoststats, 'note_plain', noted.append)
     monkeypatch.setattr(links, 'checked',
                         lambda url, *a, **k: asked.append(url) or (links.OK, url, links.VOICES))
-    monkeypatch.setattr(links, 'dress', lambda item, path, mime, wish=None: mime == links.VOICES)
+    monkeypatch.setattr(links, 'dress', lambda item, path, mime, wish=None: False)
+    monkeypatch.setattr(links, 'with_one_voice', lambda url, info, path: ('http://127.0.0.1:1/voices/x.m3u8', [], 0))
     monkeypatch.setattr(player.relay, 'through', lambda cand, path, mime: '')
     monkeypatch.setattr(player.relay, 'Probe', lambda *a: types.SimpleNamespace(wanted=False, refused=lambda *b: False, url=''))
     monkeypatch.setattr(kodi, 'setting_int', lambda key, default=0: default)
@@ -160,6 +163,7 @@ def test_a_refused_stream_is_retried_with_the_usual_reader(monkeypatch, box, slo
     result = player.play_candidates(None, [cand], {'title': 'T'})
     assert len(opened) == tries and bool(result) is not back and len(noted) == (1 if tries == 2 else 0)
     assert len(asked) <= 1                                       # le lien n'est pas redemandé
+    assert opened[-1] == ('https://a/m.m3u8' if tries == 2 or plain else 'http://127.0.0.1:1/voices/x.m3u8')
 
 
 def test_a_host_the_light_reader_cannot_play_is_remembered(box):
@@ -191,9 +195,9 @@ def test_the_next_episode_keeps_the_voice_first():
     cands = [{'path': 'vf', 'lang': 'vf', 'host': 'h'}, {'path': 'multi', 'lang': 'multi', 'host': 'x'},
              {'path': 'dead', 'lang': 'multi', 'alive': 'dead'}, {'path': 'sub', 'lang': 'vostfr', 'foreign': True}]
     paths = lambda pref, torrent=False: [c['path'] for c in linkpref.same_kind_first(cands, pref, torrent)]
-    assert paths({'voice': 'jpn'}) == ['multi', 'dead', 'sub', 'vf']
+    assert paths({'voice': 'jpn'}) == ['multi', 'sub', 'vf', 'dead']             # jamais un lien mort devant
     assert paths({'voice': 'jpn', 'kind': 'link', 'host': 'h', 'lang': 'vf'}) == ['multi', 'sub', 'vf', 'dead']
-    assert paths({'voice': 'fre', 'kind': 'torrent'})[-1] == 'sub'
+    assert paths({'voice': 'fre', 'kind': 'torrent'})[-2:] == ['sub', 'dead']
     assert paths({}) == [c['path'] for c in cands]
 
 
@@ -400,7 +404,12 @@ def test_the_old_language_shown_during_the_change_is_not_a_choice(watch, box):
     watch._voice(watch.session)
     watch.label = 'eng'                                                # changée depuis une fenêtre de Kodi
     watch._voice(watch.session)
-    assert voices.choice(EPISODE)['lang'] == 'eng' and watch.subs == ['jpn', 'eng']
+    # (du japonais à l'anglais, les sous-titres français ne changent pas : ceux réglés à la main restent)
+    assert voices.choice(EPISODE)['lang'] == 'eng' and watch.subs == ['jpn']
+    watch.clock[0] += 61
+    watch.label = 'fre'
+    watch._voice(watch.session)
+    assert watch.subs == ['jpn', 'fre']
 
 
 def test_a_change_is_not_a_slow_connection(watch, box):
@@ -492,9 +501,9 @@ def test_the_player_button_says_language():
 # --- « Autre langue… » : les autres liens, sans risque pour celui qui joue ----------------------------------
 
 @pytest.mark.parametrize('other, heading, rows, start', [
-    (True, 33544, ['VF', 'MULTI2'], 0), (False, 32316, ['32', 'MULTI', 'MULTI2', 'VF'], 1)])
+    (True, 33544, ['MULTI2', 'VF'], 0), (False, 32316, ['32', 'MULTI', 'MULTI2', 'VF'], 1)])
 def test_another_language_never_offers_to_throw_the_link_away(monkeypatch, box, other, heading, rows, start):
-    info = {'key': 'k', 'source': 'a', 'play_url': 'plugin://x'}
+    info = {'key': 'k', 'source': 'a', 'play_url': 'plugin://x', 'source_lang': 'multi'}
     ranked = [{'path': 'a', 'lang': 'multi', 'n': 'MULTI'}, {'path': 'b', 'lang': 'multi', 'n': 'MULTI2'},
               {'path': 'c', 'lang': 'vf', 'n': 'VF'}]
     asked = []
@@ -518,5 +527,252 @@ def test_another_language_without_another_link_says_so(monkeypatch, box):
     monkeypatch.setattr(player.kodi, 'notify', lambda text, **k: told.append(text))
     monkeypatch.setattr(player, 'T', lambda number: '%s' if number == 33322 else str(number))
     monkeypatch.setattr(player.xbmcgui, 'Dialog', lambda: 1 / 0, raising=False)
+    searched = []
+    monkeypatch.setattr(player, '_sources_behind',
+                        lambda work, work_info, info, voice='': searched.append(voice) or ([], []))
     player.change_source(other_voice=True)
-    assert told == ['33399']
+    assert told == ['33548'] and searched == ['und']              # cherchée ailleurs avant de le dire
+
+
+@pytest.mark.parametrize('playing, kept', [('vf', ['multi', 'vostfr']), ('vostfr', ['vf', '', 'multi']), ('multi', [
+    'vf', '', 'multi', 'vostfr'])])
+def test_links_with_the_same_sound_are_not_another_language(playing, kept):
+    options = [('x', 'bad', None)] + [(lang, 'link', {'path': lang or 'none', 'lang': lang}) for lang in (
+        'vf', '', 'multi', 'vostfr')] + [('here', 'link', {'path': 'here', 'lang': playing})]
+    assert [label for label, _, _ in player.other_voices(options, 'here', playing)] == kept
+
+
+def test_the_other_language_is_searched_when_the_list_has_none(monkeypatch, box):
+    vf, sub = {'path': 'b', 'lang': 'vf'}, {'path': 's', 'lang': 'vostfr'}
+    info = {'key': 'k', 'source': 'a', 'play_url': 'plugin://x', 'source_lang': 'vf'}
+    searched, played, forgotten = [], [], []
+    monkeypatch.setattr(player, '_playing_info', lambda: info)
+    monkeypatch.setattr(player, '_playing_context', lambda i: (None, {'key': 'k'}, 'a', [{'path': 'a', 'lang': 'vf'}, vf], []))
+    monkeypatch.setattr(player, '_position_now', lambda: 90)
+    monkeypatch.setattr(player, 'T', lambda number: play._Text(number))
+    monkeypatch.setattr(player, 'set_loading', lambda *a: None)
+    monkeypatch.setattr(player, 'source_choices', lambda links_, torrents_, current: [(c['path'], 'link', c) for c in links_])
+    monkeypatch.setattr(player, '_sources_behind',
+                        lambda work, work_info, info, voice='': searched.append(voice) or ([sub, vf], []))
+    monkeypatch.setattr(voices, 'follow_link', lambda info, lang: forgotten.append(lang))
+    monkeypatch.setattr(player.xbmcgui, 'Dialog', lambda: types.SimpleNamespace(select=lambda t, labels, preselect=0: 0),
+                        raising=False)
+    monkeypatch.setattr(player, 'play_candidates',
+                        lambda handle, cands, *a, **k: played.extend(c['path'] for c in cands) or True)
+    player.change_source(other_voice=True)
+    assert searched == ['und'] and forgotten == ['vostfr'] and played == ['s', 'b', 'a']
+
+
+def test_a_search_for_another_language_only_completes_the_kept_list(monkeypatch, tmp_path):
+    """La liste du titre était remplacée par celle des versions sous-titrées : il ne partait plus en français."""
+    from raketa import store
+    box_ = store.Cache(str(tmp_path))
+    monkeypatch.setattr(player, 'source_cache', lambda: box_)
+    monkeypatch.setattr(player, 'show_pref', lambda info: {})
+    monkeypatch.setattr(player, 'prefs_from_settings', lambda voice='': voice)
+    monkeypatch.setattr(player, 'T', lambda number: str(number))
+    monkeypatch.setattr(player, 'without_bad', lambda cands, key: list(cands))
+    monkeypatch.setattr(player, '_show_key_of_work', lambda work: '')
+    monkeypatch.setattr(player.crawler, 'find_sources', lambda work, ls, prefs, **k: (
+        [{'path': 's', 'lang': 'vostfr'}, {'path': 'v', 'lang': 'vf'}], [], 0))
+    work = types.SimpleNamespace(title='T')
+    player.find_ranked(work, 'k', check=False, fresh=True, voice='und')
+    assert box_.get('k', 60) is None                               # rien de gardé : rien à compléter
+    box_.put('k', {'ranked': [{'path': 'v', 'lang': 'vf'}, {'path': 'w', 'lang': 'vf'}], 'near': 'site'})
+    player.find_ranked(work, 'k', check=False, fresh=True, voice='und')
+    kept = box_.get('k', 60)
+    assert [c['path'] for c in kept['ranked']] == ['s', 'v', 'w'] and kept['near'] == 'site' and not kept.get('voice')
+
+
+# --- La liste réduite à une langue ------------------------------------------------------------------------
+
+TWO_SOUNDS = '''#EXTM3U
+#EXT-X-VERSION:4
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="lo",NAME="Français",LANGUAGE="fr",DEFAULT=YES,AUTOSELECT=YES,URI="lo/fr.m3u8"
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="lo",NAME="English",LANGUAGE="en",AUTOSELECT=YES,DEFAULT=NO,URI="lo/en.m3u8"
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="hi",NAME="Français",LANGUAGE="fr",DEFAULT=YES,URI="hi/fr.m3u8"
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="hi",NAME="English, AD",LANGUAGE="en",CHARACTERISTICS="public.accessibility.describes-video",URI="hi/ad.m3u8"
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="hi",NAME="English",LANGUAGE="en",URI="https://cdn/hi/en.m3u8?t=1"
+#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="s",NAME="Français",LANGUAGE="fr",URI="s/fr.m3u8"
+#EXT-X-STREAM-INF:BANDWIDTH=800000,AUDIO="lo",SUBTITLES="s"
+480/v.m3u8
+
+#EXT-X-STREAM-INF:BANDWIDTH=3400000,AUDIO="hi"
+/abs/v.m3u8?k=2
+'''
+
+
+@pytest.mark.parametrize('wish, usual, kept, on', [
+    ({'lang': 'eng', 'name': 'english'}, 'fre', ['https://h/a/lo/en.m3u8', 'https://cdn/hi/en.m3u8?t=1'], 1),
+    ({'lang': 'eng'}, 'fre', ['https://h/a/lo/en.m3u8', 'https://cdn/hi/en.m3u8?t=1'], 1),
+    ({}, 'fre', ['https://h/a/lo/fr.m3u8', 'https://h/a/hi/fr.m3u8'], 0),
+    ({'lang': 'jpn'}, '', ['https://h/a/lo/fr.m3u8', 'https://h/a/hi/fr.m3u8'], 0)])      # langue absente : celle d'office
+def test_the_list_keeps_a_single_language(wish, usual, kept, on):
+    text, names, chosen = links.one_voice(TWO_SOUNDS, 'https://h/a/master.m3u8?x=1', wish, usual)
+    audio = [line for line in text.splitlines() if 'TYPE=AUDIO' in line]
+    assert [re.search('URI="(.*?)"', line).group(1) for line in audio] == kept
+    assert all(line.count('DEFAULT=YES') == 1 and line.count('AUTOSELECT=YES') == 1 for line in audio)
+    assert 'https://h/a/480/v.m3u8' in text.splitlines() and 'https://h/abs/v.m3u8?k=2' in text.splitlines()
+    assert 'URI="https://h/a/s/fr.m3u8"' in text and not links.several_voices(text)
+    assert [n['name'] for n in names] == ['Français', 'English', 'English, AD'] and chosen == on
+
+
+def test_a_language_said_only_by_the_name_of_the_track():
+    text = TWO_SOUNDS.replace('LANGUAGE="fr",', '').replace('LANGUAGE="en",', '').replace('Français', 'VF')
+    _, names, on = links.one_voice(text, 'https://h/', {}, 'eng')
+    assert [n['language'] for n in names] == ['fre', 'eng', 'eng'] and on == 1
+
+
+@pytest.fixture
+def lent(monkeypatch, box):
+    """Le relais du service, pour de vrai, et une vidéo à plusieurs langues déjà regardée par look()."""
+    from raketa import relay
+    server = relay.Relay(lambda ident: '', lambda: (None, 0), lists=lambda: box.home.getProperty(relay.LIST))
+    box.home.setProperty(relay.PORT, str(server.start()))
+    monkeypatch.setattr(kodi, 'setting_bool', lambda key, default=False: default)
+    monkeypatch.setattr(voices, 'usual', lambda: 'fre')
+    monkeypatch.setattr(links, 'MASTERS', {'https://h/a/m.m3u8|Referer=x': TWO_SOUNDS})
+    yield box
+    server.stop()
+
+
+def test_kodi_reads_the_short_list_from_the_box(lent):
+    from raketa import relay
+    from urllib.request import ProxyHandler, build_opener
+    voices.note(EPISODE, EN)
+    given, names, on = links.with_one_voice('https://h/a/m.m3u8|Referer=x', EPISODE, 'plugin://src')
+    assert given.endswith('.m3u8|Referer=x') and on == 1 and relay.original(given) == 'https://h/a/m.m3u8'
+    assert not relay.fits(given)                                    # flux en morceaux : jamais testé comme un fichier
+    answer = build_opener(ProxyHandler({})).open(given.partition('|')[0], timeout=5)
+    body = answer.read().decode('utf-8')
+    assert 'en.m3u8' in body and 'lo/fr' not in body and answer.headers['Content-Type'] == links.HLS
+    with pytest.raises(Exception):                                  # une autre liste que celle prêtée
+        build_opener(ProxyHandler({})).open('http://127.0.0.1:%s/voices/abc.m3u8' % lent.home.getProperty(relay.PORT), timeout=5)
+    links.MASTERS.clear()
+    assert links.again('plugin://autre') is None
+    assert links.again('plugin://src') == ('https://h/a/m.m3u8|Referer=x', links.VOICES) and links.MASTERS
+
+
+def test_without_the_relay_the_list_is_read_whole(lent):
+    from raketa import relay
+    lent.home.clearProperty(relay.PORT)
+    assert links.with_one_voice('https://h/a/m.m3u8|Referer=x', EPISODE, 'p') is None
+
+
+def test_the_panel_shows_every_language_of_the_video():
+    names = [{'language': 'fre', 'name': 'Français'}, {'language': 'jpn', 'name': '日本語'}]
+    seen = tracks.offered({'playerid': 1, 'audiostreams': [FR], 'currentaudiostream': dict(FR, channels=6)},
+                          {'voices': names, 'voice_on': 0})
+    rows = tracks.audio_rows(seen, True)
+    assert [(r['index'], r['selected']) for r in rows] == [('voice:0', True), ('voice:1', False), ('source', False)]
+    assert '5.1' in rows[0]['label2'] and tracks.command_for('voice:1') == 'raketa:voice:1'
+    assert tracks.offered(PROPS, {}) is PROPS and tracks.offered(PROPS, {'voices': names[:1]}) is PROPS
+
+
+@pytest.mark.parametrize('number, language, wish', [(1, 'jpn', None), (2, '', {'lang': '', 'name': 'piste 3'}), (0, 'fre', None)])
+def test_another_language_reopens_the_same_link_at_the_same_place(monkeypatch, box, number, language, wish):
+    info = dict(EPISODE, source='plugin://src', source_lang='multi', title='T', voice_on=0, voices=[
+        {'language': 'fre', 'name': 'VF'}, {'language': 'jpn', 'name': 'VO'}, {'language': '', 'name': 'Piste 3'}])
+    played = []
+    monkeypatch.setattr(player, '_playing_info', lambda: dict(info))
+    monkeypatch.setattr(player, '_position_now', lambda: 754)
+    monkeypatch.setattr(player, 'T', lambda number_: play._Text(number_))
+    screens = []
+    monkeypatch.setattr(player, 'set_loading', lambda info_, text, simple=False: screens.append(simple))
+    monkeypatch.setattr(player, 'find_ranked', lambda *a, **k: 1 / 0)                      # aucune recherche
+    monkeypatch.setattr(player, 'source_cache', lambda: types.SimpleNamespace(
+        get=lambda key, age: {'ranked': [{'path': 'plugin://b', 'lang': 'vf'}, {'path': 'plugin://src', 'lang': 'multi'}]}))
+    monkeypatch.setattr(player, 'without_bad', lambda cands, key: list(cands))
+    monkeypatch.setattr(player, 'play_candidates', lambda handle, cands, work_info, start, stop_first=False, report=None:
+                        played.append(([(c['path'], c.get('again', False)) for c in cands], start, stop_first, work_info)) or True)
+    player.change_voice(number)
+    assert voices.choice(EPISODE).get('lang', '') == language and len(box.told) == 1
+    if not number:
+        assert not played                                            # elle joue déjà
+        return
+    cands, start, stop_first, work_info = played[0]
+    assert cands == [('plugin://src', True), ('plugin://src', False), ('plugin://b', False)] and start == 754 and stop_first
+    assert work_info.get('voice') == wish and screens == [True]      # l'écran ne parle pas de recherche
+
+
+# --- Relecture : la langue d'un titre ne déborde jamais sur le reste -----------------------------------------
+
+def test_kodi_writes_the_usual_language_down(monkeypatch, box):
+    """Kodi écrit ses réglages en quittant la vidéo, avec la langue du titre : elle restait pour toujours."""
+    import xbmc
+    done = []
+    monkeypatch.setattr(xbmc, 'executebuiltin', lambda command, *a: done.append((command, box.value)), raising=False)
+    voices.note(EPISODE, EN)
+    voices.before_open(EPISODE)
+    assert box.value == 'English' and voices.restore()
+    assert box.value == 'French' and done == [('Skin.SetBool(raketa_saved)', 'French')]
+
+
+@pytest.mark.parametrize('chosen', [None, EN])
+def test_a_title_opened_right_after_kodi_was_killed(box, chosen):
+    voices.note(EPISODE, JA)
+    voices.before_open(EPISODE)
+    assert box.value == 'Japanese'
+    box.home.props.clear()                                           # Kodi coupé net, puis rouvert
+    film = {'key': 'movie:tmdb9:'}
+    if chosen:
+        voices.note(film, chosen)
+    voices.before_open(film)
+    assert box.value == ('English' if chosen else 'French')
+    voices.restore()
+    assert box.value == 'French'
+
+
+def test_a_link_picked_by_hand_wins_over_the_kept_language(box):
+    voices.note(EPISODE, JA)
+    voices.follow_link(EPISODE, 'multi')
+    assert voices.choice(EPISODE)['lang'] == 'jpn'                    # il l'a : rien ne change
+    voices.follow_link(EPISODE, 'vf')
+    assert voices.choice(EPISODE)['lang'] == 'fre'
+    voices.follow_link(EPISODE, 'vostfr')
+    assert voices.choice(EPISODE) == {}
+
+
+def test_ok_on_the_only_track_records_nothing(box):
+    props = {'playerid': 1, 'audiostreams': [JA], 'currentaudiostream': JA}
+    assert not tracks.choose_audio(props, JA['index']) and voices.choice(EPISODE) == {}
+
+
+def test_a_channel_never_marks_the_next_title(monkeypatch, box):
+    monkeypatch.setattr(player, '_playing_info', lambda: {})
+    assert tracks.choose_audio(PROPS, 2) and not box.home.getProperty(voices.CHANGED)
+
+
+def test_downloads_follow_the_picked_language():
+    from raketa import downloads
+    ranked = [{'path': 'm', 'lang': 'multi', 'height': 1080}, {'path': 's', 'lang': 'vostfr', 'height': 720},
+              {'path': 'v', 'lang': 'vf', 'height': 720}]
+    first = lambda voice: downloads.order(ranked, 720, voice=voice)[0]['path']
+    assert first('jpn') == 'm' and first('') == first('fre') == 'v'
+
+
+def test_a_slow_original_link_may_become_a_subtitled_one(monkeypatch):
+    ranked = [{'path': 'now', 'lang': 'vo', 'height': 1080}, {'path': 'sub', 'lang': 'vostfr', 'height': 480}]
+    monkeypatch.setattr(player, 'source_cache', lambda: types.SimpleNamespace(get=lambda k, a: {'ranked': ranked}))
+    monkeypatch.setattr(player, 'without_bad', lambda cands, key: list(cands))
+    monkeypatch.setattr(player, 'T', lambda number: '%s')
+    monkeypatch.setattr(kodi, 'notify', lambda *a, **k: None)
+    monkeypatch.setattr(voices, 'choice', lambda info: {'lang': 'fre'})
+    monkeypatch.setattr(player.xbmc, 'Player', lambda: types.SimpleNamespace(getTime=lambda: 120.0), raising=False)
+    tried = []
+    monkeypatch.setattr(player, 'play_candidates', lambda handle, cands, info, position: tried.extend(cands) or True)
+    assert player.switch_quality({'key': 'k', 'source': 'now', 'source_lang': 'vo', 'title': 'F'}, 'down')
+    assert tried[0]['path'] == 'sub'
+
+
+def test_a_language_with_a_stray_zero_never_stops_the_subtitles(monkeypatch):
+    """Kodi refuse d'écrire « fr\\0 » dans son journal : la recherche de sous-titres s'arrêtait là."""
+    said = []
+
+    def write(text, level=0):
+        if '\x00' in text:
+            raise ValueError('embedded null character')
+        said.append(text)
+    monkeypatch.setattr(kodi.xbmc, 'log', write, raising=False)
+    kodi.log('Sous-titres : audio « %s »' % 'fr\x00')
+    assert said and said[0].endswith('« fr »')

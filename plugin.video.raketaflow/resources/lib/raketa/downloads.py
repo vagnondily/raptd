@@ -585,7 +585,7 @@ def free_space(path):
         return None
 
 
-def order(ranked, max_height, quality_first=False):
+def order(ranked, max_height, quality_first=False, voice=''):
     """Ordre des essais. La qualité choisie (fichier plus léger) départage les liens de même son ; elle ne fait passer
     ni une version sous-titrée devant la française, ni un titre non confirmé ou un lien mort devant un bon."""
     from . import linkcheck, sources
@@ -593,7 +593,7 @@ def order(ranked, max_height, quality_first=False):
 
     def sound(cand):
         lang = cand.get('lang') or 'vf'                 # (sans langue : site français, voir sources.is_foreign)
-        return '' if quality_first else 'fr' if lang in sources.FRENCH else lang
+        return '' if quality_first else 'fr' if lang in sources.FRENCH and voice in ('', 'fre') else lang
     for cand in ranked:
         if sound(cand) not in sounds:
             sounds.append(sound(cand))
@@ -1097,7 +1097,7 @@ class Worker(object):
 
     def download(self, job):
         import xbmc
-        from . import kodi, player, relay
+        from . import kodi, player, relay, voices
         from .kodi import T
         key, name = job['key'], safe_name(job)
         target = folder()
@@ -1137,7 +1137,8 @@ class Worker(object):
             return
         max_height = HEIGHTS.get(kodi.setting_int('dl_quality', 1), 720)
         # Sources sous la qualité choisie d'abord (fichier plus léger), les autres en secours.
-        allowed = order(ranked, max_height, kodi.setting_int('priority', 0) == 1)
+        allowed = order(ranked, max_height, kodi.setting_int('priority', 0) == 1,
+                        voices.choice(info).get('lang', ''))
         adopt_parts(target, safe_name(dict(job, tmdb='')), name)
 
         shown = {'at': time.time(), 'percent': percent(job)}

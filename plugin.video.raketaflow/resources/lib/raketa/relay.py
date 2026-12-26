@@ -685,8 +685,25 @@ class _Handler(BaseHTTPRequestHandler):
         except OSError:
             pass
 
+    def _list(self, with_body):
+        """Liste de lecture réduite à une langue (voir lend)."""
+        ident, _, text = self.server.relay.lists().partition('\n')
+        if not ident or not self.path.startswith('/voices/%s.' % ident):
+            self.send_error(404)
+            return
+        body = text.encode('utf-8')
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/vnd.apple.mpegurl')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Connection', 'close')
+        self.end_headers()
+        if with_body:
+            self.wfile.write(body)
+
     def _answer(self, with_body):
         self.close_connection = True
+        if self.path.startswith('/voices/'):
+            return self._list(with_body)
         source = self.server.relay.source(self.path)
         if source is None:
             if self.server.relay.closed:
@@ -748,8 +765,9 @@ class Relay(object):
     """Le petit serveur de la box. lookup(identifiant) -> adresse de la vidéo ; room() -> (fichier de
     la réserve ou None, nombre de blocs)."""
 
-    def __init__(self, lookup, room, log=lambda text: None, clock=time.time):
+    def __init__(self, lookup, room, log=lambda text: None, clock=time.time, lists=lambda: ''):
         self.lookup, self.room, self.log, self.clock = lookup, room, log, clock
+        self.lists = lists                       # -> « identifiant, texte » de la liste prêtée à Kodi
         self.refused = ('', 0.0)                 # (vidéo quittée à l'instant, jusqu'à quand)
         self.lock = threading.Lock()
         self.current = ('', None)                # une seule vidéo gardée à la fois
@@ -854,6 +872,7 @@ class Relay(object):
 
 PORT = 'raketa.relay.port'                       # porte du relais, donnée par le service
 LAST_PORT = 'raketa.relay.last'                  # la même, gardée quand le service redémarre (mise à jour)
+LIST = 'raketa.relay.list'                       # « identifiant, texte » de la dernière liste prêtée
 ADDRESS = 'raketa.relay.%s'                      # adresse d'une vidéo confiée au relais
 FILES = ('mp4', 'mkv', 'avi', 'm4v', 'webm', 'mov', 'ts', 'flv', 'wmv', 'mpg')
 # Adresses que vStream complète lui-même (hosters/lien_direct.py) : laissées telles quelles.
@@ -897,9 +916,23 @@ def wrap(url):
     return 'http://127.0.0.1:%s/raketa/%s/%s%s%s' % (port, ident, quote(name, safe=''), bar, options)
 
 
+def lend(url, text):
+    """Adresse où Kodi lira cette liste de lecture (text) à la place de celle de l'hébergeur (url) ; '' si le
+    relais n'est pas là. Seule la liste passe par la box : la vidéo vient toujours de l'hébergeur."""
+    from . import kodi
+    port = ready()
+    if not port:
+        return ''
+    base, bar, options = url.partition('|')
+    ident = hashlib.sha1(text.encode('utf-8')).hexdigest()[:20]
+    kodi.HOME.setProperty(ADDRESS % ident, base)
+    kodi.HOME.setProperty(LIST, ident + '\n' + text)
+    return 'http://127.0.0.1:%s/voices/%s.m3u8%s%s' % (port, ident, bar, options)
+
+
 def original(url):
     """Adresse de l'hébergeur derrière une adresse du relais ; toute autre adresse est rendue telle quelle."""
-    match = re.match(r'http://127\.0\.0\.1:\d+/raketa/(\w+)/', url or '')
+    match = re.match(r'http://127\.0\.0\.1:\d+/(?:raketa|voices)/(\w+)[/.]', url or '')
     if not match:
         return url
     from . import kodi
@@ -1056,7 +1089,8 @@ def _room():
 def start():
     """Service : ouvre le relais. None si la box ne le permet pas (Kodi lit alors comme avant)."""
     from . import kodi
-    relay = Relay(lambda ident: kodi.HOME.getProperty(ADDRESS % ident), _room, kodi.log)
+    relay = Relay(lambda ident: kodi.HOME.getProperty(ADDRESS % ident), _room, kodi.log,
+                  lists=lambda: kodi.HOME.getProperty(LIST))
     last = kodi.HOME.getProperty(LAST_PORT)
     port = str(relay.start(int(last) if last.isdigit() else 0))
     kodi.HOME.setProperty(LAST_PORT, port)

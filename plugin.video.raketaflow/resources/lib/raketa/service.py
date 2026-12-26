@@ -296,6 +296,7 @@ class Service(object):
         self.tv_channel = _current_channel() if xbmc.getCondVisibility('PVR.IsPlayingTV') else None
         if self.tv_channel:
             kodi.HOME.clearProperty(player.PLAYING_PROPERTY)     # la TV n'est jamais le film d'avant
+        kodi.HOME.clearProperty(voices.CHANGED)                  # langue changée dans la vidéo d'avant
         raw = kodi.HOME.getProperty(player.PLAYING_PROPERTY)
         front = threading.Thread(target=_bring_to_front, args=(bool(raw),))
         front.daemon = True
@@ -323,6 +324,7 @@ class Service(object):
         self._subtitles()
         self._leave_queue()
         if not self.session:
+            voices.restore()             # une chaîne juste après un titre : pas dans la langue de ce titre
             player.clear_next()
             return
         self._begin_session()
@@ -1003,8 +1005,13 @@ class Service(object):
         before, session.voice = session.voice, language if language != '?' else ''
         session.voice_checked, session.voice_until, session.busy_at = True, now + 60, now
         self.freeze.aim(session.position, now)
-        if before != session.voice:
-            self._subtitles(session.voice)   # son en version d'origine : sous-titres français, et l'inverse
+        from . import subs
+        wanted, said = subs.languages()[0], session.info.get('source_lang', '')
+        if before != session.voice and not (before and subs.audio_in(wanted, before, said)
+                                            == subs.audio_in(wanted, session.voice, said)):
+            # Son en version d'origine : sous-titres français, et l'inverse. (De l'anglais au japonais, rien ne
+            # change : les sous-titres réglés à la main restent.)
+            self._subtitles(session.voice)
 
     def _usual_voice(self):
         """Plus rien ne joue ni ne s'ouvre depuis quelques secondes : Kodi retrouve la langue du son de ses réglages."""
@@ -2086,7 +2093,7 @@ def _playing_address(video):
     RuntimeError : rien ne joue."""
     played = video.getPlayingFile()
     address = relay.original(played)
-    return address, address != played
+    return address, '/raketa/' in played and address != played      # (liste prêtée : la vidéo vient de l'hébergeur)
 
 
 def _spawn(work):

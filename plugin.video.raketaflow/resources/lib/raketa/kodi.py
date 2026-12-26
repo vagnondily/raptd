@@ -312,7 +312,7 @@ def playing_video():
 
 
 def log(message, level=xbmc.LOGINFO):
-    xbmc.log('[%s] %s' % (ADDON_ID, message), level)
+    xbmc.log(('[%s] %s' % (ADDON_ID, message)).replace('\x00', ''), level)      # (« fr\0 » : langue de certains flux)
 
 
 def setting(key, default=''):

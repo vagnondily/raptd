@@ -578,10 +578,12 @@ def _near(item, near):
 
 
 def _lang_place(item, prefs):
-    if prefs is None or not prefs.french_first:
+    if prefs is None or not (prefs.french_first or prefs.voice):
         return 0
     lang = textmatch.detect_lang((item.get('params') or {}).get('sLang', '')) \
         or textmatch.detect_lang(item.get('label', ''))
+    if not prefs.french_first:
+        return int(linkpref.speaks(lang, prefs.voice) is False)      # langue choisie : ses pages d'abord
     return sources.lang_rank({'lang': lang}, prefs)
 
 
@@ -827,6 +829,8 @@ def _explore_all(results, explorer, prefs, near, over, should_stop, progress, pa
         good = [c for c in ranked if usable(c) and c['path'] not in before]
         if prefs.french_first and len(good) < 3 * ENOUGH_GOOD:
             good = [c for c in good if not c['foreign']]      # 4 versions sous-titrées ne suffisent pas
+        if prefs.voice and len(good) < 3 * ENOUGH_GOOD:
+            good = [c for c in good if linkpref.speaks(c.get('lang'), prefs.voice) is not False]
         return len(good) >= ENOUGH_GOOD
 
     def worker(queue):
@@ -860,7 +864,8 @@ def _explore_all(results, explorer, prefs, near, over, should_stop, progress, pa
         good = sum(1 for c in ranked if usable(c))
         waited = clock() - begin
         # Rien en français pour l'instant : quelques secondes de plus pour le trouver.
-        patience = FOREIGN_WAIT if ranked and ranked[0]['foreign'] else 0
+        patience = FOREIGN_WAIT if ranked and (ranked[0]['foreign'] or linkpref.speaks(
+            ranked[0].get('lang'), prefs.voice) is False) else 0
         if awaited and waited < NEAR_WAIT and not any(
                 linkpref.same_site(c.get('site'), near) and not c['below_min']
                 and not linkpref.other_language(c, near) for c in ranked):

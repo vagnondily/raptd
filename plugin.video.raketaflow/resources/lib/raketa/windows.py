@@ -228,7 +228,7 @@ class TracksPanel(_Base):
     def onInit(self):
         from . import tracks
         self.tracks = tracks
-        self.props = tracks.state()
+        self.props = self.state()
         self.fill()
         # Une colonne vide (une seule piste audio, par exemple) ne peut pas prendre le focus :
         # on passe à la suivante, sinon la télécommande n'aurait plus rien à sélectionner.
@@ -246,12 +246,16 @@ class TracksPanel(_Base):
                 self.finish(None)
                 break
 
+    def state(self, playerid=None):
+        from . import player
+        self.info = player._playing_info()
+        return self.tracks.offered(self.tracks.state(playerid), self.info)
+
     def fill(self):
         # « Autre langue… » : seulement pour un titre lancé par Raketa Flow (il sait quoi chercher).
-        from . import player
-        rows = {4101: self.tracks.audio_rows(self.props, bool(player._playing_info().get('play_url'))), 4102: self.tracks.subtitle_rows(self.props),
-                4103: self.tracks.setting_rows(self.props)}
-        self.setProperty('has_audio', 'true' if self.props.get('audiostreams') else '')
+        rows = {4101: self.tracks.audio_rows(self.props, bool(self.info.get('play_url'))),
+                4102: self.tracks.subtitle_rows(self.props), 4103: self.tracks.setting_rows(self.props)}
+        self.setProperty('has_audio', 'true' if rows[4101] else '')
         self.setProperty('subs_state', self.tracks.subtitle_state(self.props))
         for control_id, entries in rows.items():
             control = self.getControl(control_id)
@@ -272,23 +276,23 @@ class TracksPanel(_Base):
 
     def refresh(self):
         xbmc.sleep(250)
-        self.props = self.tracks.state(self.props.get('playerid'))
+        self.props = self.state(self.props.get('playerid'))
         self.fill()
 
     def onClick(self, control_id):
-        if control_id not in (4101, 4102, 4103):
+        if control_id not in (4101, 4102, 4103) or self.closed:      # (OK appuyé deux fois : une seule compte)
             return
         item = self.getControl(control_id).getSelectedItem()
         if not item:
             return
         index = item.getProperty('index')
         playerid = self.props.get('playerid', 1)
-        if control_id == 4101 and index == 'source':
-            self.finish('source')
+        if control_id == 4101 and (index == 'source' or index.startswith('voice:')):
+            self.finish(index)
         elif control_id == 4101:
             # Un clic suffit : la langue change et la vidéo revient à l'écran.
-            self.tracks.choose_audio(self.props, index)
             self.finish(None)
+            self.tracks.choose_audio(self.props, index)
         elif control_id == 4102 and index == 'search':
             self.finish('subsearch')
         elif control_id == 4102 and index == 'auto':

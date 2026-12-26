@@ -3927,3 +3927,7 @@ msgstr ""
 msgctxt "#33547"
 msgid "Sound: %s"
 msgstr ""
+
+msgctxt "#33548"
+msgid "No other language found: the video keeps playing"
+msgstr ""

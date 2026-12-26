@@ -10,7 +10,7 @@
     <control type="group">
       <!-- Au doigt : plus grande, sans bouger de son coin. -->
       <animation effect="zoom" start="100" end="150" center="1824,868" time="0" condition="Skin.HasSetting(raketa_touch)">Conditional</animation>
-      <animation effect="fade" start="100" end="65" time="900" condition="!String.IsEmpty(Window.Property(quiet)) + !Skin.HasSetting(raketa_touch)">Conditional</animation>
+      <animation effect="fade" start="100" end="80" time="900" condition="!String.IsEmpty(Window.Property(quiet)) + !Skin.HasSetting(raketa_touch)">Conditional</animation>
       <control type="button" id="3101">
         <left>1574</left><top>812</top><width>250</width><height>56</height>
         <label>$INFO[Window.Property(label)]  ›</label>
