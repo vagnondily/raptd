@@ -391,10 +391,12 @@ def row_down(n):
 
     Kodi garde la position d'une rangée quand son contenu change : « Films » s'ouvrait au 5e titre,
     les premiers cachés à gauche. Jamais dans l'onfocus de la rangée : Kodi garde la réponse d'une
-    condition pendant toute une image, la rangée se redonnait la main sans fin et Kodi se figeait."""
+    condition pendant toute une image, la rangée se redonnait la main sans fin et Kodi se figeait.
+    C'est la rangée (le groupe) qui est cachée, pas sa liste : Control.IsVisible(liste) répond toujours oui,
+    et Bas partait dans une rangée cachée."""
     lid = list_id(n)
     stale = ('Control.IsVisible(%d) + !String.IsEqual(%s,%s) + Integer.IsGreater(Container(%d).CurrentItem,1)'
-             % (lid, prop('rowof.%d' % n), prop('section'), lid))
+             % (lid - 1, prop('rowof.%d' % n), prop('section'), lid))
     return ['        <ondown condition="%s">SetFocus(%d,0,absolute)</ondown>' % (stale, lid),
             '        <ondown condition="![%s]">%d</ondown>' % (stale, lid)]
 
@@ -725,7 +727,7 @@ def timers():
     flags = [('continue_on', 'Skin.HasSetting(raketa_has_continue)'),
              ('continue_off', '!Skin.HasSetting(raketa_has_continue)'),
              ('tv_on', 'PVR.HasTVChannels'), ('tv_off', '!PVR.HasTVChannels')]
-    for name in ('queue', 'downloads', 'newep', 'shows'):
+    for name in sorted(set(SPECIAL.values())):
         flags += [(name + '_on', '!String.IsEmpty(%s)' % prop(name + '.path')),
                   (name + '_off', 'String.IsEmpty(%s)' % prop(name + '.path'))]
     for name, cond in flags:

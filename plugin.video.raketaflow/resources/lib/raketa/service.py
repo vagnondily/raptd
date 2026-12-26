@@ -813,6 +813,7 @@ class Service(object):
         self.monitor.waitForAbort(1)
         if xbmc.getCondVisibility('Window.IsVisible(okdialog)'):
             xbmc.executebuiltin('Dialog.Close(okdialog,true)')     # « Échec de la lecture » de Kodi
+            self.monitor.waitForAbort(0.3)
         deadline = time.time() + RECONNECT_FOR
         tries = 0
         told = False                     # « Connexion perdue » : seulement si la box n'a plus internet
@@ -827,8 +828,9 @@ class Service(object):
                     kodi.log('Relance arrêtée avec Retour')
                     return
                 player.hold_remote()                     # (cette fenêtre se ferme seule après 30 s)
-                online = stall.online(hosts, should_stop=lambda: cancel.is_set() or self.monitor.abortRequested())
-                if self._other_launch():
+                online = stall.online(hosts, should_stop=lambda: cancel.is_set() or player.back_pressed()
+                                      or self.monitor.abortRequested())
+                if self._other_launch() or player.back_pressed():
                     continue                             # (cliqué pendant ce test, qui prend quelques secondes)
                 if not online:
                     if not told:

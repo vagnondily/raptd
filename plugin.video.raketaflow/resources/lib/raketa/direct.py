@@ -428,7 +428,7 @@ def _trakt_show_item(conf, info):
 
 
 _KEEP = ('id', 'title', 'name', 'poster_path', 'backdrop_path', 'overview', 'vote_average',
-         'release_date', 'first_air_date', 'genres')
+         'release_date', 'first_air_date', 'genres', 'original_language', 'origin_country')
 
 
 def details(conf, kind, tmdb):

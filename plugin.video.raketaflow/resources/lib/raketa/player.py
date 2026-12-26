@@ -3715,7 +3715,7 @@ def run_job(do, token):
         kodi.log('Relance abandonnée : un autre titre a été lancé')
         kodi.HOME.setProperty(JOB_RESULT % token, '2')
         return
-    if do == 'reconnect' and back_pressed():
+    if do == 'reconnect' and back_pressed() and kodi.HOME.getProperty('raketa.loading.title'):
         kodi.log('Relance abandonnée : Retour')       # (new_launch l'effaçait : la vidéo repartait)
         clear_loading()
         kodi.HOME.setProperty(JOB_RESULT % token, '2')
@@ -3835,9 +3835,7 @@ def switch_quality(info, direction):
     if position is None or not _still_playing(info):
         return False                              # (quittée pendant la question)
     kodi.log('Qualité adaptative (%s) : %s' % (direction, sources.describe(chosen)))
-    # L'écran de chargement d'abord : l'accueil ne se voit pas entre les deux vidéos, et Retour l'annule.
-    set_loading(work_info, T(32301))
-    return play_candidates(None, [chosen] + backups, work_info, position if position > 10 else 0, stop_first=True)
+    return play_candidates(None, [chosen] + backups, work_info, position if position > 10 else 0)
 
 
 def change_voice(number):

@@ -103,12 +103,11 @@ def test_a_video_just_left_does_not_come_back_in_a_lighter_quality(home, setting
     monkeypatch.setattr(kodi, 'notify', lambda *a, **k: told.append(a))
     monkeypatch.setattr(player, '_playing_info', lambda: playing)
     monkeypatch.setattr(player, '_position_now', lambda: position)
-    monkeypatch.setattr(player, 'set_loading', lambda *a, **k: None)
     told, tried = [], []
-    monkeypatch.setattr(player, 'play_candidates', lambda handle, cands, info, at, stop_first=False:
-                        tried.append((cands[0]['path'], at, stop_first)) or True)
+    monkeypatch.setattr(player, 'play_candidates', lambda handle, cands, info, at:
+                        tried.append((cands[0]['path'], at)) or True)
     done = player.switch_quality({'key': 'k', 'source': 'now', 'source_lang': 'vf', 'title': 'F'}, 'down')
-    assert done is starts and tried == ([('low', 1510, True)] if starts else []) and bool(told) is starts
+    assert done is starts and tried == ([('low', 1510)] if starts else []) and bool(told) is starts
 
 
 def test_the_quality_change_knows_which_launch_it_belongs_to(home, monkeypatch):                 # noqa: F811
@@ -234,7 +233,7 @@ def test_personal_rows_give_the_focus_back():
     """« À suivre », téléchargements… : la carte choisie sortait de l'écran, ou la télécommande restait
     dans la rangée disparue."""
     timers = dict((t.findtext('name'), t) for t in _xml('skin.raketaflow', '1080i', 'Timers.xml').iter('timer'))
-    for name in ('continue', 'tv', 'queue', 'downloads', 'newep', 'shows'):
+    for name in ('continue', 'tv', 'queue', 'downloads', 'newep', 'shows', 'because', 'saga', 'foryou'):
         gone = [a.text for a in timers['raketa_refocus_%s_off' % name].findall('onstart')]
         assert 'Action(Down)' in gone and 'SetFocus(5011)' in gone
         assert 'Action(Down)' not in [a.text for a in timers['raketa_refocus_%s_on' % name].findall('onstart')]

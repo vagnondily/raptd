@@ -40,7 +40,7 @@
     </control>
     <!-- Infos techniques (touche « O » ou menu). -->
     <control type="group">
-      <visible>!String.IsEmpty(Control.GetLabel(10)) + !Window.IsActive(playerprocessinfo)</visible>
+      <visible>Player.ShowCodec | Window.IsActive(playerprocessinfo)</visible>
       <control type="image">
         <left>60</left><top>60</top><width>1800</width><height>200</height>
         <texture border="16">rounded.png</texture><colordiffuse>shade</colordiffuse>
