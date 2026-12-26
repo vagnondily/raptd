@@ -3931,3 +3931,7 @@ msgstr ""
 msgctxt "#33548"
 msgid "No other language found: the video keeps playing"
 msgstr ""
+
+msgctxt "#33549"
+msgid "This link does not open: back to the video"
+msgstr ""

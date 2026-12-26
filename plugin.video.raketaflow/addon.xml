@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.25.1" provider-name="Raketa Flow">
+<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.25.2" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
     <!-- a4kSubtitles lu sans sa fenêtre (son API) : il a besoin de requests sur le chemin de Raketa Flow -->
@@ -22,7 +22,12 @@
     </menu>
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.25.1 :
+    <news>2.25.2 :
+• Vidéo MULTI : changer de langue garde la même vidéo au même endroit, sans nouvelle recherche, et avancer marche ensuite.
+• La langue choisie est retenue pour les épisodes suivants.
+• « Autre langue… » cherche un autre lien pendant que la vidéo continue.
+• « Passer l'intro » est une petite pastille discrète. Détail : docs/AUDIT-2.25.2.md.
+2.25.1 :
 • Fin ou arrêt d'une vidéo dont l'hébergeur ne répond plus : Kodi ne se fige plus (redémarre Kodi une fois).
 • Abonnement IPTV à une seule connexion : l'analyse ne perd plus de bonnes chaînes. Page Radio corrigée.
 • Torrents : relancer un titre marche aussi quand le site donnait un fichier .torrent ; Retour pendant la mise en mémoire.

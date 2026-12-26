@@ -89,7 +89,8 @@ def several_voices(text):
 def join(base, address):
     """Adresse complète d'une ligne de liste. (urljoin retire les « // » du chemin : une adresse qui en contient
     une autre, celle d'un relais par exemple, n'existait plus.)"""
-    if '//' not in urlsplit(base).path or not address or address[0] in '/?#' or urlsplit(address).scheme:
+    if not address or address[0] in '/?#' or urlsplit(address).scheme \
+            or '//' not in urlsplit(base).path and '//' not in re.split(r'[?#]', address, maxsplit=1)[0]:
         return urljoin(base, address)
     folder = re.split(r'[?#]', base, maxsplit=1)[0].rpartition('/')[0]
     root = len(urlsplit(base).scheme) + 3 + len(urlsplit(base).netloc)
@@ -124,7 +125,8 @@ def one_voice(text, base, wish=None, usual=''):
     wish = wish or {}
     exact = [s['index'] for s in streams if wish and (s['language'], voices._name(s))
              == (voices.code(wish.get('lang')), wish.get('name') or '')]
-    tries = exact + [voices.pick(streams, wish), voices.pick(streams, {'lang': usual})] \
+    marked = sorted(streams, key=lambda s: not s['first'])    # deux pistes françaises : celle que la vidéo met d'office
+    tries = exact + [voices.pick(marked, wish), voices.pick(marked, {'lang': usual})] \
         + [s['index'] for s in streams if s['first']] + [0]
     chosen = streams[next(n for n in tries if n is not None)]
     ident, kept = (chosen['language'], chosen['name'].lower()), {}
