@@ -29,6 +29,26 @@ QUICK_BUDGET = 3         # s : une source idéale (1re langue, bonne qualité, h
 _SUBTITLE = re.compile(r'\s*:\s*|\s+[-\u2013]\s+')      # « Titre : sous-titre », « Titre - sous-titre »
 
 
+# Marque ou saga écrite devant, que beaucoup de sites ne mettent pas : « Marvel's Daredevil », « Star Wars : Andor »,
+# « Star Wars, épisode VI : Le Retour du Jedi ». (« Visions », « Rebels », « Resistance » : trop courants seuls.)
+_BRAND = re.compile(r"^(?:Marvel['\u2019]s\s+|Star Wars\b[^:]*?(?:\s*:|\s[-\u2013])(?!\s*(?:Visions|Rebels|Resistance)\b)\s*)",
+                    re.I)
+
+
+def other_writings(title):
+    """Autres façons d'écrire ce titre chez les sites. vStream écarte lui-même un résultat qui n'a pas presque
+    tous les mots demandés, et ne compte pas ceux d'une seule lettre : « S.W.A.T. » et « 9-1-1 » n'y trouvent
+    presque rien, « SWAT » et « 911 » si."""
+    found = []
+    bare = _BRAND.sub('', title or '')
+    if bare != title and textmatch.title_words(bare):
+        found.append(bare)
+    letters = re.findall(r'[^\W_]+', title or '')
+    if len(letters) > 1 and all(len(letter) == 1 for letter in letters):
+        found.append(''.join(letters))
+    return found
+
+
 def short_title(title):
     """« Vaiana : La Légende du bout du monde » -> « Vaiana »."""
     return _SUBTITLE.split(title or '')[0].strip()
@@ -75,9 +95,9 @@ class Work(object):
         complet, puis sans son sous-titre (« Rogue One : A Star Wars Story » → « Rogue One »), car vStream
         écarte lui-même les résultats qui n'ont pas presque tous les mots demandés. (« The Walking Dead »
         trouvé pour « The Walking Dead : Daryl Dixon » est refusé ensuite : voir pick_results.)"""
-        titles = [self.title]
+        titles = [self.title] + other_writings(self.title)
         short = short_title(self.title)
-        if short != self.title and len(re.sub(r'[^A-Za-z]', '', textmatch.fold(short))) >= 4:
+        if short not in titles and len(re.sub(r'[^A-Za-z]', '', textmatch.fold(short))) >= 4:
             titles.append(short)
         return [(title, cat) for title in titles for cat in self.search_cats()]
 

@@ -15,12 +15,26 @@ _CURLY = re.compile(u'[\u2018\u2019\u02bc\xb4`\xb7\u2010-\u2015\u2026]')
 _POWERS = re.compile(u'([\xb2\xb3\xb9])')
 
 
+# Sigles : « S.W.A.T. », « E.T. » (en majuscules, et pas au milieu d'un nom écrit avec des points,
+# « Il.Y.A.Longtemps »), et le titre « 9-1-1 » : un site sur deux les écrit d'un seul tenant.
+_INITIALS = re.compile(r'(?<![\w.])[A-Z](?:\.[A-Z])+(?![^\W_])')
+_DIGITS = re.compile(r'(?<![\w-])(\d)-(\d)-(\d)(?![\w-])')
+_COUNTED = re.compile(r'(?:saisons?|seasons?|[e\xe9]pisodes?|\bs|\bep?)\W*$', re.I)
+
+
+def _one_word(match):
+    if _COUNTED.search(match.string[:match.start()]):
+        return match.group()              # « Saisons 1-2-3 »
+    return ''.join(match.groups())
+
+
 def fold(text):
     """Minuscules, sans accents, ponctuation remplacée par des espaces.
 
     L'apostrophe courbe (« L’Odyssée »), les tirets longs et « ³ » (« Alien³ ») deviennent des espaces ou
     des chiffres à part : retirés, ils collaient les mots et le bon titre n'était pas reconnu."""
-    text = _CURLY.sub(' ', strip_tags(text))
+    text = _INITIALS.sub(lambda match: match.group().replace('.', ''), strip_tags(text))
+    text = _CURLY.sub(' ', _DIGITS.sub(_one_word, text))
     text = _POWERS.sub(r' \1', text)
     for letter, plain in ((u'\u0153', 'oe'), (u'\u0152', 'oe'), (u'\xe6', 'ae'), (u'\xc6', 'ae')):
         text = text.replace(letter, plain)

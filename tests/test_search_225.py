@@ -12,6 +12,7 @@ import pytest
 sys.path.insert(0, os.path.dirname(__file__))
 from test_french_and_rows_222 import home, settings  # noqa: E402,F401
 
+from raketa import textmatch  # noqa: E402
 from raketa import (crawler, debrid, direct, downloads, hoststats, kodi, links, player, relay, sources,  # noqa: E402
                     store, sync, torrents, vstream)
 
@@ -630,3 +631,42 @@ def test_the_new_texts_are_in_both_languages():
         with open(os.path.join(folder, 'resource.language.' + language, 'strings.po'), encoding='utf-8') as handle:
             text = handle.read()
         assert '"#33514"' in text and '"#33515"' in text
+
+
+@pytest.mark.parametrize('title, label', [
+    ('9-1-1', '911 - Saison 1'), ('9-1-1', '9-1-1 - Saison 1'), ('9-1-1 : Lone Star', '911 Lone Star - Saison 1'),
+    ('S.W.A.T.', 'SWAT - Saison 1'), ('SWAT', 'S.W.A.T. - Saison 1'),
+    ("Marvel's Agents of S.H.I.E.L.D.", 'Marvel Agents of SHIELD - Saison 1')])
+def test_initials_written_in_one_word(title, label):
+    assert textmatch.title_similarity(title, label, numbers=True) >= crawler.MIN_SIMILARITY
+
+
+@pytest.mark.parametrize('name, flat', [
+    ('S.W.A.T.S01E02.FRENCH.720p', 'swat s01e02 french 720p'), ('Il.Y.A.Longtemps.2008', 'il y a longtemps 2008'),
+    ('Dark.S01E01.AAC.2.0.H.264', 'dark s01e01 aac 2 0 h 264'), ('Saison 1-2-3', 'saison 1 2 3'),
+    ("E.T., l'extra-terrestre", 'et l extra terrestre'), ('1-2-3-4', '1 2 3 4')])
+def test_only_initials_are_joined(name, flat):
+    assert textmatch.fold(name) == flat
+
+
+@pytest.mark.parametrize('title, asked', [
+    ("Marvel's Daredevil", ["Marvel's Daredevil", 'Daredevil']), ('Star Wars : Andor', ['Star Wars : Andor', 'Andor', 'Star Wars']),
+    ('Star Wars, épisode VI - Le Retour du Jedi', ['Star Wars, épisode VI - Le Retour du Jedi', 'Le Retour du Jedi',
+                                                   'Star Wars, épisode VI']),
+    ('Star Wars : Visions', ['Star Wars : Visions', 'Star Wars']), ('S.W.A.T.', ['S.W.A.T.', 'SWAT']),
+    ('9-1-1', ['9-1-1', '911']), ('9-1-1 : Lone Star', ['9-1-1 : Lone Star']), ('Star Wars', ['Star Wars']),
+    ('Joker', ['Joker']), ('X', ['X']), ('Les 100', ['Les 100'])])
+def test_other_writings_are_asked_when_the_title_finds_nothing(title, asked):
+    work = crawler.Work('episode', title, season=1, episode=1)
+    assert [text for text, cat in work.searches() if cat == vstream.CAT_SERIES] == asked
+
+
+@pytest.mark.parametrize('title, label, kept', [
+    ("Marvel's The Punisher", 'The Punisher - Saison 1', True), ('Star Wars : Andor', 'Andor - Saison 1', True),
+    ('S.W.A.T.', 'SWAT - Saison 1', True), ('9-1-1', '911 Lone Star - Saison 1', False),
+    ('Star Wars : Andor', 'Star Wars : The Clone Wars - Saison 1', False)])
+def test_what_they_find_is_judged_as_usual(title, label, kept):
+    work = crawler.Work('episode', title, season=1, episode=1)
+    work.about = lambda: {'titles': [title], 'parts': ['Saison 1'], 'saga': [], 'older': []}
+    item = {'label': label, 'folder': True, 'path': 'p', 'params': {'sourceName': 'x'}}
+    assert bool(crawler.pick_results(work, [item])) is kept
