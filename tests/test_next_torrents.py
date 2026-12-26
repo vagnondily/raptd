@@ -254,7 +254,7 @@ def test_change_source_searches_while_the_video_plays(monkeypatch):
     chosen = []
 
     class _Dialog(object):
-        def select(self, heading, labels):
+        def select(self, heading, labels, preselect=0):
             chosen.append(labels)
             return -1                                # Retour : rien ne change
     monkeypatch.setattr(player.xbmcgui, 'Dialog', _Dialog)

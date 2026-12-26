@@ -487,3 +487,36 @@ def test_the_player_button_says_language():
     texts = dict((line.split('\t')[0], line.rstrip('\n').split('\t')[1:]) for line in
                  open(os.path.join(ROOT, 'tools', 'i18n', 'skin.tsv'), encoding='utf-8') if '\t' in line)
     assert texts['31071'] == ['Language', 'Langue']
+
+
+# --- « Autre langue… » : les autres liens, sans risque pour celui qui joue ----------------------------------
+
+@pytest.mark.parametrize('other, heading, rows, start', [
+    (True, 33544, ['VF', 'MULTI2'], 0), (False, 32316, ['32', 'MULTI', 'MULTI2', 'VF'], 1)])
+def test_another_language_never_offers_to_throw_the_link_away(monkeypatch, box, other, heading, rows, start):
+    info = {'key': 'k', 'source': 'a', 'play_url': 'plugin://x'}
+    ranked = [{'path': 'a', 'lang': 'multi', 'n': 'MULTI'}, {'path': 'b', 'lang': 'multi', 'n': 'MULTI2'},
+              {'path': 'c', 'lang': 'vf', 'n': 'VF'}]
+    asked = []
+    monkeypatch.setattr(player, '_playing_info', lambda: info)
+    monkeypatch.setattr(player, '_playing_context', lambda i: (None, {}, 'a', ranked, []))
+    monkeypatch.setattr(player, '_position_now', lambda: 90)
+    monkeypatch.setattr(player, 'T', lambda number: number)
+    monkeypatch.setattr(player, 'source_choices', lambda links_, torrents_, current: [('32', 'bad', None)] + [
+        ((u'\u25b6 ' if c['path'] == current else '') + c['n'], 'link', c) for c in links_])
+    monkeypatch.setattr(player.xbmcgui, 'Dialog', lambda: types.SimpleNamespace(
+        select=lambda title, labels, preselect=0: asked.append(
+            (title, [t.replace(u'\u25b6 ', '') for t in labels], preselect)) or -1), raising=False)
+    player.change_source(other_voice=other)
+    assert asked == [(heading, rows, start)]
+
+
+def test_another_language_without_another_link_says_so(monkeypatch, box):
+    told = []
+    monkeypatch.setattr(player, '_playing_info', lambda: {'key': 'k', 'source': 'a', 'play_url': 'plugin://x'})
+    monkeypatch.setattr(player, '_playing_context', lambda i: (None, {}, 'a', [{'path': 'a', 'lang': 'vf'}], []))
+    monkeypatch.setattr(player.kodi, 'notify', lambda text, **k: told.append(text))
+    monkeypatch.setattr(player, 'T', lambda number: '%s' if number == 33322 else str(number))
+    monkeypatch.setattr(player.xbmcgui, 'Dialog', lambda: 1 / 0, raising=False)
+    player.change_source(other_voice=True)
+    assert told == ['33399']

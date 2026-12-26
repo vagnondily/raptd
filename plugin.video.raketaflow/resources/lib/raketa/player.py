@@ -3806,10 +3806,10 @@ def _position_now():
         return None
 
 
-def change_source():
+def change_source(other_voice=False):
     """« Changer de source » pendant la lecture : la source en cours marquée, les autres liens et
     les torrents trouvés, et « Mauvaise source » pour l'écarter de ce titre et passer à la suivante.
-    La nouvelle source reprend au même endroit."""
+    La nouvelle source reprend au même endroit. other_voice : « Autre langue… » du panneau du son."""
     info = _playing_info()
     if not info.get('play_url'):
         return
@@ -3825,12 +3825,17 @@ def change_source():
             kodi.notify(T(33399), ms=5000)
             return
     options = source_choices(ranked[:40], torrent_list, current)
+    if other_voice:
+        options = other_voices(options, current)
     if not [o for o in options if o[1] != 'bad']:
         kodi.notify(T(33399), ms=5000)
         return
     # Image figée : la vidéo peut s'arrêter pendant que la liste est ouverte (et repartir du début).
     before = _position_now()
-    choice = xbmcgui.Dialog().select(T(32316), [label for label, _, _ in options])
+    # (OK appuyé une fois de trop : la source en cours, qui ne change rien, plutôt que « Mauvaise source ».)
+    first = [n for n, (label, kind, _) in enumerate(options) if kind != 'bad' and label.startswith(u'▶')]
+    choice = xbmcgui.Dialog().select(T(33544) if other_voice else T(32316), [label for label, _, _ in options],
+                                     preselect=first[0] if first else len([o for o in options if o[1] == 'bad']))
     if choice < 0:
         return
     _, kind, chosen = options[choice]
@@ -3977,6 +3982,16 @@ def report_bad(work_info, info, current, ranked, torrent_list, position):
         return True
     kodi.notify(T(33399), ms=5000)          # (aucune recherche vStream ne s'ouvre ici)
     return False
+
+
+def other_voices(options, current):
+    """Les lignes de source_choices() pour qui veut une langue absente de la vidéo : ni la source en cours, ni
+    « Mauvaise source » (elle est bonne), et d'abord les liens d'une autre version."""
+    def ident(kind, source):
+        return source.get('path') if kind == 'link' else source_id(source)
+    playing = [source.get('lang') for _, kind, source in options if kind != 'bad' and ident(kind, source) == current]
+    rest = [option for option in options if option[1] != 'bad' and ident(option[1], option[2]) != current]
+    return sorted(rest, key=lambda option: option[2].get('lang') == playing[0]) if playing else rest
 
 
 def source_choices(ranked, torrent_list, current):

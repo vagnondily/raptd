@@ -248,7 +248,7 @@ def open_panel(focus='audio'):
             audiosync.calibrate(test=False)
         elif command == 'raketa:source':
             from . import player
-            player.change_source()
+            player.change_source(other_voice=True)
         elif command == 'raketa:subauto':
             from . import subs
             subs.AUTO_SUBS.search(tell=True)
