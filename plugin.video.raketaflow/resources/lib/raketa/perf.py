@@ -518,7 +518,8 @@ def clean_storage():
     freed = _remove_old_files(xbmcvfs.translatePath('special://home/addons/packages/'), PACKAGE_AGE,
                               ('.zip',))
     freed += _remove_old_files(xbmcvfs.translatePath('special://temp/archive_cache/'), PACKAGE_AGE)
-    from . import listing, recover
+    from . import downloads, listing, recover
+    freed += downloads.clean_orphans()                 # morceaux de films dont plus personne ne veut
     cache = os.path.dirname(kodi.profile_path('cache', 'x'))
     freed += _remove_old_files(cache, listing.STALE_MAX, ('.json',))
     # Fiches TMDB, distributions, filmographies : relues à la demande, elles s'accumulaient sans fin.

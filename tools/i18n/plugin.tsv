@@ -98,6 +98,7 @@
 32322	Searching for “%s”…	Recherche de « %s »…
 32323	Checking sites: %d/%d	Analyse des sites : %d/%d
 32324	Starting the link that worked last time…	Lancement du lien qui a marché la dernière fois…
+32325	Searching %s	Recherche sur %s
 32330	Intro skipped	Intro passée
 32331	Recap skipped	Récap passé
 32332	Skip intro	Passer l’intro
@@ -136,6 +137,24 @@
 32367	Cache cleared (%d items).	Mémoire vidée (%d éléments).
 32368	Go back to Kodi’s original look (Estuary)?	Revenir à l’apparence d’origine de Kodi (Estuary) ?
 32369	Playback buffer applied.	Mémoire de lecture appliquée.
+32370	Searching for « %s »…	Recherche de « %s »…
+32371	Nothing found for « %s » in the catalogue: try the sites below	Rien trouvé pour « %s » dans le catalogue : essaie les sites ci-dessous
+32372	Results for « %s »	Résultats pour « %s »
+32374	Movie sites: %s	Sites de films : %s
+32375	Show sites: %s	Sites de séries : %s
+32376	Anime sites: %s	Sites d'animés : %s
+32377	Movies (%d)	Films (%d)
+32378	TV shows (%d)	Séries (%d)
+32379	Anime and animation (%d)	Animés et animation (%d)
+32380	Sagas (%d)	Sagas (%d)
+32381	TV channels (%d)	Chaînes TV (%d)
+32382	Search the vStream sites	Chercher sur les sites vStream
+32385	The %s saga	La saga %s
+32386	Movies, shows and anime	Films, séries et animés
+32387	Live	Direct
+32388	Replay	Replay
+32389	My videos	Mes vidéos
+32390	Next in the saga: %s	La suite de la saga : %s
 32400	Row title	Titre de la rangée
 32401	Tile style	Style des tuiles
 32402	Posters (films, series)	Affiches (films, séries)
@@ -149,6 +168,52 @@
 32410	Remove	Retirer
 32411	Add to Raketa home	Ajouter à l’accueil Raketa
 32412	Install: %s	Installer : %s
+32420	Up next (%d)	À suivre (%d)
+32421	My list	Ma liste
+32422	Add to which list?	Ajouter à quelle liste ?
+32423	New list…	Nouvelle liste…
+32424	List name	Nom de la liste
+32425	%d lists at most: delete one first	%d listes au plus : supprimes-en une d'abord
+32426	« %s » added to « %s »	« %s » ajouté à « %s »
+32427	« %s » is already in « %s »	« %s » est déjà dans « %s »
+32428	Nothing to play here	Rien à lire ici
+32429	« %s » will play next (%d in Up next)	« %s » sera lu ensuite (%d dans À suivre)
+32430	Rename	Renommer
+32431	Empty the list	Vider la liste
+32432	Delete the list	Supprimer la liste
+32433	This name is already used	Ce nom est déjà pris
+32434	Remove every title from « %s »?	Retirer tous les titres de « %s » ?
+32435	Delete the list « %s »?	Supprimer la liste « %s » ?
+32436	Add to Up next	Mettre dans À suivre
+32437	Add to a list…	Ajouter à une liste…
+32438	Move to the top	Mettre en premier
+32439	Remove from this list	Retirer de cette liste
+32440	▶ Play all	▶ Tout lire
+32441	New list	Nouvelle liste
+32442	Manage « %s »	Gérer « %s »
+32443	List « %s » created: add titles with the menu button on a poster	Liste « %s » créée : ajoute des titres avec la touche menu sur une affiche
+32444	Searching in the background: %s	Recherche en arrière-plan : %s
+32445	%s is ready	%s est prêt
+32446	%s will play after the current video	%s sera lu après la vidéo en cours
+32447	No source found for %s	Aucune source trouvée pour %s
+32448	Still searching: %s	Recherche en cours : %s
+32449	Play after « %s »	Lire après « %s »
+32450	Play now (stop that search)	Lire maintenant (arrêter cette recherche)
+32451	Back during the link search	Retour pendant la recherche des liens
+32452	Keep searching in the background	Continuer la recherche en arrière-plan
+32453	Cancel the search	Annuler la recherche
+32454	Up next: %s	À suivre : %s
+32455	Up next	À suivre
+32456	First channels ready: %d (the scan goes on)	Premières chaînes prêtes : %d (l'analyse continue)
+32457	A channel scan is already running	Une analyse des chaînes est déjà en cours
+32458	Channels tested at most (800 at most in saving mode, favourite countries first)	Chaînes testées au maximum (800 au plus en mode économe, pays favoris d’abord)
+32459	★ Favourites	★ Favoris
+32460	Added to TV favourites: %s	Ajoutée aux favoris TV : %s
+32461	Removed from TV favourites: %s	Retirée des favoris TV : %s
+32462	TV favourite (add / remove)	Favori TV (ajouter / retirer)
+32463	TV channels	Chaînes TV
+32464	No source for “%s” right now	Aucune source pour « %s » pour l’instant
+32465	Search again	Relancer la recherche
 32500	Welcome to Raketa Flow	Bienvenue dans Raketa Flow
 32501	The assistant installs and sets up everything you need: the vStream catalogue, live TV and its guide, subtitles, and if you wish YouTube, Catch-up TV & More, Trakt, Elementum + Burst and TMDb Helper.[CR]It takes a few minutes. Shall we start?	L’assistant installe et règle tout ce qu’il faut : le catalogue vStream, la TV et son guide, les sous-titres et, si tu le veux, YouTube, Catch-up TV & More, Trakt, Elementum + Burst et TMDb Helper.[CR]Ça prend quelques minutes. On commence ?
 32502	Let’s go	C’est parti
@@ -441,70 +506,6 @@
 32985	Later	Plus tard
 32986	Quit Kodi	Quitter Kodi
 32987	Check for an update of Raketa Flow	Rechercher une mise à jour de Raketa Flow
-32370	Searching for « %s »…	Recherche de « %s »…
-32371	Nothing found for « %s » in the catalogue: try the sites below	Rien trouvé pour « %s » dans le catalogue : essaie les sites ci-dessous
-32372	Results for « %s »	Résultats pour « %s »
-32374	Movie sites: %s	Sites de films : %s
-32375	Show sites: %s	Sites de séries : %s
-32376	Anime sites: %s	Sites d'animés : %s
-32377	Movies (%d)	Films (%d)
-32378	TV shows (%d)	Séries (%d)
-32379	Anime and animation (%d)	Animés et animation (%d)
-32380	Sagas (%d)	Sagas (%d)
-32381	TV channels (%d)	Chaînes TV (%d)
-32382	Search the vStream sites	Chercher sur les sites vStream
-32385	The %s saga	La saga %s
-32386	Movies, shows and anime	Films, séries et animés
-32387	Live	Direct
-32388	Replay	Replay
-32389	My videos	Mes vidéos
-32390	Next in the saga: %s	La suite de la saga : %s
-32420	Up next (%d)	À suivre (%d)
-32421	My list	Ma liste
-32422	Add to which list?	Ajouter à quelle liste ?
-32423	New list…	Nouvelle liste…
-32424	List name	Nom de la liste
-32425	%d lists at most: delete one first	%d listes au plus : supprimes-en une d'abord
-32426	« %s » added to « %s »	« %s » ajouté à « %s »
-32427	« %s » is already in « %s »	« %s » est déjà dans « %s »
-32428	Nothing to play here	Rien à lire ici
-32429	« %s » will play next (%d in Up next)	« %s » sera lu ensuite (%d dans À suivre)
-32430	Rename	Renommer
-32431	Empty the list	Vider la liste
-32432	Delete the list	Supprimer la liste
-32433	This name is already used	Ce nom est déjà pris
-32434	Remove every title from « %s »?	Retirer tous les titres de « %s » ?
-32435	Delete the list « %s »?	Supprimer la liste « %s » ?
-32436	Add to Up next	Mettre dans À suivre
-32437	Add to a list…	Ajouter à une liste…
-32438	Move to the top	Mettre en premier
-32439	Remove from this list	Retirer de cette liste
-32440	▶ Play all	▶ Tout lire
-32441	New list	Nouvelle liste
-32442	Manage « %s »	Gérer « %s »
-32443	List « %s » created: add titles with the menu button on a poster	Liste « %s » créée : ajoute des titres avec la touche menu sur une affiche
-32444	Searching in the background: %s	Recherche en arrière-plan : %s
-32445	%s is ready	%s est prêt
-32446	%s will play after the current video	%s sera lu après la vidéo en cours
-32447	No source found for %s	Aucune source trouvée pour %s
-32448	Still searching: %s	Recherche en cours : %s
-32449	Play after « %s »	Lire après « %s »
-32450	Play now (stop that search)	Lire maintenant (arrêter cette recherche)
-32451	Back during the link search	Retour pendant la recherche des liens
-32452	Keep searching in the background	Continuer la recherche en arrière-plan
-32453	Cancel the search	Annuler la recherche
-32454	Up next: %s	À suivre : %s
-32455	Up next	À suivre
-32456	First channels ready: %d (the scan goes on)	Premières chaînes prêtes : %d (l'analyse continue)
-32457	A channel scan is already running	Une analyse des chaînes est déjà en cours
-32458	Channels tested at most (800 at most in saving mode, favourite countries first)	Chaînes testées au maximum (800 au plus en mode économe, pays favoris d’abord)
-32459	★ Favourites	★ Favoris
-32460	Added to TV favourites: %s	Ajoutée aux favoris TV : %s
-32461	Removed from TV favourites: %s	Retirée des favoris TV : %s
-32462	TV favourite (add / remove)	Favori TV (ajouter / retirer)
-32463	TV channels	Chaînes TV
-32464	No source for “%s” right now	Aucune source pour « %s » pour l’instant
-32465	Search again	Relancer la recherche
 33000	Finding the best source…	Recherche de la meilleure source…
 33002	Resume from 1:12:05	Reprendre à 1:12:05
 33003	Start from the beginning	Reprendre depuis le début
@@ -631,7 +632,6 @@
 33156	Sound sync kept: %s	Calage du son gardé : %s
 33157	The test video could not start	La vidéo de test n’a pas pu démarrer
 33158	Recommended sound settings applied	Réglages du son conseillés appliqués
-32325	Searching %s	Recherche sur %s
 33159	Channel scan running in the background: you can keep using Kodi. Live TV updates itself.	Analyse des chaînes lancée en arrière-plan : tu peux utiliser Kodi. La TV se met à jour toute seule.
 33160	Resuming the channel scan (%d already tested)	Reprise de l’analyse des chaînes (%d déjà testées)
 33161	Connection lost: the scan resumes when it is back	Connexion perdue : l’analyse reprend dès son retour
@@ -670,8 +670,8 @@
 33199	Live TV now has %d channels.	La TV a maintenant %d chaînes.
 33200	Tick at least one country.	Coche au moins un pays.
 33201	No channel found for “%s”.	Aucune chaîne trouvée pour « %s ».
-33212	Off	Désactivée
 33210	Touch mode on: navigation bar on the left, tap a poster to play it. You can change it in Settings.	Mode tactile activé : barre de navigation à gauche, touchez une affiche pour la lancer. Modifiable dans Réglages.
+33212	Off	Désactivée
 33213	Trailer while the links are searched	Bande-annonce pendant la recherche des liens
 33214	With sound	Avec le son
 33215	Muted	Sans le son
@@ -952,10 +952,10 @@
 33510	My Trakt account's lists	Listes de mon compte Trakt
 33511	Lists I liked on Trakt	Listes que j’ai aimées sur Trakt
 33512	%d titles	%d titres
+33513	Elementum is still downloading its program (about 45 MB). Raketa Flow will check again by itself, or press this button later.	Elementum télécharge encore son programme (environ 45 Mo). Raketa Flow vérifiera à nouveau tout seul, ou rappuie sur ce bouton plus tard.
 33520	%s is not live right now	%s n’est pas en direct en ce moment
 33521	%s: YouTube did not send the live stream. Try again in a moment	%s : YouTube n’a pas donné le direct. Réessaie dans un instant
 33522	This channel	Cette chaîne
-33513	Elementum is still downloading its program (about 45 MB). Raketa Flow will check again by itself, or press this button later.	Elementum télécharge encore son programme (environ 45 Mo). Raketa Flow vérifiera à nouveau tout seul, ou rappuie sur ce bouton plus tard.
 33526	My Trakt lists: movies	Mes listes Trakt : films
 33527	My Trakt lists: series	Mes listes Trakt : séries
 33528	Trakt lists I liked: movies	Listes Trakt aimées : films
@@ -968,3 +968,5 @@
 33535	subscription ended	abonnement fini
 33536	Season %d	Saison %d
 33537	No space left on this box: your searches and resume points are no longer saved	Plus de place sur la box : tes recherches et tes reprises ne sont plus gardées
+33542	its sound is in a separate file and cannot be saved	son dans un fichier à part, impossible à enregistrer
+33543	the link no longer gives the video	le lien ne donne plus la vidéo

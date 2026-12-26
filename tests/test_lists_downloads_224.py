@@ -48,6 +48,7 @@ def box(monkeypatch, tmp_path, home, settings):
     monkeypatch.setattr(xbmc, 'executebuiltin', lambda c, *a: state.commands.append(c), raising=False)
     monkeypatch.setattr(sys.modules['xbmcvfs'], 'translatePath', lambda p: p, raising=False)
     monkeypatch.setattr(relay, 'make_room', lambda: None)
+    monkeypatch.setattr(downloads, 'SMALLEST_FILM', 1)      # (les films d'essai font quelques octets)
     from raketa import profiles
     monkeypatch.setattr(profiles, 'is_kids', lambda: False)
     monkeypatch.setattr(player, 'work_from_params', lambda p: (types.SimpleNamespace(title='Dune'), {}))

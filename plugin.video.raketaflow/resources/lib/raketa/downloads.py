@@ -46,10 +46,25 @@ ROW_EVERY = 30              # secondes entre deux mises à jour de la rangée pe
 
 RETRIES = 3                 # coupures réseau tolérées sur une même source avant de passer à la suivante
 SPARE = 100 * 1024 * 1024   # place gardée libre en plus de la taille du fichier
+BLIND_SPARE = 300 * 1024 * 1024    # la même, tant que la taille n'est pas connue
+FULL_BOX = 50 * 1024 * 1024        # en dessous, la box ne sait bientôt plus rien enregistrer (reprises, réglages)
+LOOK_EVERY = 16 * 1024 * 1024      # fichier de taille inconnue : la place est regardée tous les 16 Mo
+SMALLEST_FILM, SMALLEST = 5000000, 1000000     # octets ; plus petit (épisode : le second) : une page ou un reste
 
 
 class Unsupported(Exception):
     """Source impossible à enregistrer (flux chiffré, playlist vide…) : on essaie la suivante."""
+    text = 0                # numéro du texte montré dans la liste (0 : le message de l'erreur)
+
+
+class SoundApart(Unsupported):
+    """Flux dont le son est dans un fichier à part : enregistré ici, le film serait muet."""
+    text = 33542
+
+
+class NotVideo(Unsupported):
+    """Le lien répond, mais avec une page (« fichier supprimé »), une erreur ou rien."""
+    text = 33543
 
 
 class DiskFull(Exception):
@@ -64,18 +79,22 @@ class NoFolder(OSError):
     """Dossier choisi absent (clé USB débranchée, pas encore montée) ou sur le réseau : on attend."""
 
 
+def parts(folder, name):
+    """Morceaux (.part) d'un titre dans ce dossier, quelle que soit leur extension."""
+    try:
+        return [os.path.join(folder, item) for item in os.listdir(folder)
+                if item.startswith(name + '.') and item.endswith('.part')]
+    except OSError:
+        return []
+
+
 def drop_parts(folder, name):
     """Efface les morceaux (.part) d'un titre, quelle que soit leur extension."""
-    try:
-        names = os.listdir(folder)
-    except OSError:
-        return
-    for item in names:
-        if item.startswith(name + '.') and item.endswith('.part'):
-            try:
-                os.remove(os.path.join(folder, item))
-            except OSError:
-                pass
+    for path in parts(folder, name):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
 
 
 def _no_space(error):
@@ -139,15 +158,44 @@ def is_playlist(content_type, first_bytes):
     return 'mpegurl' in content_type or (first_bytes or b'').lstrip().startswith(b'#EXTM3U')
 
 
+def not_video(content_type, head):
+    """Vrai si la réponse n'est pas un fichier vidéo : page « fichier supprimé », erreur JSON, manifeste, rien.
+    Une vidéo reconnue à ses premiers octets passe, même annoncée « text/plain » (certains hébergeurs)."""
+    from . import links, relay
+    # (sans vidéo reconnue, mime_of se fie au nom du fichier : ce nom-là, d'un autre type, le révèle)
+    if links.mime_of('', head, 'x.m3u8').startswith('video/'):
+        return False
+    if any(kind in (content_type or '').lower() for kind in relay.NOT_FILES):
+        return True
+    start = head.lstrip(b'\xef\xbb\xbf \r\n\t')[:1]
+    return not start or start in b'<{' and b'\0' not in head        # (un octet nul : jamais dans une page)
+
+
+def smallest(entry):
+    return SMALLEST_FILM if entry.get('kind') == 'movie' else SMALLEST
+
+
 def pick_variant(text, base, max_height=1080):
-    """Variante d'une playlist HLS maîtresse : la plus haute qualité sous la limite."""
-    best, fallback = None, None
+    """Variante d'une playlist HLS maîtresse : la plus haute qualité sous la limite, parmi celles qui ont
+    leur son avec l'image. Lève SoundApart s'il n'y en a pas (seule la vidéo serait enregistrée)."""
+    best, fallback, apart = None, None, False
     lines = [line.strip() for line in text.splitlines()]
+    inside = {}                 # groupe de pistes son -> une piste au moins est dans la vidéo (pas d'adresse à elle)
+    for line in lines:
+        if line.startswith('#EXT-X-MEDIA:') and re.search(r'[:,]\s*TYPE=AUDIO\b', line):
+            group = (re.search(r'GROUP-ID="([^"]*)"', line) or re.search('()', '')).group(1)
+            inside[group] = inside.get(group, False) or not re.search(r'[:,]\s*URI="[^"]', line)
+    # Une variante sans image (le son seul, pour les connexions lentes) n'est jamais le film.
+    pictures = any(line.startswith('#EXT-X-STREAM-INF') and 'RESOLUTION=' in line for line in lines)
     for index, line in enumerate(lines):
         if not line.startswith('#EXT-X-STREAM-INF'):
             continue
         uri = next((l for l in lines[index + 1:] if l and not l.startswith('#')), '')
-        if not uri:
+        if not uri or pictures and 'RESOLUTION=' not in line:
+            continue
+        group = re.search(r'[:,]\s*AUDIO="([^"]*)"', line)
+        if group and not inside.get(group.group(1), True):
+            apart = True
             continue
         height = 0
         match = re.search(r'RESOLUTION=\d+x(\d+)', line)
@@ -160,6 +208,8 @@ def pick_variant(text, base, max_height=1080):
         if fallback is None or score < fallback[0]:
             fallback = (score, urljoin(base, uri))
     chosen = best or fallback
+    if not chosen and apart:
+        raise SoundApart('son dans un fichier à part')
     return chosen[1] if chosen else ''
 
 
@@ -215,9 +265,16 @@ class Store(object):
     def _save(self, items):
         from .store import temp_name
         tmp = temp_name(self.path)
-        with open(tmp, 'w') as handle:
-            json.dump(items, handle)
-        os.replace(tmp, self.path) if hasattr(os, 'replace') else os.rename(tmp, self.path)
+        try:
+            with open(tmp, 'w') as handle:
+                json.dump(items, handle)
+            os.replace(tmp, self.path) if hasattr(os, 'replace') else os.rename(tmp, self.path)
+        except (IOError, OSError):               # disque plein : pas de reste en plus
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            raise
 
     def all(self):
         return self._load()
@@ -317,6 +374,21 @@ class Fetcher(object):
             entry = self.store.get(self.key) or {}
             self.on_progress(entry)
 
+    def _last_progress(self, **fields):
+        """Avancement noté en quittant un fichier. Impossible (disque plein) : ce n'est pas grave, et l'erreur
+        d'origine, qui dit quoi faire, ne doit pas être remplacée par celle-ci."""
+        try:
+            self._progress(force=True, **fields)
+        except (IOError, OSError):
+            pass
+
+    @staticmethod
+    def _room_for(folder, rest=None):
+        """Lève DiskFull si la suite ne tient pas. rest : octets encore attendus (None : on ne sait pas)."""
+        free = free_space(folder)
+        if free is not None and free < (BLIND_SPARE if rest is None else rest + SPARE):
+            raise DiskFull('%d Mo libres' % (free // (1024 * 1024)))
+
     def claim(self, folder, name, source):
         """Un morceau déjà téléchargé ne reprend qu'avec la même source : sinon le fichier
         mélangerait deux vidéos différentes."""
@@ -342,6 +414,8 @@ class Fetcher(object):
             response.close()
             return self._hls(text, final, headers, folder, name)
         response.close()
+        if not_video(content_type, head):
+            raise NotVideo('pas une vidéo (%s, %d octets)' % (content_type or '?', len(head)))
         extension = os.path.splitext(address.split('?')[0])[1].lower()
         if extension not in ('.mp4', '.mkv', '.avi', '.webm', '.mov', '.m4v', '.ts'):
             extension = '.mkv' if 'matroska' in content_type else '.mp4'
@@ -355,33 +429,43 @@ class Fetcher(object):
         if got and status != 206:
             got = 0                                # le serveur ne sait pas reprendre : on repart à zéro
             self.restarted = True                  # (ce qui arrive ensuite n'avance pas vraiment)
+        data = b'' if got else response.read(CHUNK)
+        if not got and not_video(response.headers.get('Content-Type', ''), data[:2048]):
+            response.close()                       # adresse à usage unique : une page, la deuxième fois
+            raise NotVideo('pas une vidéo')
         length = int(response.headers.get('Content-Length') or 0)
         total = got + length if length else 0
-        free = free_space(os.path.dirname(path))
-        if length and free is not None and free < length + SPARE:
+        try:
+            self._room_for(os.path.dirname(path), length or None)
+        except DiskFull:
             response.close()
-            raise DiskFull('%d Mo libres' % (free // (1024 * 1024)))
+            raise
         if total and self.max_size and total > self.max_size:
             response.close()
             raise TooBig(self.max_size)
         self._progress(file=path, total=total, got=got, mode='file')
+        look_at = got + LOOK_EVERY
         try:
             with open(part, 'ab' if got else 'wb') as handle:
                 while True:
                     if self.should_pause():
                         raise InterruptedError('pause')
-                    data = response.read(CHUNK)
+                    data = data or response.read(CHUNK)
                     if not data:
                         break
                     handle.write(data)
                     got += len(data)
                     self.received += len(data)
+                    data = b''
                     self._progress(got=got)
+                    if not total and got >= look_at:       # taille inconnue : jamais jusqu'au dernier octet
+                        look_at = got + LOOK_EVERY
+                        self._room_for(os.path.dirname(path))
         except OSError as error:
             raise _disk_error(error, got)
         finally:
             response.close()
-            self._progress(force=True, got=got)
+            self._last_progress(got=got)
         if total and got < total:
             raise IOError('téléchargement incomplet (%d/%d)' % (got, total))
         os.rename(part, path)
@@ -417,6 +501,10 @@ class Fetcher(object):
                 for index in range(done, len(segments)):
                     if self.should_pause():
                         raise InterruptedError('pause')
+                    # La taille d'un flux n'est écrite nulle part : elle se devine au bout de 5 %, d'après ce qui
+                    # est déjà là (un quart de marge : un film qui tient n'est pas refusé pour un début chargé).
+                    self._room_for(folder, None if index * 20 < len(segments) else
+                                   state['bytes'] // max(1, index) * (len(segments) - index) * 3 // 4)
                     data = self._segment(segments[index], headers)
                     handle.write(data)
                     handle.flush()
@@ -426,7 +514,7 @@ class Fetcher(object):
         except OSError as error:
             raise _disk_error(error, state['bytes'])
         finally:
-            self._progress(force=True, got=state['segment'], **state)
+            self._last_progress(got=state['segment'], **state)
         os.rename(part, path)
         return path
 
@@ -498,11 +586,56 @@ def free_space(path):
 
 
 def local_file(key):
-    """Fichier téléchargé d'un titre (lecture hors ligne), ou ''."""
+    """Fichier téléchargé d'un titre (lecture hors ligne), ou ''. Trop petit : une page web, enregistrée comme
+    un film avant la 2.25.0."""
     entry = store().get(key) if key else None
-    if entry and entry.get('state') == DONE and entry.get('file') and os.path.exists(entry['file']):
-        return entry['file']
+    try:
+        if entry and entry.get('state') == DONE and os.path.getsize(entry.get('file') or '') >= smallest(entry):
+            return entry['file']
+    except OSError:
+        pass
     return ''
+
+
+def _inside():
+    """Dossier des téléchargements dans la box, même quand une clé USB est choisie."""
+    from . import kodi
+    return os.path.dirname(kodi.profile_path('downloads', 'x'))
+
+
+def _names(entry):
+    """Noms possibles des morceaux d'un titre : avec son numéro TMDB, et sans (avant la 2.15.2)."""
+    return {safe_name(entry), safe_name(dict(entry, tmdb=''))}
+
+
+def _same_folder(one, other):
+    try:
+        return os.path.samefile(one, other)
+    except OSError:
+        return os.path.normpath(one) == os.path.normpath(other)
+
+
+def clean_orphans():
+    """Morceaux restés dans la box alors que leur titre est fini (ailleurs) ou n'est plus dans la liste. Renvoie
+    les octets rendus. Un film fini n'est jamais touché ; liste illisible : rien non plus."""
+    try:
+        with open(store().path, 'r') as handle:
+            items = json.load(handle)
+        waiting = [name + '.' for entry in items if entry.get('state') != DONE for name in _names(entry)]
+        found = os.listdir(_inside())
+    except (IOError, OSError, ValueError, TypeError, AttributeError):
+        return 0
+    freed = 0
+    for item in found:
+        if item.endswith('.part') and not item.startswith(tuple(waiting)):
+            path = os.path.join(_inside(), item)
+            try:
+                size = os.path.getsize(path)
+                os.remove(path)
+                freed += size
+            except OSError:
+                pass
+    return freed
 
 
 def add_from_params(params):
@@ -532,17 +665,23 @@ def remove(key, ask=True):
         return
     if ask and not xbmcgui.Dialog().yesno(kodi.NAME, T(33063) % entry.get('title', '')):
         return
-    store().remove(key)           # un téléchargement en cours s'arrête de lui-même (voir Worker)
+    # Les fichiers d'abord : box pleine, la liste ne s'enregistre pas tant que la place n'est pas rendue.
     for path in (entry.get('file'), (entry.get('file') or '') + '.part'):
         if path and os.path.exists(path):
             try:
                 os.remove(path)
             except OSError:
                 pass
-    try:
-        drop_parts(os.path.dirname(entry.get('file') or '') or folder(), safe_name(entry))
-    except Exception:
-        pass
+    places = [os.path.dirname(entry.get('file') or '')] + (entry.get('left') or [])
+    for find in (_inside, folder):
+        try:
+            places.append(find())
+        except OSError:                               # clé USB débranchée
+            pass
+    for place in filter(None, places):
+        for name in _names(entry):
+            drop_parts(place, name)
+    store().remove(key)           # un téléchargement en cours s'arrête de lui-même (voir Worker)
     publish()
     _refresh()
 
@@ -811,6 +950,7 @@ class Worker(object):
     def __init__(self, monitor):
         self.monitor = monitor
         self.folder_told = False
+        self.full_told = ''              # titre arrêté faute de place, sans pouvoir l'écrire dans la liste
 
     def _folder_ready(self, job):
         """Clé USB débranchée ou pas encore montée : les titres attendent son retour au lieu de passer
@@ -827,9 +967,56 @@ class Worker(object):
                 kodi.log('Téléchargements : %s' % error)
                 kodi.notify(T(33531 if getattr(error, 'errno', None) == errno.EINVAL else 33530), ms=6000)
             if job.get('state') == RUNNING:
-                store().carry_on(job['key'], state=QUEUED)
+                self._note(job['key'], state=QUEUED)
                 publish()
             return False
+
+    @staticmethod
+    def _note(key, **fields):
+        """Note l'état d'un titre. Disque plein : ce fil doit survivre, sinon plus rien ne se télécharge
+        jusqu'au prochain démarrage de Kodi."""
+        from . import kodi
+        try:
+            store().carry_on(key, **fields)
+        except (IOError, OSError) as error:
+            kodi.log('Téléchargements : liste non enregistrée (%s)' % error)
+
+    def _no_room(self, key, target, name):
+        """Plus de place : le titre passe en pause, et le message dit quoi faire. Si la box elle-même est pleine,
+        son morceau est effacé avant tout : sans un octet libre, plus rien ne s'enregistre (liste, reprises)."""
+        from . import kodi
+        from .kodi import T
+        fields = {}
+        if max(free_space(target) or 0, free_space(os.path.dirname(store().path)) or 0) < FULL_BOX:
+            drop_parts(target, name)
+            fields = {'got': 0, 'segment': 0, 'bytes': 0}
+        told, self.full_told = self.full_told, ''
+        try:
+            store().update(key, state=PAUSED, error=T(33064), **fields)
+        except (IOError, OSError) as error:
+            kodi.log('Téléchargements : liste non enregistrée (%s)' % error)
+            self.full_told = key                     # (il repassera ici toutes les 10 s : dit une fois)
+        if told != key:
+            kodi.notify(T(33064), ms=6000)
+
+    @staticmethod
+    def _leave_old_folder(job, target):
+        """Dossier changé dans Réglages (la box, puis une clé USB) : le morceau commencé dans l'ancien ne servira
+        plus et garderait la place. Ancien dossier absent (clé débranchée) : retenu, effacé quand il revient.
+        Renvoie le titre à jour."""
+        old, places = os.path.dirname(job.get('file') or ''), list(job.get('left') or [])
+        if old and old not in places:
+            places.append(old)
+        places = [place for place in places if not _same_folder(place, target)]
+        for place in places:
+            for name in _names(job):
+                drop_parts(place, name)
+        fields = {'left': [place for place in places if not os.path.isdir(place)]}
+        if old in places and old not in fields['left']:
+            fields.update(file='', part_source='', got=0, total=0, segment=0, bytes=0, mode='')
+        if fields['left'] != (job.get('left') or []) or len(fields) > 1:
+            store().update(job['key'], **fields)
+        return dict(job, **fields)
 
     def _paused(self):
         from . import kodi
@@ -862,7 +1049,7 @@ class Worker(object):
                 self.download(job)
             except Exception as error:     # un titre raté ne doit pas arrêter le service
                 kodi.log('Téléchargement %s : %s' % (job.get('title'), error), xbmc.LOGWARNING)
-                store().carry_on(job['key'], state=FAILED, error=str(error)[:120])
+                self._note(job['key'], state=FAILED, error=str(error)[:120])
             kodi.HOME.clearProperty('raketa.dl.now')
             changed = publish() or changed
             if changed and self._refresh_open_list():
@@ -887,14 +1074,17 @@ class Worker(object):
         import xbmc
         from . import kodi, player, relay
         from .kodi import T
-        key = job['key']
+        key, name = job['key'], safe_name(job)
         target = folder()
         relay.make_room()                  # la réserve de la dernière vidéo (jusqu'à 3 Go) rend sa place
         free = free_space(target)
-        if free is not None and free < MIN_FREE:
-            store().update(key, state=PAUSED, error=T(33064))
-            kodi.notify(T(33064), ms=6000)
+        # Déjà commencé ici : seule la suite doit tenir, et le Fetcher la compte (avant : 300 Mo manquants
+        # refusés avec 600 Mo libres).
+        started = job.get('part_source') and parts(target, name)
+        if free is not None and free < (SPARE if started else MIN_FREE):
+            self._no_room(key, target, name)
             return
+        job = self._leave_old_folder(job, target)
         if not store().carry_on(key, state=RUNNING, error=''):
             return
         checked = {'at': 0.0, 'stop': False}
@@ -923,7 +1113,6 @@ class Worker(object):
         max_height = HEIGHTS.get(kodi.setting_int('dl_quality', 1), 720)
         # Sources sous la qualité choisie d'abord (fichier plus léger), les autres en secours.
         allowed = sorted(ranked, key=lambda c: 1 if (c.get('height') or 0) > max_height else 0)
-        name = safe_name(job)
         adopt_parts(target, safe_name(dict(job, tmdb='')), name)
 
         shown = {'at': time.time(), 'percent': percent(job)}
@@ -984,8 +1173,7 @@ class Worker(object):
                 return
             except DiskFull as error:
                 kodi.log('Téléchargement %s : disque plein (%s)' % (job.get('title'), error), xbmc.LOGWARNING)
-                store().update(key, state=PAUSED, error=T(33064))
-                kodi.notify(T(33064), ms=6000)
+                self._no_room(key, target, name)
                 return
             except TooBig as error:
                 fetcher.max_size = int(error.args[0])       # (les sources aussi grosses sont passées)
@@ -994,12 +1182,19 @@ class Worker(object):
                 drop_parts(target, name)
                 continue
             except Unsupported as error:
-                last_error = str(error)
+                last_error = T(error.text) if error.text else str(error)
                 kodi.log('Téléchargement %s : source écartée (%s)' % (job.get('title'), error))
+                if isinstance(error, NotVideo):         # lien mort : « Réessayer » en cherchera d'autres
+                    dead = True
+                    if keep_part(cand):
+                        return                          # (page d'attente de l'hébergeur : le morceau reste)
                 continue
             except (IOError, OSError, HTTPError, HTTPException) as error:
                 last_error, dead = str(error), True
                 kodi.log('Téléchargement %s : %s' % (job.get('title'), error), xbmc.LOGWARNING)
+                if _no_space(error):                    # (en écrivant la liste, pas le film)
+                    self._no_room(key, target, name)
+                    return
                 if not os.path.isdir(target):               # clé débranchée : le titre attend son retour
                     store().carry_on(key, state=QUEUED)
                     return
@@ -1014,6 +1209,14 @@ class Worker(object):
                     return                              # erreur passagère (503…) : le morceau reste
                 continue
             size = os.path.getsize(path) if os.path.exists(path) else 0
+            if size < smallest(job):                    # reste de fichier, message d'erreur : jamais annoncé
+                last_error, dead = T(33543), True
+                kodi.log('Téléchargement %s : %d octets seulement, source écartée' % (job.get('title'), size))
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+                continue
             store().update(key, state=DONE, file=path, size=size, source=cand.get('host', ''),
                            finished=int(time.time()), retries=0, part_source='')
             kodi.notify(T(33066) % job.get('title', ''), ms=5000)

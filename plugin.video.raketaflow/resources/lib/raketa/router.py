@@ -1080,10 +1080,11 @@ def close_settings(wait=8.0):
     return True
 
 
-# Boutons des réglages qui utilisent les valeurs de la fenêtre (mémoire tampon, listes TV, torrents) ou
-# qui ouvrent autre chose à l'écran (profil, extensions, essai du son) : elle est enregistrée et fermée avant.
+# Boutons des réglages qui utilisent les valeurs de la fenêtre (mémoire tampon, listes TV, torrents), qui
+# ouvrent autre chose à l'écran (profil, extensions, essai du son) ou qui rechargent l'apparence (langue,
+# assistant, réparation : Kodi ferme alors la fenêtre sans rien garder) : elle est enregistrée et fermée avant.
 AFTER_SETTINGS = ('audiocal', 'cache_apply', 'iptv_pick', 'iptv_scan', 'iptv_check', 'elementum_apply', 'profiles',
-                  'addons_open', 'a4k_settings')
+                  'addons_open', 'a4k_settings', 'language', 'setup', 'repair')
 
 
 def _open_downloads(wait=8.0):

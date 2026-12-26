@@ -3879,3 +3879,11 @@ msgstr ""
 msgctxt "#33537"
 msgid "No space left on this box: your searches and resume points are no longer saved"
 msgstr ""
+
+msgctxt "#33542"
+msgid "its sound is in a separate file and cannot be saved"
+msgstr ""
+
+msgctxt "#33543"
+msgid "the link no longer gives the video"
+msgstr ""
