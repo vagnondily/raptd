@@ -21,7 +21,7 @@ import xbmcplugin
 import xbmcaddon
 
 from . import (catalog, crawler, debrid, details, hoststats, kodi, letgo, linkcheck, linkpref, netspeed, nextup, relay,
-               sources, store, sync, textmatch, torrents, trailer, vstream)
+               sources, store, sync, textmatch, torrents, trailer, vstream, voices)
 from .kodi import T
 
 PLAYING_PROPERTY = 'raketa.playing'
@@ -49,7 +49,9 @@ SOURCE_CHECK = 'raketa.source.check'   # « ✓ durée vérifiée » ou « ! dur
 CLIP_MAX = 5 * 60       # s : une vidéo plus courte que ça à la place du titre est un clip (« fichier supprimé »…)
 
 
-def prefs_from_settings():
+def prefs_from_settings(voice=''):
+    """voice : langue du son choisie à la main pour cette série (voices.py) ; elle passe avant la langue
+    d'office : version française, ou au contraire tout ce qui a la version d'origine."""
     prefs = sources.Prefs(
         lang_order=kodi.setting_int('lang_order', 1),
         min_quality=kodi.setting_int('min_quality', 2),
@@ -65,6 +67,10 @@ def prefs_from_settings():
         prefer_surround=kodi.setting_bool('prefer_surround', False),
     )
     prefs.host_stats = hoststats.load()        # hébergeurs souvent morts sur cette box : après les autres
+    if voice == 'fre' and prefs.langs[0] not in linkpref.FRENCH:
+        prefs.langs, prefs.french_first = ('vf', 'multi', 'vostfr', 'vo'), True
+    elif voice and voice != 'fre':
+        prefs.langs, prefs.french_first = tuple(l for l in prefs.langs if l != 'vf') + ('vf',), False
     return prefs
 
 
@@ -123,14 +129,18 @@ PREF_PREFIX = 'pref|'
 
 
 def show_pref(work_info):
-    """Genre du lien qui a joué l'épisode précédent de cette série (site, langue, équipe du torrent)."""
-    show = (work_info or {}).get('show_key')
-    if not show:
-        return {}
-    try:
-        return source_cache().get(PREF_PREFIX + show, linkpref.PREF_MAX_AGE) or {}
-    except Exception:
-        return {}
+    """Genre du lien qui a joué l'épisode précédent de cette série (site, langue, équipe du torrent), et
+    langue du son choisie à la main pour elle ou pour ce titre (« voice »)."""
+    show, pref = (work_info or {}).get('show_key'), {}
+    if show:
+        try:
+            pref = dict(source_cache().get(PREF_PREFIX + show, linkpref.PREF_MAX_AGE) or {})
+        except Exception:
+            pref = {}
+    voice = voices.choice(work_info).get('lang')
+    if voice:
+        pref['voice'] = voice
+    return pref
 
 
 def note_pref(work_info, cand, torrent=False):
@@ -1070,11 +1080,13 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
         # Avance rapide : la vidéo passe par le relais de la box si l'hébergeur n'accepte qu'une connexion.
         return relay.through(cand, path, mime) or final, mime
 
-    def attempt(cand, at=resume_at, known=''):
+    def attempt(cand, at=resume_at, known='', plain=False):
+        """known : adresse déjà trouvée. plain : la lire avec le lecteur habituel de Kodi."""
         watcher = _Watcher()
         began, before = time.time(), False
         if known:
-            path = relay.wrap(known) or known
+            path = known if plain else relay.wrap(known) or known
+            state['mime'] = links.HLS if plain else state.get('mime')
         else:
             answer = address(cand, began)
             if not answer:
@@ -1087,8 +1099,11 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
         probe = relay.Probe(cand, bool(relayed or known))
         start = 0 if probe.wanted else at
         item = _listitem(work_info, path, start, resolved=not state['resolved'])
-        links.dress(item, path, state.get('mime') or '', vstream.params_of(cand['path']).get('bUseInputstream'))
-        letgo.remember('' if relayed or known else path)
+        vstream_wish = vstream.params_of(cand['path']).get('bUseInputstream')
+        by_voice = links.dress(item, path, state.get('mime') or '', vstream_wish) \
+            and state.get('mime') == links.VOICES and not vstream_wish
+        letgo.remember('' if relayed or known and not plain else path)
+        voices.before_open(work_info)
         kodi.HOME.setProperty(PLAYING_PROPERTY, json.dumps(dict(work_info, source=cand['path'],
                                                                 source_lang=cand.get('lang') or '',
                                                                 source_host=hoststats.host_key(cand), resume_at=at,
@@ -1153,6 +1168,10 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             return False
         if xbmc.Player().isPlaying():
             letgo.stop()
+        if by_voice and not waited.get('slow'):
+            # Ce lecteur (une seule langue téléchargée) refuse ce flux : l'autre essaie, sans rien redemander.
+            kodi.log('Flux à plusieurs langues refusé, lecteur habituel de Kodi : %s' % sources.describe(cand))
+            return attempt(cand, at, path, True)
         if start and waited.get('opened') and not waited.get('slow'):
             # Flux ouvert puis coupé : ce serveur ne sait pas partir du milieu d'une vidéo.
             state.setdefault('no_middle', []).append(cand)
@@ -1415,11 +1434,11 @@ def work_from_params(params):
     return work, info
 
 
-def rerank(cached):
+def rerank(cached, voice=''):
     """Liens gardés en cache, classés avec les réglages d'AUJOURD'HUI (langue, qualité, versions
     filmées en salle changées depuis) ; les liens morts restent à la fin. Vide : nouvelle recherche."""
     try:
-        ranked, _ = sources.rank(cached, prefs_from_settings())
+        ranked, _ = sources.rank(cached, prefs_from_settings(voice))
     except Exception as error:
         kodi.log('Classement du cache : %s' % error, xbmc.LOGWARNING)
         return cached
@@ -1436,7 +1455,8 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
     un changement de site."""
     cache = source_cache()
     cached = cache.get(key, SOURCES_MAX_AGE) if key and not fresh else None
-    pref = show_pref({'show_key': _show_key_of_work(work)})
+    pref = show_pref({'show_key': _show_key_of_work(work), 'key': key})
+    voice = pref.get('voice', '')
     near = pref.get('site', '') if pref.get('kind') == 'link' else ''
     before = None
     if cached and same_site and near and cached.get('near') != near \
@@ -1446,7 +1466,7 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
     if cached and cached.get('ranked'):
         # Sources signalées « Mauvaise source » (ici ou sur une autre box) : jamais reprises, quel
         # que soit le chemin (lecture, suite préparée, changement de qualité, reconnexion).
-        ranked = without_bad(rerank(cached['ranked']), key)
+        ranked = without_bad(rerank(cached['ranked'], voice), key)
         if ranked:
             kodi.log('%s : %d sources en cache' % (work.title, len(ranked)))
             return linkpref.same_kind_first(ranked, pref), cached.get('results', []), cached.get('dropped', 0), True
@@ -1454,13 +1474,13 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
         # La recherche (5 à 90 %) occupe le début de la barre ; la vérification et les essais, la fin.
         progress(text, min(SEARCH_SHARE, int(pct * SEARCH_SHARE / 90.0)))
 
-    ranked, results, dropped = crawler.find_sources(work, kodi.list_directory, prefs_from_settings(),
+    ranked, results, dropped = crawler.find_sources(work, kodi.list_directory, prefs_from_settings(voice),
                                                     should_stop=should_stop, progress=search_progress,
                                                     texts=(T(32322), T(32323), T(32935), T(32325)),
                                                     near=pref if near else None)
     if not ranked and before:
         # Rien cette fois (réseau, vStream) : les liens déjà prêts d'un autre site servent encore.
-        ranked = without_bad(rerank(before.get('ranked') or []), key)
+        ranked = without_bad(rerank(before.get('ranked') or [], voice), key)
         return linkpref.same_kind_first(ranked, pref), before.get('results', []), before.get('dropped', 0), True
     ranked = linkpref.same_kind_first(ranked, pref)      # ceux qui seront essayés d'abord : vérifiés d'abord
     if check and ranked and kodi.setting_bool('check_links', True) and not should_stop():
@@ -2207,7 +2227,8 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_s
             _hide_kodi_failure()
             handle = -1
         return try_elementum(handle, work_info, resume_at, asked=True, state=state, use_shared=False)
-    ranked, rejected, fakes = torrents.rank(found, prefs_from_settings(), work_info)
+    pref = show_pref(work_info)
+    ranked, rejected, fakes = torrents.rank(found, prefs_from_settings(pref.get('voice', '')), work_info)
     ranked = without_bad(ranked, work_info.get('key'))     # torrents signalés « mauvais » pour ce titre
     kodi.log('%s : %d torrents, %d gardés, %d écartés dont %d faux fichiers'
              % (title, len(found), len(ranked), rejected, fakes))
@@ -2220,7 +2241,7 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_s
         return False
     slim = [torrent_entry(cand, work_info) for cand in ranked[:20]]
     # Épisode d'une série déjà lue en torrent : la même équipe (et la même langue) d'abord.
-    slim = linkpref.same_kind_first(slim, show_pref(work_info), torrent=True)
+    slim = linkpref.same_kind_first(slim, pref, torrent=True)
     if work_info.get('key'):
         # Pour « Changer de source » pendant la lecture (et « Mauvaise source » : le suivant).
         source_cache().put(torrent_cache_key(work_info['key']), {'ranked': slim})
@@ -2274,7 +2295,7 @@ def find_torrents_quiet(work_info, should_stop=lambda: False, progress=lambda pc
     found = torrents.fetch(work_info, should_stop=stop)
     if not isinstance(found, list):
         return None
-    ranked, rejected, fakes = torrents.rank(found, prefs_from_settings(), work_info)
+    ranked, rejected, fakes = torrents.rank(found, prefs_from_settings(pref.get('voice', '')), work_info)
     ranked = without_bad(ranked, key)
     kodi.log('%s : %d torrents, %d gardés (pendant la vidéo)' % (work_info.get('title', ''), len(found), len(ranked)))
     slim = [torrent_entry(cand, work_info) for cand in ranked[:20]]
@@ -2492,6 +2513,7 @@ def remember_elementum(work_info, now=None):
     """Elementum arrête puis relance la lecture quand le torrent est prêt : le titre est retenu
     pour que le lecteur de Raketa Flow (épisode suivant, reprise) le reconnaisse au redémarrage."""
     kodi.HOME.setProperty(ELEMENTUM_PENDING, json.dumps({'at': now or time.time(), 'info': work_info}))
+    voices.before_open(work_info)
 
 
 def elementum_playing(playing_file, now=None):
@@ -3501,9 +3523,10 @@ def _shared_link(key, pref=None):
     except Exception as error:
         kodi.log('Partage : %s' % error, xbmc.LOGWARNING)
         return None
-    if not shared or shared['path'] in bad_sources(key) or not _fits_here(shared['info']):
+    if not shared or shared['path'] in bad_sources(key) \
+            or not _fits_here(shared['info'], voice=(pref or {}).get('voice', '')):
         return None
-    if pref and pref.get('kind') == 'link' and (
+    if pref and (pref.get('kind') == 'link' or pref.get('voice')) and (
             linkpref.other_language(shared['info'], pref) or _same_site_ready(key, shared['info'], pref)):
         return None
     return shared
@@ -3538,12 +3561,12 @@ def _allowed_here(info, unknown_lang=None):
     return bool(ranked)
 
 
-def _fits_here(info, unknown_lang=None):
+def _fits_here(info, unknown_lang=None, voice=''):
     """Un lien trouvé par une autre box respecte-t-il les réglages de CETTE box ? (qualité maximale
     d'une petite box, langue préférée, versions filmées en salle, hébergeurs à éviter). Sinon la
     recherche normale choisit selon les règles d'ici."""
     try:
-        prefs = prefs_from_settings()
+        prefs = prefs_from_settings(voice)
         if unknown_lang:
             prefs.unknown_lang = unknown_lang      # torrent sans langue annoncée : VO (comme torrents.rank)
         ranked, _ = sources.rank([dict(info, path='shared')], prefs)
@@ -3570,7 +3593,7 @@ def _shared_torrent(work_info):
         return None
     # Version filmée en salle : le nom du torrent le dit (le partage ne transmet pas cette marque).
     cam = textmatch.detect_quality(entry.get('name') or '')[1]
-    if _fits_here(dict(entry, cam=cam), 'vo'):
+    if _fits_here(dict(entry, cam=cam), 'vo', voices.choice(work_info).get('lang', '')):
         return entry
     return None
 
@@ -3581,7 +3604,7 @@ def _shared_torrent_first(work_info):
     en secours, quand vStream n'a rien."""
     known = _shared_torrent(work_info)
     pref = show_pref(work_info) if known else {}
-    if pref.get('kind') == 'link' and (
+    if (pref.get('kind') == 'link' or pref.get('voice')) and (
             _same_site_ready(work_info.get('key'), {}, pref)
             or linkpref.other_language(dict(known, lang=known.get('lang') or 'vo'), pref)):
         return None
@@ -3677,7 +3700,9 @@ def switch_quality(info, direction):
     ranked = without_bad(ranked, key)    # jamais une source signalée « Mauvaise source »
     current = info.get('source')
     if direction == 'down':
-        chosen = adaptive.lower_choice(ranked, current, sources.UNKNOWN_HEIGHT)
+        same = {'lang': info.get('source_lang') or '', 'chosen': True, 'voice': voices.choice(info).get('lang', '')}
+        chosen = adaptive.lower_choice(ranked, current, sources.UNKNOWN_HEIGHT,
+                                       lambda c: not linkpref.other_language(c, same))
         if not chosen:
             if not kodi.HOME.getProperty('raketa.slow_told'):
                 kodi.HOME.setProperty('raketa.slow_told', '1')
@@ -3690,7 +3715,8 @@ def switch_quality(info, direction):
         now = next((c for c in ranked if c.get('path') == current), {})
         limit = now.get('height') or sources.UNKNOWN_HEIGHT
         backups = [c for c in ranked if c is not chosen and c.get('path') != current
-                   and (c.get('height') or sources.UNKNOWN_HEIGHT) < limit]
+                   and (c.get('height') or sources.UNKNOWN_HEIGHT) < limit
+                   and not linkpref.other_language(c, same)]
         # Rien de plus léger ne part : on revient à la source qui jouait (sinon plus rien ne joue).
         # Elle passe juste après un seul autre essai : seuls les premiers essais sont faits
         # (max_tries), elle n'était jamais réessayée derrière 4 sources légères mortes.
@@ -3755,7 +3781,8 @@ def reconnect(info, position, outcome=None):
             first[0].setdefault('lang', info['source_lang'])
         if '://' not in current:
             first[0]['offline'] = True       # vidéo téléchargée : ni « lien retenu » ni habitude de la série
-    others = [c for c in ranked if c.get('path') != current]
+    others = linkpref.speaking_first([c for c in ranked if c.get('path') != current],
+                                     voices.choice(info).get('lang'))
     if not first + others:
         return False
     kodi.log('Reprise après coupure : %s à %ds%s' % (info.get('title', ''), position,

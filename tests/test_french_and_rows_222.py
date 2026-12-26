@@ -111,7 +111,7 @@ def test_a_subtitled_episode_does_not_push_the_french_one_back():
 
 
 def test_a_multi_link_shared_by_another_box_is_good_enough(monkeypatch):
-    monkeypatch.setattr(player, 'prefs_from_settings', lambda: sources.Prefs(**FR))
+    monkeypatch.setattr(player, 'prefs_from_settings', lambda *a: sources.Prefs(**FR))
     assert player._fits_here({'lang': 'multi', 'height': 1080, 'host': 'uqload'})
     assert not player._fits_here({'lang': 'vostfr', 'height': 1080, 'host': 'uqload'})
 

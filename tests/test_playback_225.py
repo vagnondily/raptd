@@ -590,7 +590,7 @@ def test_suggestions_are_ready_before_the_last_episode_ends(monkeypatch, followi
     svc._prepare_next(session)
     session.prepare_started, calls = True, []
     svc.player = types.SimpleNamespace(isPlayingVideo=lambda: True, getTime=lambda: 2700, getTotalTime=lambda: 3000)
-    svc._skip = svc._upnext = svc._adaptive = lambda s: None
+    svc._voice = svc._skip = svc._upnext = svc._adaptive = lambda s: None
     svc._load_recos = lambda s: calls.append(1)
     svc.tick()
     svc.tick()

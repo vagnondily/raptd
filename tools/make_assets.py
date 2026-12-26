@@ -13,11 +13,12 @@ import io
 import os
 
 import cairosvg
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIN = os.path.join(ROOT, 'skin.raketaflow')
 MEDIA = os.path.join(SKIN, 'media')
+PLUGIN_MEDIA = os.path.join(ROOT, 'plugin.video.raketaflow', 'resources', 'skins', 'default', 'media')
 
 
 # Icônes du menu et de l'interface : nom du fichier -> symbole Material.
@@ -87,8 +88,25 @@ def save(image, *parts):
 def make_pills():
     """Pastilles plus basses que pill.png : Kodi ne réduit pas une bordure, l'arrondi doit donc être
     exactement la moitié de la hauteur affichée (sinon les bouts deviennent pointus)."""
-    for height in (16, 40, 52, 60):
+    for height in (16, 40, 52, 56, 60):
         save(white_alpha(rounded_mask((height, height), height // 2)), MEDIA, 'pill_%d.png' % height)
+
+
+def quiet_pill(height=56):
+    """« Passer l'intro » : pastille sombre à demi transparente et fin liseré clair. Discrète sur la vidéo, et
+    le texte reste lisible sur une image claire comme sur une image sombre."""
+    outer = rounded_mask((height, height), height // 2)
+    inner = Image.new('L', (height, height), 0)
+    inner.paste(rounded_mask((height - 4, height - 4), height // 2 - 2), (2, 2))
+    image = Image.merge('RGBA', [Image.new('L', outer.size, v) for v in (11, 15, 28)] + [outer.point(lambda a: int(a * .62))])
+    edge = ImageChops.subtract(outer, inner).point(lambda a: int(a * .42))
+    line = Image.merge('RGBA', [Image.new('L', outer.size, 255)] * 3 + [edge])
+    return Image.alpha_composite(image, line)
+
+
+def make_quiet_pill():
+    save(quiet_pill(), MEDIA, 'pill_quiet.png')
+    save(quiet_pill(), PLUGIN_MEDIA, 'raketa_pill_quiet.png')
 
 
 def main():
@@ -107,6 +125,7 @@ def main():
     save(white_alpha(rounded_mask((64, 64), 14)), MEDIA, 'rounded.png')
     save(white_alpha(rounded_mask((64, 64), 32)), MEDIA, 'pill.png')
     make_pills()
+    make_quiet_pill()
     big = Image.new('L', (256, 256), 0)
     draw = ImageDraw.Draw(big)
     draw.rounded_rectangle([0, 0, 255, 255], radius=64, fill=255)

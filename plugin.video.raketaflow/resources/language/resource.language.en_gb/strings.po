@@ -3911,3 +3911,19 @@ msgstr ""
 msgctxt "#33543"
 msgid "the link no longer gives the video"
 msgstr ""
+
+msgctxt "#33544"
+msgid "Another language…"
+msgstr ""
+
+msgctxt "#33545"
+msgid "Other link, the video keeps playing"
+msgstr ""
+
+msgctxt "#33546"
+msgid "Sound: %s, also for the next episodes"
+msgstr ""
+
+msgctxt "#33547"
+msgid "Sound: %s"
+msgstr ""

@@ -1,29 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Bouton « Passer l'intro » : en bas à droite, déjà sélectionné, OK suffit. Au-dessus de la barre de
-     temps (DialogSeekBar, dès 900) : ◀ ▶ la montrent, et elle cachait le bas du bouton. -->
+<!-- « Passer l'intro » : petite pastille discrète en bas à droite, déjà sélectionnée, OK suffit. Au-dessus de
+     la barre de temps (DialogSeekBar, dès 900) : ◀ ▶ la montrent, et elle cachait le bas du bouton.
+     Au bout de quelques secondes, elle s'efface un peu (propriété « quiet », SkipDialog.settle). -->
 <window>
   <defaultcontrol always="true">3101</defaultcontrol>
   <animation effect="fade" start="0" end="100" time="250">WindowOpen</animation>
   <animation effect="fade" start="100" end="0" time="200">WindowClose</animation>
   <controls>
     <control type="group">
-      <animation effect="slide" start="80,0" end="0,0" time="300" tween="cubic" easing="out">WindowOpen</animation>
-      <!-- Ombre et liseré sombres : le bouton reste lisible sur une image claire comme sombre. -->
-      <control type="image">
-        <left>1414</left><top>762</top><width>420</width><height>108</height>
-        <texture border="16" colordiffuse="99000000">raketa_rounded.png</texture>
-      </control>
-      <control type="image">
-        <left>1420</left><top>768</top><width>408</width><height>96</height>
-        <texture border="16" colordiffuse="FF080B16">raketa_rounded.png</texture>
-      </control>
+      <!-- Au doigt : plus grande, sans bouger de son coin. -->
+      <animation effect="zoom" start="100" end="150" center="1824,868" time="0" condition="Skin.HasSetting(raketa_touch)">Conditional</animation>
+      <animation effect="fade" start="100" end="65" time="900" condition="!String.IsEmpty(Window.Property(quiet)) + !Skin.HasSetting(raketa_touch)">Conditional</animation>
       <control type="button" id="3101">
-        <left>1424</left><top>772</top><width>400</width><height>88</height>
+        <left>1574</left><top>812</top><width>250</width><height>56</height>
         <label>$INFO[Window.Property(label)]  ›</label>
-        <font>font14_bold</font><align>center</align><aligny>center</aligny>
-        <textcolor>FFF5F7FA</textcolor><focusedcolor>FF080B16</focusedcolor>
-        <texturenofocus border="16" colordiffuse="E6111523">raketa_rounded.png</texturenofocus>
-        <texturefocus border="16" colordiffuse="FFF5F7FA">raketa_rounded.png</texturefocus>
+        <font>font12</font><align>center</align><aligny>center</aligny>
+        <textcolor>FFF5F7FA</textcolor><focusedcolor>FFF5F7FA</focusedcolor>
+        <shadowcolor>99000000</shadowcolor>
+        <texturenofocus border="28">raketa_pill_quiet.png</texturenofocus>
+        <texturefocus border="28">raketa_pill_quiet.png</texturefocus>
         <pulseonselect>false</pulseonselect>
       </control>
     </control>

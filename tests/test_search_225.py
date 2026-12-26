@@ -454,7 +454,7 @@ def test_an_unsure_link_starts_alone_next_time_only_if_the_film_was_watched(laun
 
 
 def test_an_unsure_search_is_not_kept(launch, monkeypatch):
-    monkeypatch.setattr(player, 'prefs_from_settings', lambda: sources.Prefs())
+    monkeypatch.setattr(player, 'prefs_from_settings', lambda *a: sources.Prefs())
     work = _vaiana()
     for unsure in (True, False):
         found = _ranked({}, **({'unsure': True} if unsure else {}))
@@ -537,7 +537,7 @@ def test_only_fake_torrents_is_told_apart_from_back(launch, monkeypatch):
     for name, value in (
             ('elementum_url', lambda info: 'plugin://torrent/'), ('_known_torrent', lambda *a, **k: None),
             ('_prepared_torrents', lambda info: None), ('_torrent_search', lambda *a: fake),
-            ('prefs_from_settings', lambda: sources.Prefs())):
+            ('prefs_from_settings', lambda *a: sources.Prefs())):
         monkeypatch.setattr(player, name, value)
     state = {}
     assert not player.try_elementum(-1, FILM, state=state) and state == {'told': True, 'nothing': True, 'fakes': True}

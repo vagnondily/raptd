@@ -202,7 +202,7 @@ def test_a4k_api_silences_its_own_bubbles_and_leaves_its_plugin_calls_normal(mon
 
 def test_the_service_thread_never_runs_a4k_itself():
     text = open(os.path.join(LIB, 'subs.py'), encoding='utf-8').read()
-    run = text[text.index('    def _run(self, token, info):'):text.index('    def _known(')]
+    run = text[text.index('    def _run(self, token, info, voice='):text.index('    def _known(')]
     assert 'self.search(' not in run and '_search_in_job' in run
     router = open(os.path.join(LIB, 'router.py'), encoding='utf-8').read()
     assert "action == 'subsearch'" in router and 'subs.run_search_job(' in router

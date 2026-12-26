@@ -50,7 +50,7 @@ SETTINGS = [
 
 def language_name(code, fallback=''):
     """« fre » → « Français » (dans la langue de l'interface), sinon le nom anglais de Kodi."""
-    code = (code or '').strip().lower()
+    code = (code or '').replace('\x00', '').strip().lower()      # (« fr\0 » dans certains flux)
     known = LANGUAGES.get(code) or LANGUAGES.get(code.split('-')[0])
     if known:
         return T(known[0]) or known[1]
@@ -66,7 +66,7 @@ def language_name(code, fallback=''):
 
 def clean_name(name, codec=''):
     """Kodi ajoute « - AC3 5.1 » au nom de la piste : on garde seulement le titre donné par la vidéo."""
-    name = (name or '').strip()
+    name = (name or '').replace('\x00', '').strip()
     if ' - ' in name:
         name = name.split(' - ')[0].strip()
     codec = (codec or '').lower()
@@ -140,13 +140,16 @@ def format_delay(seconds):
     return T(32809) if abs(seconds) < 0.0005 else text + ' s'
 
 
-def audio_rows(props):
+def audio_rows(props, elsewhere=False):
+    """elsewhere : une dernière ligne, « Autre langue… », cherche un autre lien pendant que la vidéo continue."""
     current = (props.get('currentaudiostream') or {}).get('index')
     rows = []
     for stream in props.get('audiostreams') or []:
         title, details = describe_audio(stream)
         rows.append({'label': title, 'label2': details, 'index': stream.get('index'),
                      'selected': stream.get('index') == current})
+    if elsewhere:
+        rows.append({'label': T(33544), 'label2': T(33545), 'index': 'source', 'selected': False})
     return rows
 
 
@@ -185,6 +188,7 @@ def setting_rows(props):
 COMMANDS = dict((key, command) for key, _string_id, command in SETTINGS)
 COMMANDS['subsearch'] = 'ActivateWindow(SubtitleSearch)'
 COMMANDS['subauto'] = 'raketa:subauto'
+COMMANDS['source'] = 'raketa:source'
 
 
 def command_for(key):
@@ -194,6 +198,23 @@ def command_for(key):
 
 def set_audio(playerid, index):
     kodi.jsonrpc('Player.SetAudioStream', {'playerid': playerid, 'stream': int(index)})
+
+
+def choose_audio(props, index):
+    """Langue choisie dans le panneau : changée dans la même vidéo, sans rien chercher, et gardée pour ce
+    titre et les épisodes suivants. False : elle jouait déjà (la redemander ferait recharger la vidéo)."""
+    from . import player, voices
+    streams = props.get('audiostreams') or []
+    stream = next((s for s in streams if str(s.get('index')) == str(index)), {})
+    info = player._playing_info()
+    kept = voices.note(info, stream)
+    if str((props.get('currentaudiostream') or {}).get('index')) == str(index):
+        return False
+    set_audio(props.get('playerid', 1), index)
+    kodi.HOME.setProperty(voices.CHANGED, voices.code(stream.get('language')) or '?')
+    name = language_name(stream.get('language'), stream.get('name'))
+    kodi.notify((T(33546) if kept and info.get('kind') == 'episode' else T(33547)).replace('%s', name), ms=4000)
+    return True
 
 
 def set_subtitle(playerid, index):
@@ -225,6 +246,9 @@ def open_panel(focus='audio'):
         elif command == 'raketa:audiosync':
             from . import audiosync
             audiosync.calibrate(test=False)
+        elif command == 'raketa:source':
+            from . import player
+            player.change_source()
         elif command == 'raketa:subauto':
             from . import subs
             subs.AUTO_SUBS.search(tell=True)

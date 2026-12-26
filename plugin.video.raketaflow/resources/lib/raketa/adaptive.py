@@ -49,11 +49,12 @@ class StallWatch(object):
         return None
 
 
-def lower_choice(ranked, current_path, unknown_height=600):
-    """Meilleure source de qualité inférieure à la source en cours (ordre des préférences gardé)."""
+def lower_choice(ranked, current_path, unknown_height=600, fits=lambda cand: True):
+    """Meilleure source de qualité inférieure à la source en cours (ordre des préférences gardé). fits : dans
+    la même langue (une vidéo MULTI ou VF passait en version sous-titrée au milieu du film)."""
     current = next((c for c in ranked if c.get('path') == current_path), None)
     height = (current or {}).get('height') or unknown_height
     for cand in ranked:
-        if cand.get('path') != current_path and (cand.get('height') or unknown_height) < height:
+        if cand.get('path') != current_path and (cand.get('height') or unknown_height) < height and fits(cand):
             return cand
     return None

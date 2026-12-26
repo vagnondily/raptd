@@ -281,12 +281,12 @@
          service). Jamais pour un film ni la TV. Intro connue (AniSkip ou apprise) : saute à sa
          fin ; sinon +85 s, retenu pour les épisodes suivants. -->
     <control type="button" id="130">
-      <left>1460</left><top>736</top><width>340</width><height>68</height>
+      <left>1550</left><top>756</top><width>250</width><height>56</height>
       <label>$LOCALIZE[31158]  ›</label>
-      <font>font13_semi</font><align>center</align><aligny>center</aligny>
+      <font>font12</font><align>center</align><aligny>center</aligny>
       <textcolor>FFF5F7FA</textcolor><focusedcolor>FF080B16</focusedcolor>
-      <texturenofocus border="16" colordiffuse="E6111523">rounded.png</texturenofocus>
-      <texturefocus border="16" colordiffuse="FFF5F7FA">rounded.png</texturefocus>
+      <texturenofocus border="28">pill_quiet.png</texturenofocus>
+      <texturefocus border="28" colordiffuse="E6F5F7FA">pill_56.png</texturefocus>
       <onclick>Dialog.Close(videoosd)</onclick>
       <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=skipintro)</onclick>
       <onleft>noop</onleft><onright>noop</onright>
@@ -294,6 +294,7 @@
       <ondown condition="Control.IsVisible(87)">87</ondown>
       <ondown condition="!Control.IsVisible(87)">100</ondown>
       <visible>Player.HasMedia + VideoPlayer.Content(episodes) + !String.IsEmpty(Window(Home).Property(raketa.intro.offer))</visible>
+      <animation effect="zoom" start="100" end="150" center="1800,812" time="0" condition="Skin.HasSetting(raketa_touch)">Conditional</animation>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
     </control>
 

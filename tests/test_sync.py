@@ -397,7 +397,7 @@ def _player(monkeypatch):
     monkeypatch.setattr(player, 'bad_sources', lambda key, cache=None: set(BAD.get(key, ())))
     from raketa import sources
     # Réglages d'une box (stub Kodi sans réglages) : ceux par défaut de Raketa Flow.
-    monkeypatch.setattr(player, 'prefs_from_settings', lambda: sources.Prefs())
+    monkeypatch.setattr(player, 'prefs_from_settings', lambda *a: sources.Prefs())
     return player
 
 
@@ -539,7 +539,7 @@ def test_shared_link_follows_this_box_rules(monkeypatch):
     player = _player(monkeypatch)
     from raketa import sources
     monkeypatch.setattr(player, 'prefs_from_settings',
-                        lambda: sources.Prefs(lang_order=0, min_quality=2, max_quality=2))
+                        lambda *a: sources.Prefs(lang_order=0, min_quality=2, max_quality=2))
     assert player._fits_here({'host': 'voe', 'height': 1080, 'lang': 'multi'})
     assert player._fits_here({'host': 'voe'})                          # rien d'annoncé : essayé
     assert not player._fits_here({'host': 'voe', 'height': 2160, 'lang': 'multi'})

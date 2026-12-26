@@ -188,6 +188,9 @@ def _tracker_setup(monkeypatch, osd_open):
         def show(self):
             shown.append(self)
 
+        def settle(self):
+            pass
+
         def close(self):
             self.closed = True
 

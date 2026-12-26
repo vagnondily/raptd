@@ -11,6 +11,7 @@ La première moitié (look, mime_of) n'a pas besoin de Kodi.
 """
 import http.client
 import json
+import re
 import socket
 import ssl
 import threading
@@ -27,6 +28,8 @@ SAMPLE = 2048                # octets lus : de quoi reconnaître le type du fich
 SILENT_FAMILY = 'raketa.silent_family'     # adresses (IPv6…) sans réponse : gardé d'un clic à l'autre
 
 HLS, DASH = 'application/vnd.apple.mpegurl', 'application/dash+xml'
+VOICES = HLS + ';voices'     # flux HLS avec une liste de morceaux par langue
+PLAYLIST = 256 * 1024        # octets lus au plus d'une liste qui annonce plusieurs langues
 PAGE = 'text/html'           # une page (« fichier supprimé »), pas une vidéo
 _BY_NAME = {'mkv': 'video/x-matroska', 'webm': 'video/webm', 'mp4': 'video/mp4', 'm4v': 'video/mp4',
             'mov': 'video/mp4', 'avi': 'video/x-msvideo', 'ts': 'video/mp2t', 'flv': 'video/x-flv',
@@ -65,6 +68,31 @@ def mime_of(said, head, url=''):
         return said
     name = urlsplit((url or '').partition('|')[0]).path.rpartition('.')[2].lower()
     return _BY_NAME.get(name, 'video/mp4')
+
+
+_MEDIA = re.compile(r'^#EXT-X-MEDIA:(.*TYPE=AUDIO.*)$', re.M)
+
+
+def several_voices(text):
+    """Cette liste HLS a-t-elle plusieurs langues, chacune dans ses propres morceaux ? Le lecteur de Kodi les
+    télécharge alors TOUTES pendant toute la vidéo : départ en 15 s au lieu de 5, 17 s pour changer de
+    langue, et les avances qui suivent restent bloquées."""
+    names, apart = set(), False
+    for line in _MEDIA.findall(text or ''):
+        found = dict(re.findall(r'(NAME|LANGUAGE|URI)="([^"]*)"', line))
+        names.add((found.get('LANGUAGE', '').lower(), found.get('NAME', '').lower()))
+        apart = apart or bool(found.get('URI'))
+    return apart and len(names) > 1
+
+
+def _more(answer, head):
+    """La liste entière si elle annonce des pistes (elles peuvent dépasser le premier morceau lu)."""
+    if b'#EXT-X-MEDIA:' not in head and b'#EXT-X-STREAM-INF' not in head:
+        return head
+    try:
+        return head + answer.read(PLAYLIST)
+    except (OSError, http.client.HTTPException):
+        return head
 
 
 def _plug(parts, check):
@@ -146,6 +174,8 @@ def look(url, agent=''):
             if not head:
                 return UNSURE, url, ''
             mime = mime_of(answer.getheader('Content-Type'), head, base)
+            if mime == HLS and several_voices(_more(answer, head).decode('utf-8', 'replace')):
+                mime = VOICES
             return (DEAD if mime == PAGE else OK), base + bar + options, mime
         return DEAD, url, ''                     # il tourne en rond
     except ssl.SSLError:
@@ -205,17 +235,20 @@ def checked(url, cancelled, on_wait=None):
 
 def dress(item, url, mime, adaptive=False):
     """Prépare l'élément donné à Kodi : type connu (il ne redemande rien à l'hébergeur), et lecteur des
-    flux en morceaux quand vStream le veut (mêmes règles que son lecteur, resources/lib/player.py)."""
+    flux en morceaux quand vStream le veut (mêmes règles que son lecteur, resources/lib/player.py), ou que
+    chaque langue a ses propres morceaux (several_voices). True : ce lecteur-là est utilisé."""
     import xbmc
     if not item or not mime:
-        return
+        return False
+    adaptive = adaptive or mime == VOICES
+    mime = mime.partition(';')[0]
     item.setMimeType(mime)
     item.setContentLookup(False)
     base, _, options = url.partition('|')
     okru = '&ct=6&' in base                      # (ok.ru en DASH, sans extension dans l'adresse)
     if not (mime == DASH or okru or adaptive and mime == HLS) \
             or not xbmc.getCondVisibility('System.AddonIsEnabled(inputstream.adaptive)'):
-        return
+        return False
     if 'user-agent' not in options.lower():
         options = 'User-Agent=%s%s' % (AGENT, '&' + options if options else '')
     if 'accept=' not in options.lower():
@@ -225,6 +258,7 @@ def dress(item, url, mime, adaptive=False):
     item.setProperty('inputstream.adaptive.manifest_type', 'hls' if mime == HLS else 'mpd')
     for name in ('stream_headers', 'manifest_headers', 'common_headers'):
         item.setProperty('inputstream.adaptive.' + name, options)
+    return True
 
 
 AGENT = ('Mozilla%2F5.0+%28Windows+NT+10.0%29+AppleWebKit%2F537.36+%28KHTML%2C+like+Gecko%29'

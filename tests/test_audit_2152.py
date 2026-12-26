@@ -44,7 +44,7 @@ def test_monitors_are_only_created_where_it_is_safe():
 
 def test_service_threads_and_subtitles_create_no_player():
     text = open(os.path.join(LIB, 'subs.py'), encoding='utf-8').read()
-    run = text[text.index('    def _run(self, token, info):'):text.index('    def search(')]
+    run = text[text.index('    def _run(self, token, info, voice='):text.index('    def search(')]
     assert 'xbmc.Player()' not in run and 'xbmc.Monitor()' not in run
     for name in ('service.py', 'downloads.py', 'iptvkodi.py', 'perf.py', 'windows.py'):
         text = open(os.path.join(LIB, name), encoding='utf-8').read()
@@ -202,7 +202,7 @@ def test_lighter_source_failing_falls_back_to_the_one_playing(home, monkeypatch)
 def test_cam_flag_travels_with_shared_links(monkeypatch):
     assert 'cam' in sync.INFO_KEYS
     assert sync._fields({'cam': 1, 'height': 720}, sync.INFO_KEYS) == {'cam': 1, 'height': 720}
-    monkeypatch.setattr(player, 'prefs_from_settings', lambda: sources.Prefs(block_cam=True))
+    monkeypatch.setattr(player, 'prefs_from_settings', lambda *a: sources.Prefs(block_cam=True))
     assert player._fits_here({'cam': 1, 'height': 720}) is False
     assert player._fits_here({'height': 720}) is True
 
@@ -211,7 +211,7 @@ def test_cached_links_follow_todays_settings(monkeypatch):
     cached = [{'path': 'vo', 'lang': 'vo', 'height': 1080, 'order': 0},
               {'path': 'vf', 'lang': 'vf', 'height': 1080, 'order': 1},
               {'path': 'cam', 'lang': 'vf', 'height': 1080, 'cam': True, 'order': 2}]
-    monkeypatch.setattr(player, 'prefs_from_settings', lambda: sources.Prefs(lang_order=0, block_cam=True))
+    monkeypatch.setattr(player, 'prefs_from_settings', lambda *a: sources.Prefs(lang_order=0, block_cam=True))
     paths = [c['path'] for c in player.rerank(cached)]
     assert paths[0] == 'vf' and 'cam' not in paths
     assert all('score_key' not in c for c in player.rerank(cached))

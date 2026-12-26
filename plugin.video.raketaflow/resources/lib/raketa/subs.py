@@ -54,7 +54,7 @@ A4K_ACCOUNTS = (('subs_os_user', 'opensubtitles.username'), ('subs_os_pass', 'op
 
 
 def norm(code):
-    return (code or '').strip().lower().replace('_', '-')
+    return (code or '').replace('\x00', '').strip().lower().replace('_', '-')     # (« fr\0 » dans certains flux)
 
 
 def codes(lang):
@@ -269,12 +269,13 @@ class Auto(object):
         import xbmc
         return xbmc.Player()
 
-    def start(self, info=None):
+    def start(self, info=None, voice=''):
+        """voice : langue du son qui vient d'être choisie (Kodi annonce encore l'ancienne)."""
         import threading
         _xbmc, kodi = _kodi()
         self.token += 1
         kodi.HOME.clearProperty(SUBS_JOB)      # une recherche lancée pour la vidéo d'avant s'arrête
-        threading.Thread(target=self._run, args=(self.token, info or {})).start()
+        threading.Thread(target=self._run, args=(self.token, info or {}, voice)).start()
 
     def _stale(self, token, filename):
         xbmc, kodi = _kodi()
@@ -289,7 +290,7 @@ class Auto(object):
         except RuntimeError:
             return True
 
-    def _run(self, token, info):
+    def _run(self, token, info, voice=''):
         xbmc, kodi = _kodi()
         from . import tracks
         if kodi.monitor().waitForAbort(3) or token != self.token:    # Kodi choisit d'abord ses pistes
@@ -304,7 +305,7 @@ class Auto(object):
         mode = kodi.setting_int('subs_mode', AUTO)
         lang, second = languages()
         props = tracks.state()
-        audio = (props.get('currentaudiostream') or {}).get('language', '')
+        audio = voice or (props.get('currentaudiostream') or {}).get('language', '')
         streams = props.get('subtitles') or []
         embedded = pick_embedded(streams, lang)
         action = decide(mode, lang, audio, info.get('source_lang', ''), embedded)

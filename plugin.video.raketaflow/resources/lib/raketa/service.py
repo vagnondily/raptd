@@ -20,7 +20,7 @@ import time
 
 import xbmc
 
-from . import homerows, kodi, letgo, nextup, player, relay, stall, trailer
+from . import homerows, kodi, letgo, nextup, player, relay, stall, trailer, voices
 from .kodi import T
 
 SCAN_AGES = (0, 24 * 3600, 7 * 24 * 3600)   # jamais, chaque jour, chaque semaine
@@ -83,6 +83,9 @@ class Session(object):
         self.over = ''                 # 'ended' : finie d'elle-même ; 'stopped' : arrêtée (Retour, autre titre)
         self.kept = False              # durée étrange, mais « Garder cette vidéo » choisi
         self.last_one = False          # épisode sans suite : écran de fin préparé d'avance
+        self.voice = ''                # langue du son en cours
+        self.voice_checked = False     # comparée à celle choisie pour ce titre
+        self.voice_until = 0.0         # Kodi change de piste : il dit encore l'ancienne langue
         self.busy_at = 0.0             # dernière fois que la vidéo rechargeait (avance, réseau lent)
 
     def steady(self, now=None):
@@ -138,6 +141,7 @@ class Service(object):
     screen_free_at = None           # écran libre depuis ce moment (aucune question de Kodi ouverte)
     open_token = 0
     channel_handled = 0.0
+    voice_idle = 0.0                # depuis quand rien ne joue alors que Kodi a la langue d'un titre
     launch_mark = ''                # lancement au début de l'attente d'une relance (LOADING_LAUNCH)
     end_screen = None
 
@@ -380,12 +384,13 @@ class Service(object):
         self._leave_queue()
         self._begin_session()
 
-    def _subtitles(self):
-        """Sous-titres décidés au début de chaque vidéo, même lancée par une autre extension."""
+    def _subtitles(self, voice=''):
+        """Sous-titres décidés au début de chaque vidéo, même lancée par une autre extension, et quand la
+        langue du son change (voice : la nouvelle)."""
         try:
             from . import subs
             session = self.session
-            subs.AUTO_SUBS.start(session.info if session else {})
+            subs.AUTO_SUBS.start(session.info if session else {}, voice)
         except Exception as error:         # les sous-titres ne doivent jamais gêner la lecture
             kodi.log('Sous-titres : %s' % error, xbmc.LOGWARNING)
 
@@ -953,9 +958,64 @@ class Service(object):
                 and session.total - session.position < 600:
             session.recos_started = True
             threading.Thread(target=self._load_recos, args=(session,)).start()
+        self._voice(session)
         self._skip(session)
         self._upnext(session)
         self._adaptive(session)
+
+    def _voice(self, session):
+        """Langue du son. Au début : celle choisie pour ce titre est remise si Kodi en a ouvert une autre.
+        Ensuite : un changement fait ailleurs que dans le panneau de Raketa Flow est retenu aussi."""
+        now = time.time()
+        changed = kodi.HOME.getProperty(voices.CHANGED)
+        if changed:
+            kodi.HOME.clearProperty(voices.CHANGED)
+            self._voice_changed(session, changed, now)
+            return
+        heard = voices.code(xbmc.getInfoLabel('VideoPlayer.AudioLanguage'))
+        if not session.voice_checked:
+            if session.position < 1 or self.freeze.jumping(now) is not None \
+                    or kodi.HOME.getProperty('raketa.loading.title') or xbmc.getCondVisibility('Player.Caching'):
+                return                       # pas encore à l'endroit de la reprise
+            from . import tracks
+            props = tracks.state()
+            streams = props.get('audiostreams') or []
+            session.voice_checked, session.voice = True, heard
+            choice = voices.choice(session.info)
+            if not voices.has(streams, choice.get('lang')) and any('\x00' in (s.get('language') or '') for s in streams):
+                choice = {'lang': voices.usual()}      # Kodi n'a pas su lire les langues de ce flux
+            index = voices.pick(streams, choice, (props.get('currentaudiostream') or {}).get('index'))
+            if index is not None:
+                kodi.log('Langue du son : piste %d (%s)' % (index, choice['lang']))
+                tracks.set_audio(props['playerid'], index)
+                self._voice_changed(session, choice['lang'], now)
+        elif not heard or heard == session.voice:
+            session.voice_until = 0.0 if heard else session.voice_until
+        elif not session.voice:
+            session.voice = heard                      # langue connue un peu après le début
+        elif now >= session.voice_until:               # (l'ancienne reste affichée pendant tout le changement)
+            voices.note(session.info, {'language': heard})
+            self._voice_changed(session, heard, now)
+
+    def _voice_changed(self, session, language, now):
+        """Kodi recharge la vidéo là où elle est pour changer de piste : ce n'est ni une coupure, ni un lien
+        trop lent (au bout de quelques secondes, Raketa Flow en cherchait un autre, dans une autre langue)."""
+        before, session.voice = session.voice, language if language != '?' else ''
+        session.voice_checked, session.voice_until, session.busy_at = True, now + 60, now
+        self.freeze.aim(session.position, now)
+        if before != session.voice:
+            self._subtitles(session.voice)   # son en version d'origine : sous-titres français, et l'inverse
+
+    def _usual_voice(self):
+        """Plus rien ne joue ni ne s'ouvre depuis quelques secondes : Kodi retrouve la langue du son de ses réglages."""
+        if not kodi.HOME.getProperty(voices.FORCED) or self.session or self.media_since or kodi.playing() \
+                or kodi.HOME.getProperty('raketa.loading.title'):
+            self.voice_idle = 0.0
+            return
+        self.voice_idle = self.voice_idle or time.time()
+        if time.time() - self.voice_idle >= 4:
+            self.voice_idle = 0.0
+            voices.restore()
 
     def _verify(self, session):
         """La vidéo est-elle la bonne ? Sa durée comparée à celle du titre (TMDB) ; vérification
@@ -1096,6 +1156,8 @@ class Service(object):
             if not dialog.closed:
                 dialog.close()
             self.skip_dialog = None
+        elif dialog:
+            dialog.settle()
         if not segment or id(segment) in session.handled or segment['type'] == nextup.OUTRO:
             return
         if session.intro_done and segment['type'] == nextup.INTRO:
@@ -1342,7 +1404,7 @@ class Service(object):
 
         for job in (perf.ensure_keymap, perf.ensure_splash, perf.auto_updates, perf.check_vstream_update,
                     perf.apply_images, perf.vstream_no_upnext, perf.apply_tv, perf.pvr_gate, perf.clean_if_due,
-                    subs.configure_a4k, setup.french_first_once, setup.follow_audio_language,
+                    subs.configure_a4k, setup.french_first_once, voices.after_restart, setup.follow_audio_language,
                     setup.follow_subtitle_language, setup.follow_trakt_rating, audiosync.maintain):
             if monitor.abortRequested():
                 return
@@ -1745,6 +1807,7 @@ class Service(object):
             if not self.session:
                 self._guarded(homerows.advance)   # rangées vides : la touche Bas ne reste pas bloquée
             self._guarded(self.tick)
+            self._guarded(self._usual_voice)
             if waited == 6.0:
                 kodi.set_activity('')
             if not self.setup_offered and waited >= 15.0 + calm:

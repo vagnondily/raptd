@@ -910,7 +910,7 @@ def through(cand, url, mime=''):
     """Adresse du relais pour cette vidéo, ou '' : lue directement (l'hébergeur accepte plusieurs connexions,
     ou c'est un flux en morceaux)."""
     from . import hoststats, links, vstream
-    if mime in (links.HLS, links.DASH):
+    if mime in (links.HLS, links.VOICES, links.DASH):
         return ''                                # la note de l'hébergeur reste : il donne aussi des fichiers
     link = vstream.params_of(cand.get('path', '')).get('sHosterIdentifier') == 'lien_direct' \
         and not any(word in url for word in VSTREAM_OWN)

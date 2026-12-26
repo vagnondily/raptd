@@ -314,7 +314,7 @@ def test_kept_torrents_remember_they_are_below_the_minimum(monkeypatch):
 
 
 def test_a_shared_cam_torrent_is_refused_when_cams_are_blocked(monkeypatch):
-    monkeypatch.setattr(player, 'prefs_from_settings', lambda: sources.Prefs(block_cam=True))
+    monkeypatch.setattr(player, 'prefs_from_settings', lambda *a: sources.Prefs(block_cam=True))
     monkeypatch.setattr(player, 'bad_sources', lambda key, cache=None: set())
     cam = {'play': 'plugin://e/1', 'hash': 'A', 'name': 'Dune.2026.HDCAM.x264', 'height': 720}
     clean = {'play': 'plugin://e/2', 'hash': 'B', 'name': 'Dune.2026.1080p.WEB', 'height': 1080}
@@ -338,7 +338,7 @@ class _Cache(object):
 def test_a_source_marked_bad_is_never_taken_again(monkeypatch):
     ranked = [{'path': 'bad', 'height': 1080, 'order': 0}, {'path': 'good', 'height': 720, 'order': 1}]
     monkeypatch.setattr(player, 'bad_sources', lambda key, cache=None: {'bad'})
-    monkeypatch.setattr(player, 'prefs_from_settings', lambda: sources.Prefs())
+    monkeypatch.setattr(player, 'prefs_from_settings', lambda *a: sources.Prefs())
     monkeypatch.setattr(player, 'source_cache', lambda: _Cache({'ranked': ranked}))
     monkeypatch.setattr(player, 'show_pref', lambda info: {})
     monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)

@@ -122,7 +122,7 @@ def test_change_source_on_a_remembered_torrent_still_searches_the_others(monkeyp
     monkeypatch.setattr(player.torrents, 'fetch', lambda info, should_stop=None: fetched.append(1) or ['raw'])
     monkeypatch.setattr(player.torrents, 'rank', lambda found, prefs, info: ([other], 0, 0))
     monkeypatch.setattr(player, 'torrent_entry', lambda cand, info: cand)
-    monkeypatch.setattr(player, 'prefs_from_settings', lambda: {})
+    monkeypatch.setattr(player, 'prefs_from_settings', lambda *a: {})
     info = {'key': NEXT_KEY, 'title': 'Lanterns S01E06'}
     assert [e['hash'] for e in player.find_torrents_quiet(info)] == ['aaa'] and fetched == []
     found = player.find_torrents_quiet(info, full=True)

@@ -234,7 +234,7 @@ def shared(monkeypatch, settings):
     monkeypatch.setattr(player, 'source_cache', lambda: types.SimpleNamespace(
         get=lambda key, age: cache.get(key), put=cache.__setitem__))
     monkeypatch.setattr(player, 'bad_sources', lambda key, c=None: set())
-    monkeypatch.setattr(player, '_fits_here', lambda info, *a: True)
+    monkeypatch.setattr(player, '_fits_here', lambda info, *a, **k: True)
 
     def give(**info):
         monkeypatch.setattr(player.sync, 'shared_link', lambda key: {'path': 'plugin://x', 'info': info})
@@ -260,7 +260,7 @@ def test_the_next_episode_is_searched_again_after_a_change_of_site(shared, monke
     settings['check_links'] = 'false'
     asked = []
     monkeypatch.setattr(player, 'show_pref', lambda info: PREF)
-    monkeypatch.setattr(player, 'prefs_from_settings', lambda: sources.Prefs(**FR))
+    monkeypatch.setattr(player, 'prefs_from_settings', lambda *a: sources.Prefs(**FR))
     monkeypatch.setattr(player.crawler, 'find_sources', lambda work, lister, prefs, near=None, **k: (
         asked.append(near) or [_cand('vf', 1080, site='French Stream')], [], 0))
     work = crawler.Work('episode', 'Dark', season=1, episode=2)
@@ -273,7 +273,7 @@ def test_the_next_episode_is_searched_again_after_a_change_of_site(shared, monke
 
 def test_nothing_found_on_the_same_site_keeps_the_links_already_prepared(shared, monkeypatch):
     monkeypatch.setattr(player, 'show_pref', lambda info: PREF)
-    monkeypatch.setattr(player, 'prefs_from_settings', lambda: sources.Prefs(**FR))
+    monkeypatch.setattr(player, 'prefs_from_settings', lambda *a: sources.Prefs(**FR))
     monkeypatch.setattr(player.crawler, 'find_sources', lambda *a, **k: ([], [], 0))          # réseau coupé
     shared.cache['ep'] = {'ranked': [_cand('vf', 1080, site='Autre')], 'near': 'autre'}
     ranked = player.find_ranked(crawler.Work('episode', 'Dark', season=1, episode=2), 'ep', same_site=True)[0]

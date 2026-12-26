@@ -3911,3 +3911,19 @@ msgstr "son dans un fichier à part, impossible à enregistrer"
 msgctxt "#33543"
 msgid "the link no longer gives the video"
 msgstr "le lien ne donne plus la vidéo"
+
+msgctxt "#33544"
+msgid "Another language…"
+msgstr "Autre langue…"
+
+msgctxt "#33545"
+msgid "Other link, the video keeps playing"
+msgstr "Autre lien, sans couper la vidéo"
+
+msgctxt "#33546"
+msgid "Sound: %s, also for the next episodes"
+msgstr "Son : %s, aussi pour les épisodes suivants"
+
+msgctxt "#33547"
+msgid "Sound: %s"
+msgstr "Son : %s"

@@ -231,7 +231,7 @@ def test_lowering_the_quality_always_comes_back_to_the_playing_source(monkeypatc
             return {'ranked': ranked}
     monkeypatch.setattr(player, 'source_cache', lambda: _Cache())
     monkeypatch.setattr(player, 'without_bad', lambda cands, key: list(cands))
-    monkeypatch.setattr(adaptive, 'lower_choice', lambda cands, current, unknown: cands[0])
+    monkeypatch.setattr(adaptive, 'lower_choice', lambda cands, current, unknown, *a: cands[0])
     monkeypatch.setattr(kodi, 'notify', lambda *a, **k: None)
     monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
     monkeypatch.setattr(player, 'T', lambda number: '%s')
@@ -283,7 +283,7 @@ def test_a_downloaded_file_reported_bad_is_not_played_again(monkeypatch):
 def test_a_remembered_link_no_longer_allowed_by_the_settings_is_not_relaunched(monkeypatch):
     # B7 : qualité maximale baissée (Mi Box 2) ou versions filmées en salle refusées : « Continuer »
     # relançait quand même le lien 4K ou CAM retenu.
-    monkeypatch.setattr(player, 'prefs_from_settings', lambda: sources.Prefs(max_quality=0, block_cam=True))
+    monkeypatch.setattr(player, 'prefs_from_settings', lambda *a: sources.Prefs(max_quality=0, block_cam=True))
     assert not player._allowed_here({'cam': True, 'height': 720})
     assert player._allowed_here({'height': 720})
     saved = {'last_source': 'plugin://vstream/cam', 'last_source_info': {'cam': True, 'height': 720}}

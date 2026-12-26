@@ -65,9 +65,27 @@ def same_site(name, pref):
     return bool(pref and pref.get('site')) and _norm(name) == pref['site']
 
 
+def speaks(lang, voice):
+    """Une source « VF », « MULTI », « VOSTFR » a-t-elle le son choisi à la main pour cette série (voice : code
+    de la langue) ? True, False, ou None : on ne sait pas."""
+    lang = (lang or '').lower()
+    if not voice or not lang:
+        return None
+    return lang in FRENCH if voice == 'fre' else lang != 'vf'
+
+
+def speaking_first(cands, voice):
+    """Les sources qui n'ont pas la langue choisie passent à la fin, sans changer l'ordre du reste."""
+    return sorted(cands, key=lambda c: speaks(c.get('lang'), voice) is False) if voice else list(cands)
+
+
 def other_language(info, pref):
     """Ce lien ferait changer de langue par rapport à l'épisode précédent. (Le son français à la place
-    d'une version sous-titrée prise faute de mieux : non, c'est ce qui est voulu.)"""
+    d'une version sous-titrée prise faute de mieux : non, c'est ce qui est voulu.) voice : langue du son
+    choisie à la main pendant la lecture ; un lien qui ne l'a pas en change."""
+    heard = speaks((info or {}).get('lang'), (pref or {}).get('voice'))
+    if heard is not None:
+        return not heard
     lang, before = (info or {}).get('lang'), (pref or {}).get('lang')
     if not lang or not before or lang == before or (lang in FRENCH and before in FRENCH):
         return False
@@ -106,14 +124,17 @@ def _score(cand, pref, torrent):
 def same_kind_first(cands, pref, torrent=False):
     """Les sources du même genre que l'épisode précédent d'abord (les plus proches en tête), les
     autres ensuite, chacune dans l'ordre reçu (qui suit déjà les règles de l'utilisateur)."""
-    if not cands or not pref or (pref.get('kind') == 'torrent') != bool(torrent):
-        return list(cands or [])
+    voice = (pref or {}).get('voice')
+    if not cands or not pref or not pref.get('kind') or (pref['kind'] == 'torrent') != bool(torrent):
+        return speaking_first(cands or [], voice)
     # Un lien marqué mort n'est jamais remonté (site du même genre en panne : ses liens morts
     # passaient devant les vivants et usaient tous les essais). Un lien sous la qualité minimale
     # non plus : « même genre » ne passe jamais devant les règles de l'utilisateur.
     # « Français d'abord » : un épisode joué en version sous-titrée faute de mieux ne fait pas passer
     # la version sous-titrée du suivant devant la française (sauf si l'utilisateur l'a choisie).
-    scored = [(c.get('alive') == DEAD, bool(c.get('foreign')) and not pref.get('chosen'),
+    # La langue du son choisie à la main pour la série décide avant tout ça.
+    scored = [(c.get('alive') == DEAD, speaks(c.get('lang'), voice) is False if voice
+               else bool(c.get('foreign')) and not pref.get('chosen'),
                bool(c.get('below_min')), -_score(c, pref, torrent), i, c)
               for i, c in enumerate(cands)]
     scored.sort(key=lambda t: t[:5])

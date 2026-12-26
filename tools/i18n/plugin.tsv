@@ -976,3 +976,7 @@
 33540	%d channels hidden: country unknown. Tick “No country” in My channels > Countries shown.	%d chaînes cachées : pays inconnu. Coche « Sans pays » dans Mes chaînes > Pays affichés.
 33542	its sound is in a separate file and cannot be saved	son dans un fichier à part, impossible à enregistrer
 33543	the link no longer gives the video	le lien ne donne plus la vidéo
+33544	Another language…	Autre langue…
+33545	Other link, the video keeps playing	Autre lien, sans couper la vidéo
+33546	Sound: %s, also for the next episodes	Son : %s, aussi pour les épisodes suivants
+33547	Sound: %s	Son : %s

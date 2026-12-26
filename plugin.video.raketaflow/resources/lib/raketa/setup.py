@@ -557,8 +557,8 @@ def follow_audio_language():
     réglages de Kodi reste."""
     wanted = 'French' if kodi.setting_int('lang_order', 1) in (0, 1) else 'original'
     applied = kodi.setting('audio_lang_applied')
-    if applied == wanted:
-        return False
+    if applied == wanted or kodi.HOME.getProperty('raketa.voice'):
+        return False                       # (Kodi a en ce moment la langue choisie pour un titre : voices.py)
     current = (kodi.jsonrpc('Settings.GetSettingValue', {'setting': AUDIO_LANGUAGE}) or {}).get('value')
     if current is None:
         return False                       # Kodi pas prêt : au prochain passage

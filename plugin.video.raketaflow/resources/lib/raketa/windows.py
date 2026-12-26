@@ -4,6 +4,8 @@
 Les mises en page sont dans resources/skins/default/1080i/ (le skin Raketa Flow peut les
 remplacer en fournissant un fichier du même nom).
 """
+import time
+
 import xbmc
 import xbmcgui
 
@@ -50,10 +52,18 @@ class SkipDialog(_Base):
     TOUCHES = (100, 101, 108, 401, 411)      # clic, clic droit, clic long, toucher, appui long
 
     label = ''
+    QUIET_AFTER = 6           # s : on l'a vu, il s'efface un peu (il marche toujours)
+    shown_at = 0.0
 
     def onInit(self):
         self.setProperty('label', self.label)
+        self.shown_at = self.shown_at or time.time()
         self.setFocusId(3101)
+
+    def settle(self):
+        if self.shown_at and time.time() - self.shown_at >= self.QUIET_AFTER:
+            self.shown_at = 0.0
+            self.setProperty('quiet', 'true')
 
     def onClick(self, control_id):
         if control_id == 3101:
@@ -235,9 +245,11 @@ class TracksPanel(_Base):
                 break
 
     def fill(self):
-        rows = {4101: self.tracks.audio_rows(self.props), 4102: self.tracks.subtitle_rows(self.props),
+        # « Autre langue… » : seulement pour un titre lancé par Raketa Flow (il sait quoi chercher).
+        from . import player
+        rows = {4101: self.tracks.audio_rows(self.props, bool(player._playing_info().get('play_url'))), 4102: self.tracks.subtitle_rows(self.props),
                 4103: self.tracks.setting_rows(self.props)}
-        self.setProperty('has_audio', 'true' if rows[4101] else '')
+        self.setProperty('has_audio', 'true' if self.props.get('audiostreams') else '')
         self.setProperty('subs_state', self.tracks.subtitle_state(self.props))
         for control_id, entries in rows.items():
             control = self.getControl(control_id)
@@ -269,9 +281,12 @@ class TracksPanel(_Base):
             return
         index = item.getProperty('index')
         playerid = self.props.get('playerid', 1)
-        if control_id == 4101:
-            self.tracks.set_audio(playerid, index)
-            self.refresh()
+        if control_id == 4101 and index == 'source':
+            self.finish('source')
+        elif control_id == 4101:
+            # Un clic suffit : la langue change et la vidéo revient à l'écran.
+            self.tracks.choose_audio(self.props, index)
+            self.finish(None)
         elif control_id == 4102 and index == 'search':
             self.finish('subsearch')
         elif control_id == 4102 and index == 'auto':

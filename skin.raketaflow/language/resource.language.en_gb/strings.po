@@ -289,7 +289,7 @@ msgid "Episodes"
 msgstr ""
 
 msgctxt "#31071"
-msgid "Audio"
+msgid "Language"
 msgstr ""
 
 msgctxt "#31072"
