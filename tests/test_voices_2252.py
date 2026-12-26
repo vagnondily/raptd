@@ -550,7 +550,7 @@ def test_the_other_language_is_searched_when_the_list_has_none(monkeypatch, box)
     monkeypatch.setattr(player, '_playing_context', lambda i: (None, {'key': 'k'}, 'a', [{'path': 'a', 'lang': 'vf'}, vf], []))
     monkeypatch.setattr(player, '_position_now', lambda: 90)
     monkeypatch.setattr(player, 'T', lambda number: play._Text(number))
-    monkeypatch.setattr(player, 'set_loading', lambda *a: None)
+    monkeypatch.setattr(player, 'set_loading', lambda *a, **k: None)
     monkeypatch.setattr(player, 'source_choices', lambda links_, torrents_, current: [(c['path'], 'link', c) for c in links_])
     monkeypatch.setattr(player, '_sources_behind',
                         lambda work, work_info, info, voice='': searched.append(voice) or ([sub, vf], []))
@@ -565,13 +565,13 @@ def test_the_other_language_is_searched_when_the_list_has_none(monkeypatch, box)
 
 def _other(monkeypatch, info, ranked, pick=0, found=None, now=None, torrents_=()):
     """change_source(other_voice=True) : (lignes proposées, recherches, liens lancés, messages, panneau rouvert)."""
-    seen = {'rows': None, 'searched': [], 'played': [], 'told': [], 'panel': [], 'kept': []}
+    seen = {'rows': None, 'searched': [], 'played': [], 'told': [], 'panel': [], 'kept': [], 'screens': []}
     state = {'info': dict({'key': 'k', 'source': 'a', 'play_url': 'plugin://x'}, **info)}
     monkeypatch.setattr(player, '_playing_info', lambda: state['info'])
     monkeypatch.setattr(player, '_playing_context', lambda i: (None, {'key': 'k'}, 'a', list(ranked), list(torrents_)))
     monkeypatch.setattr(player, '_position_now', lambda: 90)
     monkeypatch.setattr(player, 'T', lambda number: play._Text(number))
-    monkeypatch.setattr(player, 'set_loading', lambda *a: None)
+    monkeypatch.setattr(player, 'set_loading', lambda info_, text='', simple=False: seen['screens'].append(simple))
     monkeypatch.setattr(player, 'source_choices', lambda links_, torrents_, current: [
         (c['path'], 'link', c) for c in links_] + [(e['uri'], 'torrent', e) for e in torrents_])
     monkeypatch.setattr(player, 'source_id', lambda entry: entry['uri'])
@@ -606,6 +606,7 @@ def test_a_dead_pick_tries_the_same_language_before_the_playing_link(monkeypatch
     seen = _other(monkeypatch, {'source_lang': 'vf'}, _links('vf', 'vf', 'vostfr', 'vostfr'), now='vf')
     assert seen['rows'] == ['vostfr1', 'vostfr2'] and seen['played'] == ['vostfr1', 'vostfr2', 'a', 'vf0']
     assert seen['told'] == ['33548']                                  # et si c'est quand même elle, on le dit
+    assert seen['screens'] == [True]                                  # rien n'est cherché : pas d'étapes à l'écran
 
 
 @pytest.mark.parametrize('dead, order', [(6, ['s0', 's1', 's2', 's3', 'a', 's4', 's5', 'v']), (1, ['s0', 'a', 'v'])])

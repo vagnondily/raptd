@@ -278,7 +278,7 @@ def set_loading(work_info, status='', measure=False, simple=False):
     measure : une vraie recherche de liens commence, le débit se mesure en direct. Jamais au
     lancement d'un lien connu, d'un épisode suivant prêt ou d'un changement de source : les 2 Mo
     reçus et envoyés prendraient le réseau à la vidéo qui démarre (le dernier débit reste affiché).
-    simple : rien n'est cherché (même vidéo, autre langue) ; seul ce texte s'affiche, sans étapes ni barre."""
+    simple : rien n'est cherché (autre langue, lien choisi dans la liste) ; seul ce texte s'affiche, sans étapes ni barre."""
     if not _still_mine():
         return                                   # l'écran est celui du titre lancé entre-temps
     if _LAUNCH['id'] and own_skin() and xbmc.getCondVisibility('Window.IsActive(movieinformation)'):
@@ -4002,7 +4002,8 @@ def change_source(other_voice=False):
                 and lang == 'multi' and target != voices.FRENCH:
             _show_languages()
         return
-    set_loading(work_info, T(32301))
+    # (rien n'est cherché : l'écran n'affiche pas les étapes d'une recherche)
+    set_loading(work_info, T(33321).replace('%s', sources.describe(chosen)), simple=True)
     outcome = {}
     if not play_candidates(None, [chosen] + [c for c in ranked if c is not chosen], work_info, position,
                            stop_first=True, report=outcome):
