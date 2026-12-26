@@ -1,0 +1,9 @@
+#EXTM3U
+#EXTINF:-1 group-title="Madagascar" raketa-checked="2026-12-26" raketa-live="sometimes" raketa-quality="?" raketa-source="Madagascar · officielles" tvg-chno="1" tvg-country="MG" tvg-id="MBS.mg" tvg-logo="https://i.imgur.com/nez2SP8.png" tvg-name="MBS TV",MBS TV
+plugin://plugin.video.raketaflow/?a=yt_live&id=UCj8IDT_XOQBje1L5SmAn1Zw
+#EXTINF:-1 group-title="Madagascar" raketa-checked="2026-12-26" raketa-live="sometimes" raketa-quality="?" raketa-source="Madagascar · officielles" tvg-chno="2" tvg-country="MG" tvg-id="RealTV.mg" tvg-logo="https://i.imgur.com/BD6O157.png" tvg-name="Real TV Madagascar",Real TV Madagascar
+plugin://plugin.video.raketaflow/?a=yt_live&id=UC05gqN4aAxZBJBrjPvc340Q
+#EXTINF:-1 group-title="Madagascar" raketa-checked="2026-12-26" raketa-live="sometimes" raketa-quality="?" raketa-source="Madagascar · officielles" tvg-chno="3" tvg-country="MG" tvg-id="RTVYahoshuah.mg" tvg-logo="https://i.ibb.co/0mq5NXQ/log.png" tvg-name="RTV Yahoshuah",RTV Yahoshuah
+plugin://plugin.video.raketaflow/?a=yt_live&id=UCcFeZJVvexIMNaqIWftCD3w
+#EXTINF:-1 group-title="Madagascar" raketa-checked="2026-12-26" raketa-live="always" raketa-quality="?" raketa-source="Madagascar · officielles" tvg-chno="4" tvg-country="MG" tvg-id="VivaMadagascar.mg" tvg-logo="https://i.imgur.com/G4wslmd.png" tvg-name="Viva Madagascar",Viva Madagascar
+plugin://plugin.video.raketaflow/?a=yt_live&id=UCxjA5_vnrzATgAuy5yv749A

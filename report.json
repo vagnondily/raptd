@@ -1,0 +1,909 @@
+{
+ "date": "2026-12-26",
+ "time": 1798272090,
+ "stats": {
+  "total": 5996,
+  "tested": 5996,
+  "working": 5404,
+  "kept": 5253,
+  "by_quality": {
+   "?": 1212,
+   "SD": 492,
+   "FHD": 2102,
+   "HD": 1444,
+   "4K": 3
+  },
+  "official": 4,
+  "total_in_sources": 6930,
+  "not_tested": 930
+ },
+ "sources": [
+  {
+   "name": "Madagascar · officielles",
+   "url": "",
+   "read_from": "file",
+   "error": "",
+   "channels": 5,
+   "added": 5
+  },
+  {
+   "name": "iptv-org · Madagascar",
+   "url": "https://iptv-org.github.io/iptv/countries/mg.m3u",
+   "read_from": "url",
+   "error": "",
+   "channels": 3,
+   "added": 0
+  },
+  {
+   "name": "iptv-org · France",
+   "url": "https://iptv-org.github.io/iptv/countries/fr.m3u",
+   "read_from": "url",
+   "error": "",
+   "channels": 246,
+   "added": 191
+  },
+  {
+   "name": "iptv-org · Afrique",
+   "url": "https://iptv-org.github.io/iptv/regions/afr.m3u",
+   "read_from": "url",
+   "error": "",
+   "channels": 678,
+   "added": 645
+  },
+  {
+   "name": "Broadcast Atlas · officielles",
+   "url": "https://broadcastatlas.com/official.m3u",
+   "read_from": "url",
+   "error": "",
+   "channels": 1144,
+   "added": 1068
+  },
+  {
+   "name": "Nexonic · vérifiées",
+   "url": "https://nexonic-technologies.github.io/nexonic-iptv/playlists/verified.m3u",
+   "read_from": "url",
+   "error": "",
+   "channels": 5919,
+   "added": 4966
+  },
+  {
+   "name": "Nexonic",
+   "url": "https://nexonic-technologies.github.io/nexonic-iptv/playlists/all.m3u",
+   "read_from": "url",
+   "error": "",
+   "channels": 5985,
+   "added": 53
+  },
+  {
+   "name": "M3U Player Pro · français",
+   "url": "https://m3uplayerpro.com/free-streams/fr",
+   "read_from": "file",
+   "error": "pas une liste M3U",
+   "channels": 39,
+   "added": 2
+  }
+ ],
+ "epg": "",
+ "pay_removed": [
+  "13eme Rue (1080p)",
+  "AB1 (720p)",
+  "Action (540p)",
+  "Animaux (720p)",
+  "Automoto la chaine (720p)",
+  "beIN Drama 1 (720p)",
+  "beIN Gourmet (720p)",
+  "beIN Sports (720p)",
+  "beIN Sports 1 (720p)",
+  "beIN Sports 1 France (1080p)",
+  "beIN Sports 2 (720p)",
+  "beIN Sports 2 France",
+  "beIN Sports 3 (720p)",
+  "beIN Sports 4 (1080p)",
+  "beIN Sports 5 (1080p)",
+  "beIN Sports 6 (1080p)",
+  "beIN Sports 7 (1080p)",
+  "beIN Sports 8 (1080p)",
+  "beIN SPORTS XTRA",
+  "beIN SPORTS XTRA en Espanol",
+  "Boomerang (France) HD (720p)",
+  "Canal J (1080p)",
+  "Canal+ (1080p)",
+  "Canal+ Box Office (1080p)",
+  "Canal+ Docs (1080p)",
+  "Canal+ Foot (1080p)",
+  "Cartoon Network CEE France (720p)",
+  "Cartoon Network MENA (720p)",
+  "Chasse & Peche (540p)",
+  "Cine+ Classic (1080p)",
+  "Cine+ Emotion (1080p)",
+  "Cine+ Frisson (1080p)",
+  "Comedy Central",
+  "Comedy Central (France) (720p)",
+  "Comedy Central (France) HD (720p)",
+  "Comedy Central Brasil",
+  "Crime District (540p)",
+  "Discovery Channel",
+  "Discovery Channel (France) (1080p)",
+  "Discovery Channel Middle East & Africa (720p)",
+  "Discovery Family Middle East (1080p)",
+  "Discovery Turbo",
+  "Disney Channel (France) (720p)",
+  "Disney Channel EMEA (576p)",
+  "Disney Jr. (France) (1080p)",
+  "Eurosport 1 (1080p)",
+  "Eurosport 2 (1080p)",
+  "FOX Sports",
+  "Fox Sports News",
+  "GSTV",
+  "Histoire TV (720p)",
+  "History",
+  "History 2 Latin America (Brazil)",
+  "Investigation Discovery (France)",
+  "M6 Music (1080p)",
+  "Mangas (720p)",
+  "MCM Top (France) (1080p)",
+  "Mezzo (1080p)",
+  "Mi Raza Canal Plus",
+  "MTV (France) (720p)",
+  "National Geographic Middle East (540p)",
+  "National Geographic Wild Middle East (720p)",
+  "NHL AntenaPlay (NHL AntenaPlay)",
+  "NHL Network",
+  "Nick Jr. Arabia (1080p)",
+  "Nickelodeon (France) (720p)",
+  "Nickelodeon Arabia (1080i)",
+  "Nickelodeon Junior (720p)",
+  "Nicktoons (France) (720p)",
+  "Nicktoons Arabia (1080i)",
+  "Novelas TV (1080p)",
+  "Paris Premiere (720p)",
+  "Piwi+ (1080p)",
+  "Planete+ (1080p)",
+  "Planete+ Aventure (1080p)",
+  "Planete+ Crime (1080p)",
+  "RMC Sport 1 (1080p)",
+  "RTL9 (720p)",
+  "Science & Vie TV (720p)",
+  "Serie Club (720p)",
+  "Sky Racing 1",
+  "Star Movies Middle East (720p)",
+  "Syfy (France)",
+  "TCM Cinema (1080p)",
+  "Teletoon+ (1080p)",
+  "Teva (720p)",
+  "TiJi (France) (1080p)",
+  "TLC Arabia (1080p)",
+  "Toute l'Histoire (720p)",
+  "TV Breizh (720p)",
+  "Ushuaia TV (720p)",
+  "Warner TV (France) (1080p)",
+  "Willow Sports",
+  "Zee Cinema"
+ ],
+ "groups": [
+  [
+   "Madagascar",
+   4
+  ],
+  [
+   "Généralistes",
+   418
+  ],
+  [
+   "Info",
+   374
+  ],
+  [
+   "Sport",
+   42
+  ],
+  [
+   "Cinéma",
+   86
+  ],
+  [
+   "Séries",
+   24
+  ],
+  [
+   "Divertissement",
+   62
+  ],
+  [
+   "Jeunesse",
+   48
+  ],
+  [
+   "Animation",
+   17
+  ],
+  [
+   "Famille",
+   2
+  ],
+  [
+   "Documentaires",
+   25
+  ],
+  [
+   "Sciences",
+   1
+  ],
+  [
+   "Culture",
+   33
+  ],
+  [
+   "Éducation",
+   32
+  ],
+  [
+   "Musique",
+   145
+  ],
+  [
+   "Humour",
+   10
+  ],
+  [
+   "Art de vivre",
+   18
+  ],
+  [
+   "Cuisine",
+   7
+  ],
+  [
+   "Voyage",
+   6
+  ],
+  [
+   "Nature",
+   11
+  ],
+  [
+   "Auto-moto",
+   4
+  ],
+  [
+   "Classiques",
+   6
+  ],
+  [
+   "Économie",
+   16
+  ],
+  [
+   "Météo",
+   3
+  ],
+  [
+   "Institutions",
+   15
+  ],
+  [
+   "Service public",
+   3
+  ],
+  [
+   "Religion",
+   171
+  ],
+  [
+   "Détente",
+   4
+  ],
+  [
+   "Autres · Afghanistan",
+   5
+  ],
+  [
+   "Autres · Afrique du Sud",
+   1
+  ],
+  [
+   "Autres · Albanie",
+   5
+  ],
+  [
+   "Autres · Allemagne",
+   133
+  ],
+  [
+   "Autres · Andorre",
+   1
+  ],
+  [
+   "Autres · Arabie saoudite",
+   20
+  ],
+  [
+   "Autres · Argentine",
+   88
+  ],
+  [
+   "Autres · Arménie",
+   1
+  ],
+  [
+   "Autres · Aruba",
+   6
+  ],
+  [
+   "Autres · Australie",
+   22
+  ],
+  [
+   "Autres · Autriche",
+   17
+  ],
+  [
+   "Autres · Azerbaïdjan",
+   15
+  ],
+  [
+   "Autres · Bahamas",
+   3
+  ],
+  [
+   "Autres · Bahreïn",
+   1
+  ],
+  [
+   "Autres · Bangladesh",
+   11
+  ],
+  [
+   "Autres · Barbade",
+   1
+  ],
+  [
+   "Autres · Belgique",
+   16
+  ],
+  [
+   "Autres · Birmanie",
+   1
+  ],
+  [
+   "Autres · Biélorussie",
+   6
+  ],
+  [
+   "Autres · Bolivie",
+   31
+  ],
+  [
+   "Autres · Bosnie-Herzégovine",
+   4
+  ],
+  [
+   "Autres · Brésil",
+   102
+  ],
+  [
+   "Autres · Bulgarie",
+   15
+  ],
+  [
+   "Autres · Burkina Faso",
+   1
+  ],
+  [
+   "Autres · Cambodge",
+   5
+  ],
+  [
+   "Autres · Cameroun",
+   1
+  ],
+  [
+   "Autres · Canada",
+   85
+  ],
+  [
+   "Autres · Chili",
+   124
+  ],
+  [
+   "Autres · Chine",
+   38
+  ],
+  [
+   "Autres · Chypre",
+   9
+  ],
+  [
+   "Autres · Colombie",
+   52
+  ],
+  [
+   "Autres · Corée du Sud",
+   25
+  ],
+  [
+   "Autres · Costa Rica",
+   33
+  ],
+  [
+   "Autres · Croatie",
+   2
+  ],
+  [
+   "Autres · Cuba",
+   1
+  ],
+  [
+   "Autres · Curaçao",
+   1
+  ],
+  [
+   "Autres · Danemark",
+   6
+  ],
+  [
+   "Autres · Espagne",
+   126
+  ],
+  [
+   "Autres · Estonie",
+   10
+  ],
+  [
+   "Autres · Finlande",
+   20
+  ],
+  [
+   "Autres · France",
+   62
+  ],
+  [
+   "Autres · Ghana",
+   4
+  ],
+  [
+   "Autres · Grèce",
+   42
+  ],
+  [
+   "Autres · Guadeloupe",
+   4
+  ],
+  [
+   "Autres · Guam",
+   2
+  ],
+  [
+   "Autres · Guatemala",
+   13
+  ],
+  [
+   "Autres · Guyane",
+   1
+  ],
+  [
+   "Autres · Géorgie",
+   9
+  ],
+  [
+   "Autres · Haïti",
+   3
+  ],
+  [
+   "Autres · Honduras",
+   35
+  ],
+  [
+   "Autres · Hong Kong",
+   2
+  ],
+  [
+   "Autres · Hongrie",
+   7
+  ],
+  [
+   "Autres · Inde",
+   496
+  ],
+  [
+   "Autres · Indonésie",
+   26
+  ],
+  [
+   "Autres · Irak",
+   31
+  ],
+  [
+   "Autres · Iran",
+   26
+  ],
+  [
+   "Autres · Irlande",
+   7
+  ],
+  [
+   "Autres · Islande",
+   2
+  ],
+  [
+   "Autres · Israël",
+   10
+  ],
+  [
+   "Autres · Italie",
+   172
+  ],
+  [
+   "Autres · Jamaïque",
+   5
+  ],
+  [
+   "Autres · Japon",
+   10
+  ],
+  [
+   "Autres · Jordanie",
+   10
+  ],
+  [
+   "Autres · Kazakhstan",
+   7
+  ],
+  [
+   "Autres · Kenya",
+   1
+  ],
+  [
+   "Autres · Koweït",
+   1
+  ],
+  [
+   "Autres · Laos",
+   8
+  ],
+  [
+   "Autres · Lettonie",
+   4
+  ],
+  [
+   "Autres · Liban",
+   13
+  ],
+  [
+   "Autres · Lituanie",
+   5
+  ],
+  [
+   "Autres · Luxembourg",
+   3
+  ],
+  [
+   "Autres · Macédoine du Nord",
+   4
+  ],
+  [
+   "Autres · Malaisie",
+   2
+  ],
+  [
+   "Autres · Maldives",
+   4
+  ],
+  [
+   "Autres · Malte",
+   1
+  ],
+  [
+   "Autres · Maroc",
+   1
+  ],
+  [
+   "Autres · Martinique",
+   2
+  ],
+  [
+   "Autres · Mexique",
+   70
+  ],
+  [
+   "Autres · Moldavie",
+   4
+  ],
+  [
+   "Autres · Mongolie",
+   1
+  ],
+  [
+   "Autres · Monténégro",
+   2
+  ],
+  [
+   "Autres · Nicaragua",
+   3
+  ],
+  [
+   "Autres · Nigeria",
+   8
+  ],
+  [
+   "Autres · Norvège",
+   3
+  ],
+  [
+   "Autres · Nouvelle-Zélande",
+   13
+  ],
+  [
+   "Autres · Népal",
+   6
+  ],
+  [
+   "Autres · Oman",
+   3
+  ],
+  [
+   "Autres · Pakistan",
+   21
+  ],
+  [
+   "Autres · Palestine",
+   12
+  ],
+  [
+   "Autres · Panama",
+   11
+  ],
+  [
+   "Autres · Papouasie-Nouvelle-Guinée",
+   1
+  ],
+  [
+   "Autres · Paraguay",
+   18
+  ],
+  [
+   "Autres · Pays-Bas",
+   96
+  ],
+  [
+   "Autres · Pays-Bas caribéens",
+   1
+  ],
+  [
+   "Autres · Philippines",
+   5
+  ],
+  [
+   "Autres · Pologne",
+   40
+  ],
+  [
+   "Autres · Porto Rico",
+   17
+  ],
+  [
+   "Autres · Portugal",
+   21
+  ],
+  [
+   "Autres · Pérou",
+   84
+  ],
+  [
+   "Autres · Qatar",
+   6
+  ],
+  [
+   "Autres · Roumanie",
+   48
+  ],
+  [
+   "Autres · Royaume-Uni",
+   140
+  ],
+  [
+   "Autres · Russie",
+   152
+  ],
+  [
+   "Autres · Rwanda",
+   1
+  ],
+  [
+   "Autres · République dominicaine",
+   128
+  ],
+  [
+   "Autres · Saint-Kitts-et-Nevis",
+   1
+  ],
+  [
+   "Autres · Saint-Martin",
+   2
+  ],
+  [
+   "Autres · Salvador",
+   10
+  ],
+  [
+   "Autres · Serbie",
+   11
+  ],
+  [
+   "Autres · Singapour",
+   8
+  ],
+  [
+   "Autres · Slovaquie",
+   21
+  ],
+  [
+   "Autres · Slovénie",
+   3
+  ],
+  [
+   "Autres · Somalie",
+   1
+  ],
+  [
+   "Autres · Soudan",
+   1
+  ],
+  [
+   "Autres · Sri Lanka",
+   6
+  ],
+  [
+   "Autres · Suisse",
+   15
+  ],
+  [
+   "Autres · Suède",
+   10
+  ],
+  [
+   "Autres · Sénégal",
+   1
+  ],
+  [
+   "Autres · Taïwan",
+   7
+  ],
+  [
+   "Autres · Tchéquie",
+   19
+  ],
+  [
+   "Autres · Thaïlande",
+   29
+  ],
+  [
+   "Autres · Trinité-et-Tobago",
+   3
+  ],
+  [
+   "Autres · Turkménistan",
+   7
+  ],
+  [
+   "Autres · Turquie",
+   106
+  ],
+  [
+   "Autres · Ukraine",
+   30
+  ],
+  [
+   "Autres · Venezuela",
+   1
+  ],
+  [
+   "Autres · Viêt Nam",
+   2
+  ],
+  [
+   "Autres · Émirats arabes unis",
+   16
+  ],
+  [
+   "Autres · Équateur",
+   37
+  ],
+  [
+   "Autres · États-Unis",
+   324
+  ],
+  [
+   "Autres · Îles Féroé",
+   1
+  ]
+ ],
+ "madagascar": {
+  "found": [
+   "MBS",
+   "Real TV",
+   "RTV Yahoshuah",
+   "Viva Madagascar"
+  ],
+  "missing": [
+   "Amitie TV",
+   "An'i Kristy TV",
+   "AZ Radio Television",
+   "Bira TV",
+   "CBN+",
+   "Change TV",
+   "Dream'In TV",
+   "DS TV",
+   "FaMi TV",
+   "Feo Mazava Atsinanana",
+   "Free TV",
+   "Frequence Plus TV",
+   "GasyStar",
+   "GTV Fianarantsoa",
+   "Hope Channel Ocean Indien",
+   "i-BC TV",
+   "Kolo TV",
+   "Kultura TV",
+   "LA7 TV",
+   "Le Buffet TV",
+   "M24 Television",
+   "M3 TV",
+   "Malagasy TV",
+   "MATV",
+   "MCTV",
+   "NetPro TV",
+   "Radio Tele Nakay",
+   "Radio Television Siteny",
+   "Radio TV Jupiter",
+   "RTA",
+   "RTCM Masova",
+   "RTV",
+   "RTV SOAFIA",
+   "Sisseil Radio TV",
+   "Televiziona Kristiana",
+   "TNTV",
+   "TV Plus Madagascar",
+   "TV Record Madagascar",
+   "TVM",
+   "TVM 2",
+   "TVM Antsiranana",
+   "Universal TV",
+   "UP TV"
+  ],
+  "pay_excluded": [
+   "GSTV",
+   "Novegasy"
+  ]
+ },
+ "official": [
+  {
+   "name": "Viva Madagascar",
+   "id": "UCxjA5_vnrzATgAuy5yv749A",
+   "live": "no",
+   "always": true
+  },
+  {
+   "name": "MBS TV",
+   "id": "UCj8IDT_XOQBje1L5SmAn1Zw",
+   "live": "no",
+   "always": false
+  },
+  {
+   "name": "Real TV Madagascar",
+   "id": "UC05gqN4aAxZBJBrjPvc340Q",
+   "live": "no",
+   "always": false
+  },
+  {
+   "name": "RTV Yahoshuah",
+   "id": "UCcFeZJVvexIMNaqIWftCD3w",
+   "live": "unknown",
+   "always": false
+  }
+ ],
+ "urls": {
+  "all": "https://raw.githubusercontent.com/vagnondily/raptd/iptv-list/raketa-clean.m3u",
+  "mg": "https://raw.githubusercontent.com/vagnondily/raptd/iptv-list/raketa-mg.m3u",
+  "tested": "https://raw.githubusercontent.com/vagnondily/raptd/iptv-list/raketa-tested.json"
+ }
+}
