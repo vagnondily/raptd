@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="skin.raketaflow" name="Raketa Flow" version="2.25.2" provider-name="Raketa Flow">
+<addon id="skin.raketaflow" name="Raketa Flow" version="2.25.3" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
     <!-- Version minimale basse, jamais celle de la version publiée : pendant une mise à jour, Kodi
@@ -12,7 +12,8 @@
     <res width="1920" height="1080" aspect="16:9" default="true" folder="1080i" />
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.25.2 : écran simple pendant un changement de langue ou de source.
+    <news>2.25.3 : rangées de l'accueil toujours à l'écran, longs messages en entier, boutons de la musique et de la radio, menu d'une chaîne.
+2.25.2 : écran simple pendant un changement de langue ou de source.
 2.25.1 : page Radio, ligne choisie lisible, plus de « Suivant » pendant une bande-annonce, boutons sans effet retirés.
 2.25.0 : titres longs qui défilent, boutons des questions lisibles, grand « 1 » du Top 10, logos des chaînes, rangées vides sans erreur.
 2.24.3 : corrections de l'extension.

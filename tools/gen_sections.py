@@ -741,7 +741,8 @@ def timers():
                 % (list_id(n), list_id(n) - 1, list_id(n)) for n in range(1, ROWS + 1)]
         out.append('  </timer>')
     gone = ' | '.join('[Control.HasFocus(%d) + ![%s]]' % (list_id(n), row_visible(n)) for n in range(1, ROWS + 1))
-    lost = 'Window.IsActive(Home) + !String.IsEmpty(%s) + String.IsEmpty(%s) + [%s]' % (prop('r1.path'), prop('jump'), gone)
+    # (« Bas » irait à la fenêtre ouverte par-dessus : on attend qu'elle se ferme)
+    lost = 'Window.IsActive(Home) + !System.HasActiveModalDialog + !String.IsEmpty(%s) + String.IsEmpty(%s) + [%s]' % (prop('r1.path'), prop('jump'), gone)
     out += ['  <timer>',
             '    <name>raketa_lost_row</name>',
             '    <description>La rangée active a disparu : la suivante prend la main</description>',

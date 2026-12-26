@@ -16,7 +16,7 @@ ont été relues à leur tour. En même temps, un programme a cliqué au hasard 
 | Petit clip « fichier supprimé » de 10 à 30 s : si personne ne répondait à la question, l'épisode était noté vu et le suivant partait | Ni vu, ni suivant |
 | **Menu d'une chaîne TV** : Kodi pouvait se fermer d'un coup | Le menu ne touche plus à ce qui faisait fermer Kodi |
 | Film cherché en arrière-plan, puis changement de profil : il partait chez l'autre, profil Enfants compris | La recherche s'arrête avec le changement de profil |
-| Vidéo laissée en fond pendant un changement de profil : notée dans le mauvais « Continuer à regarder » | Notée chez celui qui l'a lancée |
+| Vidéo laissée en fond pendant un changement de profil : notée dans le mauvais « Continuer à regarder » | Notée chez celui qui l'a lancée, même si le lien coupe et repart |
 | Vidéo finie pendant que la liste « Taille / Couleur / Fond des sous-titres » était ouverte : un réglage changeait tout seul | Rien ne change |
 
 ## Trouver le bon titre
@@ -25,6 +25,7 @@ ont été relues à leur tour. En même temps, un programme a cliqué au hasard 
 |---|---|
 | **Deux séries du même nom** (Charmed 1998 et 2018) : l'ancienne partait à la place de la nouvelle | L'année du site est comparée ; un site qui ne la donne pas passe après les autres |
 | **Torrents** : une série dérivée (NCIS Los Angeles pour NCIS, Shippuden pour Naruto) partait quand elle seule était en français | Écartée |
+| Torrent d'une série dérivée que rien ne confirme (« Dexter New Blood » pour « Dexter ») | Essayé en dernier, avec un message ; ni retenu, ni envoyé aux autres box s'il est vite quitté |
 | Film absent des sites, un autre avec **un mot différent** (La Guerre des mondes / des boutons) partait sans un mot | Essayé en dernier, avec un message |
 | Torrents « Multi-Subs » ou « Dual Audio » pris pour du français | Seulement si le français est écrit |
 | Épisodes au-delà de 999 (One Piece) : un épisode voisin pouvait passer | Le numéro est lu en entier |
@@ -42,7 +43,8 @@ ont été relues à leur tour. En même temps, un programme a cliqué au hasard 
 - Guide TV : plus de programmes mélangés entre deux pays, heures justes, chaînes retrouvées même si leur nom de guide est en
   majuscules.
 - Tes **chaînes principales** sont en haut de la page TV.
-- « Royaume-Uni » n'apparaît plus deux fois ; une étoile ne saute plus à la chaîne du même nom d'un autre pays.
+- « Royaume-Uni » n'apparaît plus deux fois. Une étoile (ou une chaîne masquée) reste sur la même chaîne : la nuit où « TVM »
+  de Madagascar manque dans la liste, l'étoile ne va plus à la TVM du Mozambique.
 - Les films d'un abonnement IPTV ne sont plus mêlés aux chaînes. Une radio et une chaîne du même nom sont gardées toutes les deux.
 - Liste Raketa Flow désactivée : ses chaînes partent vraiment.
 
@@ -51,6 +53,7 @@ ont été relues à leur tour. En même temps, un programme a cliqué au hasard 
 - **Accueil** : quand une rangée apparaissait ou disparaissait (« À suivre », Téléchargements…), la carte choisie sortait de
   l'écran, ou la télécommande restait dans la rangée disparue. Bas pouvait aussi aller dans une rangée cachée.
 - **Messages en haut à droite** : les longs s'affichent en entier.
+- **Menu d'une chaîne** : il s'ouvre sur « Changer de chaîne », et reste le bon quand on change la langue de Kodi.
 - Boutons de la musique et de la radio : tous accessibles aux flèches (un seul l'était).
 - « Rangées pour pointeur » dans les réglages : accessible aux flèches.
 - Elementum qui met du temps à démarrer : un message le dit.
@@ -64,6 +67,17 @@ ont été relues à leur tour. En même temps, un programme a cliqué au hasard 
   - l'accueil n'est plus vidé : ces coupures passaient pour des plantages de Kodi à la suite.
 - **Box pleine** : les dossiers et les rangées s'ouvrent quand même.
 - L'historique n'est plus réécrit en entier à chaque minute de vidéo, et la rangée Téléchargements le lit une seule fois.
+
+## Relecture des corrections
+
+Cinq relecteurs ont repris toutes les corrections avant la publication. Rien de ce qui suit n'a été publié :
+
+- une seule lecture ratée de l'historique (box à court de fichiers ouverts) pouvait l'effacer : elle est maintenant refaite, et
+  l'historique n'est jamais réécrit sans avoir été lu ;
+- Naruto, Dragon Ball ou Bleach en version française passaient après la version sous-titrée ;
+- une liste de chaînes françaises ajoutée à un très long abonnement n'était jamais testée, et « Tout retester sur cette box »
+  affichait des chaînes jamais testées ;
+- un lien mort pendant un changement de qualité montrait l'accueil quelques secondes, et Retour n'y faisait rien.
 
 ## Ce qui reste
 

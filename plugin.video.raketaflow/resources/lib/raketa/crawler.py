@@ -25,6 +25,7 @@ NEAR_WAIT = 10           # s laissées au site de l'épisode précédent avant d
 FACTS_WAIT = 4           # s laissées à TMDB, depuis le début de la recherche, pour dire si un titre proche
                          # est un autre film
 FACTS_AGE = 30 * 24 * 3600
+_ANIMATION = 16          # genre « Animation » de TMDB
 TWIN_SHARE = 5           # même titre : compte s'il a au moins un cinquième des votes du film voulu
 QUICK_BUDGET = 3         # s : une source idéale (1re langue, bonne qualité, hébergeur fiable) suffit
 
@@ -330,12 +331,14 @@ def judge_name(work, name):
     return 'unsure'
 
 
-def _twin(work, label, year=None, near=False):
+def _twin(work, label, year=None, near=False, from_animes=False):
     """Une autre œuvre connue a le même titre, aux petits mots près : 'same', le libellé dit l'une ou l'autre
     (« Le Roi lion », 1994 ou 2019) ; 'other', il dit plutôt l'autre (« The Batman » pour « Batman »).
     Série : 'same' si le site ne donne pas l'année, et que ce n'est pas celui qui a joué l'épisode d'avant."""
     if work.is_episode:
-        return 'same' if not year and not near and (work.facts() or {}).get('runs') else ''
+        # (« One Piece » chez un site d'animés n'est pas la série avec acteurs de 2023)
+        others = 'drawn' if from_animes else 'runs'
+        return 'same' if not year and not near and (work.facts() or {}).get(others) else ''
     facts = work.facts()
     theirs = _fit(work, label, facts['twins']) if facts and facts.get('twins') else 0
     mine = _fit(work, label, [work.title] + facts['titles']) if theirs else 0
@@ -419,7 +422,8 @@ def tmdb_facts(work, conf):
     'when' leur année, 'older' les films d'avant qui portent exactement son titre court, 'twins' les titres
     d'autres films connus qui ont le même, aux petits mots près (« Le Roi lion », 1994 et 2019 ; « Dune », 1984,
     et « Dune : Première partie »), 'near' [titre, année] des autres œuvres trouvées avec les mots du titre.
-    Séries : 'year' et 'season_years' leurs années, 'runs' celles des autres séries du même titre.
+    Séries : 'year' et 'season_years' leurs années, 'runs' celles des autres séries du même titre, 'drawn' celles
+    de ces séries qui sont des dessins animés.
     conf : direct.Config."""
     if conf is None or not str(work.tmdb or '').isdigit():
         return None
@@ -457,7 +461,7 @@ def tmdb_facts(work, conf):
     more = more.get('titles') or more.get('results') or []
     facts = {'titles': names(data) + [title for item in more for title in names(item)],
              'parts': [part['name'] for part in data.get('seasons') or [] if part.get('name')],
-             'saga': [], 'when': {}, 'older': [], 'twins': [], 'near': [], 'runs': []}
+             'saga': [], 'when': {}, 'older': [], 'twins': [], 'near': [], 'runs': [], 'drawn': []}
     whole = True
     # Une de ces listes manque : on ne peut rien affirmer. (Demandées ensemble.)
     group = (data.get('belongs_to_collection') or {}).get('id')
@@ -477,6 +481,8 @@ def tmdb_facts(work, conf):
             if same and released(show) and facts['year'] and abs(released(show) - facts['year']) > 1 \
                     and count * TWIN_SHARE >= (data.get('vote_count') or 0):
                 facts['runs'].append(released(show))
+                if _ANIMATION in (show.get('genre_ids') or [_ANIMATION]):
+                    facts['drawn'].append(released(show))
     if not work.is_episode:
         short = short_title(work.title)
         films = ask('search/movie', '&query=' + quote_plus(short.encode('utf-8')))
@@ -589,7 +595,8 @@ def pick_results(work, items, prefs=None, near=None, aside=None):
                 continue
             params = item.get('params') or {}
             twin = _twin(work, item.get('label', ''), _int(params.get('sYear'))
-                         or textmatch.find_year(item.get('label', ''), work.title), _near(item, near))
+                         or textmatch.find_year(item.get('label', ''), work.title), _near(item, near),
+                         item.get('from_animes'))
             if twin == 'other':
                 continue
             if item.get('contrary') and (twin or entry[1] > -0.95 or not work.facts()):
@@ -820,6 +827,7 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
             else _listed(lister, vstream.search_url(title, cat))
         for item in items:
             item['params'] = item.get('params') or vstream.params_of(item.get('path'))
+            item['from_animes'] = work.anime and cat == vstream.CAT_ANIMES
         items = own_values(work, items)
         maybe = []
         fresh = [r for r in pick_results(work, items, prefs, near, maybe) if r.get('path') not in known]

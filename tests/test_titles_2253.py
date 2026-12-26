@@ -97,6 +97,16 @@ def test_a_title_in_japanese_is_not_the_name_of_every_anime():
     assert twin.about()['runs'] == [2011]
 
 
+def test_the_live_action_series_never_casts_doubt_on_an_anime_site():
+    """« One Piece » (1999) : la série avec acteurs de 2023 porte le même nom, et la VF d'un site d'animés, sans
+    année, passait après la VOSTFR."""
+    work = _series('One Piece', 1999, [dict(_tv('ONE PIECE', 2023, 3000), genre_ids=[10759, 35])])
+    assert _kept(work, dict(_item('One Piece'), from_animes=True)) == [('One Piece', False)]
+    assert _kept(work, _item('One Piece')) == [('One Piece', True)]              # site de séries : l'une ou l'autre
+    drawn = _series('Hunter', 1999, [dict(_tv('Hunter', 2011, 3000), genre_ids=[16])])
+    assert _kept(drawn, dict(_item('Hunter'), from_animes=True)) == [('Hunter', True)]
+
+
 def test_tmdb_silent_changes_nothing_for_a_series():
     work = crawler.Work(EPISODE, 'Charmed', None, 1, 5, '7')
     assert _kept(work, _item('Charmed', sYear='1998')) == [('1998', False)]
