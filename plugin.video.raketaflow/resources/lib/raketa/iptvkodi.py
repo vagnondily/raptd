@@ -1396,7 +1396,7 @@ RAKETA_LIST_BASE = 'https://raw.githubusercontent.com/vagnondily/raptd/iptv-list
 
 
 RAKETA_REPORT = RAKETA_LIST_BASE + 'report.json'
-READY_CAP = (2000, 6000)              # chaînes déjà vérifiées gardées : petite box, box rapide
+READY_CAP = (2000, 7000)              # chaînes déjà vérifiées gardées : petite box, box rapide
 
 
 RAKETA_TESTED = RAKETA_LIST_BASE + 'raketa-tested.json'
