@@ -17,7 +17,7 @@ _POWERS = re.compile(u'([\xb2\xb3\xb9])')
 
 # Sigles : « S.W.A.T. », « E.T. » (en majuscules, et pas au milieu d'un nom écrit avec des points,
 # « Il.Y.A.Longtemps »), et le titre « 9-1-1 » : un site sur deux les écrit d'un seul tenant.
-_INITIALS = re.compile(r'(?<![\w.])[A-Z](?:\.[A-Z])+(?![^\W_])')
+_INITIALS = re.compile(r'(?<![\w.])(?:[A-Z](?:\.[A-Z])+|[A-Za-z](?:\.[A-Za-z]){2,})(?![^\W_])')   # (« S.h.i.e.l.d. »)
 _DIGITS = re.compile(r'(?<![\w-])(\d)-(\d)-(\d)(?![\w-])')
 _COUNTED = re.compile(r'(?:saisons?|seasons?|[e\xe9]pisodes?|\bs|\bep?)\W*$', re.I)
 

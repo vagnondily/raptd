@@ -377,7 +377,9 @@ def _read_trakt(params, conf):
         if kind in ('movie', 'show') and tmdb:
             wanted.append(('movie' if kind == 'movie' else 'tv', str(tmdb), obj))
     if not data:
-        return [], None               # liste Trakt vide : ce n'est pas une panne
+        # Liste Trakt vide : ce n'est pas une panne. Côté séries, elle peut n'avoir que des saisons ou des
+        # épisodes (ordre de visionnage d'une saga) : vStream en montre les séries.
+        return None if only == '/show' else ([], None)
     if not wanted:
         return None
     found = details_many(conf, [(k, t) for k, t, _ in wanted])

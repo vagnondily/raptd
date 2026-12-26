@@ -202,6 +202,7 @@ class Service(object):
             old, self.session = self.session, None
         if not old:
             return
+        old.over = old.over or 'stopped'
         old.stop.set()
         self._close_dialogs()
         self._save(old, False)
@@ -315,6 +316,7 @@ class Service(object):
                 threading.Thread(target=self._adopt_elementum, args=(self.playing_file,)).start()
         with self.lock:
             if self.session:
+                self.session.over = self.session.over or 'stopped'
                 self.session.stop.set()
             try:
                 self.session = Session(raw) if raw else None

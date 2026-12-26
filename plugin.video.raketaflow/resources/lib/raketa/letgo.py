@@ -144,7 +144,8 @@ def adopt(url):
     noté, à la place de celui d'un lien qui n'est jamais parti. Renvoie ce qui est noté, à rendre à forget()
     quand elle est finie."""
     from . import kodi
-    if '/raketa/' not in url and kodi.HOME.getProperty(GIVEN) != url.partition('|')[0]:
+    if '/raketa/' not in url and (kodi.HOME.getProperty(GIVEN) != url.partition('|')[0]
+                                  or not kodi.HOME.getProperty(HOST)):      # (même adresse lue une deuxième fois)
         target = where(url)
         if target or not url.startswith(('http://', 'https://')):       # (serveur introuvable : on garde)
             remember(url)

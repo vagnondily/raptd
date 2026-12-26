@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <addons>
-<addon id="skin.raketaflow" name="Raketa Flow" version="2.24.3" provider-name="Raketa Flow">
+<addon id="skin.raketaflow" name="Raketa Flow" version="2.25.0" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
     <!-- Version minimale basse, jamais celle de la version publiée : pendant une mise à jour, Kodi
@@ -13,7 +13,8 @@
     <res width="1920" height="1080" aspect="16:9" default="true" folder="1080i" />
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.24.3 : corrections de l'extension.
+    <news>2.25.0 : titres longs qui défilent, boutons des questions lisibles, grand « 1 » du Top 10, logos des chaînes, rangées vides sans erreur.
+2.24.3 : corrections de l'extension.
 2.24.2 : corrections de l'extension (recherche des liens, listes Trakt).
 2.24.1 :
 • Page d'un titre : le bouton « Fermer » ferme la page (il ouvrait « Choisir une image »).
@@ -36,7 +37,7 @@
     </assets>
   </extension>
 </addon>
-<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.24.3" provider-name="Raketa Flow">
+<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.25.0" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
     <!-- a4kSubtitles lu sans sa fenêtre (son API) : il a besoin de requests sur le chemin de Raketa Flow -->
@@ -59,7 +60,14 @@
     </menu>
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.24.3 : épisode dont l'hébergeur annonce une durée fausse (marqué vu, épisode suivant proposé), rangées de plateformes sur une box occupée.
+    <news>2.25.0 :
+• Retour et Stop répondent tout de suite, même quand l'hébergeur ou la chaîne ne répond plus (Kodi restait figé jusqu'à une minute).
+• Avancer plus loin que la fin termine la vidéo tout de suite.
+• Un petit clip à la place du titre n'est plus noté « vu » et ne lance plus l'épisode suivant.
+• Recherche : bien moins de mauvais titres (suites, séries dérivées, films du même nom), et « Vaiana » écrit sans son sous-titre est essayé en dernier.
+• TV : une chaîne muette ne bloque plus la suivante, et tes listes gardent toujours leurs chaînes.
+• Box pleine, téléchargements, profil Enfants, listes Trakt : corrections. Détail : docs/AUDIT-2.25.0.md.
+2.24.3 : épisode dont l'hébergeur annonce une durée fausse (marqué vu, épisode suivant proposé), rangées de plateformes sur une box occupée.
 2.24.2 : films dont le site n'écrit pas le sous-titre de nouveau trouvés (« Rogue One », « Dune »), animés plus rapides à lancer, listes Trakt supprimées qui ne bloquent plus les autres. Détail : docs/AUDIT-2.24.2.md.
 2.24.1 :
 • Un film ou un épisode dont le lien lâche dans les dernières minutes repart au même endroit (il était noté « vu »).

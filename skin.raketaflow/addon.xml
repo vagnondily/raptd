@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="skin.raketaflow" name="Raketa Flow" version="2.24.3" provider-name="Raketa Flow">
+<addon id="skin.raketaflow" name="Raketa Flow" version="2.25.0" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
     <!-- Version minimale basse, jamais celle de la version publiée : pendant une mise à jour, Kodi
@@ -12,7 +12,8 @@
     <res width="1920" height="1080" aspect="16:9" default="true" folder="1080i" />
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.24.3 : corrections de l'extension.
+    <news>2.25.0 : titres longs qui défilent, boutons des questions lisibles, grand « 1 » du Top 10, logos des chaînes, rangées vides sans erreur.
+2.24.3 : corrections de l'extension.
 2.24.2 : corrections de l'extension (recherche des liens, listes Trakt).
 2.24.1 :
 • Page d'un titre : le bouton « Fermer » ferme la page (il ouvrait « Choisir une image »).

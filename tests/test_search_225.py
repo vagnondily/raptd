@@ -109,7 +109,7 @@ def _item(label, site='site', **params):
 
 def _kept(work, *labels):
     items = [_item(label) if isinstance(label, str) else label for label in labels]
-    return [item['label'] for item in crawler.pick_results(work, items)]
+    return [item['label'] for item in crawler.pick_results(work, crawler.own_values(work, items))]
 
 
 SAGA = {

@@ -903,8 +903,10 @@ def row_content_values(n, first='', near=''):
     # changé par le service après une lecture : « Vu », avancement, épisode en cours).
     marks = '$INFO[%s,&amp;mk=]' % prop('marks')
     # (Pas « Nouveaux épisodes » : son adresse change déjà avec ses cartes, elles n'ont pas de marque.)
-    out = ['    <value condition="%s%s%s">$INFO[%s]%s</value>'
-           % (first, cond, near, prop(name + '.path'), '' if name == 'newep' else marks) for cond, name in specials]
+    # (Rangée spéciale vide : rien à charger, sinon Kodi demandait l'adresse « &mk=… », une erreur au journal.)
+    out = ['    <value condition="%s%s%s%s">$INFO[%s]%s</value>'
+           % (first, cond, '' if name == 'newep' else ' + !String.IsEmpty(%s)' % prop(name + '.path'), near,
+              prop(name + '.path'), '' if name == 'newep' else marks) for cond, name in specials]
     ours = 'String.Contains(%s,plugin.video.raketaflow)' % path
     out += [
         # « Continuer » se recharge quand le service change raketa.rev (fin de lecture).

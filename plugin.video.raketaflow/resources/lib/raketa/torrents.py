@@ -283,7 +283,9 @@ def _bare_episodes(text):
 
 
 def _plain_seasons(text):
-    """« Titre 2nd Season - 05 » (Erai-raws) : saison 2, épisode 5."""
+    """« Titre 2nd Season - 05 » (Erai-raws) : saison 2, épisode 5. (« 1st & 2nd Season » : lot de plusieurs.)"""
+    if re.search(r'\d(?:st|nd|rd|th)[ ._]*(?:[&+,-]|and|et|to|thru|through)?[ ._]*\d{1,2}(?:st|nd|rd|th)[ ._]+season', text or '', re.I):
+        return text
     return re.sub(r'\b(\d{1,2})(?:st|nd|rd|th)([ ._]+)season\b', r'season\2\1', text or '', flags=re.I)
 
 

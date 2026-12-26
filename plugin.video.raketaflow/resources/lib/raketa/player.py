@@ -1164,8 +1164,9 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
                 info['cam'] = 1        # version filmée en salle : une box qui les bloque ne la prendra pas
             if winner.get('unsure'):
                 info['unsure'] = 1     # rien ne confirme que c'est le bon titre (voir _sure_enough)
-                if not (report or {}).get('unsure'):
-                    _tell_unsure([winner])         # les liens sûrs ont tous échoué
+                if not (report or {}).get('unsure') and (resume_store().get(work_info['key']) or {}).get(
+                        'last_source') != winner['path']:
+                    _tell_unsure([winner])         # pas encore dit, et ce lien n'a jamais joué pour ce titre
             # (le dernier qui a joué l'emporte : un torrent retenu avant n'est plus le premier essayé)
             _note(work_info['key'], last_source=winner['path'], last_source_info=info, last_torrent={},
                   **_entry_fields(work_info))
@@ -1817,7 +1818,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
     back_watch = threading.Thread(target=watch_back)
     back_watch.daemon = True
     back_watch.start()
-    work.last_resort = True            # seulement ici : ni préparation, ni téléchargement avec un titre incertain
+    work.last_resort = True            # seulement ici : ni préparation, ni téléchargement avec un titre court
     try:
         ranked, results, dropped, _ = find_ranked(work, key, progress, stopped)
         ranked = without_bad(ranked, key)          # sources signalées « mauvaises » pour ce titre
@@ -1902,10 +1903,10 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
                 _fail(handle, None)            # Retour, ou pas encore sorti : rien d'autre
             return
         outcome['torrents'] = True             # (pas une deuxième recherche de torrents ensuite)
+        outcome['unsure'] = True
         kodi.log('%s : rien ne confirme « %s »' % (work.title, candidates[0]['unsure']))
         set_loading(work_info, T(32301))
         _tell_unsure(candidates)
-        outcome['unsure'] = True
     if not play_candidates(handle, candidates, work_info, resume_at, stop_first=handle is None or handle < 0,
                            report=outcome):
         _after_all_tried(work, ranked, work_info, resume_at, outcome)
@@ -1914,8 +1915,9 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
 def _tell_unsure(candidates):
     """Titre que rien ne confirme (« Vaiana » seul, « Le Roi lion » sans année) : à l'utilisateur de voir si
     c'est le bon."""
-    if candidates and candidates[0].get('unsure'):
-        kodi.notify(T(33515).replace('%s', str(candidates[0]['unsure'])), ms=7000)
+    written = candidates[0].get('unsure') if candidates else None
+    if isinstance(written, str):                 # (1 : lien retenu d'un titre déjà accepté, plus rien à dire)
+        kodi.notify(T(33515).replace('%s', written), ms=7000)
 
 
 def _after_all_tried(work, ranked, work_info, resume_at, outcome):

@@ -107,7 +107,7 @@ class _Session(object):
         self.advanced = False
         self.upcoming = None
         self.upnext_done = False
-        self.stop = threading.Event()
+        self.stop, self.over = threading.Event(), ''
 
 
 def _service(monkeypatch, session, stalled_ago=None, tv_channel=None):

@@ -3,7 +3,8 @@
 
 Jusqu'à la 2.24, le lecteur de vStream les envoyait lui-même. Depuis que Raketa Flow donne la vidéo
 directement à Kodi (links.py), c'est à lui de le faire : mêmes règles, mêmes réglages de vStream.
-Les torrents sont marqués par Elementum, avec son propre compte.
+Les torrents sont marqués par Elementum, avec son propre compte. Les rangées « Lectures en cours » et « Vus » de
+vStream, que son lecteur remplissait, ne reçoivent plus ces titres : celles de Raketa Flow les remplacent.
 """
 import json
 import time
