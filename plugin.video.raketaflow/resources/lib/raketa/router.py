@@ -172,6 +172,7 @@ def _add_item(handle, entry, item, pages=False):
 
 def list_path(handle, path, widget, params=None):
     """Un dossier vStream dans le design Raketa ; les pages s'enchaînent en défilement continu."""
+    from . import profiles
     params = params or {}
     anime = params.get('an') == '1'
     pages = int(params.get('pages') or (1 if widget else FIRST_PAGES))
@@ -179,9 +180,13 @@ def list_path(handle, path, widget, params=None):
     missed = []
     entries, hosters, next_page = listing.fetch_pages(path, pages, widget, anime, still_wanted=still_wanted,
                                                       missed=missed)
+    if not catalog.made_for_kids(path) and profiles.is_kids():
+        # Plateforme, liste Trakt ajoutée… : seuls les films et les séries sont triés, pas les saisons ni
+        # les épisodes.
+        entries = [e for e in entries if e.get('kind') not in ('movie', 'show') or profiles.kid_friendly(e)]
     if str(params.get('max') or '').isdigit():
         entries, next_page = entries[:int(params['max'])], ''        # Top 10
-    entries = catalog.order_seasons(entries, T(33320))
+    entries = catalog.order_seasons(entries, T(33320), T(33536))
     if hosters and not widget and kodi.setting_bool('autoplay_folders', True):
         # Dossier de liens : pas de choix à faire, on lance le meilleur. Le skin ne doit pas s'en mêler
         # (raketa_cancelled_folder : son Retour annulerait le lancement).
@@ -487,7 +492,10 @@ def _repair_art(entry):
     from . import suggest
     art = suggest.details_for(entry.get('kind'), entry.get('tmdb')).get('art') or {}
     if art:
-        player.resume_store().set_art(entry['key'], art)
+        try:
+            player.resume_store().set_art(entry['key'], art)
+        except (IOError, OSError) as error:        # box pleine : l'image sert quand même cette fois
+            listing.box_full(error)
     return art
 
 
@@ -527,7 +535,10 @@ def search(handle, query):
             kodi.HOME.clearProperty('raketa.search')
         if not query:
             return
-    suggest.save_search(query)
+    try:
+        suggest.save_search(query)
+    except (IOError, OSError) as error:            # box pleine : l'historique manque, pas la recherche
+        listing.box_full(error)
     discover.search(query)
 
 

@@ -3832,6 +3832,22 @@ msgctxt "#33522"
 msgid "This channel"
 msgstr "Cette chaîne"
 
+msgctxt "#33526"
+msgid "My Trakt lists: movies"
+msgstr "Mes listes Trakt : films"
+
+msgctxt "#33527"
+msgid "My Trakt lists: series"
+msgstr "Mes listes Trakt : séries"
+
+msgctxt "#33528"
+msgid "Trakt lists I liked: movies"
+msgstr "Listes Trakt aimées : films"
+
+msgctxt "#33529"
+msgid "Trakt lists I liked: series"
+msgstr "Listes Trakt aimées : séries"
+
 msgctxt "#33530"
 msgid "Download folder not found: plug the USB drive back in, or pick another folder in Settings"
 msgstr "Dossier des téléchargements introuvable : rebranche la clé USB, ou choisis un autre dossier dans Réglages"
@@ -3855,3 +3871,11 @@ msgstr "%s : ton abonnement premium est fini. Ses liens ne sont plus utilisés"
 msgctxt "#33535"
 msgid "subscription ended"
 msgstr "abonnement fini"
+
+msgctxt "#33536"
+msgid "Season %d"
+msgstr "Saison %d"
+
+msgctxt "#33537"
+msgid "No space left on this box: your searches and resume points are no longer saved"
+msgstr "Plus de place sur la box : tes recherches et tes reprises ne sont plus gardées"

@@ -120,6 +120,7 @@ ROWS['kids_french'] = vstream.tmdb_url('showSeries', siteUrl=_TV,
                                        term=_popular(5, with_original_language='fr', with_genres=10762))
 KIDS_ROWS = ('kids_movies', 'kids_animation', 'kids_top', 'kids_series', 'kids_family_series', 'kids_anime',
              'kids_french')
+_KIDS_TERMS = set(vstream.params_of(ROWS[_rid])['term'] for _rid in KIDS_ROWS)
 TRAKT_PAGES = 3          # vStream donne 10 titres Trakt par page : 3 pages pour une rangée bien remplie
 
 
@@ -132,6 +133,14 @@ KIDS_HOME_ROWS = ('kids_movies', 'kids_series', 'kids_animation', 'kids_anime', 
 # Ensuite, en arrière-plan, les rubriques dans l'ordre du menu : Films, Séries, Animés…
 SECTION_ORDER = ('movies_', 'trakt_movies', 'series_', 'trakt_shows', 'anime_', 'trakt_anime', 'docs_',
                  'trakt_docs', 'replay_', 'tv_', 'vs_')
+
+
+def made_for_kids(path):
+    """Liste que sa recherche TMDB limite déjà aux enfants : films classés tous publics, rangées Enfants
+    (et leurs pages suivantes). La trier encore par genre y ôterait de bons titres : « Le Roi lion » est
+    aussi un drame."""
+    term = vstream.params_of(path).get('term') or ''
+    return term in _KIDS_TERMS or 'certification.lte=PG&' in term + '&'
 
 
 def warm_order(kids=False, with_kids_rows=False):
@@ -306,18 +315,32 @@ def convert(item, widget=False, anime=False):
     return None
 
 
-def order_seasons(entries, specials_label=''):
+def _name_season(entry, name):
+    """Nom d'une saison, dans la langue de Kodi : sur sa carte et en tête de son dossier (n)."""
+    old = entry.get('label') or entry.get('title') or ''
+    count = re.search(r'\((\d+)\)\s*$', old)
+    new = name + (' (%s)' % count.group(1) if count else '')
+    entry['label'] = entry['title'] = new
+    params = vstream.params_of(entry.get('path'))
+    if old and params.get('a') == 'browse' and (params.get('n') or '').endswith(old):
+        entry['path'] = plugin_url(**dict(params, n=params['n'][:-len(old)] + new))
+
+
+def order_seasons(entries, specials_label='', season_label=''):
     """Saisons d'une série : la saison 1 d'abord, les épisodes spéciaux (saison 0) à la fin.
 
     TMDB range la « saison 0 » (bonus, épisodes spéciaux) en tête : on tombait dessus en ouvrant
-    une série, et ses épisodes n'ont presque jamais de source."""
+    une série, et ses épisodes n'ont presque jamais de source.
+    specials_label, season_label (« Saison %d ») : les noms à écrire. C'est fait ici, à l'affichage : les
+    listes gardées sur la box ont le nom français, quelle que soit la langue de Kodi."""
+    for entry in entries:
+        if entry.get('kind') == 'season' and entry.get('season') is not None:
+            name = season_label.replace('%d', str(entry['season'])) if entry['season'] else specials_label
+            if name:
+                _name_season(entry, name)
     specials = [e for e in entries if e.get('kind') == 'season' and e.get('season') == 0]
     if not specials:
         return entries
-    if specials_label:
-        for entry in specials:
-            count = re.search(r'\((\d+)\)\s*$', entry.get('title') or '')
-            entry['title'] = specials_label + (' (%s)' % count.group(1) if count else '')
     return [e for e in entries if e not in specials] + specials
 
 

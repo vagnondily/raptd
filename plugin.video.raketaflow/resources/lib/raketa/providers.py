@@ -51,7 +51,7 @@ MOVIE_GENRES = ('action', 'comedy', 'thriller')
 SERIES_GENRES = ('drama', 'crime', 'scifi')
 ANIME_GENRES = ('action', 'comedy', 'fantasy', 'drama')
 KIDS_ROWS = (('movie', 'animation'), ('movie', 'family'), ('show', 'kids'), ('show', 'animation'),
-             ('movie', 'adventure'), ('movie', 'fantasy'), ('show', 'comedy'))
+             ('movie', 'adventure'), ('movie', 'fantasy'))
 
 TRAKT_HOSTS = ('trakt.tv', 'app.trakt.tv', 'www.trakt.tv', 'tvtime.trakt.tv')
 _TRAKT_PATH = re.compile(r'(?:^|/)users/([^/?#\s]+)/lists/([^/?#\s]+)')
@@ -94,14 +94,14 @@ def _genre_text(genre):
 
 def _query(entry, region, kind, filters, kids=False):
     """(type, siteUrl, filtre TMDB) d'une rangée de la plateforme."""
-    from .taste import KIDS_MOVIES
+    from .taste import KIDS_MOVIES, KIDS_SHOWS
     site = 'discover/tv' if kind == 'show' else 'discover/movie'
     parts = ['with_watch_providers=%s' % entry[2], 'watch_region=%s' % region_of(entry, region)]
     parts += list(filters)
     if kids and kind == 'movie':
         parts.append(KIDS_MOVIES)
     if kids and kind == 'show':
-        parts.append('without_genres=80,18,9648,10768')
+        parts.append(KIDS_SHOWS)
     return kind, site, '&'.join(parts)
 
 
@@ -133,9 +133,12 @@ def plan(key, region=DEFAULT_REGION, kids=False, today=None):
 
     if kids:
         add(POPULAR_MOVIES, 0, 'movie', POPULAR)
-        add(POPULAR_SERIES, 0, 'show', POPULAR)
+        # Séries : TMDB n'a pas d'âge pour elles, seulement les genres Enfants (10762) et Familial (10751).
+        add(POPULAR_SERIES, 0, 'show', ('with_genres=10762|10751',) + POPULAR)
         for kind, genre in KIDS_ROWS:
             ids = _genre_ids(genre, kind)
+            if kind == 'show' and genre == 'animation':
+                ids += ',10762'                 # (« Big Mouth » est aussi de l'animation)
             if ids:
                 add(MOVIES_OF if kind == 'movie' else SERIES_OF, _genre_text(genre), kind,
                     ('with_genres=%s' % ids,) + POPULAR)
@@ -312,14 +315,19 @@ def trakt_row(handle, widget):
             (cardmenu.OFF_TRAKT, 'RunPlugin(%s)' % plugin_url(a='trakt_list_remove', id=info['path']))])
         xbmcplugin.addDirectoryItem(handle, plugin_url(a='platform', id=list_key(info['path'])), item, False)
     if _account_linked() and not profiles.is_kids():
-        # Listes de ton compte Trakt et listes que tu y as aimées : ouvertes comme des dossiers.
-        for text_id, site_url in ((33510, 'users/me/lists'), (33511, 'users/likes/lists')):
-            item = xbmcgui.ListItem(kodi.T(text_id))
+        # Listes de ton compte Trakt et listes que tu y as aimées : ouvertes comme des dossiers. vStream ne
+        # montre que les listes qui ont des films (sCat 1) ou des séries (sCat 2) : une tuile pour chaque.
+        for text_id, old_id, site_url, cat in ((33526, 33510, 'users/me/lists', '1'),
+                                               (33527, 33510, 'users/me/lists', '2'),
+                                               (33528, 33511, 'users/likes/lists', '1'),
+                                               (33529, 33511, 'users/likes/lists', '2')):
+            name = kodi.T(text_id) or kodi.T(old_id)        # (mise à jour : textes pas encore relus par Kodi)
+            item = xbmcgui.ListItem(name)
             item.setArt({'icon': 'special://skin/media/icons/person.png',
                          'thumb': 'special://skin/media/icons/person.png'})
             cardmenu.tile(item)
-            path = vstream.url(site='cTrakt', function='getLists', siteUrl=site_url, sCat='1')
-            xbmcplugin.addDirectoryItem(handle, plugin_url(a='browse', u=path, n=kodi.T(text_id)), item, True)
+            path = vstream.url(site='cTrakt', function='getLists', siteUrl=site_url, sCat=cat)
+            xbmcplugin.addDirectoryItem(handle, plugin_url(a='browse', u=path, n=name), item, True)
     item = xbmcgui.ListItem(kodi.T(ADD_TRAKT))
     item.setArt({'icon': 'special://skin/media/icons/list.png', 'thumb': 'special://skin/media/icons/list.png'})
     # Profils suivis : pas de tuile à eux, on arrête de les suivre depuis l'appui long sur « Ajouter ».

@@ -3832,6 +3832,22 @@ msgctxt "#33522"
 msgid "This channel"
 msgstr ""
 
+msgctxt "#33526"
+msgid "My Trakt lists: movies"
+msgstr ""
+
+msgctxt "#33527"
+msgid "My Trakt lists: series"
+msgstr ""
+
+msgctxt "#33528"
+msgid "Trakt lists I liked: movies"
+msgstr ""
+
+msgctxt "#33529"
+msgid "Trakt lists I liked: series"
+msgstr ""
+
 msgctxt "#33530"
 msgid "Download folder not found: plug the USB drive back in, or pick another folder in Settings"
 msgstr ""
@@ -3854,4 +3870,12 @@ msgstr ""
 
 msgctxt "#33535"
 msgid "subscription ended"
+msgstr ""
+
+msgctxt "#33536"
+msgid "Season %d"
+msgstr ""
+
+msgctxt "#33537"
+msgid "No space left on this box: your searches and resume points are no longer saved"
 msgstr ""

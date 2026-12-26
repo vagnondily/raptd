@@ -181,6 +181,9 @@ def _ids(genres, kind):
 
 
 KIDS_MOVIES = 'certification_country=US&certification.lte=PG'
+# Séries d'un profil Enfants (TMDB n'a pas d'âge pour elles) : ni crime, drame, mystère ou guerre, ni
+# actualités, téléréalité, feuilleton ou débat.
+KIDS_SHOWS = 'without_genres=80,18,9648,10768,10763,10764,10766,10767'
 
 
 def discover_query(spec, today=None, kids=False):
@@ -190,11 +193,15 @@ def discover_query(spec, today=None, kids=False):
     parts = []
     if spec.get('p') == 'anime':
         kind, site = 'show', 'discover/tv'
-        parts += ['with_original_language=ja', 'with_genres=16', 'sort_by=popularity.desc', 'vote_count.gte=50']
+        # Enfants : comme la rangée de l'accueil (catalog.ROWS['kids_anime']), sinon « L'Attaque des Titans ».
+        parts += ['with_original_language=ja', 'with_genres=%s' % ('16,10762' if kids else '16'),
+                  'sort_by=popularity.desc', 'vote_count.gte=%d' % (5 if kids else 50)]
     else:
         ids = _ids(spec.get('g'), kind)
         if not ids:
             return None
+        if kids and kind == 'show' and not set(ids.split(',')) & {'10751', '10762'}:
+            ids += ',10762'            # « Comédie » : seulement celles pour enfants, sinon la rangée se vide
         parts.append('with_genres=%s' % ids)
         if spec.get('p') == 'gems':
             parts += ['sort_by=vote_average.desc', 'vote_count.gte=%d' % (300 if kind == 'show' else 1500)]
@@ -208,7 +215,7 @@ def discover_query(spec, today=None, kids=False):
     if kids and kind == 'movie':
         parts.append(KIDS_MOVIES)
     if kids and kind == 'show':
-        parts.append('without_genres=80,18,9648,10768')
+        parts.append(KIDS_SHOWS)
     return kind, site, '&'.join(parts)
 
 
@@ -346,5 +353,6 @@ def entries(spec):
         query = discover_query(spec, kids=kids)
         found = drop_seen(_fetch(*query), seen) if query else []
     if kids:
-        found = profiles.kid_filter(found)
+        # Films : recherche limitée aux tous publics, ou suggestions déjà triées (recommend.similar).
+        found = profiles.kid_filter(found, rated=True)
     return found

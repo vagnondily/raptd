@@ -812,9 +812,13 @@ class Service(object):
         fields = dict((k, info[k]) for k in ('kind', 'title', 'year', 'tmdb', 'show', 'season', 'episode',
                                              'art', 'play_url', 'show_key', 'anime', 'name', 'genres')
                       if info.get(k) not in (None, ''))
-        player.resume_store().save_position(info['key'], position, session.total, **fields)
+        try:
+            player.resume_store().save_position(info['key'], position, session.total, **fields)
+            kodi.log('Position enregistrée : %s à %ds/%ds' % (info['key'], position, session.total))
+        except (IOError, OSError) as error:        # box pleine : la suite (épisode suivant) se fait quand même
+            from . import listing
+            listing.box_full(error)
         player.bump_continue_row()
-        kodi.log('Position enregistrée : %s à %ds/%ds' % (info['key'], position, session.total))
         if not self.monitor.abortRequested():      # (Kodi se ferme : pas de nouvelle requête)
             threading.Thread(target=_publish_rows).start()
             threading.Thread(target=self._mark_on_trakt, args=(info, position, session.total)).start()

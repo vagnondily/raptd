@@ -20,10 +20,10 @@ MAX_PROFILES = 5
 COLORS = ('FF2EC4B6', 'FFE63946', 'FFF4A261', 'FF8E7DFF', 'FF3A86FF', 'FFFFBE0B')
 
 # Genres TMDB (noms français et anglais, sans accents) : enfants, et ceux à écarter.
-KID_GENRES = {'familial', 'family', 'enfants', 'kids', 'animation'}
+KID_GENRES = {'familial', 'family', 'enfants', 'kids'}
 ADULT_GENRES = {'horreur', 'horror', 'crime', 'thriller', 'guerre', 'war', 'war politics',
-                'guerre politique', 'mystere', 'mystery', 'drame', 'drama', 'soap', 'reality',
-                'telerealite', 'news', 'actualites', 'talk'}
+                'guerre politique', 'mystere', 'mystery', 'drame', 'drama', 'soap', 'feuilleton', 'reality',
+                'realite', 'telerealite', 'news', 'actualites', 'talk'}
 KID_SAFE_KINDS = ('movie', 'show', 'season', 'episode')
 
 
@@ -32,23 +32,29 @@ def _fold(text):
     return re.sub(r'\s+', ' ', re.sub(r'[^a-z0-9]+', ' ', text)).strip()
 
 
-def kid_friendly(entry):
-    """Titre montrable à un enfant : genre Familial/Enfants, ou Animation sans genre « adulte ».
-
-    Sans genre connu, le titre est écarté (mieux vaut trop prudent)."""
-    if entry.get('kind') not in KID_SAFE_KINDS:
-        return False
+def _genres(entry):
     genres = entry.get('genre') or []
     if isinstance(genres, str):
         genres = re.split(r'\s*[/,|]\s*', genres)
-    folded = set(_fold(g) for g in genres if g)
-    if not folded or folded & ADULT_GENRES:
-        return False
-    return bool(folded & KID_GENRES)
+    return set(_fold(g) for g in genres if g)
 
 
-def kid_filter(entries):
-    return [e for e in entries if kid_friendly(e)]
+def kid_friendly(entry):
+    """Titre montrable à un enfant : genre Familial ou Enfants, sans genre « adulte ».
+
+    Animation ne suffit pas : « South Park » et « Big Mouth » en sont aussi.
+    Sans genre connu, le titre est écarté (mieux vaut trop prudent)."""
+    genres = _genres(entry)
+    return entry.get('kind') in KID_SAFE_KINDS and bool(genres & KID_GENRES) and not genres & ADULT_GENRES
+
+
+def kid_filter(entries, rated=False):
+    """rated : films d'une recherche TMDB déjà limitée aux tous publics ; un dessin animé y passe donc sans
+    autre genre. Jamais une série : TMDB n'a pas d'âge pour elles."""
+    def rated_cartoon(entry):
+        genres = _genres(entry)
+        return entry.get('kind') == 'movie' and 'animation' in genres and not genres & ADULT_GENRES
+    return [e for e in entries if kid_friendly(e) or (rated and rated_cartoon(e))]
 
 
 def initial(name):

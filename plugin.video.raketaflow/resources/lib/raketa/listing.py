@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Listes vStream converties pour Raketa Flow, avec cache disque et pages enchaînées."""
+import errno
 import os
 import time
 
@@ -61,7 +62,19 @@ _FULL = {'told': False}    # dit une seule fois dans le journal, pas à chaque r
 def _full(error):
     if not _FULL['told']:
         _FULL['told'] = True
-        kodi.log('Listes non gardées sur la box (stockage plein ?) : %s' % error, kodi.xbmc.LOGWARNING)
+        kodi.log('Écriture refusée sur la box (stockage plein ?) : %s' % error, kodi.xbmc.LOGWARNING)
+
+
+FULL_TOLD = 'raketa.full.told'     # box pleine : déjà dit depuis le démarrage de Kodi
+
+
+def box_full(error):
+    """Écriture refusée pendant que quelqu'un se sert de la box (recherche, lecture) : ce n'est pas une
+    panne, l'action continue. « Plus de place sur la box » est dit une seule fois."""
+    _full(error)
+    if getattr(error, 'errno', None) in (errno.ENOSPC, errno.EDQUOT) and not kodi.HOME.getProperty(FULL_TOLD):
+        kodi.HOME.setProperty(FULL_TOLD, '1')
+        kodi.notify(kodi.T(33537), ms=8000)
 
 
 def _keep(store_, key, data):
@@ -212,7 +225,12 @@ def refresh_one():
     if not pending:
         return False
     key = max(pending, key=lambda k: pending[k].get('time', 0))
-    info = queue.pop(key) or {}
+    try:
+        info = queue.pop(key) or {}
+    except (IOError, OSError) as error:
+        # Box pleine : la rangée relue ne pourrait pas être gardée, et elle serait relue à chaque tour.
+        _full(error)
+        return False
     if info.get('path'):
         kodi.set_activity(kodi.T(32939))
         try:

@@ -1144,8 +1144,12 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             if winner.get('cam'):
                 info['cam'] = 1        # version filmée en salle : une box qui les bloque ne la prendra pas
             # (le dernier qui a joué l'emporte : un torrent retenu avant n'est plus le premier essayé)
-            resume_store().update(work_info['key'], last_source=winner['path'], last_source_info=info,
-                                  last_torrent={}, **_entry_fields(work_info))
+            try:
+                resume_store().update(work_info['key'], last_source=winner['path'], last_source_info=info,
+                                      last_torrent={}, **_entry_fields(work_info))
+            except (IOError, OSError) as error:    # box pleine : la vidéo joue, la reprise se fait quand même
+                from . import listing
+                listing.box_full(error)
             sync.note_link(work_info['key'], winner['path'], info)    # les autres box reliées aussi
             note_pref(work_info, winner)                                # épisode suivant : même genre de lien
         try:

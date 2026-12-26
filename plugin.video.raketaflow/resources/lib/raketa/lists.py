@@ -31,9 +31,18 @@ def play_key(url):
 
 
 def make_entry(kind, title, url, tmdb='', year='', art=None, folder=False):
-    return {'key': play_key(url), 'kind': kind, 'title': title, 'url': url, 'tmdb': str(tmdb or ''),
-            'year': str(year or ''), 'art': dict(art or {}), 'folder': bool(folder),
-            'added': int(time.time())}
+    entry = {'key': play_key(url), 'kind': kind, 'title': title, 'url': url, 'tmdb': str(tmdb or ''),
+             'year': str(year or ''), 'art': dict(art or {}), 'folder': bool(folder),
+             'added': int(time.time())}
+    if is_anime(entry):
+        entry['anime'] = True
+    return entry
+
+
+def is_anime(entry):
+    """Titre pris dans les Animés (an=1 dans son adresse, celle des listes déjà gardées aussi) : sites
+    d'animés d'abord et intro cherchée, comme depuis sa page."""
+    return bool(entry.get('anime')) or dict(parse_qsl(urlsplit(entry.get('url') or '').query)).get('an') == '1'
 
 
 def _same(one, other):
@@ -174,7 +183,7 @@ def playable_url(entry, last_episode=None):
             season, episode, finished = last_episode
             episode += 1 if finished else 0
         return plugin_url(a='play', k='episode', id=entry['tmdb'], t=entry.get('title', ''), s=season,
-                          e=episode)
+                          e=episode, an='1' if is_anime(entry) else '')
     return ''
 
 
@@ -220,7 +229,7 @@ def next_url(entry):
         try:
             from . import episodes
             found = episodes.next_for({'kind': 'episode', 'tmdb': entry['tmdb'], 'show': entry.get('title', ''),
-                                       'season': last[0], 'episode': last[1], 'anime': entry.get('anime')},
+                                       'season': last[0], 'episode': last[1], 'anime': is_anime(entry)},
                                       strict=True)
             if found and found.get('url'):
                 return found['url']
