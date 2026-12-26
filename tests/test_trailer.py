@@ -153,7 +153,7 @@ def _flow(monkeypatch):
     monkeypatch.setattr(trailer.xbmc, 'Player', _Player)
     monkeypatch.setattr(trailer, 'mode', lambda: trailer.SOUND)
     monkeypatch.setattr(trailer, 'restore_sound', lambda: None)
-    monkeypatch.setattr(trailer, '_close_failure', lambda: False)
+    monkeypatch.setattr(trailer, 'close_failure', lambda: False)
     return home
 
 
@@ -278,7 +278,7 @@ def test_a_trailer_that_never_starts_does_not_hold_the_film(monkeypatch):
 def test_kodi_failure_message_is_closed_and_the_film_goes_on(monkeypatch):
     _flow(monkeypatch)
     closed = []
-    monkeypatch.setattr(trailer, '_close_failure', lambda: (closed.append(1), True)[1])
+    monkeypatch.setattr(trailer, 'close_failure', lambda: (closed.append(1), True)[1])
     _Events.fail = True
     preview = trailer.Trailer({'trailer': 'http://x/t.mp4', 'tmdb': '1'})
     preview.start()
@@ -306,6 +306,7 @@ def test_back_returns_at_once_and_a_late_trailer_is_stopped(monkeypatch):
 
 def test_service_cleans_a_trailer_left_behind(monkeypatch):
     home = _flow(monkeypatch)
+    monkeypatch.setattr(kodi, 'stop_player', lambda: _Player().stop())
     home.setProperty(trailer.PROPERTY, 'http://x/t.mp4')
     home.setProperty(trailer.SHOWN, '1')
     home.setProperty(trailer.BEAT, str(time.time()))
@@ -350,8 +351,7 @@ def test_trailer_follows_kodi_without_a_player_object(monkeypatch):
         def play(self, url, item, windowed):
             sent.append(('play', url, windowed))
 
-        def stop(self):
-            sent.append('stop')
+    monkeypatch.setattr(kodi, 'stop_player', lambda: sent.append('stop'))
     events = trailer._Events(Player())
     events.play('plugin://plugin.video.youtube/play/?video_id=AbCdEfGhIjK', None, True)
     assert sent == [('play', 'plugin://plugin.video.youtube/play/?video_id=AbCdEfGhIjK', True)]
@@ -555,7 +555,7 @@ class _PageMonitor(object):
 def test_page_trailer_plays_until_it_ends_and_the_service_leaves_it_alone(monkeypatch):
     home = _Home()
     monkeypatch.setattr(kodi, 'HOME', home)
-    monkeypatch.setattr(trailer, '_close_failure', lambda: False)
+    monkeypatch.setattr(trailer, 'close_failure', lambda: False)
     clock = {'t': 0.0}
     seen = []
 
@@ -576,7 +576,7 @@ def test_page_trailer_plays_until_it_ends_and_the_service_leaves_it_alone(monkey
 def test_page_trailer_that_never_starts_gives_up(monkeypatch):
     home = _Home()
     monkeypatch.setattr(kodi, 'HOME', home)
-    monkeypatch.setattr(trailer, '_close_failure', lambda: False)
+    monkeypatch.setattr(trailer, 'close_failure', lambda: False)
     clock = {'t': 0.0}
     assert not trailer.play_full(YT % 'x', player=_PagePlayer([]), monitor=_PageMonitor(clock),
                                  clock=lambda: clock['t'], start_wait=3)
@@ -627,7 +627,7 @@ def test_page_trailer_waits_while_youtube_prepares_and_stops_one_that_starts_too
     home = _Home()
     monkeypatch.setattr(kodi, 'HOME', home)
     monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
-    monkeypatch.setattr(trailer, '_close_failure', lambda: False)
+    monkeypatch.setattr(trailer, 'close_failure', lambda: False)
     clock = {'t': 0.0}
     # YouTube met 20 s à préparer la vidéo (Kodi affiche « Patiente… ») : elle part, elle est suivie.
     player = _PagePlayer([False] * 70 + [True, True, False])
@@ -639,6 +639,7 @@ def test_page_trailer_waits_while_youtube_prepares_and_stops_one_that_starts_too
     # (avant 2.18.4, elle jouait comme une vraie vidéo derrière la page revenue).
     clock['t'] = 0.0
     player = _PagePlayer([False] * 400)
+    monkeypatch.setattr(kodi, 'stop_player', player.stop)
 
     def late_waiting():
         if clock['t'] >= trailer.START_CAP + 2:
@@ -655,12 +656,13 @@ def test_page_trailer_waits_while_youtube_prepares_and_stops_one_that_starts_too
 def test_page_trailer_stops_on_back_and_lets_go_of_a_video_that_replaces_it(monkeypatch):
     home = _Home()
     monkeypatch.setattr(kodi, 'HOME', home)
-    monkeypatch.setattr(trailer, '_close_failure', lambda: False)
+    monkeypatch.setattr(trailer, 'close_failure', lambda: False)
     clock = {'t': 0.0}
     # Retour avec « Retour garde la lecture » : le plein écran se ferme mais la vidéo continue ;
     # la bande-annonce est arrêtée au lieu de jouer derrière la page.
     full = iter([True, True, False])
     player = _PagePlayer([True] * 10, files=['https://yt/a.mp4'] * 10)
+    monkeypatch.setattr(kodi, 'stop_player', lambda: player.stop())
     assert trailer.play_full(YT % 'a', player=player, monitor=_PageMonitor(clock), clock=lambda: clock['t'],
                              waiting=lambda: False, fullscreen=lambda: next(full, False))
     assert player.stops == 1 and clock['t'] < 2

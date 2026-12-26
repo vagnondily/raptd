@@ -99,9 +99,9 @@ def test_notes_taken_under_the_name_of_the_account_are_forgotten(monkeypatch):
 def _asked(monkeypatch, answers=()):
     asked = []
 
-    def ask(path, wait, cancelled):
+    def ask(path, wait, cancelled, on_wait=None, watched=False):
         asked.append(vstream.params_of(path)['sHosterIdentifier'])
-        return 'https://cdn/v.mp4' if asked[-1] in answers else ''
+        return ('https://cdn/v.mp4' if asked[-1] in answers else ''), False
     monkeypatch.setattr(downloads, '_ask_vstream', ask)
     return asked
 
@@ -124,14 +124,13 @@ def test_a_link_is_asked_to_the_host_when_the_account_cannot_unlock_it(box, monk
     assert asked == ['alldebrid']
 
 
-def test_the_relay_asks_the_host_itself(box, monkeypatch):
+def test_a_click_asks_the_host_too_when_the_account_cannot(box, monkeypatch):
     asked = _asked(monkeypatch, ['uqload'])
-    monkeypatch.setattr(relay, 'ready', lambda: True)
-    monkeypatch.setattr(hoststats, 'one_connection', lambda cand: True)
-    monkeypatch.setattr(relay, 'wrap', lambda url: 'http://127.0.0.1/1' if url else '')
-    path = _vlink()
-    assert '127.0.0.1' in relay.through({'path': path, 'label': 'Dune RealDebrid/uqload'}, path)
-    assert asked == ['uqload']
+    cand = {'path': _vlink(), 'label': 'Dune RealDebrid/uqload'}
+    assert downloads.ask(cand, 25, lambda: False) == ('https://cdn/v.mp4', False)
+    assert asked == ['realdebrid', 'uqload']
+    del asked[:]
+    assert downloads.ask(cand, 25, lambda: True) == ('', False) and asked == ['realdebrid']     # Retour
 
 
 # --- Comptes premium ----------------------------------------------------------------------------------

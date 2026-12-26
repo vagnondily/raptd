@@ -681,14 +681,47 @@ def resolve(cand, wait=25.0, cancelled=None):
     if not needs_vstream(cand):
         return path if path.startswith('http') else ''
     for one in _links_to_ask(cand):
-        link = _ask_vstream(one, wait, cancelled)
+        link, _ = _ask_vstream(one, wait, cancelled)
         if link or (cancelled and cancelled()):
             return link
     return ''
 
 
-def _ask_vstream(path, wait, cancelled):
-    """Adresse finale calculée par vStream, ou ''."""
+def ask(cand, wait, cancelled, on_wait=None):
+    """(adresse finale, trop lent) d'une source vStream, pour la lire tout de suite. Kodi n'attend pas :
+    Retour rend la main aussitôt, et vStream finit de son côté. ('', False) : vStream dit que le lien est
+    mort (réponse immédiate, sans attendre la fin du délai)."""
+    late = False
+    for one in _links_to_ask(cand):
+        link, late = _ask_vstream(one, wait, cancelled, on_wait, watched=True)
+        if link or cancelled():
+            return link, False
+    return '', late
+
+
+def _run_vstream(address, watched):
+    """Lance vStream sans que Kodi attende. watched : renvoie un Event, mis quand il a fini (jamais dans
+    le service : ce fil l'empêcherait de s'arrêter tant que vStream cherche)."""
+    import xbmc
+    if not watched:
+        xbmc.executebuiltin('RunPlugin(%s)' % address)
+        return None
+    over = threading.Event()
+
+    def run():
+        try:
+            xbmc.executeJSONRPC(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'Files.GetDirectory',
+                                            'params': {'directory': address, 'media': 'files'}}))
+        finally:
+            over.set()
+    thread = threading.Thread(target=run, name='raketa-vstream')
+    thread.daemon = True
+    thread.start()
+    return over
+
+
+def _ask_vstream(path, wait, cancelled, on_wait=None, watched=False):
+    """(adresse finale calculée par vStream ou '', délai dépassé)."""
     import xbmc
     from . import kodi, vstream
     # vStream met sa réponse dans la liste de lecture de Kodi, commune à tout le monde : elle est reconnue à
@@ -701,16 +734,22 @@ def _ask_vstream(path, wait, cancelled):
     kodi.HOME.setProperty(WAITING, mark)
     answered = False
     try:
-        xbmc.executebuiltin('RunPlugin(%s)' % vstream.changed(path, {'function': 'addToPlaylist', 'sFileName': name}))
+        over = _run_vstream(vstream.changed(path, {'function': 'addToPlaylist', 'sFileName': name}), watched)
         monitor = kodi.monitor()
-        deadline = time.time() + wait
-        while time.time() < deadline and not monitor.abortRequested() and not (cancelled and cancelled()):
+        began = time.time()
+        while time.time() < began + wait and not monitor.abortRequested() and not (cancelled and cancelled()):
+            finished = over is not None and over.is_set()      # (lu avant la liste : la réponse y est déjà)
             for link, label in _entries(playlist):
                 if mark in label:
                     playlist.remove(link)
                     answered = True
-                    return link
-            monitor.waitForAbort(0.25)
+                    return link, False
+            if finished:
+                answered = True                  # rien ne viendra plus tard : le lien est mort
+                return '', False
+            if on_wait:
+                on_wait(time.time() - began)
+            monitor.waitForAbort(0.15 if watched else 0.25)
     finally:
         dropped = _dropped()
         if not answered:
@@ -720,7 +759,7 @@ def _ask_vstream(path, wait, cancelled):
             kodi.HOME.setProperty(WAITING, 'late')
         else:
             kodi.HOME.clearProperty(WAITING)
-    return ''
+    return '', True
 
 
 WAITING = 'raketa.dl.resolving'     # vStream répond : l'apparence cache sa notification « Liste de lecture »

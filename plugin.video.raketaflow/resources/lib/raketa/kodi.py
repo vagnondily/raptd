@@ -375,6 +375,20 @@ def user_path(name):
     return profile_path('profiles', active, name)
 
 
+def stop_player():
+    """Arrête la lecture, sans attendre que ce soit fait.
+
+    Jamais xbmc.Player().stop() ni .pause() : pendant ces deux appels, Kodi garde le verrou de tous les
+    scripts jusqu'à ce qu'il ait fini. Or, pour finir, il attend parfois la suite de la vidéo, que le relais
+    (un script) ne peut plus lui envoyer : tout l'écran restait figé."""
+    xbmc.executebuiltin('PlayerControl(Stop)')
+
+
+def toggle_pause():
+    """Pause, ou reprise si la vidéo est déjà en pause (voir stop_player)."""
+    xbmc.executebuiltin('PlayerControl(Play)')
+
+
 def jsonrpc(method, params=None):
     request = {'jsonrpc': '2.0', 'id': 1, 'method': method}
     if params is not None:

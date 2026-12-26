@@ -254,6 +254,7 @@
     <start reset="true">!String.IsEmpty(Window(Home).Property(raketa.backstop)) + !Window.IsActive(fullscreenvideo) + !Window.IsActive(fullscreenlivetv)</start>
     <stop>String.IsEmpty(Window(Home).Property(raketa.backstop))</stop>
     <onstart>ClearProperty(raketa.backstop,home)</onstart>
+    <onstart condition="Player.HasVideo">SetProperty(raketa.relay.left,*,home)</onstart>
     <onstart condition="Player.HasVideo">PlayerControl(Stop)</onstart>
   </timer>
   <timer>

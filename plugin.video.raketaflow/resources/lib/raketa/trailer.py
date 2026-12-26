@@ -104,7 +104,7 @@ def cleanup_stale(player=None):
     player = player or xbmc.Player()
     try:
         if not kodi.HOME.getProperty(PLAYING_PROPERTY) and player.isPlaying() and player.getPlayingFile() == url:
-            player.stop()
+            kodi.stop_player()
     except RuntimeError:
         pass
     restore_sound()
@@ -112,7 +112,7 @@ def cleanup_stale(player=None):
     return True
 
 
-def _close_failure():
+def close_failure():
     """L'extension YouTube n'a rien donné : Kodi affiche « Échec de la lecture » par-dessus l'écran
     de recherche. On le referme. True s'il était là."""
     if xbmc.getCondVisibility('Window.IsVisible(okdialog)'):
@@ -230,7 +230,7 @@ class _Events(object):
             self.over.set()               # pas lancée : stop() n'a rien à attendre
 
     def stop(self):
-        self.player.stop()
+        kodi.stop_player()
 
     def poll(self):
         if self.over.is_set():
@@ -334,7 +334,7 @@ class Trailer(object):
             if events is not None and not events.started.is_set() and not events.over.is_set():
                 # YouTube n'a rien donné (vidéo bloquée, extension en panne) : pas de message
                 # d'erreur par-dessus la recherche, et le film n'attend plus.
-                if _close_failure() or time.time() - begin > START_WAIT:
+                if close_failure() or time.time() - begin > START_WAIT:
                     kodi.log('Bande-annonce : pas de vidéo, abandonnée (plus de bande-annonce pendant 6 h)')
                     kodi.HOME.setProperty(OFF_UNTIL, str(time.time() + PAUSE_AFTER_FAILURE))
                     events.over.set()
@@ -363,7 +363,7 @@ class Trailer(object):
                 while not events.started.is_set() and not events.over.is_set() and time.time() < deadline:
                     if self.monitor.abortRequested():
                         break
-                    if _close_failure():
+                    if close_failure():
                         kodi.HOME.setProperty(OFF_UNTIL, str(time.time() + PAUSE_AFTER_FAILURE))
                         events.over.set()
                     events.started.wait(0.1)
@@ -449,11 +449,11 @@ def play_full(url, player=None, monitor=None, clock=time.time, start_wait=START_
                 if fullscreen():
                     shown = True
                 elif shown:
-                    player.stop()               # Retour (la lecture ne reste pas derrière la page)
+                    kodi.stop_player()          # Retour (la lecture ne reste pas derrière la page)
                     break
             elif started:
                 break                           # finie, ou Retour
-            elif _close_failure() or now - begin - waited > start_wait or now - begin > START_CAP:
+            elif close_failure() or now - begin - waited > start_wait or now - begin > START_CAP:
                 gave_up = True
                 break                           # YouTube n'a rien donné
             monitor.waitForAbort(0.3)
@@ -475,7 +475,7 @@ def _stop_late(player, monitor, clock, waiting):
     for _ in range(4):
         kodi.HOME.setProperty(PAGE_BEAT, str(time.time()))
         if player.isPlayingVideo():
-            player.stop()
+            kodi.stop_player()
             kodi.log('Bande-annonce de la page partie trop tard : arrêtée')
             return True
         if monitor.waitForAbort(0.3):

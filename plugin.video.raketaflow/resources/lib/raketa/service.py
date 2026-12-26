@@ -651,7 +651,7 @@ class Service(object):
                 kodi.log('Vidéo figée depuis %ds avec internet : ce lien ne répond plus' % int(limit))
                 self.stuck_stop = True
                 player.set_loading(self.session.info, T(32300) % player.fmt_time(self.session.position))
-                self.player.stop()          # (l'écran de chargement est déjà là : l'accueil ne clignote pas)
+                kodi.stop_player()          # (l'écran de chargement est déjà là : l'accueil ne clignote pas)
 
     def _online_now(self, now):
         """La box a internet ? Demandé dans un fil (jusqu'à 8 s), au plus toutes les 15 s. False tant
@@ -806,6 +806,15 @@ class Service(object):
         kodi.log('Position enregistrée : %s à %ds/%ds' % (info['key'], position, session.total))
         if not self.monitor.abortRequested():      # (Kodi se ferme : pas de nouvelle requête)
             threading.Thread(target=_publish_rows).start()
+            threading.Thread(target=self._mark_on_trakt, args=(info, position, session.total)).start()
+
+    @staticmethod
+    def _mark_on_trakt(info, position, total):
+        from . import traktmark
+        try:
+            traktmark.send(info, position, total)
+        except Exception as error:
+            kodi.log('Trakt : %s' % error, xbmc.LOGWARNING)
 
     # --- Pendant la lecture --------------------------------------------------------------
 

@@ -53,6 +53,7 @@ POLL = 0.5                   # s : la porte regarde s'il faut se fermer
 KEEP = 1800                  # s : vidéo arrêtée, sa réserve reste (reprise immédiate)
 
 IN_MEMORY = 32               # blocs gardés en mémoire quand le fichier de la réserve est perdu
+REFUSE = 1                   # s : vidéo quittée : Kodi redemande aussitôt la suite, elle lui est refusée
 FULL = (errno.ENOSPC, errno.EDQUOT, errno.EFBIG)
 
 NOT_FILES = ('mpegurl', 'dash+xml', 'text/', 'json', 'xml', 'image/')
@@ -215,6 +216,7 @@ class _Reader(object):
     def __init__(self, pos, now, rank):
         self.pos, self.waiting, self.at = pos, True, now
         self.rank, self.took, self.taken = rank, now, 0
+        self.gone = False                        # vidéo quittée : cette lecture s'arrête
 
 
 NO_CHECK = '|verifypeer=false'                   # option de Kodi : certificat de l'hébergeur pas vérifié
@@ -272,6 +274,13 @@ class Source(object):
             self.cond.notify_all()
             return number
 
+    def release(self):
+        """Vidéo quittée : toutes ses lectures s'arrêtent, la réserve reste."""
+        with self.cond:
+            for reader in self.readers.values():
+                reader.gone = True
+            self.cond.notify_all()
+
     def leave(self, number):
         with self.cond:
             self.readers.pop(number, None)
@@ -287,7 +296,7 @@ class Source(object):
                 reader.pos = pos
                 while True:
                     reader.at = self.used = self.clock()
-                    if self.stopped:
+                    if self.stopped or reader.gone:
                         raise Failed('arrêté')
                     if self.size is not None:
                         if pos >= self.size:
@@ -642,6 +651,7 @@ class _Server(ThreadingMixIn, HTTPServer):
         pass                                     # Kodi a fermé sa connexion : normal
 
     def service_actions(self):
+        self.relay.release()
         self.relay.tidy()
 
 
@@ -695,6 +705,8 @@ class _Handler(BaseHTTPRequestHandler):
                 if pos == 0 and data[:7] == b'#EXTM3U':
                     raise Failed('liste de lecture')
             except Failed as error:
+                if source.readers[number].gone:
+                    return                       # vidéo quittée : la connexion est déjà coupée
                 self.server.relay.log('Relais : rendu à Kodi (%s)' % error)
                 self.send_response(302)          # comme avant : Kodi s'adresse à l'hébergeur
                 self.send_header('Location', encoded(source.url))
@@ -735,10 +747,12 @@ class _Handler(BaseHTTPRequestHandler):
 
 class Relay(object):
     """Le petit serveur de la box. lookup(identifiant) -> adresse de la vidéo ; room() -> (fichier de
-    la réserve ou None, nombre de blocs)."""
+    la réserve ou None, nombre de blocs) ; left() -> identifiant de la vidéo quittée, « * » pour celle en
+    cours, '' : aucune."""
 
-    def __init__(self, lookup, room, log=lambda text: None, clock=time.time):
-        self.lookup, self.room, self.log, self.clock = lookup, room, log, clock
+    def __init__(self, lookup, room, log=lambda text: None, clock=time.time, left=lambda: ''):
+        self.lookup, self.room, self.log, self.clock, self.left = lookup, room, log, clock, left
+        self.refused = ('', 0.0)                 # (vidéo quittée à l'instant, jusqu'à quand)
         self.lock = threading.Lock()
         self.current = ('', None)                # une seule vidéo gardée à la fois
         self.sockets = set()
@@ -762,7 +776,7 @@ class Relay(object):
         ident = parts[1] if len(parts) > 2 and parts[0] == 'raketa' else ''
         old = None
         with self.lock:
-            if self.closed:
+            if self.closed or ident == self.refused[0] and self.clock() < self.refused[1]:
                 return None                      # Kodi rouvre aussitôt sa connexion coupée
             if ident and ident == self.current[0]:
                 return self.current[1]
@@ -791,6 +805,26 @@ class Relay(object):
             self.current = ('', None)
         source.close()
         self._told(source)
+
+    def release(self):
+        """Vidéo quittée (Retour) alors que l'hébergeur ne répond plus : pour s'arrêter, Kodi attend la suite,
+        et tout l'écran avec lui, jusqu'à 20 s. Ses lectures sont coupées net. La réserve reste : relancer
+        la même vidéo est immédiat."""
+        left = self.left()
+        if not left:
+            return
+        with self.lock:
+            ident, source = self.current
+            if source is None or left not in ('*', ident):
+                return
+            self.refused = (ident, self.clock() + REFUSE)
+            sockets = list(self.sockets)
+        source.release()
+        for sock in sockets:
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
 
     def join(self, sock):
         with self.lock:
@@ -826,6 +860,7 @@ class Relay(object):
 PORT = 'raketa.relay.port'                       # porte du relais, donnée par le service
 LAST_PORT = 'raketa.relay.last'                  # la même, gardée quand le service redémarre (mise à jour)
 ADDRESS = 'raketa.relay.%s'                      # adresse d'une vidéo confiée au relais
+LEFT = 'raketa.relay.left'                       # vidéo quittée : son identifiant, ou « * » (voir release)
 FILES = ('mp4', 'mkv', 'avi', 'm4v', 'webm', 'mov', 'ts', 'flv', 'wmv', 'mpg')
 # Adresses que vStream complète lui-même (hosters/lien_direct.py) : laissées telles quelles.
 VSTREAM_OWN = ('hds.', 'bidzen', 'zerocdn.to', 'pixsil', 'aplayer1.me', 'sport7', 'toonanime')
@@ -877,29 +912,26 @@ def original(url):
     return kodi.HOME.getProperty(ADDRESS % match.group(1)).partition('|')[0] or url
 
 
-def through(cand, path, known='', cancelled=None):
-    """La même source, lue à travers le relais ; '' : rien à changer. known : adresse finale, si la box la
-    connaît déjà. vStream lance toujours la vidéo lui-même (Trakt, « vu ») : on ne change que le lien."""
-    from . import downloads, hoststats, vstream
-    if not ready():
-        return ''
-    if not vstream.is_vstream(path):             # lien d'un compte premium : rapide, plusieurs connexions
-        return wrap(path) if known or hoststats.one_connection(cand) else ''
-    params = vstream.params_of(path)
-    if not vstream.is_hoster(params):
-        return ''
-    url = known
-    if not url and params.get('sHosterIdentifier') == 'lien_direct':
-        url = params.get('sMediaUrl', '').replace('+', '%20')        # (comme vStream)
-        if any(word in url for word in VSTREAM_OWN):
-            return ''
-    if not url and hoststats.one_connection(cand):
-        # (10 s : un lien mort ne répond jamais ; vStream le dira aussi à Kodi)
-        # Flux en morceaux : lu directement. La note reste : le même hébergeur donne aussi des fichiers.
-        # Demandé à l'hébergeur lui-même : un compte premium qui ne débride pas ce lien ne répond rien.
-        url = downloads.resolve(dict(cand, debrid=None, path=downloads.without_debrider(cand)), 10, cancelled)
-    ours = wrap(url)
-    return vstream.with_media(path, ours) if ours else ''
+def leave(url=''):
+    """L'utilisateur quitte cette vidéo (vide : celle en cours) : à appeler juste avant de l'arrêter. False :
+    elle ne passe pas par le relais."""
+    from . import kodi
+    match = re.search(r'127\.0\.0\.1:\d+/raketa/(\w+)', url)
+    if url and not match:
+        return False
+    kodi.HOME.setProperty(LEFT, match.group(1) if match else '*')
+    return True
+
+
+def through(cand, url, mime=''):
+    """Adresse du relais pour cette vidéo, ou '' : lue directement (l'hébergeur accepte plusieurs connexions,
+    ou c'est un flux en morceaux)."""
+    from . import hoststats, links, vstream
+    if mime in (links.HLS, links.DASH):
+        return ''                                # la note de l'hébergeur reste : il donne aussi des fichiers
+    link = vstream.params_of(cand.get('path', '')).get('sHosterIdentifier') == 'lien_direct' \
+        and not any(word in url for word in VSTREAM_OWN)
+    return wrap(url) if link or hoststats.one_connection(cand) else ''
 
 
 def only_one(url, timeout=PROBE):
@@ -972,7 +1004,7 @@ class Probe(object):
         """True : cet hébergeur n'accepte qu'une connexion. Avec cancelled, attend la réponse (la vidéo,
         cachée par l'écran de chargement, est mise en pause si elle tarde)."""
         import xbmc
-        from . import hoststats
+        from . import hoststats, kodi
         if self.wanted:
             self._begin()
         if not self.thread:
@@ -982,7 +1014,7 @@ class Probe(object):
             self.thread.join(0.2)
             if not paused and time.time() - asked > 0.8 and self.thread.is_alive() \
                     and xbmc.getCondVisibility('Player.Playing'):
-                xbmc.Player().pause()
+                kodi.toggle_pause()
                 paused = True
         answer = self.answer
         if self.thread.is_alive():
@@ -992,7 +1024,7 @@ class Probe(object):
             self.noted = True
             hoststats.note_links(self.cand, 1 if answer else 2)
         if paused and not answer and xbmc.getCondVisibility('Player.Paused'):
-            xbmc.Player().pause()                # elle repart (Retour entre-temps : l'appelant l'arrête)
+            kodi.toggle_pause()                  # elle repart (Retour entre-temps : l'appelant l'arrête)
         return bool(answer)
 
 
@@ -1034,7 +1066,14 @@ def _room():
 def start():
     """Service : ouvre le relais. None si la box ne le permet pas (Kodi lit alors comme avant)."""
     from . import kodi
-    relay = Relay(lambda ident: kodi.HOME.getProperty(ADDRESS % ident), _room, kodi.log)
+
+    def left():
+        ident = kodi.HOME.getProperty(LEFT)
+        if ident:
+            kodi.HOME.clearProperty(LEFT)
+        return ident
+    kodi.HOME.clearProperty(LEFT)
+    relay = Relay(lambda ident: kodi.HOME.getProperty(ADDRESS % ident), _room, kodi.log, left=left)
     last = kodi.HOME.getProperty(LAST_PORT)
     port = str(relay.start(int(last) if last.isdigit() else 0))
     kodi.HOME.setProperty(LAST_PORT, port)

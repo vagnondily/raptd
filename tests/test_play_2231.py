@@ -386,29 +386,27 @@ def test_direct_links_and_one_connection_hosts_go_through_the_relay(home, settin
     home[relay.PORT] = '4567'
     known = set()
     monkeypatch.setattr(hoststats, 'one_connection', lambda cand: cand['host'] in known)
-    from raketa import downloads
-    monkeypatch.setattr(downloads, 'resolve', lambda cand, wait=25.0, cancelled=None: 'https://cdn.test/v.mp4')
-    params = vstream.params_of(relay.through({'host': 'lien_direct'}, DIRECT))
-    assert relay.original(params['sMediaUrl']) == 'https://host.test/film.mp4' and params['sFileName'] == 'Dark'
-    assert relay.through({'host': 'vidoza'}, OTHER) == ''                     # rien à lui reprocher : comme avant
+    given = relay.through({'host': 'lien_direct', 'path': DIRECT}, 'https://host.test/film.mp4', 'video/mp4')
+    assert '127.0.0.1:4567' in given and relay.original(given) == 'https://host.test/film.mp4'
+    vidoza = {'host': 'vidoza', 'path': OTHER}
+    assert relay.through(vidoza, 'https://cdn.test/v.mp4', 'video/mp4') == ''     # rien à lui reprocher
     known.add('vidoza')
-    params = vstream.params_of(relay.through({'host': 'vidoza'}, OTHER))
-    assert params['sHosterIdentifier'] == 'lien_direct'
-    assert relay.original(params['sMediaUrl']) == 'https://cdn.test/v.mp4'
-    assert relay.through({'host': 'rd'}, 'https://premium.test/v.mkv') == ''  # compte premium : direct
+    assert relay.original(relay.through(vidoza, 'https://cdn.test/v.mp4', 'video/mp4')) == 'https://cdn.test/v.mp4'
+    premium = {'host': 'rd', 'path': 'https://premium.test/v.mkv'}
+    assert relay.through(premium, premium['path'], 'video/x-matroska') == ''      # compte premium : direct
 
 
 def test_a_stream_in_pieces_never_goes_through_the_relay(home, settings, tmp_path, monkeypatch):
     """Un hébergeur donne tantôt un fichier, tantôt un flux en morceaux (uqload) : une seule vidéo en
     morceaux effaçait la note, et avancer dans la suivante bloquait de nouveau 20 s."""
-    from raketa import downloads
+    from raketa import links
     home[relay.PORT] = '4567'
     monkeypatch.setattr(kodi, 'profile_path', lambda *parts: str(tmp_path / parts[-1]))
-    links, cand = ['https://cdn.test/hls/master.m3u8', 'https://cdn.test/film.mp4'], {'host': 'uqload', 'path': OTHER}
-    monkeypatch.setattr(downloads, 'resolve', lambda *a: links.pop(0))
+    cand = {'host': 'uqload', 'path': OTHER}
     hoststats.note_links(cand, 1)
-    assert relay.through(cand, OTHER) == ''
-    assert '4567' in relay.through(cand, OTHER) and not links
+    assert relay.through(cand, 'https://cdn.test/hls/master', links.HLS) == ''
+    assert relay.through(cand, 'https://cdn.test/manifest', links.DASH) == ''
+    assert '4567' in relay.through(cand, 'https://cdn.test/film.mp4', 'video/mp4')
 
 
 def test_okru_keeps_the_address_vstream_recognises():
@@ -476,12 +474,6 @@ def test_a_video_already_relayed_is_not_checked(home, settings, monkeypatch):
     monkeypatch.setattr(hoststats, 'links_unknown', lambda cand: True)
     assert not relay.Probe({'host': 'vidoza'}, True).wanted
     assert not relay.Probe({'host': 'x', 'offline': True}).wanted
-
-
-def test_vstream_link_keeps_everything_but_the_address():
-    out = vstream.params_of(vstream.with_media(OTHER, 'http://127.0.0.1:1/raketa/a/b.mp4'))
-    assert out['sMediaUrl'] == 'http://127.0.0.1:1/raketa/a/b.mp4' and out['sHosterIdentifier'] == 'lien_direct'
-    assert out['sFileName'] == 'Dark' and out['function'] == 'play'
 
 
 # --- Le bon film : réponses de vStream --------------------------------------------------------------
@@ -570,13 +562,6 @@ def test_the_mark_of_a_request_is_never_shown(answers):
                           '!String.Contains(Control.GetLabel(402),#r)]')
 
 
-def test_a_dead_link_does_not_make_us_wait_25_seconds(answers, settings, home, monkeypatch):
-    home[relay.PORT] = '4567'
-    monkeypatch.setattr(hoststats, 'one_connection', lambda cand: True)
-    assert relay.through({'host': 'vidoza', 'path': OTHER}, OTHER) == ''
-    assert 9.5 < answers.turns.now - 5000 < 11
-
-
 def test_two_requests_at_once_do_not_mix(answers):
     """Téléchargement en fond pendant un clic : chacun son lien."""
     got = []
@@ -649,7 +634,7 @@ def _play_one(monkeypatch, wait, probe, playing=False):
     monkeypatch.setattr(player, '_Watcher', _Watcher)
     monkeypatch.setattr(player, '_listitem', lambda *a, **k: None)
     monkeypatch.setattr(player, '_wait_for_start', wait)
-    monkeypatch.setattr(player, '_abandon_opening', lambda *a: stopped.append(1))
+    monkeypatch.setattr(player, '_abandon_opening', lambda *a, **k: stopped.append(1))
     monkeypatch.setattr(player, '_offline', lambda: False)
     monkeypatch.setattr(player, '_show_picture', lambda *a: None)
     monkeypatch.setattr(player, 'T', lambda number: _Text())

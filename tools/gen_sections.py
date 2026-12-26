@@ -849,6 +849,8 @@ def timers():
             ' + !Window.IsActive(fullscreenvideo) + !Window.IsActive(fullscreenlivetv)</start>',
             '    <stop>String.IsEmpty(Window(Home).Property(raketa.backstop))</stop>',
             '    <onstart>ClearProperty(raketa.backstop,home)</onstart>',
+            # (le relais lâche la vidéo : sinon Kodi attendrait l'hébergeur pour s'arrêter, écran figé)
+            '    <onstart condition="Player.HasVideo">SetProperty(raketa.relay.left,*,home)</onstart>',
             '    <onstart condition="Player.HasVideo">PlayerControl(Stop)</onstart>',
             '  </timer>']
     # Écran d'ouverture : l'accueil s'ouvre quand le service a préparé ses rangées (barre et

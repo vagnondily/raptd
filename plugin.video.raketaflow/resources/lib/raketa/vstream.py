@@ -39,11 +39,6 @@ def changed(path, values):
     return head + '?' + urlencode(kept + sorted(values.items()))
 
 
-def with_media(path, media):
-    """La même source vStream (titre, Trakt, « vu »), mais lue à l'adresse media."""
-    return changed(path, {'sHosterIdentifier': 'lien_direct', 'sMediaUrl': media, 'bGetRedirectUrl': 'False'})
-
-
 def is_vstream(path):
     return (path or '').startswith(BASE) or (path or '').startswith('plugin://%s?' % ADDON_ID)
 

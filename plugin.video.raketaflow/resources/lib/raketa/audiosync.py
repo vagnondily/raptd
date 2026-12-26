@@ -246,7 +246,7 @@ def calibrate(test=None):
         player_id = video_player_id()
         if player_id is not None:
             kodi.jsonrpc('Player.SetRepeat', {'playerid': player_id, 'repeat': 'off'})
-        xbmc.Player().stop()
+        kodi.stop_player()
     return clamp(value) if keep else None
 
 

@@ -775,18 +775,69 @@ def _hidden_wait():
     return not own_skin() and xbmc.getCondVisibility('Window.IsVisible(progressdialog)')
 
 
-def _abandon_opening(seconds=10):
-    """Retour pendant l'ouverture : la vidéo ne doit pas démarrer quand même quelques secondes après."""
+ABANDONED = 'raketa.abandoned'       # vidéo quittée avec Retour alors que son serveur ne disait encore rien
+
+
+def _same_address(path, playing):
+    return bool(path) and (path.partition('|')[0] == playing.partition('|')[0])
+
+
+def _drop_silent_opening(path):
+    """Retour, mais le serveur n'a encore rien envoyé : arrêter Kodi maintenant le figerait jusqu'à 20 s
+    (il attend la réponse pour s'arrêter). L'écran est rendu tout de suite ; la vidéo est arrêtée dès
+    qu'elle s'ouvre, avant l'image. Un autre titre lancé entre-temps attend cette fin (_old_opening_gone)."""
+    monitor = kodi.monitor()
+    kodi.HOME.setProperty(ABANDONED, path)
+    end, asked = time.time() + 60, False
+    try:
+        while time.time() < end and not monitor.abortRequested() and xbmc.getCondVisibility('Player.HasMedia'):
+            if not asked and xbmc.getCondVisibility(SPEAKING):
+                if not _same_address(path, _playing_file()):
+                    return                       # une chaîne, un autre titre : rien à arrêter
+                kodi.stop_player()               # une seule fois : une demande en trop arrêterait la suivante
+                asked = True
+            monitor.waitForAbort(0.1)
+        for _ in range(0 if asked else 5):
+            if trailer.close_failure() or monitor.waitForAbort(0.3):
+                break                            # « Échec de la lecture » d'une vidéo déjà quittée
+    finally:
+        if kodi.HOME.getProperty(ABANDONED) == path:
+            kodi.HOME.clearProperty(ABANDONED)
+
+
+SPEAKING = 'Player.HasVideo | Player.HasAudio'        # le serveur a répondu : s'arrêter est immédiat
+
+
+def _old_opening_gone(cancelled, on_wait=None, limit=45):
+    """La vidéo quittée juste avant s'ouvre encore : Kodi perdrait celle qu'on lui demande maintenant."""
+    monitor, began = kodi.monitor(), time.time()
+    while kodi.HOME.getProperty(ABANDONED) and xbmc.getCondVisibility('Player.HasMedia'):
+        if cancelled() or time.time() - began > limit or monitor.waitForAbort(0.2):
+            return False
+        if on_wait:
+            on_wait(time.time() - began)
+    return True
+
+
+def _abandon_opening(seconds=10, path=''):
+    """Retour pendant l'ouverture : la vidéo ne doit pas démarrer quand même quelques secondes après.
+    path : adresse directe donnée à Kodi (vide : une extension la cherche encore)."""
+    relayed = relay.leave(path) if path else False       # le relais lâche Kodi : l'arrêt est immédiat
+    if path and not relayed and xbmc.getCondVisibility('Player.HasMedia') and not xbmc.getCondVisibility(SPEAKING):
+        _drop_silent_opening(path)
+        return
     monitor = kodi.monitor()
     end = time.time() + seconds
-    calm = 0
+    calm, asked = 0, 0.0
     if xbmc.getCondVisibility('Window.IsTopmost(busydialog)'):
         # Kodi attend encore vStream : ce Retour-là (le nôtre est déjà noté) arrête l'attente et vStream.
         xbmc.executebuiltin('Action(Back)')
     while time.time() < end and not monitor.abortRequested() and _still_mine():
         if xbmc.getCondVisibility('Player.HasMedia'):
             calm = 0
-            xbmc.Player().stop()
+            if time.time() - asked > 3:          # Kodi peut mettre ce temps à s'arrêter
+                kodi.stop_player()
+                asked = time.time()
         elif xbmc.getCondVisibility(kodi.KODI_WAITING):
             calm = 0
         else:
@@ -859,7 +910,7 @@ def _seek_to(position, patience=45):
         loading_beat()
         hold_remote()
         if back_pressed():
-            _abandon_opening()
+            _abandon_opening(path=_playing_file())
             return False
         if not player.isPlayingVideo():
             return False
@@ -896,7 +947,7 @@ def _stop_current(settle=False):
     current = xbmc.Player()
     if not current.isPlayingVideo():
         return
-    current.stop()
+    kodi.stop_player()
     monitor = kodi.monitor()
     for _ in range(30):
         if not current.isPlaying() or monitor.waitForAbort(0.1):
@@ -917,6 +968,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
     'stuck' : True si Kodi est resté occupé par un hébergeur (les sources restantes non essayées),
     'offline' : True si la box n'a plus internet (aucun lien n'est en cause) et 'slow' : True si la
     dernière source n'a pas échoué mais traînait (lien gardé)."""
+    from . import downloads, links, traktmark
     if not _LAUNCH['id']:
         new_launch()                             # « Suivant », autre source… : ce lancement compte aussi
     if stop_first:
@@ -957,38 +1009,71 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
     def dialog_pct():
         return state.get('pct', 0)
 
-    def attempt(cand, at=resume_at, known=''):
-        watcher = _Watcher()
+    def missed(cand, began, slow=False):
+        """Cette source ne donne rien : noté, sauf si c'est la box qui n'a plus internet."""
+        kodi.log('Source sans lecture (%.0f s%s) : %s' % (time.time() - began, ', trop lente' if slow else '',
+                                                          sources.describe(cand)))
+        state['slow'] = bool(slow)
+        if not cand.get('offline') and _offline():
+            state['offline'] = True            # plus d'internet : aucun lien n'est en cause
+            return False
+        hoststats.record(cand, False)
+        return False
+
+    def address(cand, began):
+        """(adresse à donner à Kodi, type de la vidéo), cherchées pendant que Kodi reste libre : Retour est
+        immédiat. None : ce lien ne marche pas (déjà noté), ou Retour."""
         path = cand['path']
         if cand.get('debrid'):
             dialog.update(dialog_pct(), T(32922) % sources.describe(cand))
             path = debrid.unrestrict(cand) or path     # lien direct du compte premium, sinon vStream
-        # Avance rapide : la vidéo passe par le relais de la box quand il sait la lire.
-        relayed = relay.through(cand, path, known, dialog.iscanceled)
-        path = relayed or path
+        if downloads.needs_vstream({'path': path}):
+            path, late = downloads.ask(dict(cand, path=path), RESOLVING_LIMIT, dialog.iscanceled, on_wait)
+            if not path:
+                return None if dialog.iscanceled() else missed(cand, began, late) or None
+        found, final, mime = links.checked(path, dialog.iscanceled, on_wait)
         if dialog.iscanceled():
-            return False                       # Retour pendant ce temps : rien n'est lancé
+            return None
+        if found in (links.DEAD, links.SILENT):
+            return missed(cand, began, found == links.SILENT) or None
+        # Avance rapide : la vidéo passe par le relais de la box si l'hébergeur n'accepte qu'une connexion.
+        return relay.through(cand, path, mime) or final, mime
+
+    def attempt(cand, at=resume_at, known=''):
+        watcher = _Watcher()
+        began, before = time.time(), False
+        if known:
+            path = relay.wrap(known) or known
+        else:
+            answer = address(cand, began)
+            if not answer:
+                return False                   # rien n'a été lancé
+            path, state['mime'] = answer
+        relayed = relay.original(path) != path
+        direct = path if path.startswith('http') else ''
         # Hébergeur nouveau : la vidéo s'ouvre au début et la reprise attend de savoir s'il accepte une
         # deuxième connexion (sinon Kodi reste bloqué 20 s dans le saut, sans pouvoir être arrêté).
         probe = relay.Probe(cand, bool(relayed or known))
         start = 0 if probe.wanted else at
         item = _listitem(work_info, path, start, resolved=not state['resolved'])
+        links.dress(item, path, state.get('mime') or '', vstream.params_of(cand['path']).get('bUseInputstream'))
         kodi.HOME.setProperty(PLAYING_PROPERTY, json.dumps(dict(work_info, source=cand['path'],
                                                                 source_lang=cand.get('lang') or '',
                                                                 source_host=hoststats.host_key(cand),
                                                                 source_label=T(33321) % sources.describe(cand))))
-        began, before = time.time(), False
+        traktmark.announce(work_info)
         if not state['resolved']:
             xbmcplugin.setResolvedUrl(handle, True, item)
             state['resolved'] = True
         else:
-            if not kodi.wait_free(free_wait, dialog.iscanceled):
+            if not kodi.wait_free(free_wait, dialog.iscanceled) \
+                    or not _old_opening_gone(dialog.iscanceled, on_wait):
                 if not dialog.iscanceled():
                     kodi.log('Kodi attend toujours un hébergeur : pas d\'autre essai', xbmc.LOGWARNING)
                     state['stuck'] = True
                 return False
             hold_remote(before_play=True)
-            began, before = time.time(), kodi.playing_video()
+            before = kodi.playing_video()
             watcher.play(path, item)
         # Un hébergeur qui démarre d'habitude en 4 s n'a pas besoin de 30 s d'attente.
         wait = hoststats.wait_for(host_stats, hoststats.host_key(cand), timeout)
@@ -1010,31 +1095,26 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             state['back'] = True               # Retour pendant cette vérification : la vidéo s'arrête aussi
             if _still_mine():
                 clear_loading()
-                _abandon_opening()
+                _abandon_opening(path=direct)
             return False
         if started:
             hoststats.record(cand, True, time.time() - began)
             kodi.log('Démarrage en %.1f s : %s' % (time.time() - began, sources.describe(cand)))
             return True
-        kodi.log('Source sans lecture (%.0f s%s) : %s' % (time.time() - began, ', trop lente' if waited.get('slow')
-                                                          else '', sources.describe(cand)))
         if dialog.iscanceled() or waited.get('stopped'):
             state['back'] = True
-            clear_loading()                    # l'écran part tout de suite : Kodi peut se figer 5 s
-            kodi.monitor().waitForAbort(0.2)   # ensuite, le temps que vStream s'arrête
-            _abandon_opening()
+            kodi.log('Ouverture arrêtée avec Retour (%.0f s) : %s' % (time.time() - began, sources.describe(cand)))
+            clear_loading()                    # l'écran part tout de suite
+            kodi.monitor().waitForAbort(0.2)
+            _abandon_opening(path=direct)
             return False
         if xbmc.Player().isPlaying():
-            xbmc.Player().stop()
-        state['slow'] = bool(waited.get('slow'))
+            relay.leave(path)                  # (sinon Kodi attendrait la suite pour s'arrêter)
+            kodi.stop_player()
         if start and waited.get('opened') and not waited.get('slow'):
             # Flux ouvert puis coupé : ce serveur ne sait pas partir du milieu d'une vidéo.
             state.setdefault('no_middle', []).append(cand)
-        if not cand.get('offline') and _offline():
-            state['offline'] = True            # plus d'internet : aucun lien n'est en cause
-            return False
-        hoststats.record(cand, False)
-        return False
+        return missed(cand, began, waited.get('slow'))
 
     try:
         winner, _ = nextup.try_in_order(candidates, attempt, max_tries,
@@ -2150,7 +2230,7 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
                 # Le torrent annonçait un film mais contient un programme ou une archive.
                 kodi.log('%s : fichier qui n\'est pas une vidéo, écarté : %s' % (title, playing), xbmc.LOGWARNING)
                 mark_bad(work_info.get('key'), source_id(entry))
-                xbmc.Player().stop()
+                kodi.stop_player()
                 kodi.notify(T(33318), ms=6000)
                 continue
             remember_torrent(work_info, entry)

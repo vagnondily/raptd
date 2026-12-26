@@ -171,7 +171,8 @@ def test_a_slow_jump_is_asked_only_once(box, monkeypatch):
 def test_back_during_the_jump_gives_up(box, monkeypatch):
     clock = _Clock(monkeypatch)
     stream = _Stream(clock, 1.0, jump_takes=500)
-    stream.stop = lambda: setattr(stream, 'playing', False)
+    monkeypatch.setattr(kodi, 'stop_player', lambda: setattr(stream, 'playing', False))
+    monkeypatch.setattr(player, '_playing_file', lambda: 'https://cdn.test/v.mp4')
     monkeypatch.setattr(player.xbmc, 'Player', stream, raising=False)
     monkeypatch.setattr(player.xbmc, 'getCondVisibility',
                         lambda cond: stream.playing and 'HasMedia' in cond, raising=False)
