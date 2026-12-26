@@ -156,6 +156,27 @@ def test_only_a_real_answer_keeps_the_short_video(monkeypatch, kind, answer, wai
     assert session.kept is kept and jobs == (['reject'] if other else [])
 
 
+@pytest.mark.parametrize('stopped, other', [(True, []), (False, ['reject'])])
+def test_stop_during_the_question_is_not_an_answer(monkeypatch, stopped, other):
+    """Stop ferme aussi la question, avant que Kodi annonce l'arrêt : une autre source partait toute seule."""
+    session, jobs, turns = _playing(30, 9, 'movie'), [], []
+    svc = _tracker(monkeypatch, session)
+    monkeypatch.setattr(service, 'T', lambda number: _Text(number))
+    monkeypatch.setattr(sys.modules['xbmcgui'], 'Dialog', lambda: types.SimpleNamespace(
+        yesnocustom=lambda *a, **k: -1), raising=False)
+    monkeypatch.setattr(service.xbmc, 'getCondVisibility', lambda cond: not stopped and 'fullscreenvideo' in cond)
+
+    def wait(seconds):
+        turns.append(seconds)
+        if len(turns) == 7:
+            session.over = 'stopped'                  # Kodi l'annonce 0,7 s après
+        return False
+    svc.monitor = types.SimpleNamespace(waitForAbort=wait, abortRequested=lambda: False)
+    svc._run_job = lambda do, info, position=0, launch=None: jobs.append(do)
+    svc._offer_other_source(session, 'very_short')
+    assert jobs == other and len(turns) == (7 if stopped else 0)
+
+
 # --- 6. Retour dans les 90 dernières secondes --------------------------------------------------------------
 
 @pytest.mark.parametrize('left', [300, 80, 30])

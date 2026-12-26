@@ -1,7 +1,7 @@
 # Raketa Flow 2.25.2 : la langue des vidéos MULTI
 
 Trois demandes : changer la langue d'une vidéo MULTI sans refaire la recherche, pouvoir avancer après ce changement, et un
-bouton « Passer l'intro » plus discret. Le code a été relu deux fois par des relecteurs indépendants, puis essayé dans Kodi 21.
+bouton « Passer l'intro » plus discret. Le code a été relu trois fois par des relecteurs indépendants, puis essayé dans Kodi 21.
 
 ## Pourquoi ça bloquait
 
@@ -25,7 +25,8 @@ Dans le lecteur : bouton **Langue**, puis la langue voulue. La liste montre tout
 
 - **Autre langue…**, en bas de la même liste, montre les autres liens du titre dans une autre langue. S'il n'y en a pas, la
   recherche se fait **pendant que la vidéo continue**, avec la petite jauge en haut à droite.
-- Le lien choisi reprend au même endroit. S'il est mort, un autre lien de la même langue est essayé, puis celui qui jouait.
+- Le lien choisi reprend au même endroit. S'il est mort, les autres liens de cette langue sont essayés, puis **la vidéo d'avant
+  revient** au même endroit, avec un message. Les liens déjà connus comme morts sont marqués dans la liste.
 - Aucun lien dans une autre langue : un message le dit et la vidéo continue.
 - Pour revenir au français, choisis « Français » dans la même liste.
 
@@ -39,6 +40,8 @@ plus grande au doigt sur le téléphone, et **Retour** arrête la vidéo même q
 - Quand la vidéo s'arrêtait pendant que la liste des sources était ouverte, un lien pouvait se lancer tout seul.
 - La langue choisie pour un titre ne change pas celle des autres : le réglage de Kodi est remis après chaque vidéo.
 - Un lien coupé reprend dans la même langue que celui que tu avais choisi.
+- **Stop pendant la question « durée suspecte »** : une autre source partait toute seule. Plus maintenant.
+- **Fenêtre « Échec de lecture » de Kodi** laissée par une vidéo abandonnée : elle retenait le titre suivant jusqu'à 45 s.
 
 ## À savoir
 
@@ -48,8 +51,8 @@ plus grande au doigt sur le téléphone, et **Retour** arrête la vidéo même q
 
 ## Essais
 
-- **Tests automatiques** : NOMBRE, tous passent, plus la vérification du code en Python 3.11 (celui de Kodi sur Android).
+- **Tests automatiques** : 2179, tous passent, plus la vérification du code en Python 3.11 (celui de Kodi sur Android).
 - **Dans Kodi 21 sur PC**, avec des vidéos en trois langues sur des serveurs simulés (rapides, lents, une seule connexion) :
   changement de langue à la télécommande, avances après le changement, Retour en plein changement, « Autre langue… » avec et
-  sans autre lien, pastille de l'intro sur la box et au doigt.
+  sans autre lien, lien choisi mort, pastille de l'intro sur la box et au doigt.
 - **Pas encore** sur une vraie box, un téléphone ni une TV LG, ni avec les vrais hébergeurs.

@@ -5,6 +5,8 @@ bande-annonce). Raketa Flow attend qu'il soit libre.  python3 -m pytest tests"""
 import os
 import sys
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(__file__))
 from test_player_features import _fake_kodi_modules  # noqa: E402
 
@@ -163,3 +165,18 @@ def test_an_empty_list_takes_the_loading_screen_away(monkeypatch):
     monkeypatch.setattr(kodi, 'T', lambda n: str(n))
     lists.play_all('Soirée')
     assert done == ['écran', 'message']
+
+
+@pytest.mark.parametrize('heading, closed', [('16026', True), ('Captcha', False)])
+def test_the_failure_of_the_video_left_does_not_hold_the_next_one(monkeypatch, heading, closed):
+    """« Échec de lecture » par-dessus le « Patiente… » de Kodi : le titre suivant attendait 45 s, puis renonçait."""
+    clock, box = [1000.0], {'open': True}
+    monkeypatch.setattr(kodi.time, 'time', lambda: clock[0])
+    monkeypatch.setattr(kodi, 'monitor', lambda: _Monitor(clock))
+    monkeypatch.setattr(kodi.xbmc, 'getCondVisibility', lambda cond: box['open'])
+    monkeypatch.setattr(kodi.xbmc, 'getInfoLabel', lambda label: heading, raising=False)
+    monkeypatch.setattr(kodi.xbmc, 'getLocalizedString', str, raising=False)
+    monkeypatch.setattr(kodi.xbmc, 'executebuiltin', lambda command, *a: box.update(
+        open=box['open'] and command != 'Dialog.Close(okdialog,true)'), raising=False)
+    assert kodi.wait_free(5) is closed
+    assert (clock[0] - 1000.0 < 1) is closed

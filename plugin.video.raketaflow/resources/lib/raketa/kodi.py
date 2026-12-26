@@ -296,9 +296,20 @@ def wait_free(limit=60, should_stop=lambda: False):
     end = time.time() + max(0, limit)
     watch = monitor()
     while xbmc.getCondVisibility(KODI_WAITING):
+        close_play_error()
         if time.time() >= end or should_stop() or watch.waitForAbort(0.25):
             return False
     return True
+
+
+def close_play_error():
+    """Ferme « Échec de lecture » de Kodi. Celle d'une vidéo abandonnée n'avait plus personne pour la fermer : ouverte
+    par-dessus le « Patiente… » de Kodi, elle le retenait, et le titre suivant attendait 45 s pour rien."""
+    if xbmc.getCondVisibility('Window.IsActive(okdialog)') \
+            and xbmc.getInfoLabel('Control.GetLabel(1)') == xbmc.getLocalizedString(16026):
+        xbmc.executebuiltin('Dialog.Close(okdialog,true)')
+        return True
+    return False
 
 
 def playing():

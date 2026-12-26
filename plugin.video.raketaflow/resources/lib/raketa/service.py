@@ -1061,6 +1061,8 @@ class Service(object):
                                                   autoclose=KEEP_FOR * 1000)
             keep = answer != 1
             session.kept = answer == 0 and time.time() - asked < KEEP_FOR - 0.5
+        if not keep:
+            self._leaving(session)
         if keep or session.over == 'stopped' or (self.session or session) is not session \
                 or player.launched_since(launch):
             return                       # gardée, quittée avec Retour, ou autre chose de lancé
@@ -1068,6 +1070,14 @@ class Service(object):
             return                       # (une chaîne, une vidéo d'une autre extension)
         # (un clip de 20 s finit pendant la question : la réponse compte quand même)
         self._reject(session, launch)
+
+    def _leaving(self, session, limit=5):
+        """Stop ferme aussi la question, un instant avant que Kodi annonce l'arrêt : sans l'attendre, une autre source
+        partait alors qu'on venait de quitter la vidéo."""
+        for _ in range(limit * 10):
+            if session.over or xbmc.getCondVisibility('Window.IsActive(fullscreenvideo) + Player.HasVideo') \
+                    or self.monitor.waitForAbort(0.1):
+                return
 
     def _reject(self, session, launch=None):
         """Pas la bonne vidéo : cette source est écartée, une autre part d'où le titre devait partir."""

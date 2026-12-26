@@ -1138,6 +1138,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
                     state['stuck'] = True
                 return False
             hold_remote(before_play=True)
+            kodi.close_play_error()      # (celle de la vidéo d'avant : ce lien-ci passait pour mort)
             before = kodi.playing_video()
             watcher.play(path, item)
         # Un hébergeur qui démarre d'habitude en 4 s n'a pas besoin de 30 s d'attente.
