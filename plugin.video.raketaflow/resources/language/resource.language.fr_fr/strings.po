@@ -3880,6 +3880,14 @@ msgctxt "#33537"
 msgid "No space left on this box: your searches and resume points are no longer saved"
 msgstr "Plus de place sur la box : tes recherches et tes reprises ne sont plus gardées"
 
+msgctxt "#33538"
+msgid "Your channel lists have changed since the last scan.[CR]Run a full channel scan now?"
+msgstr "Tes listes de chaînes ont changé depuis la dernière analyse.[CR]Lancer une analyse complète maintenant ?"
+
+msgctxt "#33539"
+msgid "New TV guide address saved: the guide will be ready within the hour"
+msgstr "Nouvelle adresse du guide TV enregistrée : le guide sera prêt dans l’heure"
+
 msgctxt "#33542"
 msgid "its sound is in a separate file and cannot be saved"
 msgstr "son dans un fichier à part, impossible à enregistrer"

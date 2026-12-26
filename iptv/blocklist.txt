@@ -67,3 +67,39 @@ cine\s*\+
 ^nick(elodeon|\s*jr)
 ^canal\s*j\b
 ^tlc
+# Bouquets français payants (câble, satellite, box), que iptv-org range avec les chaînes de France.
+# Restent, gratuites : TF1, M6, W9, Gulli, MTV Lebanon, Boing d'Espagne, Pluto TV Animaux… Quand le nom
+# existe aussi en gratuit, c'est le tvg-id qui est visé (Action.fr, pas « Action… » d'ailleurs).
+^paris\s*premiere
+^teva\b
+^serie\s*club
+^tcm\s*cinema
+# Warner TV d'Italie est gratuite (TNT)
+^warner\s*tv\s*\(?france
+^warnertv\.(?!it\b)
+^13eme\s*rue
+^mtv\s*\(?france
+^mtv\.fr
+# Comedy Central d'Allemagne est gratuite, comme les chaînes de Pluto TV (Comedy Central Animation, South
+# Park…) et les NickToons d'Australie
+^comedy\s*central\s*\(?france
+^comedycentral(brasil)?\.(?!de\b)
+^nicktoons\s*\(?france
+^nicktoons(adria|arabia|scandinavia)?\.(?!au\b)
+^tv\s*breizh
+^ushuaia\s*tv
+^histoire\s*tv
+^toute\s*l.?histoire
+^science\s*&?\s*(et\s*)?vie\s*tv
+^ab1\b
+^mangas\b(?!\s*(tv|pluto))
+^crime\s*district
+^action\.fr
+^animaux\.fr
+^chasse\s*(&|et)?\s*peche
+^automoto\s*la\s*chaine
+^tiji
+^m6\s*music
+^mezzo\b
+^rtl\s*9\b
+^mcm\s*top

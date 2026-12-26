@@ -8,11 +8,11 @@ import threading
 import time
 
 try:
-    from urllib.parse import urljoin, unquote_plus
+    from urllib.parse import quote, urljoin, unquote_plus
     from urllib.request import Request, urlopen
 except ImportError:  # pragma: no cover
     from urlparse import urljoin
-    from urllib import unquote_plus
+    from urllib import quote, unquote_plus
     from urllib2 import Request, urlopen
 
 from . import textmatch
@@ -532,16 +532,47 @@ def drop_missing_modules(extras, missing_modules=()):
     return kept
 
 
-_VLC_HEADER = re.compile(r'^#EXTVLCOPT:\s*(http-user-agent|http-referrer)\s*=\s*(\S.*)$', re.I)
+_VLC_HEADER = re.compile(r'^#(?:EXTVLCOPT|KODIPROP):\s*(http-user-agent|http-referr?er)\s*=\s*(\S.*)$', re.I)
 
 
 def whole_option(line):
     """IPTV Simple coupe « #EXTVLCOPT:… » au premier espace : le lecteur n'envoyait que « Mozilla/5.0 »,
-    alors que la chaîne avait été testée avec l'en-tête entier. « #KODIPROP:… » est lu jusqu'au bout."""
+    alors que la chaîne avait été testée avec l'en-tête entier. « #KODIPROP:… » est lu jusqu'au bout.
+    « http-referer » (un seul r), qu'il ne connaît pas, devient « http-referrer »."""
     match = _VLC_HEADER.match(line.strip())
-    if match and ' ' in match.group(2).strip():
-        return '#KODIPROP:%s=%s' % (match.group(1).lower(), match.group(2).strip())
+    if match:
+        name, value = match.group(1).lower(), match.group(2).strip()
+        if name == 'http-referer':
+            return '#KODIPROP:http-referrer=%s' % value
+        if ' ' in value:
+            return '#KODIPROP:%s=%s' % (name, value)
     return line
+
+
+_ADAPTIVE_HEADERS = ('inputstream.adaptive.manifest_headers', 'inputstream.adaptive.stream_headers')
+
+
+def player_options(extras):
+    """Lignes #… écrites pour IPTV Simple. Il ne lit pas « #EXTHTTP:{…} » : ces en-têtes, envoyés par le
+    test de la box, sont redits dans les lignes qu'il lit, sinon la chaîne est affichée mais ne s'ouvre pas.
+    L'adresse ne change pas (favoris, choix et chaînes mortes sont reconnus à elle) : un en-tête rare
+    (Cookie, Origin…) n'est donc transmis qu'à inputstream.adaptive."""
+    lines = [whole_option(line) for line in extras]
+    if not any(line.lower().startswith('#exthttp:') for line in lines):
+        return lines
+    # (un retour à la ligne dans le JSON couperait la liste : espaces simples)
+    headers = dict((name, ' '.join(value.split())) for name, value in _extra_headers({'extras': lines}).items())
+    declared = set(line.partition(':')[2].partition('=')[0].strip().lower() for line in lines)
+    streams = [match.group(1).lower() for match in map(_INPUTSTREAM_PROP.match, lines) if match]
+    if 'inputstream.adaptive' in streams:
+        text = '&'.join('%s=%s' % (name, quote(value, safe='')) for name, value in sorted(headers.items())
+                        if re.match(r'[\w-]+\Z', name))
+        wanted = [(name, text) for name in _ADAPTIVE_HEADERS]
+    else:
+        lower = dict((name.lower(), value) for name, value in headers.items())
+        wanted = [('http-user-agent', lower.get('user-agent')),
+                  ('http-referrer', lower.get('referer') or lower.get('referrer'))]
+    return lines + ['#KODIPROP:%s=%s' % (name, value) for name, value in wanted if value and name not in declared]
 
 
 def write_m3u(channels, path, epg_url='', missing_modules=()):
@@ -564,7 +595,7 @@ def write_m3u(channels, path, epg_url='', missing_modules=()):
         attr_text = ' '.join('%s="%s"' % (k, v.replace('"', "'")) for k, v in sorted(attrs.items()))
         # Pas de guillemet dans le nom : Kodi le coupait à la virgule suivante (« ON » pour une chaîne).
         lines.append('#EXTINF:-1 %s,%s' % (attr_text, channel['name'].replace('"', "'")))
-        lines.extend(whole_option(line) for line in drop_missing_modules(channel.get('extras'), missing_modules))
+        lines.extend(player_options(drop_missing_modules(channel.get('extras'), missing_modules)))
         lines.append(channel['url'])
     write_text(path, '\n'.join(lines) + '\n')
 

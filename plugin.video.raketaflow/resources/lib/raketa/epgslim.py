@@ -16,6 +16,8 @@ import re
 import time
 import xml.etree.ElementTree as ET
 
+from .store import temp_name
+
 _TIME = re.compile(r'^\s*(\d{12})(\d{2})?\d*\s*([+-]\d{4})?')      # secondes parfois absentes
 _SPACES = re.compile(r'[^a-z0-9]+')
 
@@ -66,6 +68,22 @@ def slim(stream, channel_ids, channel_names, out_path, days=3, now=None, rename=
     rename : {tvg-id du guide ou nom réduit: tvg-id de la liste} (voir channel_map) ; une chaîne
     trouvée par son nom prend l'identifiant de la liste, sinon la TV ne la relierait pas au guide.
     should_stop : une vidéo démarre ou Kodi s'arrête -> InterruptedError (fichier final intact)."""
+    # Fichier temporaire propre à chaque écriture : l'analyse des chaînes et le guide du jour peuvent le
+    # refaire en même temps (deux scripts de Kodi), et leurs lignes se mélangeaient dans un guide illisible.
+    temp = temp_name(out_path)
+    try:
+        channels, programmes = _write_slim(stream, channel_ids, channel_names, temp, days, now, rename, should_stop)
+        if channels:                     # sinon (source en panne, page d'erreur) : le guide d'avant reste
+            os.replace(temp, out_path)
+    finally:
+        try:
+            os.remove(temp)
+        except OSError:
+            pass
+    return channels, programmes
+
+
+def _write_slim(stream, channel_ids, channel_names, temp, days, now, rename, should_stop):
     now = time.time() if now is None else now
     first, last = now - 2 * 3600, now + days * 86400
     wanted_ids = set(i for i in channel_ids if i)
@@ -74,7 +92,6 @@ def slim(stream, channel_ids, channel_names, out_path, days=3, now=None, rename=
     kept = {}
     seen = 0
     channels = programmes = 0
-    temp = out_path + '.part'
     with open(temp, 'wb') as out:
         out.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<tv generator-info-name="Raketa Flow">\n')
         root = None
@@ -108,11 +125,6 @@ def slim(stream, channel_ids, channel_names, out_path, days=3, now=None, rename=
                         programmes += 1
                 root.clear()
         out.write(b'</tv>\n')
-    if not channels:
-        # Guide sans aucune de nos chaînes (source en panne, page d'erreur) : le guide d'avant reste.
-        os.remove(temp)
-        return channels, programmes
-    os.replace(temp, out_path)
     return channels, programmes
 
 

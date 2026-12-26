@@ -2228,12 +2228,14 @@ def _maybe_scan_tv():
         return
     if not iptvkodi.configured_sources():
         return
+    # Tri, pays en premier, qualité… changés : la liste est refaite sans test, dès maintenant.
+    rebuild = iptvkodi.settings_changed()[0]
     max_age = SCAN_AGES[min(2, max(0, kodi.setting_int('iptv_auto', 1)))]
-    if max_age:
+    if max_age and not iptvkodi.failed_lately():
         age = iptvkodi.last_scan_age()
         changed = iptvkodi.sources_changed()
         outdated = iptvkodi.scan_outdated()      # Raketa Flow mis à jour avec de nouvelles règles TV
-        if age is None or age > max_age or changed or outdated:
+        if age is None or age > max_age or changed or outdated or (rebuild and iptvkodi.rebuild_needs_scan()):
             kodi.log('Analyse TV automatique%s' % (' (listes changées)' if changed else
                                                      ' (nouvelle version de Raketa Flow)' if outdated else ''))
             try:
@@ -2244,9 +2246,9 @@ def _maybe_scan_tv():
             return
     # La liste Raketa Flow de GitHub est reprise dès qu'elle est publiée, sans rien retester. Avant
     # la 2.16.2, « Jamais » coupait aussi cette reprise : la TV restait sur une vieille liste.
-    if not kodi.setting_bool('iptv_github_sync', True):
+    if not kodi.setting_bool('iptv_github_sync', True) and not rebuild:
         return
     try:
-        iptvkodi.quick_update()
+        iptvkodi.quick_update(force=rebuild)
     except Exception as error:
         kodi.log('Mise à jour rapide des chaînes : %s' % error, xbmc.LOGWARNING)
