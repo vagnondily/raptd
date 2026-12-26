@@ -796,12 +796,17 @@
         <left>-60</left><top>70</top><width>240</width><height>260</height>
         <font>font_top</font><textcolor>4DF5F7FA</textcolor><align>right</align><aligny>bottom</aligny>
         <label>$INFO[ListItem.CurrentItem]</label>
+        <!-- Le « 1 », plus étroit, était entièrement caché par l'affiche. -->
+        <animation effect="slide" end="-64,0" time="0" condition="String.IsEqual(ListItem.CurrentItem,1)">Conditional</animation>
+        <animation effect="slide" end="-36,0" time="0" condition="!String.IsEqual(ListItem.CurrentItem,1) + !String.IsEqual(ListItem.CurrentItem,10)">Conditional</animation>
         <visible>!$PARAM[focused]</visible>
       </control>
       <control type="label">
         <left>-60</left><top>70</top><width>240</width><height>260</height>
         <font>font_top</font><textcolor>accent</textcolor><align>right</align><aligny>bottom</aligny>
         <label>$INFO[ListItem.CurrentItem]</label>
+        <animation effect="slide" end="-64,0" time="0" condition="String.IsEqual(ListItem.CurrentItem,1)">Conditional</animation>
+        <animation effect="slide" end="-36,0" time="0" condition="!String.IsEqual(ListItem.CurrentItem,1) + !String.IsEqual(ListItem.CurrentItem,10)">Conditional</animation>
         <visible>$PARAM[focused]</visible>
       </control>
       <control type="group">
