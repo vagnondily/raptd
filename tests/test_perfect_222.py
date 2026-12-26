@@ -175,7 +175,7 @@ def test_back_during_the_jump_gives_up(box, monkeypatch):
     monkeypatch.setattr(player, '_playing_file', lambda: 'https://cdn.test/v.mp4')
     monkeypatch.setattr(player.xbmc, 'Player', stream, raising=False)
     monkeypatch.setattr(player.xbmc, 'getCondVisibility',
-                        lambda cond: stream.playing and 'HasMedia' in cond, raising=False)
+                        lambda cond: stream.playing and 'Player.Has' in cond, raising=False)
     box.setProperty(player.LOADING_CANCEL, '1')
     assert player._seek_to(600) is False and stream.seeks == [] and not stream.playing
 
