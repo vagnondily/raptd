@@ -789,13 +789,15 @@ class OneAtATime(object):
             tries = -1                                     # à plusieurs : ce n'était pas encore un essai seule
         elif tries is None:
             tries = 0
-        if tries < (2 if self.sure.get(host, 0) < SURE_REFUSALS else 1):
+        # (abonnement à une connexion, qui la garde plus de 3 s : un seul essai de plus ne suffisait pas)
+        limited = self.rescued.get(host, 0) >= 2
+        if tries < (2 if self.sure.get(host, 0) < SURE_REFUSALS or limited else 1):
             channel['_alone'] = tries + 1
             self.alone.add(host)
             self.after[host] = now + ALONE_PAUSE
             return True
         self.sure[host] = self.sure.get(host, 0) + 1
-        if self.rescued.get(host, 0) < 2:
+        if not limited or crowd[1] < crowd[0] * OFTEN:     # (sinon une vraie interdiction le laissait seul pour de bon)
             self.alone.discard(host)
             # Il donne certaines chaînes et en refuse beaucoup à plusieurs : peut-être une seule connexion permise et
             # trois chaînes vraiment interdites, tombées d'abord. Toutes les autres seraient perdues : plus de preuves.

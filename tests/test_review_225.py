@@ -147,7 +147,7 @@ def _watched(monkeypatch, looks, order=''):
 
 def test_a_video_kodi_forgot_is_cut_once(monkeypatch):
     guard, freed = _watched(monkeypatch, [True] + [False] * (letgo.DEAF + 6))
-    assert freed == ['443 cdn'] and not guard.playing
+    assert freed == ['relais', '443 cdn'] and not guard.playing
 
 
 def test_a_short_gap_between_two_videos_cuts_nothing(monkeypatch):

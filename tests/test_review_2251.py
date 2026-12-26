@@ -307,6 +307,25 @@ def test_one_refused_channel_does_not_slow_the_others(monkeypatch, always):
     assert sum(one >= 3 for one in test.crowd[20:]) > 60
 
 
+def test_a_forbidden_channel_after_two_passing_refusals_does_not_slow_the_rest(monkeypatch):
+    """Deux ratés passagers, puis une chaîne vraiment interdite : tout le reste de la liste passait une à une."""
+    monkeypatch.setattr(iptv, 'ALONE_PAUSE', 0.01)
+    once, never = ['http://panel.test/%d|User-Agent=x' % n for n in (40, 80)], 'http://panel.test/120|User-Agent=x'
+    channels, test = _panel(300, 9, refuse=lambda url: url == never or url in once and test.asked.count(url) < 2)
+    iptv.probe_all(channels, workers=6, test=test, sleep=lambda s: time.sleep(min(s, 0.002)))
+    assert [c['url'] for c in channels if not c['probe']['ok']] == [never]
+    assert sum(one >= 3 for one in test.crowd[140:]) > 100
+
+
+def test_a_connection_kept_a_little_longer_does_not_cost_good_channels(monkeypatch):
+    """Une seule connexion, rendue après plus d'une pause, et trois chaînes interdites : une bonne sur deux perdue."""
+    monkeypatch.setattr(iptv, 'ALONE_PAUSE', 0.05)
+    bad = ['http://panel.test/%d|User-Agent=x' % n for n in (3, 6, 9)]
+    channels, test = _panel(22, 1, refuse=lambda url: url in bad, late=0.07)
+    iptv.probe_all(channels, workers=6, test=test, sleep=lambda s: time.sleep(min(s, 0.002)))
+    assert [c['url'] for c in channels if not c['probe']['ok']] == bad
+
+
 def test_a_badly_written_address_does_not_stop_the_scan():
     """« http://[IP]:8080/… » faisait échouer la lecture de l'adresse, et toute l'analyse s'arrêtait là."""
     channels, test = _panel(12, 9)
@@ -586,6 +605,40 @@ def test_video_pieces_on_another_dead_server_are_cut_and_a_slow_request_is_not()
     finally:
         for one in kept + [dead, slow]:
             one.close()
+
+
+def test_a_dead_second_server_is_waited_for_when_a_channel_is_left(monkeypatch):
+    """Chaîne quittée : la recherche d'un deuxième serveur muet s'arrêtait avant d'avoir pu le reconnaître."""
+    now, cuts = [0.0], []
+
+    def shut_dead(since, dead, at):                      # muet depuis 0 s, coupé à 2 s, puis redemandé chaque seconde
+        since.clear()
+        if at < letgo.STUCK:
+            since['socket'] = 0
+        elif at < 6 and at - (cuts[-1] if cuts else 0) >= 1:
+            dead.add('serveur')
+            cuts.append(at)
+            return 1
+        return 0
+    monkeypatch.setattr(letgo, 'shut', lambda target: 1 if now[0] == 0 else 0)
+    monkeypatch.setattr(letgo, 'shut_dead', shut_dead)
+    total = letgo.cut('443 a', lambda: True, nap=lambda s: now.__setitem__(0, now[0] + s), clock=lambda: now[0],
+                      calm=letgo.CHANNEL_CALM, patience=letgo.CHANNEL_PATIENCE)
+    assert total == 1 + len(cuts) and len(cuts) >= 4 and now[0] <= letgo.PATIENCE + 1
+    now[0], cuts[:] = 0.0, []                            # aucun serveur muet : rien n'est attendu en plus
+    monkeypatch.setattr(letgo, 'shut_dead', lambda since, dead, at: 0)
+    letgo.cut('443 a', lambda: True, nap=lambda s: now.__setitem__(0, now[0] + s), clock=lambda: now[0],
+              calm=letgo.CHANNEL_CALM, patience=letgo.CHANNEL_PATIENCE)
+    assert now[0] <= letgo.CHANNEL_CALM + 0.3
+
+
+def test_stop_while_a_relayed_video_opens(monkeypatch):
+    """Touche Stop pendant l'ouverture : « relayée ? » parlait encore de la vidéo d'avant, écran figé 17 s."""
+    freed = []
+    monkeypatch.setattr(kodi, 'log', lambda *a: None)
+    monkeypatch.setattr(letgo, 'cut', lambda target, busy, *a, **k: freed.append(target) or 0)
+    letgo.Guard(freed.append, relayed=lambda: False)._free()
+    assert freed[0] == '*'
 
 
 def test_thin_bars_are_drawn_flat():

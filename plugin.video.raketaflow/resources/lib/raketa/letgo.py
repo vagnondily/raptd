@@ -141,7 +141,9 @@ def cut(target, busy, first=lambda: None, nap=time.sleep, clock=time.time, calm=
     de connexions coupées."""
     begun = last = clock()
     total, since, dead = 0, {}, set()
-    while target and busy() and clock() - begun < patience and clock() - last < calm:
+    # (Un serveur ne répond pas : son lecteur y revient toutes les secondes, jusqu'à dix fois pour une chaîne.)
+    while target and busy() and clock() - begun < (PATIENCE if dead else patience) \
+            and (clock() - last < (CALM if dead else calm) or since):
         done = shut(target) + shut_dead(since, dead, clock())
         if done:
             last = clock()
@@ -327,8 +329,7 @@ class Guard(threading.Thread):
         ici : il attendrait lui aussi.)"""
         from . import kodi
         endings, target = self.endings, self.host or kodi.HOME.getProperty(HOST)
-        if self.relayed():
-            self.release('*')
+        self.release('*')                  # (pas self.relayed() : pendant l'ouverture, il parle de la vidéo d'avant)
         total = cut(target, lambda: self.endings == endings and not self.closed.is_set() and not self.alive())
         kodi.log('Vidéo arrêtée, Kodi attendait encore son serveur : %d connexion(s) coupée(s)' % total)
 

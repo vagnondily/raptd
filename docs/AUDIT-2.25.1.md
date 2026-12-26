@@ -11,6 +11,8 @@ corrections ont été relues à leur tour par des relecteurs indépendants.
 | **Fin ou arrêt d'une vidéo dont l'hébergeur ne répond plus** : Kodi redemande la date du fichier au serveur, tout l'écran figé jusqu'à 40 s | Plus rien n'est demandé : l'arrêt est immédiat, le titre suivant part en 2 s |
 | **Vidéo en morceaux** : la liste vient d'un serveur qui marche, les morceaux d'un serveur mort. Retour, puis un autre titre : écran figé 35 s, et le titre ne partait jamais | Le titre suivant part en 6 à 8 s |
 | **Retour pendant « Mise en mémoire… » d'un torrent** : l'écran restait 8 à 16 s | Retour à l'accueil en 2 s |
+| **Touche Stop** (télécommande LG, application du téléphone) pendant l'ouverture d'une vidéo qui passe par le cache de Raketa Flow : écran figé 17 s | Moins d'une seconde (mesuré avec le vrai code, sans Kodi) |
+| Chaîne quittée pendant son ouverture, alors que ses images viennent d'un deuxième serveur qui ne répond pas : la chaîne choisie ensuite était perdue pendant plusieurs minutes (très rare) | Environ 11 s (mesuré avec le vrai code, sans Kodi) |
 | Kodi redémarré pendant une chaîne : Retour pouvait de nouveau attendre un serveur muet | Immédiat aussi |
 | Box ou réseau qui annonce l'IPv6 sans le faire marcher : 5 s perdues à chaque lien | Payées une seule fois |
 
@@ -37,7 +39,7 @@ corrections ont été relues à leur tour par des relecteurs indépendants.
 
 | Ce qui se passait | Correction |
 |---|---|
-| **Abonnement IPTV à une seule connexion** : l'analyse testait plusieurs chaînes à la fois, le serveur en refusait, et de bonnes chaînes disparaissaient | Ces chaînes sont retestées une par une, et l'analyse reprend sa vitesse dès que le serveur l'accepte |
+| **Abonnement IPTV à une seule connexion** : l'analyse testait plusieurs chaînes à la fois, le serveur en refusait, et de bonnes chaînes disparaissaient (presque toutes, sur certains serveurs) | Ces chaînes sont retestées une par une, et l'analyse reprend sa vitesse dès que le serveur l'accepte |
 | Même abonnement utilisé sur un autre écran pendant l'analyse : la liste pouvait se vider | La liste d'avant est gardée |
 | Une seule adresse mal écrite dans une liste arrêtait toute l'analyse | Elle est ignorée |
 | Internet coupé pendant les dernières chaînes : elles étaient déclarées mortes | La coupure est reconnue, elles sont retestées |
@@ -61,9 +63,11 @@ corrections ont été relues à leur tour par des relecteurs indépendants.
 
 ## Essais
 
-- **Tests automatiques** : @@TESTS@@, tous passent, plus la vérification du code en Python 3.11 (celui de Kodi sur Android).
+- **Tests automatiques** : 2000, tous passent, plus la vérification du code en Python 3.11 (celui de Kodi sur Android).
 - **Dans Kodi 21 sur PC**, avec un vStream, un TMDB, un Trakt et des serveurs simulés (lents, muets, coupés) : Retour, Stop et
   fin de vidéo avec un serveur muet, morceaux sur un serveur mort (avec et sans la correction), épisode suivant, torrent
   arrêté pendant la mise en mémoire, téléchargement puis lecture hors connexion, radio, guide, profil Enfants, et des touches
   de télécommande au hasard pendant plusieurs minutes.
+- **Par simulation seulement** : les abonnements IPTV à une ou deux connexions (des centaines d'analyses, avec des serveurs plus
+  ou moins lents à rendre la place). Un serveur qui garde la place 8 s après chaque chaîne fait encore perdre des chaînes.
 - **Pas essayé** : une vraie Mi Box, un téléphone, une TV LG, un vrai abonnement IPTV, le vrai Trakt et les vrais sites.

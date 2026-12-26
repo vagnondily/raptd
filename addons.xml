@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <addons>
-<addon id="skin.raketaflow" name="Raketa Flow" version="2.25.0" provider-name="Raketa Flow">
+<addon id="skin.raketaflow" name="Raketa Flow" version="2.25.1" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
     <!-- Version minimale basse, jamais celle de la version publiée : pendant une mise à jour, Kodi
@@ -13,7 +13,8 @@
     <res width="1920" height="1080" aspect="16:9" default="true" folder="1080i" />
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.25.0 : titres longs qui défilent, boutons des questions lisibles, grand « 1 » du Top 10, logos des chaînes, rangées vides sans erreur.
+    <news>2.25.1 : page Radio, ligne choisie lisible, plus de « Suivant » pendant une bande-annonce, boutons sans effet retirés.
+2.25.0 : titres longs qui défilent, boutons des questions lisibles, grand « 1 » du Top 10, logos des chaînes, rangées vides sans erreur.
 2.24.3 : corrections de l'extension.
 2.24.2 : corrections de l'extension (recherche des liens, listes Trakt).
 2.24.1 :
@@ -37,7 +38,7 @@
     </assets>
   </extension>
 </addon>
-<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.25.0" provider-name="Raketa Flow">
+<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.25.1" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
     <!-- a4kSubtitles lu sans sa fenêtre (son API) : il a besoin de requests sur le chemin de Raketa Flow -->
@@ -60,7 +61,12 @@
     </menu>
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.25.0 :
+    <news>2.25.1 :
+• Fin ou arrêt d'une vidéo dont l'hébergeur ne répond plus : Kodi ne se fige plus (redémarre Kodi une fois).
+• Abonnement IPTV à une seule connexion : l'analyse ne perd plus de bonnes chaînes. Page Radio corrigée.
+• Torrents : relancer un titre marche aussi quand le site donnait un fichier .torrent ; Retour pendant la mise en mémoire.
+• Téléchargements : français d'abord, film retrouvé sous une autre année. Détail : docs/AUDIT-2.25.1.md.
+2.25.0 :
 • Retour et Stop répondent tout de suite, même quand l'hébergeur ou la chaîne ne répond plus (Kodi restait figé jusqu'à une minute).
 • Avancer plus loin que la fin termine la vidéo tout de suite.
 • Un petit clip à la place du titre n'est plus noté « vu » et ne lance plus l'épisode suivant.
