@@ -496,3 +496,10 @@ def test_our_windows_wait_for_kodi_before_opening_and_closing(monkeypatch):
     window.finish('cancel')
     assert seen == ['prêt', 'show', 'prêt', 'modal', 'prêt', 'close'] and window.result == 'cancel'
     monkeypatch.delitem(sys.modules, 'raketa.windows', raising=False)          # (les autres essais ont leur fenêtre)
+
+
+def test_the_page_of_a_plain_folder_never_offers_to_play_it():
+    path = os.path.join(LIB, '..', '..', '..', '..', 'skin.raketaflow', '1080i', 'DialogVideoInfo.xml')
+    text = open(path, encoding='utf-8').read()
+    play, close = (text.split('id="%d">' % n)[1].split('</control>')[0] for n in (8, 24))
+    assert '!ListItem.IsFolder' in play and '[ListItem.IsFolder |' in close

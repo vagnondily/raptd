@@ -9,6 +9,7 @@ ont été relues à leur tour. En même temps, un programme a cliqué au hasard 
 
 | Ce qui se passait | Maintenant |
 |---|---|
+| **Retour pile au moment où l'image arrive : tout Kodi pouvait rester figé plus d'une minute** | Kodi répond tout de suite |
 | **Le lien lâche, l'écran dit « Reprise à… », et Retour ne faisait rien** : la vidéo repartait quand même | Retour arrête tout de suite |
 | **La vidéo rame, Raketa Flow passe à un lien plus léger, et tu quittes à ce moment-là** : elle repartait toute seule, du début, et ta position était perdue | Rien ne repart, la position est gardée |
 | Touche **Stop** pendant un changement de source : le nouveau lien partait quand même | Annulé aussi |
@@ -78,6 +79,20 @@ Cinq relecteurs ont repris toutes les corrections avant la publication. Rien de 
 - une liste de chaînes françaises ajoutée à un très long abonnement n'était jamais testée, et « Tout retester sur cette box »
   affichait des chaînes jamais testées ;
 - un lien mort pendant un changement de qualité montrait l'accueil quelques secondes, et Retour n'y faisait rien.
+
+## Kodi figé plus d'une minute : la cause
+
+Les clics au hasard ont fini par figer Kodi 69 secondes. Kodi ne fait tourner qu'un script à la fois, toutes extensions
+confondues. Remplir une carte d'une rangée, ou fermer une de nos fenêtres, attend l'écran ou le cœur de Kodi **sans rendre la
+main aux autres scripts**. Si Kodi ferme une vidéo à cet instant, il attend lui-même la fin des données, envoyées par un autre
+script de Raketa Flow, qui n'a plus la main.
+
+Mesuré dans Kodi 21, pendant qu'il ferme une vidéo dont le serveur se tait :
+
+| | Avant | Maintenant |
+|---|---|---|
+| Remplir une carte | tous les scripts arrêtés 64 s | 0,1 s |
+| Fermer une de nos fenêtres | 3,8 s | 0,1 s |
 
 ## Ce qui reste
 
