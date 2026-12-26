@@ -117,7 +117,16 @@ def test_same_name_in_two_countries_gets_two_names():
     names = [c['name'] for c in iptvorg.distinct_names(channels, ['mg'], 'fr')]
     assert names == ['TVM · Malte', 'TVM', 'France 24', 'TVM']
     assert [c['name'] for c in channels][0] == 'TVM'                 # la liste reçue n'est pas changée
-    assert iptvorg.distinct_names([_ch('RTA', 'af'), _ch('RTA', 'ae')], [], 'en')[1]['name'] == 'RTA · AE'
+    # Aucun pays favori ni voisin : toujours le même des deux, quel que soit l'ordre de la liste (il change
+    # chaque nuit, et l'étoile ★ passait d'une chaîne à l'autre).
+    for order in (('af', 'ae'), ('ae', 'af')):
+        out = iptvorg.distinct_names([_ch('RTA', c) for c in order], [], 'en')
+        assert dict((c['attrs']['tvg-country'], c['name']) for c in out) == {'ae': 'RTA', 'af': 'RTA · AF'}
+    # Un pays voisin passe devant un pays lointain, même s'il vient après dans la liste et l'alphabet.
+    out = iptvorg.distinct_names([_ch('TV Lux', 'sk'), _ch('TV Lux', 'be')], [], 'fr')
+    assert [c['name'] for c in out] == ['TV Lux · Slovaquie', 'TV Lux']
+    out = iptvorg.distinct_names([_ch('Kanal', ''), _ch('Kanal', 'se'), _ch('Kanal', 'dk')], [], 'fr')
+    assert [c['name'] for c in out] == ['Kanal', 'Kanal · Suède', 'Kanal']
 
 
 def test_madagascar_only_takes_the_full_list_when_it_is_empty(box):

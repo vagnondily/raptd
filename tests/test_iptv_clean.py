@@ -79,7 +79,7 @@ def _build(tmp_path):
     reference = iptv_clean.load_reference(os.path.join(ROOT, 'iptv', 'madagascar-channels.csv'))
     out = str(tmp_path / 'out')
     report = iptv_clean.build(CONFIG, patterns, reference, out, workers=4, today='2026-12-13',
-                              read=fake_read, test=fake_test, log=lambda *a: None)
+                              read=fake_read, test=fake_test, log=lambda *a: None, worked=())
     return report, out
 
 
@@ -244,7 +244,7 @@ def test_epg_only_from_config(tmp_path):
     config = dict(CONFIG, epg='https://guide.example/fr.xml.gz')
     out = str(tmp_path / 'out')
     iptv_clean.build(config, patterns, [], out, workers=2, today='2026-12-13',
-                     read=fake_read, test=fake_test, log=lambda *a: None)
+                     read=fake_read, test=fake_test, log=lambda *a: None, worked=())
     head = io.open(os.path.join(out, 'raketa-clean.m3u'), encoding='utf-8').readline()
     assert 'https://guide.example/fr.xml.gz' in head
 

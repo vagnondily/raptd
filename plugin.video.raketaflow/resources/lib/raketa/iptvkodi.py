@@ -391,6 +391,14 @@ def _iptv_scan(background=False, interactive=False):
             text = iptv.load_playlist(url, timeout=25)
             guides += [g for g in iptvorg.header_epg(text) if g not in guides]
             found = iptv.parse_m3u(text, name)
+            if not found:
+                # Page web (portail du Wi-Fi, serveur occupé) ou réponse vide : pas « plus aucune chaîne ».
+                # Traitée comme une liste injoignable, elle garde ses chaînes d'hier.
+                raise ValueError(T(33550))
+            films = [c for c in found if iptv.is_video_file(c['url'])]
+            if films:
+                found = [c for c in found if not iptv.is_video_file(c['url'])]
+                kodi.log('Analyse TV : « %s », %d films ou épisodes laissés de côté' % (name, len(films)))
             country = iptvorg.source_country(url)        # countries/mg.m3u : chaînes de Madagascar
             for channel in found:
                 channel['source_url'] = url
@@ -454,7 +462,8 @@ def _iptv_scan(background=False, interactive=False):
         limit = min(limit, 800)
     # Les chaînes déjà testées par GitHub ne coûtent rien : le plafond de tests ne s'applique
     # qu'aux autres. Un second plafond, plus large, garde une TV légère sur une petite box.
-    unique, skipped = plan_tests(unique, favourites, lang, limit, ready_cap(), starred)
+    worked = set(iptv.url_key(c['url']) for c in load_own() or [])     # tes chaînes qui marchaient la dernière fois
+    unique, skipped = plan_tests(unique, favourites, lang, limit, ready_cap(), starred, worked)
     total = len(unique)
     # Chaînes déjà vérifiées par GitHub : rien à tester. Le compteur ne montre que les vrais tests
     # (« 5501/5988 » comptait aussi les 4 800 chaînes déjà prêtes et semblait ne jamais finir).
@@ -540,7 +549,9 @@ def _iptv_scan(background=False, interactive=False):
     if not screen.stop:
         worker.start()
         screen.wait(worker, keep_progress)
-    stopped = screen.stop
+    # Kodi qui se ferme pendant l'écriture de l'avancement : les tests s'arrêtent d'eux-mêmes, sans que
+    # wait() l'ait vu. Une analyse à moitié faite ne remplace pas la TV.
+    stopped = screen.stop or screen.monitor.abortRequested()
     background = screen.background
     if stopped and (background or screen.monitor.abortRequested()):
         # Kodi s'arrête pendant l'analyse en arrière-plan : on garde la liste d'avant plutôt
@@ -936,7 +947,7 @@ def favourite_countries():
     """Pays en premier : la valeur du réglage, telle quelle. Vidé, il n'y a plus de pays favori (le
     champ vide était lu comme « mg »). Madagascar n'est que la valeur de départ du réglage."""
     text = (kodi.setting('iptv_favourite') or '').replace(';', ',')
-    return [c.strip().lower() for c in text.split(',') if c.strip()]
+    return [iptv.country_code(c) for c in text.split(',') if c.strip()]
 
 
 def arrange(channels):
@@ -1223,9 +1234,33 @@ def _note_checked(report):
     publish_status()
 
 
+def forget_lists():
+    """Plus aucune liste choisie (liste Raketa Flow sur « Désactivée », cases vides ou éteintes) : ses
+    chaînes quittent la TV. Sans ça, elles y restaient pour toujours, de plus en plus mortes.
+    « Désactivée » doit être écrit : des réglages illisibles un instant ne vident jamais la TV."""
+    if configured_sources() or kodi.setting_int('iptv_raketa', 0) != RAKETA_OFF or not has_channels():
+        return False
+    from .store import _write
+    m3u_path, report_path = _paths()
+    for path in (tvtools.all_path(), m3u_path):
+        iptv.write_text(path, '#EXTM3U\n')
+    save_own([])
+    clear_checkpoint()
+    _write(report_path, dict(_read_report(), time=int(time.time()), sources=[], stats={'kept': 0, 'total': 0},
+                             groups=[], settings=_tv_settings(), raketa_version='', raketa_date=''))
+    if kodi.has_addon(PVR_ID) and kodi.addon_enabled(PVR_ID) and not pvr_has_own_list():
+        kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR_ID, 'enabled': False})
+    publish_status()
+    kodi.log('TV : plus aucune liste choisie, ses chaînes sont retirées')
+    return True
+
+
 def check_now():
     """Réglages TV : « Chercher une liste plus récente » (sans analyse). Un réglage changé (tri, qualité,
     guide…) est appliqué en même temps ; des listes ajoutées ou retirées demandent une analyse."""
+    if forget_lists():
+        kodi.notify(T(33551), ms=7000)
+        return True
     kodi.notify(T(33222), ms=3000)
     lists = bool(_read_report().get('sources')) and sources_changed()     # (rapport sans listes : on ne sait pas)
     rebuild, guide = settings_changed()
@@ -1356,6 +1391,7 @@ def iptv_pick():
 # Liste refaite chaque nuit par GitHub (tools/iptv_clean.py) : chaînes gratuites qui marchent,
 # sans chaîne payante, Madagascar en tête. Ses chaînes sont publiées sans être retestées.
 RAKETA_LISTS = (('raketa-clean.m3u', 33183), ('raketa-mg.m3u', 33184))
+RAKETA_OFF = 2                        # réglage « Liste Raketa Flow » sur « Désactivée »
 RAKETA_LIST_BASE = 'https://raw.githubusercontent.com/vagnondily/raptd/iptv-list/'
 
 
@@ -1682,13 +1718,24 @@ def previous_channels(names, sources=()):
     return found
 
 
-def plan_tests(channels, favourites, lang, limit, cap, starred=()):
+def plan_tests(channels, favourites, lang, limit, cap, starred=(), worked=()):
     """(chaînes gardées, laissées de côté). Les chaînes déjà testées par GitHub passent hors du
-    plafond de tests (elles ne coûtent rien) mais sous un plafond plus large, pour une TV légère."""
-    ready, over = iptvorg.test_order([c for c in channels if 'probe' in c], favourites, lang, cap,
-                                     favourite_names=starred)
-    pending, skipped = iptvorg.test_order([c for c in channels if 'probe' not in c], favourites, lang,
-                                          limit, favourite_names=starred)
+    plafond de tests (elles ne coûtent rien) mais sous un plafond plus large, pour une TV légère.
+    worked : empreintes des chaînes qui marchaient au dernier test de la box, testées en premier."""
+    pending, rest = iptvorg.test_order([c for c in channels if 'probe' not in c], favourites, lang,
+                                       limit, favourite_names=starred, worked=worked)
+    skipped = []
+    for channel in rest:
+        # Liste de GitHub pas refaite depuis une semaine : ce que la box n'a pas le temps de retester
+        # garde son dernier résultat, au lieu de disparaître d'un coup (4 000 chaînes).
+        stale = iptv.checked_probe(channel, any_age=True)
+        if stale:
+            channel['probe'] = stale
+        else:
+            skipped.append(channel)
+    waiting = set(id(c) for c in pending)
+    ready, over = iptvorg.test_order([c for c in channels if 'probe' in c and id(c) not in waiting], favourites,
+                                     lang, cap, favourite_names=starred)
     if skipped or over:
         kodi.log('Analyse TV : %d chaînes déjà vérifiées par GitHub, %d à tester (pays favoris et voisins '
                  'd\'abord), %d laissées de côté' % (len(ready), len(pending), len(skipped) + len(over)))

@@ -309,7 +309,7 @@ def group_counts(channels):
 
 
 def build(config, patterns, reference, out, workers=48, timeout=10, limit=None, today=None,
-          read=read_source, test=None, log=print, homonyms=None, live=ytlive.live_state):
+          read=read_source, test=None, log=print, homonyms=None, live=ytlive.live_state, worked=None):
     today = today or time.strftime('%Y-%m-%d', time.gmtime())
     favourites = config.get('favourite_countries') or ['mg']
     lang = config.get('lang') or 'fr'
@@ -318,7 +318,11 @@ def build(config, patterns, reference, out, workers=48, timeout=10, limit=None, 
     channels, sources, removed, guides = collect(config, patterns, reference, read=read, homonyms=homonyms)
     log('%d chaînes dans les listes, %d payantes retirées' % (len(channels), len(removed)))
     limit = config.get('max_test', 4000) if limit is None else limit
-    ordered, skipped = iptvorg.test_order(channels, favourites, lang, limit)
+    # Celles qui marchaient hier d'abord : au-delà du plafond, ce sont les autres qui attendent.
+    ordered, skipped = iptvorg.test_order(channels, favourites, lang, limit,
+                                          worked=worked_before() if worked is None else worked)
+    if skipped:
+        log('%d chaînes laissées de côté (plafond : %d)' % (len(skipped), limit))
     lives = official_lives(ordered, live)
     for channel in ordered:
         if iptv.official(channel):
@@ -356,6 +360,14 @@ def build(config, patterns, reference, out, workers=48, timeout=10, limit=None, 
         handle.write(readme(report))
     log('%d chaînes gardées (%d Madagascar) -> %s' % (len(kept), len(mg), out))
     return report
+
+
+def worked_before(url=RAW + 'raketa-tested.json'):
+    """Empreintes des chaînes qui marchaient dans la liste publiée (vide si elle est illisible)."""
+    try:
+        return set(json.loads(iptv.load_playlist(url, timeout=30)).get('alive') or ())
+    except Exception:
+        return set()
 
 
 MIN_SHARE = 0.6                       # part de la liste d'avant en dessous de laquelle on ne publie pas

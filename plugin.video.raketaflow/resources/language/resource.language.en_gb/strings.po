@@ -3935,3 +3935,11 @@ msgstr ""
 msgctxt "#33549"
 msgid "This link does not open: back to the video"
 msgstr ""
+
+msgctxt "#33550"
+msgid "not a channel list (web page or empty answer)"
+msgstr ""
+
+msgctxt "#33551"
+msgid "No channel list left: its channels are gone from Live TV"
+msgstr ""

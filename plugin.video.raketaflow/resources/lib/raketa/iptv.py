@@ -21,7 +21,15 @@ USER_AGENT = 'Mozilla/5.0 (Linux; Android 11; MIBOX) Kodi/21.0'
 MAX_PLAYLIST_BYTES = 2 * 1024 * 1024
 SAMPLE_BYTES = 768 * 1024
 
-_ATTR = re.compile(r'([\w-]+)="([^"]*)"')
+_ATTR = re.compile(r'([\w-]+)=(?:"([^"]*)"|([^\s",]+))')
+# Écrits une fois sur la ligne #EXTM3U, ils valent pour toutes les chaînes de la liste (comme pour IPTV Simple).
+_FOR_ALL = ('tvg-shift', 'catchup', 'catchup-days', 'catchup-source', 'catchup-correction')
+
+
+def attributes(head):
+    """Attributs d'une ligne #EXTINF ou #EXTM3U, noms en minuscules : certains panneaux écrivent
+    tvg-ID="…" ou, sans guillemets, radio=true. IPTV Simple les lit ; ils étaient perdus ici."""
+    return dict((name.lower(), quoted or bare) for name, quoted, bare in _ATTR.findall(head))
 
 
 def split_extinf(line):
@@ -43,13 +51,18 @@ def parse_m3u(text, source_name=''):
     channels = []
     current = None
     extras = []
+    common = {}
     for raw in (text or '').splitlines():
         line = raw.strip()
         if not line:
             continue
+        if line.startswith('#EXTM3U') and not channels and current is None:
+            found = attributes(line)
+            common = dict((key, found[key]) for key in _FOR_ALL if found.get(key))
+            continue
         if line.startswith('#EXTINF'):
             head, name = split_extinf(line)
-            attrs = dict(_ATTR.findall(head))
+            attrs = dict(common, **attributes(head))
             if current is not None:
                 extras = []                  # la chaîne d'avant n'a pas d'adresse : ses options partent avec elle
             current = {'name': name.strip() or attrs.get('tvg-name', ''), 'attrs': attrs, 'source': source_name}
@@ -216,6 +229,8 @@ def fetch(url, timeout, headers=None, max_bytes=MAX_PLAYLIST_BYTES, byte_range=N
 
 def load_playlist(url, timeout=20):
     data, _, _, _ = fetch(url, timeout, max_bytes=16 * 1024 * 1024, complete=True)
+    if data[:2] in (b'\xff\xfe', b'\xfe\xff'):          # « Unicode » du Bloc-notes de Windows
+        return data.decode('utf-16', 'replace')
     try:
         return data.decode('utf-8-sig')                # sans le BOM de certaines listes
     except UnicodeDecodeError:
@@ -369,14 +384,27 @@ def channel_key(name):
 _COUNTRY = re.compile(r'\.([a-z]{2})(?:@|$)')
 
 
+def country_code(code):
+    """Un seul code par pays : le Royaume-Uni est « uk » chez iptv-org et « gb » dans d'autres listes
+    (la même chaîne y était deux fois, dans deux pays du même nom)."""
+    code = (code or '').strip().lower()
+    return 'uk' if code == 'gb' else code
+
+
+def is_video_file(url):
+    """Film ou épisode d'un abonnement Xtream (…/movie/…/12.mkv) : pas une chaîne de TV."""
+    path = (url or '').split('|', 1)[0].split('?', 1)[0].lower()
+    return bool(re.search(r'/(?:movies?|series)/', path)) and path.endswith(('.mp4', '.mkv', '.avi', '.m4v', '.mov'))
+
+
 def channel_country(channel):
     """Pays d'une chaîne : tvg-country, sinon le tvg-id d'iptv-org (« TVM.mg@SD » -> « mg »)."""
     attrs = channel.get('attrs') or {}
     country = (attrs.get('tvg-country') or '').strip().lower()
     if country:
-        return country.split(';')[0].split(',')[0].strip()
+        return country_code(country.split(';')[0].split(',')[0])
     found = _COUNTRY.search((attrs.get('tvg-id') or '').lower())
-    return found.group(1) if found else (channel.get('country') or '')
+    return country_code(found.group(1) if found else channel.get('country'))
 
 
 def quality_label(height):
@@ -395,9 +423,10 @@ QUALITY_HEIGHTS = {'4K': 2160, 'FHD': 1080, 'HD': 720, 'SD': 480}
 CHECKED_MAX_AGE = 7 * 86400     # liste Raketa Flow plus vieille : ses chaînes sont retestées
 
 
-def checked_probe(channel, now=None):
+def checked_probe(channel, now=None, any_age=False):
     """Chaîne d'une liste déjà testée par GitHub (raketa-checked="AAAA-MM-JJ", raketa-quality) :
-    son résultat est repris tel quel, la box n'a pas à la retester. None si elle doit l'être."""
+    son résultat est repris tel quel, la box n'a pas à la retester. None si elle doit l'être.
+    any_age : même si ce test est vieux (la box n'a pas le temps de tout refaire)."""
     attrs = channel.get('attrs') or {}
     day = attrs.get('raketa-checked') or ''
     if official(channel):             # direct YouTube officiel : rien à tester, même sur une vieille liste
@@ -407,7 +436,7 @@ def checked_probe(channel, now=None):
         checked = time.mktime(time.strptime(day, '%Y-%m-%d'))
     except (ValueError, OverflowError):
         return None
-    if (now or time.time()) - checked > CHECKED_MAX_AGE:
+    if not any_age and (now or time.time()) - checked > CHECKED_MAX_AGE:
         return None
     return {'ok': True, 'height': QUALITY_HEIGHTS.get(attrs.get('raketa-quality')), 'bandwidth': 0,
             'speed': None, 'latency': None, 'error': '', 'checked': day}
@@ -490,6 +519,8 @@ def select(channels, min_height=0, keep_unknown=True, dedupe=True, keep_failed=F
     groups, by_name, by_id = [], {}, {}
     for channel in kept:
         name = channel_key(channel['name']) or channel['url']
+        if (channel.get('attrs') or {}).get('radio', '').lower() == 'true':
+            name = 'radio ' + name             # France Info la radio n'est pas France Info la télé
         country = channel_country(channel)
         group = next((g for g in by_name.get(name, ())
                       if not country or not g['country'] or g['country'] == country), None)

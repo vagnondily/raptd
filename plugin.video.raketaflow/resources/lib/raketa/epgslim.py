@@ -86,12 +86,28 @@ def slim(stream, channel_ids, channel_names, out_path, days=3, now=None, rename=
 def _write_slim(stream, channel_ids, channel_names, temp, days, now, rename, should_stop):
     now = time.time() if now is None else now
     first, last = now - 2 * 3600, now + days * 86400
-    wanted_ids = set(i for i in channel_ids if i)
+    # Identifiants comparés sans la casse, comme IPTV Simple (« m6.fr » de la liste, « M6.fr » du guide).
+    wanted_ids = set(i.lower() for i in channel_ids if i)
     wanted_names = set(n for n in (norm_name(x) for x in channel_names) if n)
     rename = rename or {}
-    kept = {}
+    kept = {}                            # {identifiant du guide: identifiant écrit}
+    # Reconnues à leur seul nom : elles attendent la fin des chaînes. « Eurosport 1 » d'Allemagne ne doit
+    # pas donner ses programmes à celle de France, dont l'identifiant exact arrive plus loin dans le guide.
+    waiting, taken = [], set()
     seen = 0
     channels = programmes = 0
+
+    def settle(out):
+        added = 0
+        for cid, new_id, data in waiting:
+            if new_id.lower() not in taken:
+                taken.add(new_id.lower())
+                kept[cid] = new_id
+                out.write(data)
+                added += 1
+        del waiting[:]
+        return added
+
     with open(temp, 'wb') as out:
         out.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<tv generator-info-name="Raketa Flow">\n')
         root = None
@@ -107,25 +123,40 @@ def _write_slim(stream, channel_ids, channel_names, temp, days, now, rename, sho
             if tag == 'channel':
                 cid = elem.get('id', '')
                 names = [norm_name(d.text) for d in elem.findall('display-name')]
-                if cid in wanted_ids or any(n in wanted_names for n in names):
-                    new_id = rename.get(cid) or next((rename[n] for n in names if n in rename), '') or cid
-                    if cid not in kept:
-                        kept[cid] = new_id
-                        elem.set('id', new_id)
+                exact = cid.lower() in wanted_ids
+                if cid not in kept and (exact or any(n in wanted_names for n in names)):
+                    new_id = rename.get(cid.lower()) if exact else next((rename[n] for n in names if n in rename), '')
+                    elem.set('id', new_id or cid)
+                    if not exact and new_id:
+                        waiting.append((cid, new_id, _dump(elem)))
+                    elif (new_id or cid).lower() not in taken:
+                        taken.add((new_id or cid).lower())
+                        kept[cid] = new_id or cid
                         out.write(_dump(elem))
                         channels += 1
                 root.clear()                 # rien ne s'accumule en mémoire
             elif tag == 'programme':
+                if waiting:
+                    channels += settle(out)
                 cid = elem.get('channel', '')
                 if cid in kept:
                     start, stop = parse_time(elem.get('start')), parse_time(elem.get('stop'))
                     if start is not None and start <= last and (stop or start) >= first:
                         elem.set('channel', kept[cid])
+                        # Heures réécrites en entier : sans les secondes, IPTV Simple oublie le fuseau.
+                        elem.set('start', _stamp(start))
+                        if stop is not None:
+                            elem.set('stop', _stamp(stop))
                         out.write(_dump(elem))
                         programmes += 1
                 root.clear()
+        channels += settle(out)
         out.write(b'</tv>\n')
     return channels, programmes
+
+
+def _stamp(seconds):
+    return time.strftime('%Y%m%d%H%M%S +0000', time.gmtime(seconds))
 
 
 def _dump(elem):
@@ -134,17 +165,17 @@ def _dump(elem):
 
 
 def channel_map(m3u_text):
-    """{tvg-id court ou nom réduit: tvg-id exact de la liste}, pour renommer les chaînes du guide."""
+    """{tvg-id court (minuscules) ou nom réduit: tvg-id exact de la liste}, pour renommer les chaînes du guide."""
     from .iptv import split_extinf
     mapping = {}
     for line in (m3u_text or '').splitlines():
         if not line.startswith('#EXTINF'):
             continue
-        match = re.search(r'tvg-id="([^"]*)"', line)
+        match = re.search(r'tvg-id="([^"]*)"', line, re.I)
         tvg_id = match.group(1) if match else ''
         if not tvg_id:
             continue
-        mapping.setdefault(tvg_id.split('@')[0], tvg_id)
+        mapping.setdefault(tvg_id.split('@')[0].lower(), tvg_id)
         match = re.search(r'tvg-name="([^"]*)"', line)
         for name in (match.group(1) if match else '', split_extinf(line)[1]):
             if norm_name(name):
@@ -158,7 +189,7 @@ def channel_keys(m3u_text):
     for line in (m3u_text or '').splitlines():
         if not line.startswith('#EXTINF'):
             continue
-        match = re.search(r'tvg-id="([^"]*)"', line)
+        match = re.search(r'tvg-id="([^"]*)"', line, re.I)
         if match and match.group(1):
             ids.add(match.group(1))
             ids.add(match.group(1).split('@')[0])          # iptv-org : « TVM.mg@SD » -> « TVM.mg »

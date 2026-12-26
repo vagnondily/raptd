@@ -134,7 +134,8 @@ class Choices(object):
         if not isinstance(data, dict):
             data = {}
         return {'hidden': [n for n in data.get('hidden') or [] if isinstance(n, str)],
-                'countries': [c for c in data.get('countries') or [] if isinstance(c, str)]}
+                'countries': sorted(set(iptv.country_code(c) for c in data.get('countries') or []
+                                        if isinstance(c, str)))}
 
     def save(self, data):
         from .store import _write

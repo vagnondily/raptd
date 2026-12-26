@@ -18,6 +18,7 @@ REASON_PROPERTY = 'raketa.tvfav.reason'   # pourquoi (journal)
 NAME_PROPERTY = 'raketa.channel'         # nom de la chaîne sur les éléments de la rangée TV (sans ★)
 RELOAD_DELAY = 20                          # secondes après le dernier favori ajouté ou retiré
 _GROUP = re.compile(r'group-title="([^"]*)"')
+_NUMBER = re.compile(r'tvg-chno="[^"]*"')
 
 
 def key(name):
@@ -82,7 +83,7 @@ OLD_GROUPS = ('\u2b50 Favoris', '\u2b50 Favourites')
 def mark_m3u(text, names, group):
     """Liste M3U réécrite : les favoris en tête et dans le groupe `group` (en plus de leur groupe).
 
-    Les autres chaînes perdent ce groupe si elles l'avaient. Le reste du fichier ne change pas.
+    Les autres chaînes perdent ce groupe si elles l'avaient. Les numéros suivent le nouvel ordre.
     """
     lines = (text or '').splitlines()
     header, blocks, current = [], [], None
@@ -123,10 +124,14 @@ def mark_m3u(text, names, group):
     favourites = sorted((b for b in blocks if key(name_of(b)) in rank), key=lambda b: rank[key(name_of(b))])
     others = [b for b in blocks if key(name_of(b)) not in rank]
     out = list(header)
-    for block in favourites:
-        out.extend(with_group(block, True))
-    for block in others:
-        out.extend(with_group(block, False))
+    for number, block in enumerate(favourites + others, 1):
+        block = with_group(block, number <= len(favourites))
+        if favourites:
+            # Kodi range la TV par numéro, pas dans l'ordre du fichier : sans ça, les ★ restaient à leur
+            # place d'avant dans « Toutes les chaînes ».
+            attrs, title = split_extinf(block[0])
+            block[0] = _NUMBER.sub('tvg-chno="%d"' % number, attrs, count=1) + ',' + title
+        out.extend(block)
     return '\n'.join(out) + '\n'
 
 

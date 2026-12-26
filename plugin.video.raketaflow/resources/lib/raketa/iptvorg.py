@@ -22,7 +22,7 @@ COUNTRIES = [
     ('cd', 'RD Congo'), ('cg', 'Congo'), ('ga', 'Gabon'), ('bj', 'Bénin'), ('tg', 'Togo'), ('ml', 'Mali'),
     ('bf', 'Burkina Faso'), ('ne', 'Niger'), ('gn', 'Guinée'), ('ht', 'Haïti'), ('ma', 'Maroc'),
     ('dz', 'Algérie'), ('tn', 'Tunisie'), ('za', 'Afrique du Sud'), ('ng', 'Nigeria'), ('ke', 'Kenya'),
-    ('us', 'États-Unis'), ('gb', 'Royaume-Uni'), ('es', 'Espagne'), ('it', 'Italie'), ('de', 'Allemagne'),
+    ('us', 'États-Unis'), ('uk', 'Royaume-Uni'), ('es', 'Espagne'), ('it', 'Italie'), ('de', 'Allemagne'),
     ('pt', 'Portugal'), ('in', 'Inde'), ('cn', 'Chine'), ('jp', 'Japon'), ('int', 'International'),
 ]
 # Noms des autres pays (groupes « Autres · … » et filtres de la TV) ; COUNTRIES reste la liste courte
@@ -62,7 +62,7 @@ COUNTRY_NAMES = dict(COUNTRIES + [
     ('sy', 'Syrie'), ('sz', 'Eswatini'), ('td', 'Tchad'), ('th', 'Thaïlande'), ('tj', 'Tadjikistan'),
     ('tl', 'Timor oriental'), ('tm', 'Turkménistan'), ('to', 'Tonga'), ('tr', 'Turquie'),
     ('tt', 'Trinité-et-Tobago'), ('tw', 'Taïwan'), ('tz', 'Tanzanie'), ('ua', 'Ukraine'), ('ug', 'Ouganda'),
-    ('uk', 'Royaume-Uni'), ('uy', 'Uruguay'), ('uz', 'Ouzbékistan'), ('va', 'Vatican'),
+    ('uy', 'Uruguay'), ('uz', 'Ouzbékistan'), ('va', 'Vatican'),
     ('vc', 'Saint-Vincent-et-les-Grenadines'), ('ve', 'Venezuela'), ('vg', 'Îles Vierges britanniques'),
     ('vi', 'Îles Vierges des États-Unis'), ('vn', 'Viêt Nam'), ('ws', 'Samoa'), ('xk', 'Kosovo'), ('ye', 'Yémen'),
     ('zm', 'Zambie'), ('zw', 'Zimbabwe'),
@@ -130,7 +130,7 @@ def country_from_group(group):
         english = {'madagascar': 'mg', 'france': 'fr', 'reunion': 're', 'mauritius': 'mu', 'comoros': 'km',
                    'seychelles': 'sc', 'belgium': 'be', 'switzerland': 'ch', 'morocco': 'ma',
                    'algeria': 'dz', 'tunisia': 'tn', 'senegal': 'sn', 'ivory coast': 'ci',
-                   'cameroon': 'cm', 'south africa': 'za', 'united kingdom': 'gb', 'uk': 'gb',
+                   'cameroon': 'cm', 'south africa': 'za', 'united kingdom': 'uk', 'uk': 'uk',
                    'usa': 'us', 'united states': 'us', 'germany': 'de', 'spain': 'es', 'italy': 'it'}
         _NAME_TO_CODE = dict((_plain(name), code) for code, name in COUNTRY_NAMES.items())
         _NAME_TO_CODE.update(english)
@@ -144,26 +144,38 @@ def country_from_group(group):
 def country_of(channel):
     """Pays d'une chaîne : tvg-country, sinon le suffixe de tvg-id (« TVM.mg@SD » -> « mg »), sinon un
     groupe au nom d'un pays (« Madagascar »), sinon le pays de la liste (countries/mg.m3u)."""
+    from .iptv import country_code
     attrs = channel.get('attrs') or {}
     country = (attrs.get('tvg-country') or '').split(';')[0].strip().lower()
     if country:
-        return country
+        return country_code(country)
     match = _TVG_COUNTRY.search(attrs.get('tvg-id', ''))
     if match:
-        return match.group(1).lower()
-    return channel.get('country') or country_from_group(attrs.get('group-title'))
+        return country_code(match.group(1))
+    return country_code(channel.get('country')) or country_from_group(attrs.get('group-title'))
 
 
 def distinct_names(channels, favourites=(), lang='fr'):
-    """Deux chaînes du même nom dans deux pays (TVM de Madagascar et de Malte) : la première, ou celle
-    d'un pays favori, garde le nom ; l'autre reçoit son pays (« TVM · Malte »). Favoris, chaînes masquées
-    et test d'une chaîne se font par nom : sans ça, l'une était prise pour l'autre."""
+    """Deux chaînes du même nom dans deux pays (TVM de Madagascar et de Malte) : celle d'un pays favori,
+    sinon d'un pays voisin, garde le nom ; l'autre reçoit son pays (« TVM · Malte »). Favoris, chaînes
+    masquées et test d'une chaîne se font par nom : sans ça, l'une était prise pour l'autre.
+    Jamais d'après l'ordre de la liste : il change chaque nuit, et l'étoile ★ de « TV Lux » passait
+    d'une chaîne belge à une chaîne slovaque."""
     from . import iptv
-    favourites = [c.strip().lower() for c in favourites if c and c.strip()]
+    favourites = [iptv.country_code(c) for c in favourites if c and c.strip()]
+    near = NEAR.get(lang, ())
+
+    def closeness(country):
+        if not country:
+            return (9, 0, '')              # sans pays connu : elle garde son nom de toute façon
+        for rank, places in ((1, favourites), (2, near)):
+            if country in places:
+                return (rank, list(places).index(country), '')
+        return (3, 0, country)
     owners = {}
     for channel in channels:
         name, country = iptv.channel_key(channel.get('name')), country_of(channel)
-        if name and (name not in owners or (country in favourites and owners[name] not in favourites)):
+        if name and (name not in owners or closeness(country) < closeness(owners[name])):
             owners[name] = country
     for channel in channels:
         if iptv.official(channel):               # direct officiel sur YouTube : garde toujours son nom
@@ -181,8 +193,9 @@ def distinct_names(channels, favourites=(), lang='fr'):
 
 def source_country(url):
     """countries/mg.m3u d'iptv-org -> « mg » (les chaînes de la liste viennent de ce pays)."""
+    from .iptv import country_code
     match = _SOURCE_COUNTRY.search(url or '')
-    return match.group(1).lower() if match else ''
+    return country_code(match.group(1)) if match else ''
 
 
 # Mots des groupes d'autres listes (« Actualités », « Movies HD », « Religious | Gospel »…) -> catégorie.
@@ -278,7 +291,8 @@ def organize(channels, mode='category', favourite_countries=('mg',), lang='fr', 
     """
     names = dict(COUNTRY_NAMES)
     names.update(country_names or {})
-    favourites = [c.strip().lower() for c in favourite_countries if c and c.strip()]
+    from .iptv import country_code
+    favourites = [country_code(c) for c in favourite_countries if c and c.strip()]
     source_order = []
     for channel in channels:
         if channel.get('source') not in source_order:
@@ -316,19 +330,20 @@ def organize(channels, mode='category', favourite_countries=('mg',), lang='fr', 
 NEAR = {
     'fr': ('fr', 're', 'mu', 'km', 'sc', 'yt', 'be', 'ch', 'ca', 'lu', 'mc', 'sn', 'ci', 'cm', 'ma', 'tn', 'dz',
            'cd', 'cg', 'bj', 'bf', 'ga', 'gn', 'ml', 'ne', 'tg', 'ht', 'pf', 'nc', 'gp', 'mq', 'gf'),
-    'en': ('gb', 'us', 'ie', 'ca', 'au', 'nz', 'za', 'mu', 'ng', 'ke', 'gh'),
+    'en': ('uk', 'us', 'ie', 'ca', 'au', 'nz', 'za', 'mu', 'ng', 'ke', 'gh'),
 }
 
 
-def test_order(channels, favourite_countries=('mg',), lang='fr', limit=0, favourite_names=()):
-    """Chaînes à tester, dans l'ordre : chaînes favorites (★), pays favoris (Madagascar…), pays
-    voisins, puis le reste.
+def test_order(channels, favourite_countries=('mg',), lang='fr', limit=0, favourite_names=(), worked=()):
+    """Chaînes à tester, dans l'ordre : chaînes favorites (★), pays favoris (Madagascar…), celles qui
+    marchaient au dernier test (worked : empreintes), pays voisins, puis le reste. Sans ce rang, une
+    chaîne qui marche sortait de la TV dès qu'une morte à retester lui prenait sa place.
 
     Une liste mondiale (11 000 chaînes) ne se teste pas en entier sur une petite box : au-delà de
     `limit`, les chaînes ne sont pas testées. Renvoie (à tester, laissées de côté)."""
-    favourites = [c.strip().lower() for c in favourite_countries if c and c.strip()]
-    near = NEAR.get(lang, ())
     from . import iptv
+    favourites = [iptv.country_code(c) for c in favourite_countries if c and c.strip()]
+    near = NEAR.get(lang, ())
     starred = dict((iptv.channel_key(n.lstrip(u'\u2605 ')), i) for i, n in enumerate(favourite_names or ()))
     ranked = []
     for index, channel in enumerate(channels):
@@ -340,6 +355,8 @@ def test_order(channels, favourite_countries=('mg',), lang='fr', limit=0, favour
             rank = (-1, len(starred))    # direct officiel sur YouTube : rien à tester, toujours gardé
         elif country in favourites:
             rank = (0, favourites.index(country))
+        elif worked and iptv.url_key(channel.get('url')) in worked:
+            rank = (0, len(favourites))
         elif country in near:
             rank = (1, near.index(country))
         elif not country:

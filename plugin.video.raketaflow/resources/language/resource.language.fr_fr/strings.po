@@ -3935,3 +3935,11 @@ msgstr "Aucune autre langue trouvée : la vidéo continue"
 msgctxt "#33549"
 msgid "This link does not open: back to the video"
 msgstr "Ce lien ne s’ouvre pas : retour à la vidéo"
+
+msgctxt "#33550"
+msgid "not a channel list (web page or empty answer)"
+msgstr "pas une liste de chaînes (page web ou réponse vide)"
+
+msgctxt "#33551"
+msgid "No channel list left: its channels are gone from Live TV"
+msgstr "Plus aucune liste choisie : ses chaînes quittent la TV"

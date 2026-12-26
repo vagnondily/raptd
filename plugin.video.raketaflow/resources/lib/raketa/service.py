@@ -2480,6 +2480,8 @@ def _maybe_scan_tv():
             kodi.set_activity('')
         return
     if not iptvkodi.configured_sources():
+        if not iptvkodi.tv_in_use():
+            iptvkodi.forget_lists()
         return
     # Tri, pays en premier, qualité… changés : la liste est refaite sans test, dès maintenant.
     rebuild = iptvkodi.settings_changed()[0]
