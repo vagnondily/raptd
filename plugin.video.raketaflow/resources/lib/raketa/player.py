@@ -4,6 +4,7 @@
 Les sources d'un titre sont gardées en cache (et préparées à l'avance pour l'épisode
 suivant par le service) : un clic sur « Épisode suivant » démarre presque tout de suite.
 """
+import functools
 import json
 import os
 import re
@@ -418,6 +419,7 @@ class _Progress(object):
         self.shown = None                # (titre, texte) une fois ouverte
         self.checked = 0.0
         self.back = False                # Retour déjà vu
+        self.left = None                 # fonction : la vidéo à remplacer a-t-elle été arrêtée entre-temps ?
         self.opening = opening
 
     def create(self, heading, text=''):
@@ -448,7 +450,7 @@ class _Progress(object):
             self.back = True             # un autre titre a été lancé : celui-ci s'arrête sans bruit
             return True
         loading_beat()
-        if back_pressed() or (self.dialog and self.dialog.iscanceled()):
+        if back_pressed() or (self.dialog and self.dialog.iscanceled()) or (self.left and self.left()):
             self.back = True
             return True
         if self.dialog:
@@ -459,6 +461,15 @@ class _Progress(object):
         self.shown = None
         if self.dialog:
             self.dialog.close()
+
+
+def _stopped_since(since):
+    """L'utilisateur a arrêté la vidéo (Stop) depuis cette heure : le service l'a vu."""
+    word, _, at = kodi.HOME.getProperty(OVER).partition('@')
+    try:
+        return word == 'stopped' and float(at) >= since
+    except ValueError:
+        return False
 
 
 def own_skin():
@@ -1026,6 +1037,10 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
     if dialog.dialog:
         dialog.create(kodi.NAME, T(32301))       # (autre apparence : la fenêtre de Kodi)
     hold_remote()
+    if handle is None and not stop_first and kodi.playing_video():
+        # Autre qualité, autre source : la vidéo joue encore pendant que vStream ouvre le lien. Stop l'arrêtait,
+        # puis le nouveau lien partait quand même.
+        dialog.left = functools.partial(_stopped_since, time.time())
     state = {'resolved': handle is None or handle < 0}
     winner = None
     host_stats = hoststats.load()
@@ -1142,6 +1157,9 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             hold_remote(before_play=True)
             kodi.close_play_error()      # (celle de la vidéo d'avant : ce lien-ci passait pour mort)
             before = kodi.playing_video()
+            if dialog.iscanceled():
+                return False
+            dialog.left = None           # (Kodi arrête lui-même l'ancienne)
             kodi.HOME.setProperty(OPENING, _LAUNCH['id'])
             watcher.play(path, item)
         # Un hébergeur qui démarre d'habitude en 4 s n'a pas besoin de 30 s d'attente.

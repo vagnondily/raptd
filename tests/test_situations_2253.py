@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+import time
 import types
 
 import pytest
@@ -117,6 +118,23 @@ def test_the_quality_change_knows_which_launch_it_belongs_to(home, monkeypatch):
     svc._run_job = lambda *a: asked.append(a) or True
     svc._switch_quality(types.SimpleNamespace(info={'key': 'k'}, switching=True, declined_up=False), 'slow')
     assert asked == [('down', {'key': 'k'}, 0, 'celui-ci')]
+
+
+@pytest.mark.parametrize('playing, ago, starts', [(True, 0, False), (True, 60, True), (False, 0, True)],
+                         ids=['Stop pendant la préparation', 'Stop il y a longtemps', 'aucune vidéo avant'])
+def test_stop_also_cancels_the_link_being_prepared(home, settings, monkeypatch, playing, ago, starts):    # noqa: F811
+    """Autre qualité ou autre source : vStream met quelques secondes à ouvrir le lien, la vidéo joue encore. La touche
+    Stop l'arrêtait, puis le nouveau lien partait tout seul."""
+    from raketa import links
+    from test_play_2231 import _play_one
+
+    def checked(path, *a):
+        home[player.OVER] = 'stopped@%.6f' % (time.time() + (0.01 if not ago else -ago))
+        time.sleep(0.02)
+        return links.OK if hasattr(links, 'OK') else 'ok', path, ''
+    monkeypatch.setattr(links, 'checked', checked)
+    out, report, _ = _play_one(monkeypatch, lambda *a, **k: True, lambda *a: False, playing=playing)
+    assert out is starts and bool(home.get(player.OPENING)) is starts and report['cancelled'] is not starts
 
 
 # --- La vidéo s'arrête pendant une question -----------------------------------------------------------
