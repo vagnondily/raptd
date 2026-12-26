@@ -114,7 +114,8 @@ def test_the_search_steps_leave_with_their_texts():
     steps = [one for one in root.iter('control') if one.get('type') == 'group'
              and any(label.findtext('label') == '$VAR[LoadingStep1]' for label in one.findall('control/control'))]
     assert len(steps) == 1
-    assert steps[0].findtext('visible') == '!String.IsEmpty(Window(Home).Property(raketa.loading.title))'
+    assert steps[0].findtext('visible') == ('!String.IsEmpty(Window(Home).Property(raketa.loading.title)) + '
+                                            'String.IsEmpty(Window(Home).Property(raketa.loading.simple))')
 
 
 def test_rounded_pictures_stay_rounded():

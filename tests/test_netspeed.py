@@ -337,7 +337,7 @@ def test_skin_infographic_at_the_bottom_of_the_search_screen():
     for key in ('net', 'netdown', 'netup', 'netbars'):
         assert 'raketa.loading.%s)' % key in xml or 'raketa.loading.%s),' % key in xml
     top = re.search(r'<left>120</left><top>(\d+)</top>\s*<visible>!String.IsEmpty\(Window\(Home\)'
-                    r'\.Property\(raketa\.loading\.net\)\)</visible>', xml)
+                    r'\.Property\(raketa\.loading\.net\)\) \+ [^<]*loading\.simple\)\)</visible>', xml)
     assert top and 960 < int(top.group(1)) < 1020           # en bas, sous la ligne d'état
     # 2.18.3 : une seule ligne discrète (petite police, sans titres « Général / Réception / Envoi »),
     # sans point « EN DIRECT »
