@@ -13,6 +13,7 @@ del test_elementum
 from raketa import ctxmenu, iptvkodi, kodi, player, tvfav, tvtools  # noqa: E402
 from test_tv_update import TODAY, _Box, _Home  # noqa: E402
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB = os.path.join(os.path.dirname(__file__), '..', 'plugin.video.raketaflow', 'resources', 'lib', 'raketa')
 ADD, REMOVE, OURS = 'Ajouter aux favoris', 'Retirer des favoris', 'Favori TV (ajouter / retirer)'
 
@@ -69,9 +70,11 @@ def test_menus_without_our_button_are_left_alone():
     expression = re.search(r'<expression name="RaketaChannelMenu">(.*?)</expression>', cards).group(1)
     # Service pas encore lancé : la propriété est vide, et un bouton sans texte ne doit pas lui ressembler.
     assert expression.startswith('!String.IsEmpty(Window(Home).Property(raketa.tvfav.ours)) + [')
-    assert expression.count('String.IsEqual(') == ctxmenu.MAX_BUTTONS
+    assert expression.count('String.IsEqual(') == 2 * ctxmenu.MAX_BUTTONS       # le nom français et le nom anglais
     menu = _skin('DialogContextMenu.xml')
     assert '<onload condition="$EXP[RaketaChannelMenu]">SetFocus(9800)</onload>' in menu
+    # … puis sa première ligne : la liste gardait celle choisie la fois d'avant (« Favori » à la place de « Changer »).
+    assert menu.index('SetFocus(9800)</onload>') < menu.index('SetFocus(9801)</onload>')
     assert '<visible>String.IsEmpty(Window(10106).Property(card))</visible>' in menu       # la liste de Kodi
     assert menu.count('SetProperty(card,1,10106)') == 2 and '<onunload>ClearProperty(card,10106)</onunload>' in menu
 
@@ -119,7 +122,7 @@ def test_the_button_name_is_told_once_per_opening_and_forgotten_after(monkeypatc
         return 'Ajouter aux favoris TV'
     home, told, _asked, _slept = _watch(monkeypatch, [True] * 5 + [False] * 2 + [True] * 3 + [False], label=label)
     assert len(calls) == 2                                       # un seul regard par ouverture
-    assert home == {ctxmenu.OURS_PROPERTY: OURS}                 # menu fermé : l'état de la chaîne est oublié
+    assert home == dict(ctxmenu.OURS)                            # menu fermé : l'état de la chaîne est oublié
     assert told.count((ctxmenu.LABEL_PROPERTY, 'Ajouter aux favoris TV')) == 2
 
 
@@ -128,7 +131,14 @@ def test_an_unreadable_favourite_list_never_ends_the_watch(monkeypatch):
         raise OSError('illisible')
     monkeypatch.setattr(sys.modules['xbmc'], 'log', lambda *a: None, raising=False)
     home, _told, _asked, slept = _watch(monkeypatch, [True] * 4 + [False] * 2, label=broken)
-    assert home == {ctxmenu.OURS_PROPERTY: OURS} and len(slept) == 6
+    assert home == dict(ctxmenu.OURS) and len(slept) == 6
+
+
+def test_the_menu_is_known_in_every_language_of_the_addon():
+    """Kodi garde le nom d'avant quand on change de langue : le menu d'une chaîne n'était plus reconnu."""
+    with open(os.path.join(ROOT, 'tools', 'i18n', 'plugin.tsv'), encoding='utf-8') as handle:
+        line = next(line for line in handle if line.startswith('32462\t'))
+    assert line.rstrip('\n').split('\t')[1:] == [text for _name, text in ctxmenu.OURS]
 
 
 def test_menu_watcher_rests_away_from_channel_pages(monkeypatch):

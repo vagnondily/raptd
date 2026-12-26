@@ -1157,6 +1157,10 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             hold_remote(before_play=True)
             kodi.close_play_error()      # (celle de la vidéo d'avant : ce lien-ci passait pour mort)
             before = kodi.playing_video()
+            for _ in range(10):
+                if before or not dialog.left or dialog.iscanceled():
+                    break
+                kodi.monitor().waitForAbort(0.1)     # plus de vidéo : Stop à l'instant ? Le service le dit
             if dialog.iscanceled():
                 return False
             dialog.left = None           # (Kodi arrête lui-même l'ancienne)

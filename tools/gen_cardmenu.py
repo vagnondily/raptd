@@ -14,7 +14,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'plugin.video.raketaflow', 'resources', 'lib'))
 from raketa.cardmenu import HEAD, MAX, PLAN, TABLE  # noqa: E402
-from raketa.ctxmenu import FIRST_BUTTON, KODI_HIDDEN, LABEL_PROPERTY, MAX_BUTTONS, OURS_PROPERTY  # noqa: E402
+from raketa.ctxmenu import FIRST_BUTTON, KODI_HIDDEN, LABEL_PROPERTY, MAX_BUTTONS, OURS  # noqa: E402
 
 FIRST = 1001 + HEAD           # bouton de Kodi de notre première entrée
 OUT = os.path.join(ROOT, 'skin.raketaflow', '1080i', 'Includes_CardMenu.xml')
@@ -26,7 +26,8 @@ def says(part):
 
 
 def is_ours(button):
-    return 'String.IsEqual(Control.GetLabel(%d),Window(Home).Property(%s))' % (button, OURS_PROPERTY)
+    return '[%s]' % ' | '.join('String.IsEqual(Control.GetLabel(%d),Window(Home).Property(%s))' % (button, name)
+                               for name, _text in OURS)
 
 
 def channel_rows():
@@ -34,7 +35,7 @@ def channel_rows():
     buttons = range(FIRST_BUTTON, FIRST_BUTTON + MAX_BUTTONS)
     out = ['  <!-- Le menu ouvert est celui d\'une chaîne TV (il porte notre bouton favori). -->',
            '  <expression name="RaketaChannelMenu">!String.IsEmpty(Window(Home).Property(%s)) + [%s]</expression>'
-           % (OURS_PROPERTY, ' | '.join(is_ours(b) for b in buttons))]
+           % (OURS[0][0], ' | '.join(is_ours(b) for b in buttons))]
     for b in buttons:
         out += ['  <variable name="ChannelMenuText%d">' % b,
                 '    <value condition="%s + !String.IsEmpty(Window(Home).Property(%s))">$INFO[Window(Home).Property(%s)]</value>'

@@ -87,14 +87,32 @@ def test_an_old_github_list_does_not_empty_the_tv(monkeypatch):
     assert len(kept) == 50 and len(skipped) == 5                  # 10 à retester, 40 gardées telles quelles
     assert sum('probe' not in c for c in kept) == 10
     assert all(c['probe']['ok'] and c['probe']['height'] == 720 for c in kept if 'probe' in c)
+    # « Tout retester sur cette box » : GitHub n'est pas cru, même faute de temps.
+    channels = [_checked('C%d' % i, 0) for i in range(50)]
+    kept, skipped = iptvkodi.plan_tests(channels, ['mg'], 'fr', 10, 1000, trust_old=False)
+    assert len(kept) == 10 and len(skipped) == 40 and not any('probe' in c for c in kept)
+    # Petite box : le plafond compte aussi celles qu'elle teste.
+    kept, skipped = iptvkodi.plan_tests([_checked('C%d' % i, 9) for i in range(50)], ['mg'], 'fr', 10, 25)
+    assert len(kept) == 25 and len(skipped) == 25
 
 
-def test_channels_that_worked_are_tested_before_dead_ones(monkeypatch):
+def test_a_working_channel_out_of_the_limit_stays_two_scans(monkeypatch):
     monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
     channels = [_ch('C%d' % i, 'us') for i in range(30)]
+    own = [dict(c, probe={'ok': True, 'height': 720}) for c in channels[20:28]] + [dict(channels[28], probe={'ok': False})]
+    for left in (8, 8, 0):
+        kept, skipped = iptvkodi.plan_tests([dict(c) for c in channels], ['mg'], 'fr', 12, 1000)
+        spared = iptvkodi.spare_untested(skipped, own)
+        assert len(kept) == 12 and len(spared) == left and len(skipped) == 18 - left
+        own = spared
+    # Une liste française ajoutée à un long abonnement est testée tout de suite, pas après lui.
+    kept, _ = iptvkodi.plan_tests(channels + [_ch('TF1', 'fr')], ['mg'], 'fr', 12, 1000)
+    assert kept[0]['name'] == 'TF1'
+
+
+def test_the_nightly_list_tests_working_channels_before_dead_ones():
+    channels = [_ch('C%d' % i, 'us') for i in range(30)]
     worked = set(iptv.url_key(c['url']) for c in channels[20:])
-    kept, _ = iptvkodi.plan_tests(channels, ['mg'], 'fr', 12, 1000, (), worked)
-    assert [c['name'] for c in kept] == ['C%d' % i for i in range(20, 30)] + ['C0', 'C1']
     first = iptvorg.test_order(channels + [_ch('TVM', 'mg'), _ch('TF1', 'fr')], ['mg'], 'fr', 12, worked=worked)[0]
     assert [c['name'] for c in first] == ['TVM'] + ['C%d' % i for i in range(20, 30)] + ['TF1']
 
@@ -132,6 +150,35 @@ def test_the_guide_of_another_country_never_mixes_in(tmp_path):
     (channels, _), text = _guide(tmp_path, m3u, '<tv>' + names % 'a.de' + names % 'b.it' + _show('a.de', 'UN')
                                  + _show('b.it', 'DEUX') + '</tv>')
     assert channels == 1 and 'UN' in text and 'DEUX' not in text and 'id="Eurosport1.fr"' in text
+    # Chaque chaîne suivie de ses programmes : la bonne l'emporte aussi quand elle arrive après.
+    for order in ((('Eurosport1.de', 'DEUTSCH'), ('Eurosport1.fr', 'FRANCAIS')),
+                  (('Eurosport1.fr', 'FRANCAIS'), ('Eurosport1.de', 'DEUTSCH'))):
+        (channels, programmes), text = _guide(tmp_path, m3u, '<tv>' + ''.join(names % i + _show(i, title) for i, title in order)
+                                              + '</tv>')
+        assert (channels, programmes) == (1, 1) and 'DEUTSCH' not in text and 'FRANCAIS' in text
+    (channels, programmes), text = _guide(tmp_path, m3u, '<tv>' + names % 'a.de' + _show('a.de', 'UN') + names % 'b.it'
+                                          + _show('b.it', 'DEUX') + '</tv>')
+    assert (channels, programmes) == (1, 1) and 'UN' in text and 'DEUX' not in text
+    assert os.listdir(str(tmp_path)) == ['g.xml']                                # rien d'oublié sur le disque
+
+
+def test_a_marked_channel_keeps_its_name_when_it_is_missing(tmp_path, monkeypatch):
+    """La ★ de « TVM » (Madagascar) allait à la chaîne du Mozambique la nuit où la première manquait."""
+    monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
+    monkeypatch.setattr(kodi, 'profile_path', lambda *parts: str(tmp_path.joinpath(*parts)))
+    monkeypatch.setattr(tvfav, 'favourites', lambda: type('F', (), {'names': lambda self: ['TVM']})())
+    monkeypatch.setattr(tvtools, 'choices', lambda: type('C', (), {'load': lambda self: {'hidden': ['Kanal'], 'countries': []}})())
+    yesterday = tmp_path / 'all.m3u'
+    yesterday.write_text('#EXTM3U\n#EXTINF:-1 tvg-country="MG",TVM\nhttp://mg\n#EXTINF:-1 tvg-country="MZ",TVM · Mozambique\nhttp://mz\n'
+                         '#EXTINF:-1 tvg-country="SE",Kanal\nhttp://se\n', encoding='utf-8')
+    monkeypatch.setattr(tvtools, 'all_path', lambda: str(yesterday))
+    here = [_ch('TVM', 'mz'), _ch('Kanal', 'dk'), _ch('Kanal', 'se'), _ch('Libre', 'dk')]
+    for _ in range(2):
+        owners = iptvkodi.marked_owners(here)
+        assert owners == {'tvm': 'mg', 'kanal': 'se'}
+        names = [c['name'] for c in iptvorg.distinct_names(here, ['mg'], 'fr', owners)]
+        assert names == ['TVM · Mozambique', 'Kanal · Danemark', 'Kanal', 'Libre']
+        yesterday.write_text('#EXTM3U\n', encoding='utf-8')                      # noté : la liste d'avant ne sert plus
 
 
 def test_the_guide_ignores_letter_case_and_keeps_the_time_zone(tmp_path):
@@ -172,6 +219,9 @@ def test_a_web_page_instead_of_a_list_keeps_its_channels(tmp_path, monkeypatch):
     box.online[mine] = '#EXTM3U\n#EXTINF:-1,Direct\nhttp://s/live/1.ts\n#EXTINF:-1,Film\nhttp://s/movie/u/p/2.mkv\n'
     planned, _ = _scan(box, monkeypatch, sources, previous)
     assert [c['name'] for c in planned] == ['Une', 'Direct']
+    box.online[mine] = '#EXTM3U\n#EXTINF:-1,Film\nhttp://s/movie/u/p/2.mkv\n'         # rien que des films : gardés
+    planned, _ = _scan(box, monkeypatch, sources, previous)
+    assert [c['name'] for c in planned] == ['Une', 'Film']
 
 
 def test_kodi_closing_while_the_progress_is_written_never_publishes_half_a_scan(tmp_path, monkeypatch):

@@ -396,7 +396,7 @@ def _iptv_scan(background=False, interactive=False):
                 # Traitée comme une liste injoignable, elle garde ses chaînes d'hier.
                 raise ValueError(T(33550))
             films = [c for c in found if iptv.is_video_file(c['url'])]
-            if films:
+            if films and len(films) < len(found):        # (une liste faite seulement de films reste telle quelle)
                 found = [c for c in found if not iptv.is_video_file(c['url'])]
                 kodi.log('Analyse TV : « %s », %d films ou épisodes laissés de côté' % (name, len(films)))
             country = iptvorg.source_country(url)        # countries/mg.m3u : chaînes de Madagascar
@@ -462,8 +462,7 @@ def _iptv_scan(background=False, interactive=False):
         limit = min(limit, 800)
     # Les chaînes déjà testées par GitHub ne coûtent rien : le plafond de tests ne s'applique
     # qu'aux autres. Un second plafond, plus large, garde une TV légère sur une petite box.
-    worked = set(iptv.url_key(c['url']) for c in load_own() or [])     # tes chaînes qui marchaient la dernière fois
-    unique, skipped = plan_tests(unique, favourites, lang, limit, ready_cap(), starred, worked)
+    unique, skipped = plan_tests(unique, favourites, lang, limit, ready_cap(), starred, trust_old=not retest)
     total = len(unique)
     # Chaînes déjà vérifiées par GitHub : rien à tester. Le compteur ne montre que les vrais tests
     # (« 5501/5988 » comptait aussi les 4 800 chaînes déjà prêtes et semblait ne jamais finir).
@@ -563,7 +562,9 @@ def _iptv_scan(background=False, interactive=False):
     if stopped:
         clear_checkpoint()        # arrêtée par l'utilisateur : rien à reprendre
     if not stopped:
-        spare_failures(unique, load_own() or [], is_local)
+        own = load_own() or []
+        spare_failures(unique, own, is_local)
+        unique += spare_untested(skipped, own)
     kept = iptv.select([c for c in unique if 'probe' in c], min_height=min_height,
                        keep_unknown=kodi.setting_bool('iptv_keep_unknown', True),
                        dedupe=kodi.setting_bool('iptv_dedupe', True))
@@ -950,12 +951,44 @@ def favourite_countries():
     return [iptv.country_code(c) for c in text.split(',') if c.strip()]
 
 
+def marked_owners(channels):
+    """{nom: pays} des chaînes marquées (★ ou masquées). La marque suit le nom : la nuit où « TVM » de Madagascar
+    manquait dans la liste, celle du Mozambique prenait son nom, donc sa ★. Le nom reste à la chaîne qui le
+    portait, présente ou non (iptv/owners.json : {nom: [pays, adresse]})."""
+    from . import tvfav
+    from .store import _write
+    try:
+        path = kodi.profile_path('iptv', 'owners.json')
+        try:
+            with open(path, encoding='utf-8') as handle:
+                known = json.load(handle)
+        except (IOError, OSError, ValueError):
+            known = {}
+        marked = set(tvfav.key(n) for n in tvfav.favourites().names() + tvtools.choices().load()['hidden'])
+        owners = dict((name, known[name]) for name in marked if name in known)
+        if marked - set(owners):
+            for channel in iptv.parse_m3u(_read_text(tvtools.all_path()) or ''):       # la liste d'avant
+                name, country = tvfav.key(channel['name']), iptvorg.country_of(channel)
+                if name in marked and name not in owners and country:
+                    owners[name] = [country, channel['url']]
+        here = dict((channel['url'], iptvorg.country_of(channel)) for channel in channels)
+        for name, (country, url) in list(owners.items()):
+            owners[name] = [here.get(url) or country, url]        # (pays corrigé depuis par la liste)
+        if owners != known:
+            _write(path, owners)
+        return dict((name, country) for name, (country, _) in owners.items())
+    except Exception as error:
+        kodi.log('Chaînes marquées : %s' % error, xbmc.LOGWARNING)
+        return {}
+
+
 def arrange(channels):
     """Bouquet rangé : pays favoris en tête (Madagascar), puis catégories, pays ou listes."""
     mode = ORGANIZE[min(2, max(0, kodi.setting_int('iptv_organize', 0)))]
     favourites = favourite_countries()
     lang = 'fr' if xbmc.getLanguage(xbmc.ISO_639_1) == 'fr' else 'en'
-    out = iptvorg.organize(iptvorg.distinct_names(channels, favourites, lang), mode, favourites, lang)
+    named = iptvorg.distinct_names(channels, favourites, lang, marked_owners(channels))
+    out = iptvorg.organize(named, mode, favourites, lang)
     for channel in out:
         # Le groupe (« France ») est remplacé dans la liste écrite : sans ce pays noté, « Pays affichés »
         # cachait la chaîne comme « Sans pays », même avec la France cochée.
@@ -1095,6 +1128,24 @@ def spare_failures(channels, own, is_local):
         spared += 1
     if spared:
         kodi.log('Analyse TV : %d chaînes de tes listes sans réponse cette fois, gardées' % spared)
+    return spared
+
+
+def spare_untested(skipped, own):
+    """Listes plus longues que le plafond de tests : une chaîne qui marchait à la dernière analyse et n'a pas eu
+    son tour (les chaînes mortes, retestées tous les 3 jours, prennent sa place) reste sur la TV, deux analyses
+    de suite au plus. Renvoie ces chaînes, retirées de `skipped`."""
+    before = {c['url']: c['probe'] for c in own if (c.get('probe') or {}).get('ok') and not c.get('aside')}
+    spared = []
+    for channel in skipped:
+        last = before.get(channel['url'])
+        misses = int((last or {}).get('misses') or 0) + 1
+        if last and misses < SPARE_SCANS:
+            channel['probe'] = dict(last, misses=misses)
+            spared.append(channel)
+    skipped[:] = [c for c in skipped if 'probe' not in c]
+    if spared:
+        kodi.log('Analyse TV : %d chaînes de tes listes au-delà du plafond de tests, gardées' % len(spared))
     return spared
 
 
@@ -1718,22 +1769,24 @@ def previous_channels(names, sources=()):
     return found
 
 
-def plan_tests(channels, favourites, lang, limit, cap, starred=(), worked=()):
+def plan_tests(channels, favourites, lang, limit, cap, starred=(), trust_old=True):
     """(chaînes gardées, laissées de côté). Les chaînes déjà testées par GitHub passent hors du
     plafond de tests (elles ne coûtent rien) mais sous un plafond plus large, pour une TV légère.
-    worked : empreintes des chaînes qui marchaient au dernier test de la box, testées en premier."""
+    trust_old : un vieux test de GitHub vaut mieux que rien (non si l'on a demandé de tout retester ici)."""
     pending, rest = iptvorg.test_order([c for c in channels if 'probe' not in c], favourites, lang,
-                                       limit, favourite_names=starred, worked=worked)
-    skipped = []
+                                       limit, favourite_names=starred)
+    skipped, old = [], False
     for channel in rest:
         # Liste de GitHub pas refaite depuis une semaine : ce que la box n'a pas le temps de retester
         # garde son dernier résultat, au lieu de disparaître d'un coup (4 000 chaînes).
-        stale = iptv.checked_probe(channel, any_age=True)
+        stale = iptv.checked_probe(channel, any_age=True) if trust_old else None
         if stale:
-            channel['probe'] = stale
+            channel['probe'], old = stale, True
         else:
             skipped.append(channel)
     waiting = set(id(c) for c in pending)
+    if old:                    # reprises en plus de celles que la box teste : le tout reste léger
+        cap = max(1, cap - len(pending))
     ready, over = iptvorg.test_order([c for c in channels if 'probe' in c and id(c) not in waiting], favourites,
                                      lang, cap, favourite_names=starred)
     if skipped or over:

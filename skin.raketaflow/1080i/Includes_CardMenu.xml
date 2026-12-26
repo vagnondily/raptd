@@ -215,85 +215,85 @@
       <param name="icon" value="$VAR[CardMenuIcon9]" /><param name="shown" value="String.Contains(Control.GetLabel(1001), 9.)" /></include>
   </include>
   <!-- Le menu ouvert est celui d'une chaîne TV (il porte notre bouton favori). -->
-  <expression name="RaketaChannelMenu">!String.IsEmpty(Window(Home).Property(raketa.tvfav.ours)) + [String.IsEqual(Control.GetLabel(1001),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1002),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1003),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1004),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1005),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1006),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1007),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1008),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1009),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1010),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1011),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1012),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1013),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1014),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1015),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1016),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1017),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1018),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1019),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1020),Window(Home).Property(raketa.tvfav.ours))]</expression>
+  <expression name="RaketaChannelMenu">!String.IsEmpty(Window(Home).Property(raketa.tvfav.ours)) + [[String.IsEqual(Control.GetLabel(1001),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1001),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1002),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1002),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1003),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1003),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1004),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1004),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1005),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1005),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1006),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1006),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1007),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1007),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1008),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1008),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1009),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1009),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1010),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1010),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1011),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1011),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1012),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1012),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1013),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1013),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1014),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1014),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1015),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1015),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1016),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1016),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1017),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1017),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1018),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1018),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1019),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1019),Window(Home).Property(raketa.tvfav.ours2))] | [String.IsEqual(Control.GetLabel(1020),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1020),Window(Home).Property(raketa.tvfav.ours2))]]</expression>
   <variable name="ChannelMenuText1001">
-    <value condition="String.IsEqual(Control.GetLabel(1001),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1001),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1001),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1001)]</value>
   </variable>
   <variable name="ChannelMenuText1002">
-    <value condition="String.IsEqual(Control.GetLabel(1002),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1002),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1002),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1002)]</value>
   </variable>
   <variable name="ChannelMenuText1003">
-    <value condition="String.IsEqual(Control.GetLabel(1003),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1003),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1003),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1003)]</value>
   </variable>
   <variable name="ChannelMenuText1004">
-    <value condition="String.IsEqual(Control.GetLabel(1004),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1004),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1004),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1004)]</value>
   </variable>
   <variable name="ChannelMenuText1005">
-    <value condition="String.IsEqual(Control.GetLabel(1005),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1005),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1005),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1005)]</value>
   </variable>
   <variable name="ChannelMenuText1006">
-    <value condition="String.IsEqual(Control.GetLabel(1006),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1006),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1006),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1006)]</value>
   </variable>
   <variable name="ChannelMenuText1007">
-    <value condition="String.IsEqual(Control.GetLabel(1007),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1007),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1007),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1007)]</value>
   </variable>
   <variable name="ChannelMenuText1008">
-    <value condition="String.IsEqual(Control.GetLabel(1008),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1008),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1008),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1008)]</value>
   </variable>
   <variable name="ChannelMenuText1009">
-    <value condition="String.IsEqual(Control.GetLabel(1009),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1009),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1009),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1009)]</value>
   </variable>
   <variable name="ChannelMenuText1010">
-    <value condition="String.IsEqual(Control.GetLabel(1010),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1010),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1010),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1010)]</value>
   </variable>
   <variable name="ChannelMenuText1011">
-    <value condition="String.IsEqual(Control.GetLabel(1011),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1011),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1011),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1011)]</value>
   </variable>
   <variable name="ChannelMenuText1012">
-    <value condition="String.IsEqual(Control.GetLabel(1012),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1012),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1012),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1012)]</value>
   </variable>
   <variable name="ChannelMenuText1013">
-    <value condition="String.IsEqual(Control.GetLabel(1013),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1013),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1013),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1013)]</value>
   </variable>
   <variable name="ChannelMenuText1014">
-    <value condition="String.IsEqual(Control.GetLabel(1014),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1014),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1014),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1014)]</value>
   </variable>
   <variable name="ChannelMenuText1015">
-    <value condition="String.IsEqual(Control.GetLabel(1015),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1015),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1015),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1015)]</value>
   </variable>
   <variable name="ChannelMenuText1016">
-    <value condition="String.IsEqual(Control.GetLabel(1016),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1016),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1016),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1016)]</value>
   </variable>
   <variable name="ChannelMenuText1017">
-    <value condition="String.IsEqual(Control.GetLabel(1017),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1017),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1017),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1017)]</value>
   </variable>
   <variable name="ChannelMenuText1018">
-    <value condition="String.IsEqual(Control.GetLabel(1018),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1018),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1018),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1018)]</value>
   </variable>
   <variable name="ChannelMenuText1019">
-    <value condition="String.IsEqual(Control.GetLabel(1019),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1019),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1019),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1019)]</value>
   </variable>
   <variable name="ChannelMenuText1020">
-    <value condition="String.IsEqual(Control.GetLabel(1020),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value condition="[String.IsEqual(Control.GetLabel(1020),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1020),Window(Home).Property(raketa.tvfav.ours2))] + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
     <value>$INFO[Control.GetLabel(1020)]</value>
   </variable>
   <include name="ChannelMenuRows">

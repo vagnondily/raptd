@@ -723,7 +723,7 @@ def timers():
             '  </timer>']
     # Une rangée apparaît ou disparaît (« Continuer », chaînes TV, « À suivre », téléchargements…) ou
     # l'accueil se rouvre : on redonne le focus à la rangée active pour que la liste défile jusqu'à elle.
-    # Si c'est elle qui vient de disparaître, on passe à la suivante (Kodi restait dans la rangée cachée).
+    # Si c'est elle qui vient de disparaître, raketa_lost_row passe à la suivante (Kodi restait dans la rangée cachée).
     flags = [('continue_on', 'Skin.HasSetting(raketa_has_continue)'),
              ('continue_off', '!Skin.HasSetting(raketa_has_continue)'),
              ('tv_on', 'PVR.HasTVChannels'), ('tv_off', '!PVR.HasTVChannels')]
@@ -736,12 +736,19 @@ def timers():
                 '    <description>Recentre l\'accueil sur la rangée active</description>',
                 '    <start reset="true">Window.IsActive(Home) + %s</start>' % cond,
                 '    <stop>!Window.IsActive(Home) | ![%s]</stop>' % cond]
-        out += ['    <onstart condition="Control.HasFocus(%d)">SetFocus(%d)</onstart>' % (list_id(n), list_id(n))
-                for n in range(1, ROWS + 1)]
-        if name.endswith('_off'):
-            gone = ' | '.join('[Control.HasFocus(%d) + ![%s]]' % (list_id(n), row_visible(n)) for n in range(1, ROWS + 1))
-            out.append('    <onstart condition="%s">Action(Down)</onstart>' % escape(gone))
+        # (jamais vers une rangée cachée : à la réouverture de l'accueil, le dernier de ces minuteurs y ramenait)
+        out += ['    <onstart condition="Control.HasFocus(%d) + Control.IsVisible(%d)">SetFocus(%d)</onstart>'
+                % (list_id(n), list_id(n) - 1, list_id(n)) for n in range(1, ROWS + 1)]
         out.append('  </timer>')
+    gone = ' | '.join('[Control.HasFocus(%d) + ![%s]]' % (list_id(n), row_visible(n)) for n in range(1, ROWS + 1))
+    lost = 'Window.IsActive(Home) + !String.IsEmpty(%s) + String.IsEmpty(%s) + [%s]' % (prop('r1.path'), prop('jump'), gone)
+    out += ['  <timer>',
+            '    <name>raketa_lost_row</name>',
+            '    <description>La rangée active a disparu : la suivante prend la main</description>',
+            '    <start reset="true">%s</start>' % escape(lost),
+            '    <stop>![%s] | Integer.IsGreater(Skin.TimerElapsedSecs(raketa_lost_row),0)</stop>' % escape(lost),
+            '    <onstart>Action(Down)</onstart>',
+            '  </timer>']
     # Vue imposée selon le contenu du dossier (vStream, Elementum, Raketa) : affiches pour les
     # films, séries et saisons, vignettes pour les épisodes, liste pour le reste (menus, liens).
     posters = 'Container.Content(movies) | Container.Content(tvshows) | Container.Content(seasons)'

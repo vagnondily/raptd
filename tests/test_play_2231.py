@@ -648,7 +648,7 @@ def _play_one(monkeypatch, wait, probe, playing=False):
     monkeypatch.setattr(player.relay, 'through', lambda *a: '')
     monkeypatch.setattr(player.relay, 'Probe', lambda *a: types.SimpleNamespace(wanted=True, refused=probe, url=''))
     monkeypatch.setattr(kodi, 'wait_free', lambda *a, **k: True)
-    monkeypatch.setattr(kodi, 'playing_video', lambda: playing)
+    monkeypatch.setattr(kodi, 'playing_video', playing if callable(playing) else lambda: playing)
     monkeypatch.setattr(player.xbmc, 'Player', lambda: types.SimpleNamespace(isPlaying=lambda: False), raising=False)
     out = player.play_candidates(None, [{'path': 'a', 'host': 'a'}], {'title': 'T'}, report=report)
     return out, report, stopped

@@ -20,6 +20,7 @@ from .store import temp_name
 
 _TIME = re.compile(r'^\s*(\d{12})(\d{2})?\d*\s*([+-]\d{4})?')      # secondes parfois absentes
 _SPACES = re.compile(r'[^a-z0-9]+')
+ASIDE = '.names'                 # chaînes reconnues à leur seul nom, en attendant la fin du guide
 
 
 def norm_name(name):
@@ -76,10 +77,11 @@ def slim(stream, channel_ids, channel_names, out_path, days=3, now=None, rename=
         if channels:                     # sinon (source en panne, page d'erreur) : le guide d'avant reste
             os.replace(temp, out_path)
     finally:
-        try:
-            os.remove(temp)
-        except OSError:
-            pass
+        for left in (temp, temp + ASIDE):
+            try:
+                os.remove(left)
+            except OSError:
+                pass
     return channels, programmes
 
 
@@ -91,24 +93,13 @@ def _write_slim(stream, channel_ids, channel_names, temp, days, now, rename, sho
     wanted_names = set(n for n in (norm_name(x) for x in channel_names) if n)
     rename = rename or {}
     kept = {}                            # {identifiant du guide: identifiant écrit}
-    # Reconnues à leur seul nom : elles attendent la fin des chaînes. « Eurosport 1 » d'Allemagne ne doit
-    # pas donner ses programmes à celle de France, dont l'identifiant exact arrive plus loin dans le guide.
-    waiting, taken = [], set()
+    # Reconnues à leur seul nom : écrites à part, et ajoutées à la fin si l'identifiant exact n'est jamais venu.
+    # « Eurosport 1 » d'Allemagne ne doit pas donner ses programmes à celle de France, qui arrive plus loin.
+    by_name, claimed, taken = {}, set(), set()
     seen = 0
     channels = programmes = 0
 
-    def settle(out):
-        added = 0
-        for cid, new_id, data in waiting:
-            if new_id.lower() not in taken:
-                taken.add(new_id.lower())
-                kept[cid] = new_id
-                out.write(data)
-                added += 1
-        del waiting[:]
-        return added
-
-    with open(temp, 'wb') as out:
+    with open(temp, 'wb') as out, open(temp + ASIDE, 'w+b') as aside:
         out.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<tv generator-info-name="Raketa Flow">\n')
         root = None
         for event, elem in ET.iterparse(stream, events=('start', 'end')):
@@ -124,11 +115,14 @@ def _write_slim(stream, channel_ids, channel_names, temp, days, now, rename, sho
                 cid = elem.get('id', '')
                 names = [norm_name(d.text) for d in elem.findall('display-name')]
                 exact = cid.lower() in wanted_ids
-                if cid not in kept and (exact or any(n in wanted_names for n in names)):
+                if cid not in kept and cid not in by_name and (exact or any(n in wanted_names for n in names)):
                     new_id = rename.get(cid.lower()) if exact else next((rename[n] for n in names if n in rename), '')
                     elem.set('id', new_id or cid)
                     if not exact and new_id:
-                        waiting.append((cid, new_id, _dump(elem)))
+                        if new_id.lower() not in claimed | taken:
+                            claimed.add(new_id.lower())
+                            by_name[cid] = new_id
+                            _put_aside(aside, new_id, 1, _dump(elem))
                     elif (new_id or cid).lower() not in taken:
                         taken.add((new_id or cid).lower())
                         kept[cid] = new_id or cid
@@ -136,23 +130,36 @@ def _write_slim(stream, channel_ids, channel_names, temp, days, now, rename, sho
                         channels += 1
                 root.clear()                 # rien ne s'accumule en mémoire
             elif tag == 'programme':
-                if waiting:
-                    channels += settle(out)
                 cid = elem.get('channel', '')
-                if cid in kept:
+                new_id = kept.get(cid) or by_name.get(cid)
+                if new_id and (cid in kept or new_id.lower() not in taken):
                     start, stop = parse_time(elem.get('start')), parse_time(elem.get('stop'))
                     if start is not None and start <= last and (stop or start) >= first:
-                        elem.set('channel', kept[cid])
+                        elem.set('channel', new_id)
                         # Heures réécrites en entier : sans les secondes, IPTV Simple oublie le fuseau.
                         elem.set('start', _stamp(start))
                         if stop is not None:
                             elem.set('stop', _stamp(stop))
-                        out.write(_dump(elem))
-                        programmes += 1
+                        if cid in kept:
+                            out.write(_dump(elem))
+                            programmes += 1
+                        else:
+                            _put_aside(aside, new_id, 0, _dump(elem))
                 root.clear()
-        channels += settle(out)
+        aside.seek(0)
+        for head in iter(aside.readline, b''):
+            size, is_channel, new_id = head.decode('utf-8').rstrip('\n').split(' ', 2)
+            data = aside.read(int(size))
+            if new_id.lower() not in taken:
+                out.write(data)
+                channels += int(is_channel)
+                programmes += 1 - int(is_channel)
         out.write(b'</tv>\n')
     return channels, programmes
+
+
+def _put_aside(handle, new_id, is_channel, data):
+    handle.write(('%d %d %s\n' % (len(data), is_channel, ' '.join(new_id.split('\n')))).encode('utf-8') + data)
 
 
 def _stamp(seconds):

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Menu contextuel (appui long / touche Menu) : un tiroir à droite, l'écran reste visible à gauche.
      Kodi recopie le bouton 1000 dans la liste 996 : un fichier ou un réglage montre cette liste telle
-     quelle. Une chaîne TV a la liste 9800 : les mêmes lignes, sans celles qui ne servent pas en direct. Sur une carte Raketa Flow (raketa/cardmenu.py), la liste 996 est cachée : Kodi y
+     quelle. Une chaîne TV a la liste 9800 : les mêmes lignes, sans celles qui ne servent pas en direct.
+     Sur une carte Raketa Flow (raketa/cardmenu.py), la liste 996 est cachée : Kodi y
      ajoute ses propres entrées, en double et sans ordre. La liste 9700 n'affiche que les nôtres, avec
      leur icône, rangées par groupes (Includes_CardMenu.xml, généré par tools/gen_cardmenu.py).
      Kodi place ce menu sur l'élément sélectionné en se servant de la taille de l'image 999,
@@ -14,6 +15,8 @@
   <onload condition="$EXP[RaketaCard]">SetFocus(9701)</onload>
   <onload condition="$EXP[RaketaCard]">SetProperty(card,1,10106)</onload>
   <onload condition="$EXP[RaketaChannelMenu]">SetFocus(9800)</onload>
+  <!-- (la liste garde la dernière ligne choisie : une autre chaîne s'ouvrait sur « Favori ») -->
+  <onload condition="$EXP[RaketaChannelMenu]">SetFocus(9801)</onload>
   <onload condition="$EXP[RaketaChannelMenu]">SetProperty(card,1,10106)</onload>
   <onunload>ClearProperty(card,10106)</onunload>
   <!-- Fondu court : le temps que Raketa Flow dise si la chaîne est déjà une favorite (le nom du bouton). -->

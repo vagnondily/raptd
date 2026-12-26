@@ -21,7 +21,9 @@ MAX_BUTTONS = 20              # lignes que le skin sait montrer (une chaîne en 
 POLL = 0.08                   # secondes entre deux regards là où un menu de chaîne peut s'ouvrir
 IDLE = 0.5                    # ailleurs (vidéo, réglages…) : bien plus rarement, la box respire
 HIDE_PROPERTY = 'hide_add_remove_favourite'   # lue par Kodi sur un élément de liste
-OURS_PROPERTY = 'raketa.tvfav.ours'           # texte de notre bouton : le skin reconnaît une chaîne
+# Textes de notre bouton (n° 32462) : le skin y reconnaît le menu d'une chaîne. Tous, et pas celui de la langue du
+# moment : Kodi garde l'ancien texte quand on change de langue, et le menu n'était plus reconnu.
+OURS = (('raketa.tvfav.ours', 'TV favourite (add / remove)'), ('raketa.tvfav.ours2', 'Favori TV (ajouter / retirer)'))
 LABEL_PROPERTY = 'raketa.tvfav.label'         # ce qu'il affiche à la place (vide : pas encore connu)
 # Textes de Kodi cachés sur une chaîne : ajouter / retirer des favoris (de Kodi), lire ensuite,
 # placer en file d'attente, lire à partir de cet épisode, marquer comme vu / non vu.
@@ -46,17 +48,13 @@ def watch(should_stop, sleep=time.sleep):
     Souvent là où le menu d'une chaîne peut s'ouvrir, rarement ailleurs (pendant une vidéo, rien
     ne peut s'ouvrir : une question deux fois par seconde suffit)."""
     import xbmc
-    from .kodi import HOME, T
+    from .kodi import HOME
     HOME.clearProperty(LABEL_PROPERTY)
-    handled = named = False
+    for name, text in OURS:
+        HOME.setProperty(name, text)
+    handled = False
     while not should_stop():
         delay = IDLE
-        if not named:
-            try:
-                HOME.setProperty(OURS_PROPERTY, T(32462))
-                named = True
-            except Exception:      # juste après une mise à jour, Kodi n'a pas encore relu les textes
-                pass
         if xbmc.getCondVisibility(CHANNEL_PAGES):
             delay = POLL
             if xbmc.getCondVisibility('Window.IsActive(%d)' % CONTEXT_MENU):

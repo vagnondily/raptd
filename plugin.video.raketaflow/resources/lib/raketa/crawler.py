@@ -441,6 +441,12 @@ def tmdb_facts(work, conf):
     def words(title):
         return [w for w in textmatch.title_words(title) if w not in _ARTICLES]
 
+    def same_name(title):
+        """Ce qui se compare : les mots, ou le texte entier quand il est en japonais, coréen… (Il n'en reste aucun
+        mot : Naruto et Naruto Shippuden passaient pour deux séries du même nom, et la VF après la VOSTFR.)"""
+        foreign = any(letter.isalpha() and not textmatch.fold(letter) for letter in title)
+        return title.strip().lower() if foreign else words(title) or title.strip().lower()
+
     def names(film):
         return [film[key] for key in ('title', 'original_title', 'name', 'original_name') if film.get(key)]
 
@@ -462,10 +468,10 @@ def tmdb_facts(work, conf):
                                      for part in data.get('seasons') or [] if released(part))
         shows = ask('search/tv', '&query=' + quote_plus(work.title.encode('utf-8')))
         whole = bool(shows)               # (sans cette réponse, le reste sert quand même, mais n'est pas gardé)
-        own = [words(title) for title in [work.title] + facts['titles']]
+        own = [same_name(title) for title in [work.title] + facts['titles']]
         for show in others((shows or {}).get('results')):
             count = show.get('vote_count') or 0
-            same = any(words(title) in own for title in names(show))
+            same = any(same_name(title) in own for title in names(show))
             if count >= 5 and not same:
                 facts['near'] += [[title, released(show)] for title in names(show)]
             if same and released(show) and facts['year'] and abs(released(show) - facts['year']) > 1 \
@@ -477,7 +483,7 @@ def tmdb_facts(work, conf):
         if not films:
             return None
         votes = data.get('vote_count') or 0
-        mine = [words(form) for form in _forms(work.title)]
+        mine = [same_name(form) for form in _forms(work.title)]
         for film in others(films.get('results')):
             count = film.get('vote_count') or 0
             if count < 10:
@@ -489,7 +495,7 @@ def tmdb_facts(work, conf):
                                    if textmatch.title_similarity(short, title, numbers=True) >= 1]
             # (« Titanic » : ceux de 1943 et 1953 sont trop peu connus pour être confondus)
             if count * TWIN_SHARE >= votes and work.year and abs(released(film) - work.year) > 1 \
-                    and any(words(form) in mine for form in _forms(film.get('title') or '')):
+                    and any(same_name(form) in mine for form in _forms(film.get('title') or '')):
                 facts['twins'].append(film['title'])
     if saga:
         films = saga(FACTS_WAIT)

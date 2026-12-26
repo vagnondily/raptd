@@ -352,7 +352,7 @@ def test_without_tmdb_or_for_a_series_or_ahead_of_time_the_short_title_stays_ref
 # --- Lecture : un titre incertain n'est ni partagé, ni gardé comme sûr ---------------------------------
 
 class _Dialog(object):
-    dialog = None
+    dialog = left = None
 
     def __init__(self, *args, **kwargs):
         pass

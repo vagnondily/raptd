@@ -354,6 +354,7 @@ T = lang          # T(32300) : texte traduit dans la langue de Kodi
 def notify(message, heading=NAME, ms=3000, icon=None):
     if len(str(message)) > 70:
         ms = max(ms, 60 * len(str(message)))      # plus de deux lignes : un cadre plus haut, le temps de tout lire
+        HOME.setProperty('raketa.toast2', HOME.getProperty('raketa.toast'))     # le précédent est peut-être encore à l'écran
         HOME.setProperty('raketa.toast', str(message))
     xbmcgui.Dialog().notification(heading, message, icon or ICON, ms, False)
 

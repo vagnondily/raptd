@@ -155,12 +155,12 @@ def country_of(channel):
     return country_code(channel.get('country')) or country_from_group(attrs.get('group-title'))
 
 
-def distinct_names(channels, favourites=(), lang='fr'):
+def distinct_names(channels, favourites=(), lang='fr', owners=None):
     """Deux chaînes du même nom dans deux pays (TVM de Madagascar et de Malte) : celle d'un pays favori,
     sinon d'un pays voisin, garde le nom ; l'autre reçoit son pays (« TVM · Malte »). Favoris, chaînes
     masquées et test d'une chaîne se font par nom : sans ça, l'une était prise pour l'autre.
-    Jamais d'après l'ordre de la liste : il change chaque nuit, et l'étoile ★ de « TV Lux » passait
-    d'une chaîne belge à une chaîne slovaque."""
+    Jamais d'après l'ordre de la liste : il change chaque nuit.
+    owners : {nom: pays} déjà décidés (chaînes ★ ou masquées), même si celle de ce pays manque aujourd'hui."""
     from . import iptv
     favourites = [iptv.country_code(c) for c in favourites if c and c.strip()]
     near = NEAR.get(lang, ())
@@ -172,10 +172,11 @@ def distinct_names(channels, favourites=(), lang='fr'):
             if country in places:
                 return (rank, list(places).index(country), '')
         return (3, 0, country)
-    owners = {}
+    given = owners or {}
+    owners = dict(given)
     for channel in channels:
         name, country = iptv.channel_key(channel.get('name')), country_of(channel)
-        if name and (name not in owners or closeness(country) < closeness(owners[name])):
+        if name and name not in given and (name not in owners or closeness(country) < closeness(owners[name])):
             owners[name] = country
     for channel in channels:
         if iptv.official(channel):               # direct officiel sur YouTube : garde toujours son nom

@@ -130,11 +130,31 @@ def test_stop_also_cancels_the_link_being_prepared(home, settings, monkeypatch, 
 
     def checked(path, *a):
         home[player.OVER] = 'stopped@%.6f' % (time.time() + (0.01 if not ago else -ago))
-        time.sleep(0.02)
-        return links.OK if hasattr(links, 'OK') else 'ok', path, ''
+        return 'ok', path, ''
     monkeypatch.setattr(links, 'checked', checked)
     out, report, _ = _play_one(monkeypatch, lambda *a, **k: True, lambda *a: False, playing=playing)
     assert out is starts and bool(home.get(player.OPENING)) is starts and report['cancelled'] is not starts
+
+
+def test_stop_just_before_the_new_link_opens(home, settings, monkeypatch):                       # noqa: F811
+    """Vu dans Kodi : Stop 0,1 s avant l'ouverture. Kodi a déjà fermé la vidéo, le service ne le sait pas encore."""
+    from raketa import links
+    from test_play_2231 import _play_one
+    monkeypatch.setattr(links, 'checked', lambda path, *a: ('ok', path, ''))
+    waits = []
+
+    def wait(seconds):
+        waits.append(seconds)
+        if len(waits) == 3:
+            home[player.OVER] = 'stopped@%.6f' % (time.time() + 1)
+    monkeypatch.setattr(kodi, 'monitor', lambda: types.SimpleNamespace(waitForAbort=wait, abortRequested=lambda: False))
+    asked = []
+
+    def playing_video():
+        asked.append(1)
+        return len(asked) == 1                       # au début, la vidéo joue ; juste avant l'ouverture, plus rien
+    out, report, _ = _play_one(monkeypatch, lambda *a, **k: True, lambda *a: False, playing=playing_video)
+    assert out is False and report['cancelled'] and not home.get(player.OPENING) and len(waits) >= 3
 
 
 # --- La vidéo s'arrête pendant une question -----------------------------------------------------------
@@ -235,7 +255,7 @@ def test_no_unnumbered_control_cuts_a_settings_list():
 
 def test_long_messages_are_shown_whole_and_long_enough(home, monkeypatch):                       # noqa: F811
     controls = dict((c.get('id'), c) for c in _xml('skin.raketaflow', '1080i', 'DialogNotification.xml').iter('control'))
-    assert controls['403'].findtext('label') == '$INFO[Window(Home).Property(raketa.toast)]'
+    assert controls['403'].findtext('label') == '$INFO[Control.GetLabel(402)]'
     shown = []
     monkeypatch.setattr(kodi.xbmcgui, 'Dialog', lambda: types.SimpleNamespace(
         notification=lambda heading, text, icon, ms, sound: shown.append(ms)), raising=False)
@@ -243,8 +263,11 @@ def test_long_messages_are_shown_whole_and_long_enough(home, monkeypatch):      
     assert not home.get('raketa.toast')
     kodi.notify('x' * 150)
     assert home['raketa.toast'] == 'x' * 150
-    kodi.notify('x' * 150, ms=20000)
+    kodi.notify('y' * 100, ms=20000)
     assert shown == [3000, 9000, 20000]
+    # Deux longs messages de suite : le premier, encore à l'écran, garde son grand cadre.
+    assert home['raketa.toast'] == 'y' * 100 and home['raketa.toast2'] == 'x' * 150
+    assert 'raketa.toast2' in controls['402'].find('animation').get('condition')
 
 
 def test_personal_rows_give_the_focus_back():
@@ -252,9 +275,15 @@ def test_personal_rows_give_the_focus_back():
     dans la rangée disparue."""
     timers = dict((t.findtext('name'), t) for t in _xml('skin.raketaflow', '1080i', 'Timers.xml').iter('timer'))
     for name in ('continue', 'tv', 'queue', 'downloads', 'newep', 'shows', 'because', 'saga', 'foryou'):
-        gone = [a.text for a in timers['raketa_refocus_%s_off' % name].findall('onstart')]
-        assert 'Action(Down)' in gone and 'SetFocus(5011)' in gone
-        assert 'Action(Down)' not in [a.text for a in timers['raketa_refocus_%s_on' % name].findall('onstart')]
+        for side in ('on', 'off'):
+            acts = dict((a.text, a.get('condition')) for a in timers['raketa_refocus_%s_%s' % (name, side)].findall('onstart'))
+            assert 'Action(Down)' not in acts
+            # Jamais vers une rangée cachée : en revenant sur l'accueil, le dernier minuteur y ramenait.
+            assert acts['SetFocus(5011)'] == 'Control.HasFocus(5011) + Control.IsVisible(5010)'
+    lost = timers['raketa_lost_row']
+    assert [a.text for a in lost.findall('onstart')] == ['Action(Down)']           # une seule rangée à la fois
+    assert 'Control.HasFocus(5011) + ![' in lost.findtext('start')
+    assert 'raketa.jump' in lost.findtext('start') and 'raketa.r1.path' in lost.findtext('start')
 
 
 def test_the_name_of_a_list_may_hold_quotes():

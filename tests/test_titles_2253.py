@@ -83,6 +83,20 @@ def test_without_a_year_the_same_name_is_tried_last_and_said():
     assert _kept(_series('Dark', 2017, [_tv('Dark', 1990, 20), _tv('Dark', 2018)]), _item('Dark')) == [('Dark', False)]
 
 
+def test_a_title_in_japanese_is_not_the_name_of_every_anime():
+    """Naruto : ses suites passaient pour des séries du même nom, et la VF (site sans année) après la VOSTFR."""
+    def anime(name, original, year, **more):
+        return dict(_tv(name, year, **more), original_name=original)
+    others = [anime('Naruto Shippuden', '\u30ca\u30eb\u30c8 \u75be\u98a8\u4f1d', 2007),
+              anime('Boruto', '\u535a\u4eba\u4f20', 2017, ident=98)]
+    work = _series('Naruto', 2002, others, alternative=['\u30ca\u30eb\u30c8', 'Naruto'])
+    assert work.about()['runs'] == [] and ['Naruto Shippuden', 2007] in work.about()['near']
+    assert _kept(work, _item('Naruto', 'vf')) == [('Naruto', False)]
+    # Le vrai même titre, en japonais aussi : deux « Bleach » restent deux séries.
+    twin = _series('Hunter', 1999, [anime('Hunter 2011', '\u30cf\u30f3\u30bf\u30fc', 2011)], alternative=['\u30cf\u30f3\u30bf\u30fc'])
+    assert twin.about()['runs'] == [2011]
+
+
 def test_tmdb_silent_changes_nothing_for_a_series():
     work = crawler.Work(EPISODE, 'Charmed', None, 1, 5, '7')
     assert _kept(work, _item('Charmed', sYear='1998')) == [('1998', False)]
