@@ -323,6 +323,8 @@ def probe(channel, timeout=8):
                 result['error'] = 'pas une vidéo'
                 return result
             result['kind'] = kind
+            if kind == 'ts':
+                result['container'] = 'ts'      # flux TS direct (voir stream_options) ; « kind » l'est aussi en HLS
             result['speed'] = int(len(data) * 8 / max(0.05, elapsed))
         if not result['height']:
             result['height'] = name_height
@@ -579,6 +581,21 @@ def player_options(extras):
 _KNOWN_STREAM = re.compile(r'\.m3u8|\.mpd|\.ism', re.I)
 # Type déclaré pour les autres. Neutre exprès : « video/mp2t » forcerait Kodi à lire un flux HLS comme du TS.
 PLAIN_STREAM = ('inputstream=inputstream.ffmpeg', 'mimetype=video/x-stream')
+# Flux TS direct, vu par le test de la box : Kodi l'ouvre sans l'analyser d'abord (jusqu'à 5 s par chaîne).
+TS_STREAM = ('inputstream=inputstream.ffmpeg', 'mimetype=video/mp2t')
+# En-têtes écrits après « | » que Kodi transmet quand la chaîne s'ouvre ainsi (les autres seraient perdus).
+_PASSED_HEADERS = frozenset((
+    'user-agent', 'cookie', 'cookies', 'accept', 'accept-language', 'accept-datetime', 'authorization',
+    'cache-control', 'connection', 'content-md5', 'date', 'expect', 'forwarded', 'from', 'if-match',
+    'if-modified-since', 'if-none-match', 'if-range', 'if-unmodified-since', 'max-forwards', 'origin', 'pragma',
+    'range', 'referer', 'te', 'upgrade', 'via', 'warning', 'x-requested-with', 'dnt', 'x-forwarded-for',
+    'x-forwarded-host', 'x-forwarded-proto', 'front-end-https', 'x-http-method-override', 'x-att-deviceid',
+    'x-wap-profile', 'x-uidh', 'x-csrf-token', 'x-request-id', 'x-correlation-id', 'seekable', 'reconnect',
+    'reconnect_at_eof', 'reconnect_streamed', 'reconnect_delay_max', 'icy', 'icy_metadata_headers',
+    'icy_metadata_packet',
+    # Réglages de Kodi, pas des en-têtes : sans eux, la chaîne s'ouvre aussi bien.
+    'verifypeer', 'connection-timeout', 'failonerror', 'redirect-limit', 'noshout', 'sslcipherlist',
+    'acceptencoding', 'encoding'))
 
 
 def stream_options(channel, options):
@@ -595,7 +612,12 @@ def stream_options(channel, options):
         return ['#KODIPROP:mimetype=application/xml+dash']
     if any(re.match(r'#KODIPROP:\s*(inputstream|mimetype)', line, re.I) for line in options):
         return []                        # la liste le dit déjà
-    return ['#KODIPROP:' + option for option in PLAIN_STREAM]
+    names = [part.partition('=')[0].strip().lower() for part in url.partition('|')[2].split('&') if part]
+    if any(name not in _PASSED_HEADERS and not name.startswith('!') for name in names):
+        return []                        # en-tête rare : seule l'ouverture habituelle de Kodi l'envoie
+    # (jamais d'après « .ts » dans l'adresse : une liste HLS s'y cache parfois, et ne s'ouvrirait plus)
+    direct = (channel.get('probe') or {}).get('container') == 'ts'
+    return ['#KODIPROP:' + option for option in (TS_STREAM if direct else PLAIN_STREAM)]
 
 
 def write_m3u(channels, path, epg_url='', missing_modules=()):

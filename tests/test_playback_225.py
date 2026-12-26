@@ -80,6 +80,7 @@ def _finish(monkeypatch, tmp_path, session, shown='u'):
     monkeypatch.setattr(service.player, 'bump_continue_row', lambda: None)
     monkeypatch.setattr(service, '_publish_rows', lambda: None)
     monkeypatch.setattr(service.Service, '_mark_on_trakt', staticmethod(lambda *a: None))
+    monkeypatch.setattr(service.Service, '_run_job', lambda self, do, info, position=0, launch=None: None)
     cleared = []
     monkeypatch.setattr(service.player, 'clear_next', lambda: cleared.append(1))
     svc.ended(True)
@@ -149,7 +150,7 @@ def test_only_a_real_answer_keeps_the_short_video(monkeypatch, kind, answer, wai
             clock[0] += waited
             return answer
     monkeypatch.setattr(sys.modules['xbmcgui'], 'Dialog', _Dialog, raising=False)
-    svc._run_job = lambda do, info, position=0: jobs.append(do)
+    svc._run_job = lambda do, info, position=0, launch=None: jobs.append(do)
     svc._offer_other_source(session, 'very_short')
     assert buttons == [('', '33324', '33325', 15000) if kind == 'episode' else ('', '33325', '33324', 15000)]
     assert session.kept is kept and jobs == (['reject'] if other else [])

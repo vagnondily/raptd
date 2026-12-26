@@ -3825,7 +3825,7 @@ msgid "Specials · Episode %d"
 msgstr ""
 
 msgctxt "#33515"
-msgid "The sites only wrote “%s”: check that it is the right movie"
+msgid "The sites only wrote “%s”: check that it is the right title"
 msgstr ""
 
 msgctxt "#33517"

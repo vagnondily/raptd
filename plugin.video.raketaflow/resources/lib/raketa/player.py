@@ -1038,7 +1038,8 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             dialog.update(dialog_pct(), T(32922) % sources.describe(cand))
             path = debrid.unrestrict(cand) or path     # lien direct du compte premium, sinon vStream
         if downloads.needs_vstream({'path': path}):
-            path, late = downloads.ask(dict(cand, path=path), RESOLVING_LIMIT, dialog.iscanceled, on_wait)
+            limit = max(RESOLVING_LIMIT, hoststats.wait_for(host_stats, hoststats.host_key(cand), timeout))
+            path, late = downloads.ask(dict(cand, path=path), limit, dialog.iscanceled, on_wait)
             if not path:
                 return None if dialog.iscanceled() else missed(cand, began, late) or None
         found, final, mime = links.checked(path, dialog.iscanceled, on_wait)
@@ -1108,6 +1109,17 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
                 clear_loading()
                 _abandon_opening(path=direct)
             return False
+        if started and at and _ends_before(at, dialog.iscanceled):
+            # Clip « fichier supprimé » ou première moitié du film : l'endroit à reprendre n'y est pas. Un
+            # saut l'aurait finie aussitôt, sans un mot, et chaque nouveau clic aurait fait pareil.
+            kodi.log('Vidéo de %d s, reprise à %d s : pas la bonne (%s)'
+                     % (_length(), at, sources.describe(cand)), xbmc.LOGWARNING)
+            if _length() < CLIP_MAX:
+                mark_bad(work_info.get('key'), cand['path'])
+            else:
+                state.setdefault('no_middle', []).append(cand)      # rien d'autre ? Elle, depuis le début
+            _stop_current(settle=True)
+            return missed(cand, began)
         if started:
             hoststats.record(cand, True, time.time() - began)
             kodi.log('Démarrage en %.1f s : %s' % (time.time() - began, sources.describe(cand)))
@@ -1151,14 +1163,12 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             if winner.get('cam'):
                 info['cam'] = 1        # version filmée en salle : une box qui les bloque ne la prendra pas
             if winner.get('unsure'):
-                info['unsure'] = 1     # le site n'a écrit que le début du titre (voir _sure_enough)
+                info['unsure'] = 1     # rien ne confirme que c'est le bon titre (voir _sure_enough)
+                if not (report or {}).get('unsure'):
+                    _tell_unsure([winner])         # les liens sûrs ont tous échoué
             # (le dernier qui a joué l'emporte : un torrent retenu avant n'est plus le premier essayé)
-            try:
-                resume_store().update(work_info['key'], last_source=winner['path'], last_source_info=info,
-                                      last_torrent={}, **_entry_fields(work_info))
-            except (IOError, OSError) as error:    # box pleine : la vidéo joue, la reprise se fait quand même
-                from . import listing
-                listing.box_full(error)
+            _note(work_info['key'], last_source=winner['path'], last_source_info=info, last_torrent={},
+                  **_entry_fields(work_info))
             if not winner.get('unsure'):
                 sync.note_link(work_info['key'], winner['path'], info)    # les autres box reliées aussi
             note_pref(work_info, winner)                                # épisode suivant : même genre de lien
@@ -1169,9 +1179,28 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             _show_picture()
         return True
     _forget_playing()
+    if _still_mine():
+        letgo.remember('')
     if not state['resolved']:
         xbmcplugin.setResolvedUrl(handle, False, xbmcgui.ListItem())
     return False
+
+
+def _length():
+    """Durée de la vidéo qui joue, en secondes (0 : on ne sait pas)."""
+    try:
+        return xbmc.Player().getTotalTime()
+    except RuntimeError:
+        return 0
+
+
+def _ends_before(position, cancelled=lambda: False, patience=2):
+    """La vidéo qui vient de démarrer finit avant l'endroit où ce titre doit reprendre."""
+    monitor, end = kodi.monitor(), time.time() + patience
+    while not _length():                         # (la durée arrive parfois un peu après l'image)
+        if time.time() > end or cancelled() or monitor.waitForAbort(0.1):
+            return False
+    return 0 < _length() < position
 
 
 def _show_picture(patience=4):
@@ -1668,7 +1697,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
         elif shared:
             sync.drop_link(key, remembered)   # les autres box ne l'essaieront plus
         else:
-            resume_store().update(key, last_source='', last_source_info={})
+            _note(key, last_source='', last_source_info={})
         if handle is not None and handle >= 0:
             _hide_kodi_failure()
             handle = -1                    # Kodi a déjà eu sa réponse : la suite lance elle-même
@@ -1855,12 +1884,13 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
     if manual or not kodi.setting_bool('autoplay', True):
         clear_loading()
         _fail(handle, None)
-        _tell_unsure(work, candidates)
+        _tell_unsure(candidates)
         offer_manual(work, ranked, work_info, resume_at)
         return
     outcome = {}
     if candidates[0].get('unsure'):
-        # Les sites n'ont écrit que « Vaiana » : un torrent (trouvé par le numéro TMDB du film) passe devant.
+        # Les sites n'ont écrit que « Vaiana », ou « Le Roi lion » sans année : un torrent (trouvé par le numéro
+        # TMDB du film) passe devant.
         clear_loading()
         state = {}
         if try_elementum(handle, work_info, resume_at, state=state):
@@ -1872,18 +1902,20 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
                 _fail(handle, None)            # Retour, ou pas encore sorti : rien d'autre
             return
         outcome['torrents'] = True             # (pas une deuxième recherche de torrents ensuite)
-        kodi.log('%s : titre court, rien ne le confirme' % work.title)
+        kodi.log('%s : rien ne confirme « %s »' % (work.title, candidates[0]['unsure']))
         set_loading(work_info, T(32301))
-        _tell_unsure(work, candidates)
+        _tell_unsure(candidates)
+        outcome['unsure'] = True
     if not play_candidates(handle, candidates, work_info, resume_at, stop_first=handle is None or handle < 0,
                            report=outcome):
         _after_all_tried(work, ranked, work_info, resume_at, outcome)
 
 
-def _tell_unsure(work, candidates):
-    """Titre court que rien ne confirme (« Vaiana » seul) : à l'utilisateur de voir si c'est le bon film."""
+def _tell_unsure(candidates):
+    """Titre que rien ne confirme (« Vaiana » seul, « Le Roi lion » sans année) : à l'utilisateur de voir si
+    c'est le bon."""
     if candidates and candidates[0].get('unsure'):
-        kodi.notify(T(33515).replace('%s', crawler.short_title(work.title)), ms=7000)
+        kodi.notify(T(33515).replace('%s', str(candidates[0]['unsure'])), ms=7000)
 
 
 def _after_all_tried(work, ranked, work_info, resume_at, outcome):
@@ -2271,6 +2303,7 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
         watcher = _Watcher()
         kodi.HOME.setProperty(PLAYING_PROPERTY, json.dumps(playing_info))
         item = _listitem(work_info, play, 0)
+        letgo.remember('')                          # (le serveur du lien essayé juste avant n'est pas le sien)
         if handle is not None and handle >= 0:
             xbmcplugin.setResolvedUrl(handle, True, item)
             handle = -1
@@ -2306,7 +2339,9 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
                 continue
             remember_torrent(work_info, entry)
             sync.note_torrent(work_info.get('key'), entry)     # les autres box reliées aussi
-            if resume_at:
+            if resume_at and _ends_before(resume_at, back_pressed):
+                kodi.notify(T(33478) % fmt_time(resume_at), ms=8000)      # (elle joue depuis le début)
+            elif resume_at:
                 # Un torrent ne s'ouvre qu'au début : le morceau voulu doit d'abord arriver.
                 set_progress(T(33480) % fmt_time(resume_at), 97, step=3)
                 _seek_to(resume_at, patience=120)
@@ -2320,6 +2355,16 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
     return False
 
 
+def _note(key, **fields):
+    """Noté pour ce titre. Une box pleine ne doit arrêter ni la lecture, ni la reprise, ni la recherche d'un
+    autre lien : elle le dit (une fois), et la suite se fait."""
+    try:
+        resume_store().update(key, **fields)
+    except (IOError, OSError) as error:
+        from . import listing
+        listing.box_full(error)
+
+
 TORRENT_KEEP = ('play', 'label', 'name', 'provider', 'seeds', 'size', 'height', 'lang', 'hash', 'uri')
 
 
@@ -2330,7 +2375,7 @@ def remember_torrent(work_info, entry):
     if not key or work_info.get('downgraded_from') or not (entry or {}).get('play'):
         return
     keep = dict((k, entry[k]) for k in TORRENT_KEEP if entry.get(k) not in (None, ''))
-    resume_store().update(key, last_torrent=keep, last_source='', last_source_info={}, **_entry_fields(work_info))
+    _note(key, last_torrent=keep, last_source='', last_source_info={}, **_entry_fields(work_info))
     note_pref(work_info, keep, torrent=True)
 
 
@@ -2363,7 +2408,7 @@ def _drop_tried_torrents(work_info, tried):
 def _forget_torrent(work_info, entry):
     key = work_info.get('key')
     if entry.get('mine'):
-        resume_store().update(key, last_torrent={})
+        _note(key, last_torrent={})
     else:
         sync.drop_torrent(key, entry.get('play'))
 
@@ -3404,7 +3449,7 @@ def _forget_instant(key, cand):
     if cand.get('shared'):
         sync.drop_link(key, cand.get('path'))
     elif not cand.get('offline'):
-        resume_store().update(key, last_source='', last_source_info={})
+        _note(key, last_source='', last_source_info={})
 
 
 def _shared_link(key, pref=None):
@@ -3834,7 +3879,7 @@ def _set_aside(work_info, current):
     key = work_info['key']
     mark_bad(key, current)
     if current and current == (resume_store().get(key) or {}).get('last_source'):
-        resume_store().update(key, last_source='', last_source_info={})
+        _note(key, last_source='', last_source_info={})
     kodi.log('%s : source signalée mauvaise (%s)' % (work_info.get('title', ''), current))
     kodi.notify(T(33327), ms=5000)
 
@@ -3853,6 +3898,10 @@ def report_bad(work_info, info, current, ranked, torrent_list, position):
     if other_torrents:
         _stop_current()
         return _play_torrents(None, other_torrents[:TORRENT_TRIES], work_info, position)
+    if not xbmc.Player().isPlayingVideo() and _still_mine():
+        # Le faux clip est déjà fini et rien d'autre n'était connu : recherche normale, avec son écran.
+        play_work(-1, dict(parse_qsl(urlsplit(info['play_url']).query)), resume_at=position)
+        return True
     kodi.notify(T(33399), ms=5000)          # (aucune recherche vStream ne s'ouvre ici)
     return False
 

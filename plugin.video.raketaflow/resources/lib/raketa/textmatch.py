@@ -69,12 +69,26 @@ def _loose_core(text):
                     if i == 0 or not (_YEAR.fullmatch(w) or _NOISE.fullmatch(w)))
 
 
-_ROMAN = {'ii': '2', 'iii': '3', 'iv': '4', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9'}
+ROMAN = {'ii': '2', 'iii': '3', 'iv': '4', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9'}
+
+
+# « Deuxième partie », « 2ème volet », « Part Two » : un numéro, comme « Dune 2 ».
+_PIECE = r'(?:partie|volet|chapitre|part|chapter)'
+_ORDINAL = re.compile(r'\b(?:(premiere?|1ere?|1re|first)|(deuxieme|seconde?|2eme|2nde?|2e)|(troisieme|3eme|3e|third))'
+                      r'(?= %s\b)' % _PIECE)
+_COUNT = re.compile(r'\b(%s) (?:(un|one|i)|(deux|two)|(trois|three))\b' % _PIECE)
+_FIRST_PART = re.compile(r'\b(?:1 (?:partie|volet|chapitre)|(?:partie|volet|chapitre) 1)\b')
+
+
+_SAME = {'and': 'et', 'part': 'partie', 'chapter': 'chapitre'}
 
 
 def _alike(core):
-    """Écritures différentes d'un même titre : « and » / « & », « Rocky II » / « Rocky 2 »."""
-    return ' '.join('et' if w == 'and' else _ROMAN.get(w, w) for w in core.split())
+    """Écritures différentes d'un même titre : « and » / « & », « Rocky II » / « Rocky 2 »,
+    « Dune : Deuxième partie » / « Dune 2 »."""
+    core = _ORDINAL.sub(lambda match: str(match.lastindex), core)
+    core = _COUNT.sub(lambda match: '%s %s' % (match.group(1), match.lastindex - 1), core)
+    return ' '.join(_SAME.get(w) or ROMAN.get(w, w) for w in core.split())
 
 
 def _numbers(text):
@@ -91,7 +105,11 @@ def _numbered_subtitle(a, b):
         spots = [i for i, w in enumerate(words) if w.isdigit()]
         return [w for w in words if not w.isdigit()], bool(spots) and spots[-1] == len(words) - 1
     (wa, last_a), (wb, last_b) = bare(a), bare(b)
-    return len(wa) >= 3 and wa == wb and not last_a and not last_b
+    if wa != wb or last_a or last_b:
+        return False
+    # Il faut un vrai sous-titre après le numéro : « Sonic 2, le film » n'est pas « Sonic, le film ».
+    after = re.split(r'\b\d+\b', a if re.search(r'\b\d+\b', a) else b)[-1].split()
+    return len(wa) >= 2 and any(len(w) > 2 and w not in ('les', 'des', 'une', 'the', 'film', 'movie') for w in after)
 
 
 def _after_the_number(plain, numbered):
@@ -128,6 +146,19 @@ def title_similarity(wanted, candidate, numbers=False):
 
     numbers=True (films) : les numéros comptent, « Toy Story 2 » n'est pas « Toy Story 4 » et
     « Dune » n'est pas « Dune 2 »."""
+    score = _similarity(wanted, candidate, numbers)
+    if score < 0.9 and _INITIALS.search(strip_tags(wanted)) and _INITIALS.search(strip_tags(candidate)):
+        # Le même sigle des deux côtés compte pour plus d'un mot : « Marvel : Les Agents du S.H.I.E.L.D. »
+        # et « Marvel's Agents of S.H.I.E.L.D. ».
+        score = max(score, _similarity(_letters_apart(wanted), _letters_apart(candidate), numbers))
+    return score
+
+
+def _letters_apart(text):
+    return _INITIALS.sub(lambda match: match.group().replace('.', ' '), strip_tags(text))
+
+
+def _similarity(wanted, candidate, numbers):
     a = core_title(wanted) or _loose_core(wanted)
     b = core_title(candidate) or _loose_core(candidate)
     a, b = _alike(a), _alike(b)
@@ -135,13 +166,26 @@ def title_similarity(wanted, candidate, numbers=False):
         return 0.0
     if numbers:
         na, nb = _numbers(wanted), _numbers(candidate)
-        if na != nb:
+        # « Dune : Première partie » s'écrit aussi « Dune » : ce 1 ne compte que face à un autre numéro.
+        opening = (_FIRST_PART.search(a) and na - {'1'} == nb) or (_FIRST_PART.search(b) and nb - {'1'} == na)
+        if na != nb and not opening:
             if na and nb:
                 return 0.0
             if _after_the_number(a, b) or _after_the_number(b, a):
                 return _plain_similarity(a, b)
             return 0.9 if _numbered_subtitle(a, b) else min(0.5, _plain_similarity(a, b))
-    return _plain_similarity(a, b)
+    score = _plain_similarity(a, b)
+    if score == 1.0 and _repeats(a) != _repeats(b):
+        # « Beetlejuice Beetlejuice » n'est pas « Beetlejuice » (mais « Joker (Joker) » est « Joker »).
+        plain = _alike(core_title(re.sub(r'\([^)]*\)|\[[^\]]*\]', ' ', strip_tags(candidate))))
+        score = 1.0 if plain == a else 0.5
+    return score
+
+
+def _repeats(core):
+    """Mots écrits plusieurs fois (petits mots à part)."""
+    words = sorted(w for w in core.split() if len(w) > 3)
+    return [w for i, w in enumerate(words) if i and words[i - 1] == w]
 
 
 def _plain_similarity(a, b):

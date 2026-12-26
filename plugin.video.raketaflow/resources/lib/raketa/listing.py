@@ -68,11 +68,13 @@ def _full(error):
 FULL_TOLD = 'raketa.full.told'     # box pleine : déjà dit depuis le démarrage de Kodi
 
 
-def box_full(error):
+def box_full(error, always=False):
     """Écriture refusée pendant que quelqu'un se sert de la box (recherche, lecture) : ce n'est pas une
-    panne, l'action continue. « Plus de place sur la box » est dit une seule fois."""
+    panne, l'action continue. « Plus de place sur la box » est dit une seule fois (always :
+    chaque fois, quand c'est l'action demandée qui n'a rien pu noter)."""
     _full(error)
-    if getattr(error, 'errno', None) in (errno.ENOSPC, errno.EDQUOT) and not kodi.HOME.getProperty(FULL_TOLD):
+    if getattr(error, 'errno', None) in (errno.ENOSPC, errno.EDQUOT) \
+            and (always or not kodi.HOME.getProperty(FULL_TOLD)):
         kodi.HOME.setProperty(FULL_TOLD, '1')
         kodi.notify(kodi.T(33537), ms=8000)
 

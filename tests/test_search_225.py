@@ -168,7 +168,7 @@ WRITTEN = {        # ce que les sites ajoutent au titre
 def test_what_a_site_adds_after_a_title_changes_nothing(kind, title, other):
     for form in WRITTEN[kind]:
         work = _work(kind, title)
-        assert _kept(work, form % title) == [form % title] and not work.asked
+        assert _kept(work, form % title) == [form % title]
         assert _kept(work, form % other) == []
 
 
@@ -190,9 +190,8 @@ def test_the_year_or_the_tmdb_number_still_confirms_a_longer_title():
     ("Avatar : La Voie de l'eau", 2022, "Avatar 2 : La Voie de l'eau"),
     ('Matrix', 1999, 'The Matrix'),
 ])
-def test_the_same_film_with_more_words_is_kept_without_asking_tmdb(title, year, label):
-    work = _work(MOVIE, title, year)
-    assert _kept(work, label) == [label] and not work.asked
+def test_the_same_film_with_more_words_is_kept_even_if_tmdb_is_silent(title, year, label):
+    assert _kept(_work(MOVIE, title, year), label) == [label]
 
 
 @pytest.mark.parametrize('title, year, label, facts', [
@@ -302,7 +301,7 @@ def _vaiana(facts=KNOWN, title=VAIANA, year=2016, kind=MOVIE, last=True):
 
 def test_a_short_title_is_tried_when_no_site_has_anything_sure():
     ranked, opened = _search(_vaiana(), _item('Vaiana'), _item('Vaiana 2'))
-    assert opened == ['Vaiana'] and [c['unsure'] for c in ranked] == [True]
+    assert opened == ['Vaiana'] and [c['unsure'] for c in ranked] == ['Vaiana']
 
 
 def test_a_confirmed_result_is_always_preferred():
@@ -407,7 +406,7 @@ def launch(monkeypatch, home, settings, tmp_path):
             ('_offline', lambda: False), ('note_pref', lambda *a: None), ('_shared_link', lambda *a: None)):
         monkeypatch.setattr(player, name, value)
     monkeypatch.setattr(player.xbmc, 'Player', lambda: types.SimpleNamespace(
-        isPlaying=lambda: False, isPlayingVideo=lambda: False), raising=False)
+        isPlaying=lambda: False, isPlayingVideo=lambda: False, getTotalTime=lambda: 5400), raising=False)
     monkeypatch.setattr(downloads, 'needs_vstream', lambda cand: False)
     monkeypatch.setattr(downloads, 'local_file', lambda key: '')
     monkeypatch.setattr(player, 'bad_sources', lambda *a: [])
@@ -498,7 +497,7 @@ def click(launch, monkeypatch):
 
 
 def test_torrents_come_before_an_unsure_link_and_are_searched_once(click):
-    click.found = _ranked({}, unsure=True)
+    click.found = _ranked({}, unsure='Vaiana')
     click.go()                                            # rien ne marche : une seule recherche de torrents
     assert click.steps == ['torrents', 'liens'] and click.notes == [TEXTS[33515].replace('%s', 'Vaiana')]
     del click.steps[:], click.notes[:]
@@ -652,9 +651,9 @@ def test_only_initials_are_joined(name, flat):
 @pytest.mark.parametrize('title, asked', [
     ("Marvel's Daredevil", ["Marvel's Daredevil", 'Daredevil']), ('Star Wars : Andor', ['Star Wars : Andor', 'Andor', 'Star Wars']),
     ('Star Wars, épisode VI - Le Retour du Jedi', ['Star Wars, épisode VI - Le Retour du Jedi', 'Le Retour du Jedi',
-                                                   'Star Wars, épisode VI']),
-    ('Star Wars : Visions', ['Star Wars : Visions', 'Star Wars']), ('S.W.A.T.', ['S.W.A.T.', 'SWAT']),
-    ('9-1-1', ['9-1-1', '911']), ('9-1-1 : Lone Star', ['9-1-1 : Lone Star']), ('Star Wars', ['Star Wars']),
+                                                   'Star Wars, épisode 6']),
+    ('Star Wars : Visions', ['Star Wars : Visions', 'Star Wars']), ('S.W.A.T.', ['SWAT', 'S.W.A.T.']),
+    ('9-1-1', ['911', '9-1-1']), ('9-1-1 : Lone Star', ['9-1-1 : Lone Star']), ('Star Wars', ['Star Wars']),
     ('Joker', ['Joker']), ('X', ['X']), ('Les 100', ['Les 100'])])
 def test_other_writings_are_asked_when_the_title_finds_nothing(title, asked):
     work = crawler.Work('episode', title, season=1, episode=1)

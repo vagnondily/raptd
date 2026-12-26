@@ -205,7 +205,7 @@ def mark_seen(params):
             fields = dict((k, v) for k, v in info.items() if k not in ('key', 'subtitle') and v not in ('', None))
             player.resume_store().mark_seen(info['key'], **fields)
     except (IOError, OSError) as error:        # box pleine : rien n'est noté, on ne dit pas le contraire
-        listing.box_full(error)
+        listing.box_full(error, always=True)
         return
     # Dit avant de refaire les rangées : sur une petite box, l'icône de l'affiche met quelques secondes à changer.
     kodi.notify(kodi.T(MARKED_UNSEEN if undo else MARKED_SEEN), heading=info['title'], ms=2000)

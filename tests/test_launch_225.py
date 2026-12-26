@@ -587,11 +587,18 @@ def _guard(monkeypatch, true, host='80 192.0.2.7'):
 
 
 @pytest.mark.parametrize('order', ['opening', 'back', 'stop'])
-def test_a_channel_left_while_opening_is_cut_never_stopped(home, monkeypatch, order):
-    """Dire à Kodi d'arrêter une chaîne qui s'ouvre fige l'écran jusqu'à 30 s ; et sans rien faire, il la garde
-    et oublie la chaîne choisie ensuite."""
+def test_a_channel_left_while_opening_is_stopped_and_cut_together(home, monkeypatch, order):
+    """L'arrêt seul fige parfois l'écran jusqu'à 30 s ; la coupure seule ne suffit pas quand la vidéo vient d'un
+    autre serveur que sa liste ; sans rien faire, Kodi garde la chaîne et oublie celle choisie ensuite."""
     guard, seen = _guard(monkeypatch, [letgo.OPENING_CHANNEL, 'Player.HasMedia'])
     guard.obey(order)
+    assert seen == ['abandon', 'stop', '80 192.0.2.7']
+
+
+def test_a_dash_channel_left_while_opening_is_only_cut(home, monkeypatch):
+    guard, seen = _guard(monkeypatch, [letgo.OPENING_CHANNEL, 'Player.HasMedia'])
+    guard.stoppable = False                          # inputstream.adaptive : son arrêt attend le serveur
+    guard.obey('back')
     assert seen == ['abandon', '80 192.0.2.7']
 
 

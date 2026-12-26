@@ -20,8 +20,10 @@ SYN_SENT = 2                 # connexion demandée, sans réponse (état TCP de 
 EVERY = 0.1                  # s
 PATIENCE = 30                # s
 CALM = 5                     # s : plus rien à couper depuis ce temps : Kodi a renoncé
+CHANNEL_CALM, CHANNEL_PATIENCE = 1, 2.5      # s : pour une chaîne, dont la vidéo vient parfois d'un autre serveur
 GRACE = 0.4                  # s : laissées à Kodi pour s'arrêter normalement
 LOOK = 0.2                   # s : le service regarde si une vidéo est à quitter
+DEAF = 3                     # regards : la vidéo a disparu sans que sa fin soit annoncée, Kodi attend son serveur
 
 
 def where(url, addresses=None):
@@ -95,13 +97,14 @@ def shut(target, asking=()):
     return done, waiting
 
 
-def cut(target, busy, first=lambda: None, nap=time.sleep, clock=time.time):
+def cut(target, busy, first=lambda: None, nap=time.sleep, clock=time.time, calm=CALM,
+        patience=PATIENCE):
     """Coupe, et recoupe tant que busy() : Kodi redemande la suite deux fois avant de renoncer. first() :
     appelée à la première coupure. S'arrête d'elle-même quand il n'y a plus rien à couper. Renvoie le nombre
     de connexions coupées."""
     begun = last = clock()
     total, waiting = 0, set()
-    while target and busy() and clock() - begun < PATIENCE and clock() - last < CALM:
+    while target and busy() and clock() - begun < patience and clock() - last < calm:
         done, waiting = shut(target, waiting)
         if done:
             last = clock()
@@ -116,6 +119,7 @@ def cut(target, busy, first=lambda: None, nap=time.sleep, clock=time.time):
 
 ORDER = 'raketa.leave'       # vidéo à quitter (voir Guard)
 HOST = 'raketa.letgo'        # serveur de la vidéo donnée à Kodi (voir where)
+GIVEN = 'raketa.letgo.url'   # l'adresse à laquelle HOST correspond
 DONE = 'raketa.letgo.done'   # Kodi n'attend plus rien : l'arrêter est immédiat
 BACK = 'raketa.backstop'     # posé par l'apparence : elle arrête la vidéo elle-même si le service ne répond pas
 FULL_SCREEN = 'Window.IsActive(fullscreenvideo) | Window.IsActive(fullscreenlivetv)'
@@ -128,6 +132,7 @@ def remember(url):
     """Avant de donner cette adresse à Kodi : son serveur, noté tant que le réseau marche."""
     from . import kodi
     target = where(url) if url.startswith(('http://', 'https://')) else ''
+    kodi.HOME.setProperty(GIVEN, url.partition('|')[0])
     if target:
         kodi.HOME.setProperty(HOST, target)
     else:
@@ -136,10 +141,13 @@ def remember(url):
 
 def adopt(url):
     """Vidéo que Raketa Flow n'a pas donnée elle-même à Kodi (torrent, autre extension) : son serveur aussi est
-    noté. Renvoie ce qui est noté, à rendre à forget() quand elle est finie."""
+    noté, à la place de celui d'un lien qui n'est jamais parti. Renvoie ce qui est noté, à rendre à forget()
+    quand elle est finie."""
     from . import kodi
-    if not kodi.HOME.getProperty(HOST) and '/raketa/' not in url:
-        remember(url)
+    if '/raketa/' not in url and kodi.HOME.getProperty(GIVEN) != url.partition('|')[0]:
+        target = where(url)
+        if target or not url.startswith(('http://', 'https://')):       # (serveur introuvable : on garde)
+            remember(url)
     return kodi.HOME.getProperty(HOST)
 
 
@@ -194,18 +202,27 @@ class Guard(threading.Thread):
     - « opening » : la petite fenêtre « Chargement » d'une chaîne qui s'ouvre a été fermée ;
     - « drop <vidéo du relais> » ou « drop * <serveur> » : ouverture abandonnée, à couper sans arrêter Kodi."""
 
-    def __init__(self, release, abandon=lambda: None):
+    def __init__(self, release, abandon=lambda: None, relayed=lambda: False, alive=lambda: True):
         threading.Thread.__init__(self, name='raketa-retour')
         self.daemon = True
         self.release = release                   # coupe la vidéo du relais (« * » : celle en cours)
         self.abandon = abandon                   # dit au service que la chaîne qui s'ouvre n'est plus voulue
-        self.host, self.endings, self.closed = '', 0, threading.Event()
+        self.relayed = relayed                   # la vidéo en cours passe par le relais
+        self.alive = alive                       # Kodi a une vidéo (répond même quand tout l'écran attend)
+        self.host, self.endings, self.opened, self.closed = '', 0, 0, threading.Event()
+        self.playing = False                     # une vidéo ou une chaîne joue, ou s'ouvre
+        self.stoppable = True                    # chaîne que Kodi arrête sans attendre son serveur
 
     def run(self):
         from . import kodi
+        gone = 0
         while not self.closed.wait(LOOK):
             try:
                 order = kodi.HOME.getProperty(ORDER)
+                gone = gone + 1 if self.playing and not order and not self.alive() else 0
+                if gone >= DEAF:
+                    self.playing = False         # (une seule fois par vidéo)
+                    self._free()
                 if order:
                     kodi.HOME.clearProperty(ORDER)
                     self.obey(order)
@@ -248,13 +265,32 @@ class Guard(threading.Thread):
         total = self._cut(self.host, endings=endings)
         kodi.log('Vidéo quittée, serveur muet : %d connexion(s) coupée(s)' % total)
 
-    def _leave_channel(self):
-        """Chaîne quittée avant son image. Kodi la garderait jusqu'à 30 s, et oublierait celle choisie ensuite ;
-        lui dire de l'arrêter figerait tout l'écran ce temps-là. Sa connexion coupée, il renonce tout seul."""
+    def _free(self):
+        """Touche Stop de la télécommande, long appui sur Retour, application du téléphone : ces arrêts vont
+        droit à Kodi, sans passer par ici. Il oublie la vidéo aussitôt, mais tout l'écran attend que son
+        serveur réponde (jusqu'à une minute), et la fin n'est annoncée qu'après. (Pas de getCondVisibility
+        ici : il attendrait lui aussi.)"""
         from . import kodi
-        endings = self.endings
+        endings, target = self.endings, self.host or kodi.HOME.getProperty(HOST)
+        if self.relayed():
+            self.release('*')
+        total = cut(target, lambda: self.endings == endings and not self.closed.is_set() and not self.alive())
+        kodi.log('Vidéo arrêtée, Kodi attendait encore son serveur : %d connexion(s) coupée(s)' % total)
+
+    def _leave_channel(self):
+        """Chaîne quittée avant son image : sans rien faire, Kodi la garderait jusqu'à 30 s."""
+        from . import kodi
+        endings, opened, host = self.endings, self.opened, self.host
+
+        def waiting():
+            return self.endings == endings and self.opened == opened and not self.closed.is_set()
         self.abandon()
-        total = self._cut(self.host, endings=endings)
+        # Les deux à la fois : l'arrêt seul attend parfois le serveur ; la coupure seule ne suffit pas quand la
+        # liste vient d'un serveur et les morceaux de vidéo d'un autre. Et tant que Kodi ouvre cette chaîne,
+        # il oublie celle qu'on choisit ensuite.
+        if self.stoppable:
+            kodi.stop_player()
+        total = cut(host, waiting, calm=CHANNEL_CALM, patience=CHANNEL_PATIENCE)
         kodi.log('Chaîne quittée pendant son ouverture : %d connexion(s) coupée(s)' % total)
 
     def _cut(self, target, first=lambda: None, endings=None):
@@ -263,4 +299,4 @@ class Guard(threading.Thread):
 
     def ended(self):
         self.endings += 1
-        self.host = ''
+        self.host, self.playing = '', False

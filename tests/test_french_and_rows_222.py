@@ -91,7 +91,7 @@ def test_french_sites_are_searched_first():
 
 def test_four_subtitled_links_do_not_stop_the_search_for_french(monkeypatch):
     now = [0.0]
-    monkeypatch.setattr(crawler, 'pick_results', lambda work, items, prefs=None, near=None: [{'label': 's%d' % i} for i in range(6)])
+    monkeypatch.setattr(crawler, 'pick_results', lambda work, items, prefs=None, near=None, aside=None: [{'label': 's%d' % i} for i in range(6)])
 
     def explore(self, result, rank):
         lang = 'vf' if result['label'] == 's5' else 'vostfr'

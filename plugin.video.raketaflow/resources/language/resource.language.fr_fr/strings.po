@@ -3825,8 +3825,8 @@ msgid "Specials · Episode %d"
 msgstr "Épisodes spéciaux · Épisode %d"
 
 msgctxt "#33515"
-msgid "The sites only wrote “%s”: check that it is the right movie"
-msgstr "Les sites n’ont écrit que « %s » : vérifie que c’est le bon film"
+msgid "The sites only wrote “%s”: check that it is the right title"
+msgstr "Les sites ont seulement écrit « %s » : vérifie que c’est le bon titre"
 
 msgctxt "#33517"
 msgid "“%s” has no link yet: it stays in your queue and what comes after it plays instead"

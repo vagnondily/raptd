@@ -346,7 +346,8 @@ def _trakt_get(conf, site_url, page):
                           'trakt-api-version': '2'})
 
 
-_TRAKT_LIST = re.compile(r'^users/[^/]+/lists/[^/?]+/items$')
+# (vStream écrit les listes aimées de deux façons : « users/x/lists/y/items » et « lists/123/items »)
+_TRAKT_LIST = re.compile(r'^(?:users/[^/]+/)?lists/[^/?]+/items$')
 
 
 def _read_trakt(params, conf):

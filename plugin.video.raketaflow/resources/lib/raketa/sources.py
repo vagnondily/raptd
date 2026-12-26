@@ -221,12 +221,14 @@ def rank(candidates, prefs):
         # (chaque lien mort coûte jusqu'à 30 s d'attente).
         shaky = 1 if prefs.host_stats and not premium and hoststats.unreliable(
             prefs.host_stats, hoststats.host_key(cand)) else 0
+        # Titre que rien ne confirme (« Le Roi lion » sans année) : après les sûrs, quelle que soit sa langue.
+        unsure = 1 if cand.get('unsure') else 0
         # Toujours d'abord « respecte la qualité minimale », puis langue/qualité selon le réglage.
         if prefs.quality_first:
-            key = (0, below, -height, shaky, -extra, place, host_rank, cand.get('order', 0))
+            key = (unsure, 0, below, -height, shaky, -extra, place, host_rank, cand.get('order', 0))
         else:
             # « Français d'abord » : une VF en 480p passe avant une version sous-titrée en 1080p.
-            key = (int(foreign), below, place, shaky, -height, -extra, host_rank, cand.get('order', 0))
+            key = (unsure, int(foreign), below, place, shaky, -height, -extra, host_rank, cand.get('order', 0))
         cand = dict(cand)
         cand['score_key'] = key
         cand['below_min'] = below

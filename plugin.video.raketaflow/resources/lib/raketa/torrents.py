@@ -282,7 +282,13 @@ def _bare_episodes(text):
     return spans
 
 
+def _plain_seasons(text):
+    """« Titre 2nd Season - 05 » (Erai-raws) : saison 2, épisode 5."""
+    return re.sub(r'\b(\d{1,2})(?:st|nd|rd|th)([ ._]+)season\b', r'season\2\1', text or '', flags=re.I)
+
+
 def _wrong_episode(flat, season, episode, name='', anime=False):
+    flat, name = _plain_seasons(flat), _plain_seasons(name)
     text = _DASHES.sub('-', (name or '').lower())
     spans = _named_episodes(text) if episode is not None else []
     if spans:

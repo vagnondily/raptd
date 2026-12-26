@@ -1006,8 +1006,15 @@ class Probe(object):
         if answer is not None and not self.noted:
             self.noted = True
             hoststats.note_links(self.cand, 1 if answer else 2)
-        if paused and not answer and xbmc.getCondVisibility('Player.Paused'):
-            kodi.toggle_pause()                  # elle repart (Retour entre-temps : l'appelant l'arrête)
+        if paused and not answer:
+            # Elle repart (Retour entre-temps : l'appelant l'arrête). La pause demandée n'est pas toujours déjà
+            # faite : la vidéo y restait pour de bon.
+            monitor, end = kodi.monitor(), time.time() + 2
+            while not xbmc.getCondVisibility('Player.Paused') and time.time() < end and not cancelled() \
+                    and xbmc.getCondVisibility('Player.HasMedia') and not monitor.waitForAbort(0.05):
+                pass
+            if xbmc.getCondVisibility('Player.Paused'):
+                kodi.toggle_pause()
         return bool(answer)
 
 

@@ -283,7 +283,8 @@ def test_a_video_that_started_is_resumed_on_a_full_box(full, monkeypatch):
     monkeypatch.setattr(player.relay, 'through', lambda *a, **k: '')
     monkeypatch.setattr(sync, 'note_link', lambda *a: calls.append('link'))
     monkeypatch.setattr(kodi, 'wait_free', lambda *a, **k: True)
-    monkeypatch.setattr(player.xbmc, 'Player', lambda: type('P', (), {'isPlaying': lambda s: False})(), raising=False)
+    monkeypatch.setattr(player.xbmc, 'Player', lambda: type('P', (), {
+        'isPlaying': lambda s: False, 'getTotalTime': lambda s: 5400})(), raising=False)
     player._LAUNCH.update({'id': '', 'held': 0.0})
 
     def play():

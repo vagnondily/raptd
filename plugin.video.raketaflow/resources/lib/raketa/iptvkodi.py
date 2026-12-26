@@ -563,8 +563,10 @@ def _iptv_scan(background=False, interactive=False):
             return False
     if not kept or iptv.only_official(kept, [c for c in unique if 'probe' in c], minimum=20):
         clear_checkpoint()
-        if not stopped:
-            note_failed_scan(sources)        # pas retentée toutes les heures (failed_lately)
+        if not stopped and not raketa_failed:
+            # Pas retentée toutes les heures (failed_lately). La liste de Raketa Flow pas lue (GitHub
+            # muet un moment) : elle suffira peut-être dans une heure, l'essai suivant se fait.
+            note_failed_scan(sources)
         screen.close()
         tv_gate()
         if background:

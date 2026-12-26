@@ -13,6 +13,7 @@
 import importlib
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -77,6 +78,9 @@ class Session(object):
         self.saved_at = time.time()    # dernier enregistrement de la position pendant la lecture
         self.intro_done = False        # intro passée avec le bouton des commandes du lecteur
         self.checked = False           # durée comparée à celle du titre (bonne vidéo ?)
+        self.asking = False            # la question « Autre source ? » est à l'écran
+        self.rejected = False          # écartée : une autre source est cherchée
+        self.over = ''                 # 'ended' : finie d'elle-même ; 'stopped' : arrêtée (Retour, autre titre)
         self.kept = False              # durée étrange, mais « Garder cette vidéo » choisi
         self.last_one = False          # épisode sans suite : écran de fin préparé d'avance
         self.busy_at = 0.0             # dernière fois que la vidéo rechargeait (avance, réseau lent)
@@ -157,7 +161,8 @@ class Service(object):
         self.skin_beat_at = 0.0                # dernier signe de l'apparence vu
         self.freeze_shown = ''
         self.playing_file = ''                 # adresse lue par Kodi (pour savoir si son serveur répond)
-        self.guard = letgo.Guard(lambda ident: self.relay and self.relay.release(ident), self._abandon_channel)
+        self.guard = letgo.Guard(lambda ident: self.relay and self.relay.release(ident), self._abandon_channel,
+                                 lambda: self.relayed and self.media_since > 0, lambda: self.player.isPlaying())
         self.tv_channel = None                 # chaîne TV en cours (relancée après une coupure)
         self.media_since = 0.0                 # une lecture s'ouvre ou joue depuis (0 : aucune)
         self.opening_channel = None            # chaîne en train de s'ouvrir (image pas encore là)
@@ -182,6 +187,7 @@ class Service(object):
         except Exception:
             self.opening_channel = None
         self.open_token += 1
+        self.guard.opened, self.guard.playing, self.guard.stoppable = self.open_token, True, True
         if self.opening_channel:
             self._drop_replaced()
             watcher = threading.Thread(target=self._watch_channel_open,
@@ -226,9 +232,11 @@ class Service(object):
         from . import iptvkodi
         name = _channel_name(channel)
         try:
-            host = letgo.where(iptvkodi.address_of(name))       # (à qui couper la parole si on la quitte)
+            url = iptvkodi.address_of(name)
+            host = letgo.where(url)                             # (à qui couper la parole si on la quitte)
             if self.open_token == token:
-                self.guard.host = host
+                # (DASH, lu par inputstream.adaptive : son arrêt attend le serveur)
+                self.guard.host, self.guard.stoppable = host, not re.search(r'\.mpd|\.ism', url, re.I)
         except Exception as error:
             kodi.log('Adresse de la chaîne : %s' % type(error).__name__, xbmc.LOGWARNING)
         if monitor.waitForAbort(OPEN_CHECK_AFTER) or not self._still_opening(channel, token):
@@ -426,6 +434,7 @@ class Service(object):
                 self._start_reconnect(lambda: kodi.jsonrpc('Player.Open', {'item': {'channelid': channel}})
                                       is not None, self._tv_hosts())
             return
+        session.over = 'ended' if finished or error else 'stopped'
         session.stop.set()
         if kodi.HOME.getProperty(player.PLAYING_PROPERTY) == session.raw:
             kodi.HOME.clearProperty(player.PLAYING_PROPERTY)
@@ -474,8 +483,13 @@ class Service(object):
             return
         if player.preparing_next():
             return          # « Suivant » demandé : la suite se prépare (petite jauge) et se lancera seule
-        if _is_clip(session):
+        if _is_clip(session) or _short_for_resume(session):
             player.clear_next()         # petit clip à la place du titre : il n'a pas été vu, rien ne s'enchaîne
+            if not session.asking and (_short_for_resume(session) or not session.checked and not session.is_episode):
+                # Finie sans que rien n'ait été vu, ni demandé (la question vient à 8 s) : l'autre source tout
+                # de suite.
+                threading.Thread(target=self._reject,
+                                 args=(session, kodi.HOME.getProperty(player.LOADING_LAUNCH))).start()
             return
         if session.upcoming and (counting or not session.upnext_done) and kodi.setting_bool('autoplay_next', True):
             # Fin naturelle sans carte affichée (vidéo plus courte que prévu), ou pendant son compte à
@@ -491,7 +505,8 @@ class Service(object):
         if not trailer.playing():
             self.freeze.sought(target, time.time())
         session = self.session
-        if session and session.total and target >= session.total and not trailer.playing():
+        if session and session.total and target >= session.total and not trailer.playing() \
+                and not _short_for_resume(session):
             # Avance jusqu'au bout ou plus loin (▲ : +10 min, → près de la fin). Kodi lirait d'abord tout le
             # reste de la vidéo, image fixe, avant de la dire finie : elle finit maintenant.
             self.past_end = True
@@ -820,15 +835,16 @@ class Service(object):
         if not cancel.is_set() and not self.monitor.abortRequested():
             kodi.notify(T(33166), ms=8000)
 
-    def _run_job(self, do, info, position=0):
+    def _run_job(self, do, info, position=0, launch=None):
         """Relance une lecture (autre source, qualité, retour du réseau) dans un appel de
         l'extension, et non dans un fil du service : la lecture crée des xbmc.Player et des
         xbmc.Monitor, qui ne doivent naître que dans le fil principal d'un appel (sinon Kodi peut
         planter sur Android). True si une autre source a été lancée."""
         token = '%d%03d' % (int(time.time() * 1000), threading.get_ident() % 1000)
         order = {'info': info, 'position': int(position or 0)}
-        if do == 'reconnect':
-            order['launch'] = self.launch_mark       # l'extension vérifie encore en démarrant (1 à 2 s)
+        if do == 'reconnect' or launch is not None:
+            # (l'extension vérifie encore en démarrant, 1 à 2 s : un titre cliqué entre-temps passe avant)
+            order['launch'] = self.launch_mark if launch is None else launch
         kodi.HOME.setProperty(player.JOB_INFO % token, json.dumps(order, default=str))
         xbmc.executebuiltin('RunPlugin(plugin://%s/?a=job&do=%s&token=%s)' % (kodi.ADDON_ID, do, token))
         begin = time.time()
@@ -852,7 +868,7 @@ class Service(object):
 
     def _checkpoint(self, session):
         info = session.info
-        if not info.get('key') or _is_clip(session):
+        if not info.get('key') or _is_clip(session) or _short_for_resume(session):
             return
         try:
             fields = dict((k, info[k]) for k in ('kind', 'title', 'year', 'tmdb', 'show', 'season', 'episode',
@@ -866,7 +882,7 @@ class Service(object):
         info = session.info
         if not info.get('key') or not session.total:
             return
-        if _is_clip(session):
+        if _is_clip(session) or _short_for_resume(session):
             kodi.log('%s : vidéo de %d s à la place du titre, reprise gardée' % (info.get('title', ''), session.total))
             return
         position = session.total if finished else session.position
@@ -907,7 +923,8 @@ class Service(object):
             return
         if not getattr(session, 'checked', False) and session.position > 8:
             session.checked = True
-            self._verify(session)
+            if not _short_for_resume(session):
+                self._verify(session)
         if session.position >= 60 and time.time() - session.saved_at >= CHECKPOINT_EVERY:
             # Position notée pendant la lecture aussi : si Android ferme Kodi (mémoire) ou si le
             # courant coupe, la reprise n'est pas perdue.
@@ -943,6 +960,7 @@ class Service(object):
             kodi.HOME.setProperty(player.SOURCE_CHECK, T(33329))
             kodi.log('Durée suspecte : %ds pour %s min annoncées (%s)'
                      % (session.total, session.info.get('runtime'), session.info.get('title', '')), xbmc.LOGWARNING)
+            session.asking = True
             threading.Thread(target=self._offer_other_source, args=(session, verdict)).start()
 
     def _offer_other_source(self, session, verdict):
@@ -952,7 +970,7 @@ class Service(object):
         text = T(33323) % (player.fmt_time(session.total), title, player.fmt_time(int(info['runtime']) * 60))
         # yesnocustom : 1 = oui, 0 = non (ou pas de réponse), -1 = Retour ; yesno ne distinguait pas « Garder
         # cette vidéo » du silence. (Texte vide : pas de troisième bouton.)
-        asked = time.time()
+        asked, launch = time.time(), kodi.HOME.getProperty(player.LOADING_LAUNCH)
         if verdict == 'very_short' and info.get('kind') != 'episode':      # sans réponse : autre source
             # (un épisode garde sa vidéo sans réponse : la durée d'une série sur TMDB est celle d'un
             # épisode type, des épisodes plus courts sont normaux)
@@ -963,10 +981,26 @@ class Service(object):
                                                   autoclose=KEEP_FOR * 1000)
             keep = answer != 1
             session.kept = answer == 0 and time.time() - asked < KEEP_FOR - 0.5
-        if keep or session.stop.is_set() or self.session is not session:
+        if keep or session.over == 'stopped' or (self.session or session) is not session \
+                or player.launched_since(launch):
+            return                       # gardée, quittée avec Retour, ou autre chose de lancé
+        if session.over and kodi.playing():
+            return                       # (une chaîne, une vidéo d'une autre extension)
+        # (un clip de 20 s finit pendant la question : la réponse compte quand même)
+        self._reject(session, launch)
+
+    def _reject(self, session, launch=None):
+        """Pas la bonne vidéo : cette source est écartée, une autre part d'où le titre devait partir."""
+        if session.rejected:
             return
+        session.rejected = True
         try:
-            self._run_job('reject', info)
+            if session.total >= player.CLIP_MAX and _short_for_resume(session):
+                # Vraie vidéo, trop courte pour cette reprise : la même, depuis le début (jamais écartée).
+                kodi.notify(T(33478) % player.fmt_time(session.info['resume_at']), ms=8000)
+                self._run_job('reconnect', session.info, 0, launch)
+            else:
+                self._run_job('reject', session.info, 0, launch)
         except Exception as error:
             kodi.log('Autre source : %s' % error, xbmc.LOGWARNING)
 
@@ -2143,6 +2177,12 @@ def _is_clip(session):
             or (info.get('kind') == 'episode' and str(info.get('season')) == '0'):
         return False
     return sources.duration_verdict(session.total, info.get('runtime'), info.get('kind')) == 'very_short'
+
+
+def _short_for_resume(session):
+    """La vidéo finit avant l'endroit où ce titre devait reprendre : première moitié du film, autre vidéo. Ni
+    « vue », ni nouvelle position. (Le lancement l'écarte d'habitude lui-même : player._ends_before.)"""
+    return bool(session.total) and session.total < (session.info.get('resume_at') or 0)
 
 
 def half_way(session):
