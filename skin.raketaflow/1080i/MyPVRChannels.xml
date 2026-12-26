@@ -19,7 +19,7 @@
     <control type="label">
       <left>160</left><top>36</top><width>380</width><height>60</height>
       <font>font20_title</font><textcolor>text</textcolor>
-      <label>$LOCALIZE[31016]</label>
+      <label>$VAR[TVPageTitle]</label>          <!-- la page Radio de Kodi est cette même fenêtre -->
     </control>
     <control type="label">
       <left>160</left><top>92</top><width>395</width><height>36</height>
@@ -30,7 +30,8 @@
     <control type="button" id="7001">
       <left>1380</left><top>36</top><width>480</width><height>70</height>
       <label>$LOCALIZE[31017]</label><align>center</align><textoffsetx>10</textoffsetx>
-      <onclick>PlayPvrTV</onclick>
+      <onclick condition="!Window.IsActive(RadioChannels)">PlayPvrTV</onclick>
+      <onclick condition="Window.IsActive(RadioChannels)">PlayPvrRadio</onclick>
       <onleft>7004</onleft><ondown>11</ondown>
       <visible>PVR.HasTVChannels</visible>
     </control>

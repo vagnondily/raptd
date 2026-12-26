@@ -659,19 +659,27 @@ def apply_cache():
 # Kodi ne les lit qu'au démarrage : actifs après le prochain lancement de Kodi.
 ADVANCED_FILE = 'special://masterprofile/advancedsettings.xml'
 QUIET_PLAYBACK = (('playlistretries', '-1'), ('playlisttimeout', '0'))
+# À la fin de chaque vidéo, Kodi demande à son serveur la date du fichier, jusqu'à trois fois et tout l'écran
+# figé : 20 s à chaque fois s'il ne répond plus (Kodi 21, CVideoDatabase::GetDateAdded). 0 : la date du jour,
+# sans rien demander. Une valeur déjà choisie par l'utilisateur est gardée.
+NO_DATE_ASKED = ('videolibrary', 'dateadded', '0')
 QUIET_WRITTEN = 'raketa.quietfail.written'     # écrit pendant cette session de Kodi (pas encore lu)
 
 
 def quiet_advanced(text):
-    """Contenu d'advancedsettings.xml avec les réglages de QUIET_PLAYBACK. Rien d'autre ne change
+    """Contenu d'advancedsettings.xml avec QUIET_PLAYBACK et NO_DATE_ASKED. Rien d'autre ne change
     (commentaires et réglages de l'utilisateur gardés tels quels). None : fichier illisible ou qui
     n'est pas un advancedsettings de Kodi (on n'y touche pas)."""
     import re
     import xml.etree.ElementTree as ET
+    group, name, zero = NO_DATE_ASKED
+    asked = '<%s>%s</%s>' % (name, zero, name)
     if not (text or '').strip():
         lines = ['<advancedsettings version="1.0">',
-                 '  <!-- Raketa Flow : pas de « Playback failed » quand une extension ne trouve rien -->']
+                 '  <!-- Raketa Flow : pas de « Playback failed » quand une extension ne trouve rien, et rien',
+                 '       n\'est redemandé au serveur d\'une vidéo finie -->']
         lines += ['  <%s>%s</%s>' % (tag, value, tag) for tag, value in QUIET_PLAYBACK]
+        lines.append('  <%s>%s</%s>' % (group, asked, group))
         return '\n'.join(lines + ['</advancedsettings>', ''])
     try:
         root = ET.fromstring(text.encode('utf-8'))
@@ -700,7 +708,19 @@ def quiet_advanced(text):
         return None
     if any((check.findtext(tag) or '').strip() != value for tag, value in QUIET_PLAYBACK):
         return None
-    return out
+    if root.find('%s/%s' % (group, name)) is not None:
+        return out
+    if root.find(group) is None:
+        end = out.rfind('</advancedsettings>')
+        asked = out[:end] + '  <%s>%s</%s>\n' % (group, asked, group) + out[end:]
+    else:
+        asked = re.sub(r'<%s(\s[^>]*?)?(/?)>' % group, lambda tag: '<%s%s>%s%s' % (
+            group, tag.group(1) or '', asked, '</%s>' % group if tag.group(2) else ''), out, count=1)
+    try:
+        done = (ET.fromstring(asked.encode('utf-8')).findtext('%s/%s' % (group, name)) or '').strip() == zero
+    except (ET.ParseError, ValueError):
+        done = False
+    return asked if done else out                # (écriture inattendue : le reste d'abord)
 
 
 def ensure_quiet_playback(path=None):
@@ -734,8 +754,8 @@ def ensure_quiet_playback(path=None):
         kodi.log('advancedsettings.xml : écriture impossible (%s)' % error, xbmc.LOGWARNING)
         return 'skipped'
     kodi.HOME.setProperty(QUIET_WRITTEN, '1')
-    kodi.log('advancedsettings.xml : plus de « Playback failed » quand une recherche ne trouve rien '
-             '(actif au prochain lancement de Kodi)')
+    kodi.log('advancedsettings.xml : plus de « Playback failed » quand une recherche ne trouve rien, ni de '
+             'demande au serveur d\'une vidéo finie (actif au prochain lancement de Kodi)')
     return 'written'
 
 

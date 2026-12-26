@@ -96,10 +96,12 @@ def test_resume_opens_the_stream_at_the_right_place(monkeypatch):
     assert item.resume[0] == 595 and item.resume[1] > 595 and 'StartOffset' not in item.props
     # Player.play : StartOffset.
     item = player._listitem({'title': 'T'}, 'http://x', 600)
+    assert item.props.pop('original_listitem_url').startswith('plugin://plugin.video.raketaflow/?a=played&')
     assert item.props == {'StartOffset': '595'} and item.resume is None
     # « Recommencer » : du début, même si vStream donne à Kodi la position qu'il a gardée.
     for resolved in (True, False):
         item = player._listitem({'title': 'T'}, 'http://x', 0, resolved=resolved)
+        assert bool(item.props.pop('original_listitem_url', '')) != resolved
         assert item.resume is None and item.props == {'StartPercent': '0'}
 
 

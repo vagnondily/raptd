@@ -647,6 +647,9 @@ def _iptv_scan(background=False, interactive=False):
     publish_status()
     quality = ', '.join('%d %s' % (n, q) for q, n in sorted(stats['by_quality'].items()))
     kodi.notify(T(32608) % (stats['kept'], stats['total'], quality), ms=6000)
+    unseen = tvtools.own_without_country()
+    if unseen and not kodi.monitor().waitForAbort(6):      # (Kodi ne laisse que 1 s au premier message)
+        kodi.notify(T(33540).replace('%d', str(unseen)), ms=9000)
     return True
 
 
@@ -941,7 +944,14 @@ def arrange(channels):
     mode = ORGANIZE[min(2, max(0, kodi.setting_int('iptv_organize', 0)))]
     favourites = favourite_countries()
     lang = 'fr' if xbmc.getLanguage(xbmc.ISO_639_1) == 'fr' else 'en'
-    return iptvorg.organize(iptvorg.distinct_names(channels, favourites, lang), mode, favourites, lang)
+    out = iptvorg.organize(iptvorg.distinct_names(channels, favourites, lang), mode, favourites, lang)
+    for channel in out:
+        # Le groupe (« France ») est remplacé dans la liste écrite : sans ce pays noté, « Pays affichés »
+        # cachait la chaîne comme « Sans pays », même avec la France cochée.
+        attrs, country = channel.get('attrs') or {}, iptvorg.country_of(channel)
+        if country and not attrs.get('tvg-country'):
+            channel['attrs'] = dict(attrs, **{'tvg-country': country.upper()})
+    return out
 
 
 # --- Mise à jour des chaînes sans tout retester ---------------------------------------------------
@@ -954,7 +964,7 @@ def arrange(channels):
 OWN_FIELDS = ('name', 'url', 'attrs', 'extras', 'source', 'source_url', 'probe', 'country', 'aside')
 TV_RELOAD = 'raketa.tv.reload'        # la TV doit relire sa liste et son guide (dès qu'elle ne sert pas)
 TV_STATUS = 'raketa.tv.updated'       # « Chaînes mises à jour le … » sur la page TV
-TV_IN_USE = ('TVChannels', 'TVGuide', 'TVSearch', 'TVTimers', 'TVTimerRules', 'TVRecordings')
+TV_IN_USE = ('TVChannels', 'RadioChannels', 'TVGuide', 'TVSearch', 'TVTimers', 'TVTimerRules', 'TVRecordings')
 RELOAD_IDLE = 30                      # secondes sans toucher la télécommande avant de relire la TV
 
 
@@ -1063,7 +1073,9 @@ def spare_failures(channels, own, is_local):
     spared = 0
     for channel in channels:
         result, last = channel.get('probe') or {}, before.get(channel['url'])
-        if result.get('ok') or not result or not last or not iptv.network_failure(result):
+        # (refusée partout : l'abonnement à une seule connexion sert peut-être sur un autre écran)
+        if (result.get('ok') or not result or not last
+                or not (iptv.network_failure(result) or str(result.get('error') or '') in iptv.REFUSALS)):
             continue
         misses = int(last.get('misses') or 0) + 1
         if misses >= SPARE_SCANS:
@@ -1696,7 +1708,7 @@ def add_raketa_list(which=0):
 
 def pick_raketa_list(dialog=None):
     dialog = dialog or xbmcgui.Dialog()
-    which = dialog.select(T(33182), [T(label_id) for _, label_id in RAKETA_LISTS])
+    which = dialog.select(T(33182).split(' (')[0], [T(label_id) for _, label_id in RAKETA_LISTS])
     if which < 0:
         return
     added = add_raketa_list(which)

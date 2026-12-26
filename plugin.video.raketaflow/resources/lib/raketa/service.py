@@ -232,14 +232,7 @@ class Service(object):
         monitor = kodi.monitor()
         from . import iptvkodi
         name = _channel_name(channel)
-        try:
-            url = iptvkodi.address_of(name)
-            host = letgo.where(url)                             # (à qui couper la parole si on la quitte)
-            if self.open_token == token:
-                # (DASH, lu par inputstream.adaptive : son arrêt attend le serveur)
-                self.guard.host, self.guard.stoppable = host, not re.search(r'\.mpd|\.ism', url, re.I)
-        except Exception as error:
-            kodi.log('Adresse de la chaîne : %s' % type(error).__name__, xbmc.LOGWARNING)
+        self._note_channel(name, lambda: self.open_token == token)
         if monitor.waitForAbort(OPEN_CHECK_AFTER) or not self._still_opening(channel, token):
             return
         try:
@@ -330,12 +323,28 @@ class Service(object):
             return
         self._begin_session()
 
-    def _note_host(self, playing_file):
+    def _note_host(self, playing_file, channel=None):
+        """channel : chaîne qui jouait déjà quand le service a démarré."""
+        if channel:
+            self._note_channel(_channel_name(channel), lambda: self.tv_channel == channel)
+            return
         if playing_file.startswith('pvr://'):
             return                           # chaîne : son serveur est noté dès son ouverture
         host = letgo.adopt(playing_file)
         if self.playing_file == playing_file and self.media_since:
             self.guard.host = host
+
+    def _note_channel(self, name, wanted):
+        """Serveur d'une chaîne, à qui couper la parole si on la quitte."""
+        from . import iptvkodi
+        try:
+            url = iptvkodi.address_of(name)
+            host = letgo.where(url)
+            if wanted():
+                # (DASH, lu par inputstream.adaptive : son arrêt attend le serveur)
+                self.guard.host, self.guard.stoppable = host, not re.search(r'\.mpd|\.ism', url, re.I)
+        except Exception as error:
+            kodi.log('Adresse de la chaîne : %s' % type(error).__name__, xbmc.LOGWARNING)
 
     def _begin_session(self):
         kodi.HOME.setProperty(player.SOURCE_LABEL, self.session.info.get('source_label') or '')
@@ -1557,6 +1566,11 @@ class Service(object):
         except RuntimeError:
             self.playing_file = ''
         self.tv_channel = _current_channel() if xbmc.getCondVisibility('PVR.IsPlayingTV') else None
+        # Retour et Stop restent immédiats, même si son serveur se tait ensuite.
+        self.guard.playing = True
+        note = threading.Thread(target=self._note_host, args=(self.playing_file, self.tv_channel))
+        note.daemon = True
+        note.start()
         raw = kodi.HOME.getProperty(player.PLAYING_PROPERTY)
         with self.lock:
             try:

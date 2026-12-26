@@ -332,6 +332,7 @@
   </variable>
   <!-- Bouton du haut du lecteur : « Épisode suivant », ou « Suivant » pour la file « À suivre ». -->
   <variable name="OSDNextButton">
+    <value condition="String.IsEmpty(Window(Home).Property(raketa.next.url))">$LOCALIZE[31087]</value>
     <value condition="String.IsEqual(Window(Home).Property(raketa.next.queue),1)">$LOCALIZE[31087]</value>
     <value>$LOCALIZE[31052]</value>
   </variable>
@@ -362,6 +363,18 @@
   </variable>
   <!-- Page TV : « 4835 Chaînes », et le nom du groupe choisi. Pas pour le premier (toutes les chaînes) :
        trop long pour la place, et la pastille allumée dessous le dit déjà. -->
+  <variable name="TVPageTitle">
+    <value condition="Window.IsActive(RadioChannels)">$LOCALIZE[19021]</value>
+    <value>$LOCALIZE[31016]</value>
+  </variable>
+  <variable name="NowPlayingTitle">          <!-- radio en direct : son nom, Kodi ne donne un titre que si elle l'envoie -->
+    <value condition="String.IsEmpty(Player.Title)">$INFO[MusicPlayer.ChannelName]</value>
+    <value>$INFO[Player.Title]</value>
+  </variable>
+  <variable name="NowPlayingDetail">
+    <value condition="!String.IsEmpty(MusicPlayer.ChannelName) + !String.IsEmpty(Player.Title)">$INFO[MusicPlayer.ChannelName]$INFO[MusicPlayer.Artist,  ·  ]</value>
+    <value>$INFO[MusicPlayer.Artist]$INFO[MusicPlayer.Album,  ·  ]</value>
+  </variable>
   <variable name="TVHeading">
     <value condition="Integer.IsGreater(Container(11).CurrentItem,1)">$INFO[Container(50).NumItems,, $LOCALIZE[31019]]$INFO[Container(11).ListItem.Label, · ]</value>
     <value>$INFO[Container(50).NumItems,, $LOCALIZE[31019]]</value>
@@ -549,7 +562,7 @@
     <value condition="!String.IsEmpty(Window(Home).Property(raketa.loading.fanart))">$INFO[Window(Home).Property(raketa.loading.fanart)]</value>
     <value>background.jpg</value>
   </variable>
-  <expression name="SidebarCurrent">[String.IsEqual(ListItem.Property(section),Window(Home).Property(raketa.section)) + !Window.IsActive(TVChannels) + !Window.IsActive(TVGuide) + !Window.IsActive(SkinSettings) + !Window.IsActive(Settings)] | [Window.IsActive(TVChannels) + String.IsEqual(ListItem.Property(section),livetv)] | [Window.IsActive(TVGuide) + String.IsEqual(ListItem.Property(section),guide)] | [[Window.IsActive(SkinSettings) | Window.IsActive(Settings)] + String.IsEqual(ListItem.Property(section),settings)]</expression>
+  <expression name="SidebarCurrent">[String.IsEqual(ListItem.Property(section),Window(Home).Property(raketa.section)) + !Window.IsActive(TVChannels) + !Window.IsActive(TVGuide) + !Window.IsActive(TVSearch) + !Window.IsActive(RadioChannels) + !Window.IsActive(RadioGuide) + !Window.IsActive(RadioSearch) + !Window.IsActive(SkinSettings) + !Window.IsActive(Settings)] | [Window.IsActive(TVChannels) + String.IsEqual(ListItem.Property(section),livetv)] | [Window.IsActive(TVGuide) + String.IsEqual(ListItem.Property(section),guide)] | [[Window.IsActive(RadioChannels) | Window.IsActive(RadioGuide) | Window.IsActive(RadioSearch) | Window.IsActive(TVSearch) | [Window.IsActive(TVGuide) + !Skin.HasSetting(raketa_touch)]] + String.IsEqual(ListItem.Property(section),livetv)] | [[Window.IsActive(SkinSettings) | Window.IsActive(Settings)] + String.IsEqual(ListItem.Property(section),settings)]</expression>
 
   <!-- ===== Menu latéral (liste 9000) ===== -->
   <include name="SidebarBackdrop">

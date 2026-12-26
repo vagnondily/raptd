@@ -75,18 +75,23 @@ def esc(text):
 def list_xml(cid, kind, left, top, width, height, onleft='', onright=''):
     kind = 'list' if kind == 'fixedlist' else kind
     nav = (('<onleft>%s</onleft>' % onleft) if onleft else '') + (('<onright>%s</onright>' % onright) if onright else '')
-    item = '''<control type="image"><left>0</left><top>2</top><width>{w}</width><height>76</height>
+    back = '''<control type="image"><left>0</left><top>2</top><width>{w}</width><height>76</height>
               <texture border="16">rounded.png</texture><colordiffuse>{bg}</colordiffuse>{vis}</control>
             <control type="image"><left>12</left><top>10</top><width>60</width><height>60</height>
               <aspectratio>keep</aspectratio><texture background="true">$INFO[ListItem.Icon]</texture></control>
-            <control type="label"><left>88</left><top>2</top><width>{lw}</width><height>76</height><aligny>center</aligny>
+            '''
+    text = '''<control type="label"><left>88</left><top>2</top><width>{lw}</width><height>76</height><aligny>center</aligny>
               <font>font13_semi</font><label>$INFO[ListItem.Label]</label><textcolor>{tc}</textcolor>{sc}</control>
             <control type="label"><left>88</left><top>2</top><width>{lw}</width><height>76</height><aligny>center</aligny>
               <align>right</align><font>font12</font><label>$INFO[ListItem.Label2]</label><textcolor>{sub}</textcolor></control>'''
     w, lw = width, width - 110
-    nf = item.format(w=w, lw=lw, bg='panel2', vis='', tc='text', sc='', sub='dim')
-    f = item.format(w=w, lw=lw, bg='focus', vis='<visible>Control.HasFocus(%s)</visible>' % cid,
-                    tc='focustext', sc='<scroll>true</scroll>', sub='FF3A4152')
+    plain = text.format(lw=lw, tc='text', sc='', sub='dim')
+    nf = back.format(w=w, bg='panel2', vis='') + plain
+    # Texte sombre seulement quand la ligne est blanche : la ligne choisie d'une liste quittée est grise.
+    f = (back.format(w=w, bg='focus', vis='<visible>Control.HasFocus(%s)</visible>' % cid)
+         + '<control type="group"><visible>!Control.HasFocus(%s)</visible>%s</control>\n            ' % (cid, plain)
+         + '<control type="group"><visible>Control.HasFocus(%s)</visible>%s</control>'
+         % (cid, text.format(lw=lw, tc='focustext', sc='<scroll>true</scroll>', sub='FF3A4152')))
     f = ('<control type="image"><left>0</left><top>2</top><width>%d</width><height>76</height>'
          '<texture border="16">rounded.png</texture><colordiffuse>line</colordiffuse>'
          '<visible>!Control.HasFocus(%s)</visible></control>' % (w, cid)) + f
@@ -101,6 +106,32 @@ def list_xml(cid, kind, left, top, width, height, onleft='', onright=''):
         </focusedlayout>
       </control>
 ''' % (kind, cid, left, top, width, height, nav, orient, width, nf, width, f)
+
+
+NOT_PLUGIN = 'String.IsEmpty(Container.PluginName)'
+# Boutons que Kodi ne remplit pas : fenêtre -> numéro -> (action, visible seulement si).
+CLICKS = {
+    'LoginScreen': {'20': ('ActivateWindow(ShutdownMenu)', '')},
+    'MyMusicNav': {'619': ('UpdateLibrary(music)', '!Container.Content(addons) + ' + NOT_PLUGIN),
+                   '612': ('ActivateWindow(musicplaylist)', 'Integer.IsGreater(Playlist.Length(music),0)')},
+}
+for _name, _kind in (('MyMusicNav', 'audio'), ('MyPics', 'image'), ('MyPrograms', 'executable'), ('MyGames', 'game')):
+    CLICKS.setdefault(_name, {}).update({
+        '621': ('ActivateWindow(addonbrowser,addons://more/%s/,return)' % _kind, 'Container.Content(addons)'),
+        '624': ('Addon.OpenSettings($INFO[Container.PluginName])', '!' + NOT_PLUGIN)})
+# Boutons d'Estuary sans rôle ici.
+DROPPED = {'MyMusicNav': ('622',), 'MyWeather': ('20', '10000', '20000', '20001')}
+
+
+def clicks(name, text):
+    """Donne leur action aux boutons que Kodi ne remplit pas, et retire ceux qui ne servent à rien."""
+    for cid in DROPPED.get(name, ()):
+        text = re.sub(r' *<control type="button" id="%s">.*?</control>\n' % cid, '', text)
+    for cid, (action, visible) in CLICKS.get(name, {}).items():
+        extra = '<onclick>%s</onclick>' % action + ('<visible>%s</visible>' % visible if visible else '')
+        text = re.sub(r'(<control type="(?:toggle)?button" id="%s">.*?)</control>' % cid,
+                      lambda m: m.group(1) + extra + '</control>', text, count=1)
+    return text
 
 
 def item_xml(kind, cid, label, altlabel, width):
@@ -233,11 +264,11 @@ def now_playing(name, extra=''):
     </control>
     <control type="label">
       <left>340</left><top>820</top><width>1500</width><height>60</height>
-      <font>font20_title</font><textcolor>text</textcolor><label>$INFO[Player.Title]</label>
+      <font>font20_title</font><textcolor>text</textcolor><label>$VAR[NowPlayingTitle]</label>
     </control>
     <control type="label">
       <left>340</left><top>880</top><width>1500</width><height>40</height>
-      <font>font13</font><textcolor>dim</textcolor><label>$INFO[MusicPlayer.Artist]$INFO[MusicPlayer.Album,  ·  ]</label>
+      <font>font13</font><textcolor>dim</textcolor><label>$VAR[NowPlayingDetail]</label>
     </control>
     <control type="progress">
       <left>340</left><top>950</top><width>1300</width><height>10</height>
@@ -365,6 +396,7 @@ def main(estuary):
             text = media(name, MEDIA[name], controls)
         else:
             text = dialog(name, controls, TITLES[name])
+        text = clicks(name, text)
         with open(os.path.join(OUT, name + '.xml'), 'w', encoding='utf-8') as f:
             f.write(text)
         ET.fromstring(text.encode('utf-8'))

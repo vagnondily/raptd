@@ -585,15 +585,40 @@ def free_space(path):
         return None
 
 
+def order(ranked, max_height, quality_first=False):
+    """Ordre des essais. La qualité choisie (fichier plus léger) départage les liens de même son ; elle ne fait passer
+    ni une version sous-titrée devant la française, ni un titre non confirmé ou un lien mort devant un bon."""
+    from . import linkcheck, sources
+    sounds = []                          # dans l'ordre de la lecture (réglages, langue choisie pour la série)
+
+    def sound(cand):
+        lang = cand.get('lang') or 'vf'                 # (sans langue : site français, voir sources.is_foreign)
+        return '' if quality_first else 'fr' if lang in sources.FRENCH else lang
+    for cand in ranked:
+        if sound(cand) not in sounds:
+            sounds.append(sound(cand))
+    return sorted(ranked, key=lambda c: (c.get('alive') == linkcheck.DEAD, bool(c.get('unsure')),
+                                         sounds.index(sound(c)), (c.get('height') or 0) > max_height))
+
+
 def local_file(key):
     """Fichier téléchargé d'un titre (lecture hors ligne), ou ''. Trop petit : une page web, enregistrée comme
     un film avant la 2.25.0."""
-    entry = store().get(key) if key else None
-    try:
-        if entry and entry.get('state') == DONE and os.path.getsize(entry.get('file') or '') >= smallest(entry):
-            return entry['file']
-    except OSError:
-        pass
+    items = store().all() if key else []
+    found = [e for e in items if e.get('key') == key]
+    if key and key.startswith('movie:tmdb') and key.count(':') == 2:
+        # Le même film sous une autre année (deux catalogues ne donnent pas toujours la même) : son affiche
+        # dit « sur la box ». (Pas un fichier signalé « Mauvaise source » sous cette année-là.)
+        from . import player
+        film = key.rsplit(':', 1)[0] + ':'
+        found += [e for e in items if e.get('key') != key and str(e.get('key')).startswith(film)
+                  and e.get('state') == DONE and e.get('file') not in player.bad_sources(e['key'])]
+    for entry in found:
+        try:
+            if entry.get('state') == DONE and os.path.getsize(entry.get('file') or '') >= smallest(entry):
+                return entry['file']
+        except OSError:
+            pass
     return ''
 
 
@@ -1112,7 +1137,7 @@ class Worker(object):
             return
         max_height = HEIGHTS.get(kodi.setting_int('dl_quality', 1), 720)
         # Sources sous la qualité choisie d'abord (fichier plus léger), les autres en secours.
-        allowed = sorted(ranked, key=lambda c: 1 if (c.get('height') or 0) > max_height else 0)
+        allowed = order(ranked, max_height, kodi.setting_int('priority', 0) == 1)
         adopt_parts(target, safe_name(dict(job, tmdb='')), name)
 
         shown = {'at': time.time(), 'percent': percent(job)}
@@ -1220,6 +1245,7 @@ class Worker(object):
             store().update(key, state=DONE, file=path, size=size, source=cand.get('host', ''),
                            finished=int(time.time()), retries=0, part_source='')
             kodi.notify(T(33066) % job.get('title', ''), ms=5000)
+            player._tell_unsure([cand])               # « Le Roi lion » sans année : à vérifier
             kodi.log('Téléchargé : %s (%d Mo)' % (path, size // (1024 * 1024)))
             return
         # Liens morts : « Réessayer » en cherche d'autres. Box sans internet : rien ne dit qu'ils le sont.

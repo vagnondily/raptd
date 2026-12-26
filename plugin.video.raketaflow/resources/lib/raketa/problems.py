@@ -8,6 +8,7 @@
 - Une extension TV étrangère à Raketa Flow (pvr.dvbviewer, pvr.hts…) qui ne trouve pas son serveur
   réessaie toutes les 10 s et bloque la TV de Kodi : elle est désactivée, et c'est dit.
 """
+import errno
 import json
 import os
 import re
@@ -154,6 +155,10 @@ def report(action, params, handle):
         except Exception:
             pass                               # Kodi avait déjà eu sa réponse
     try:
+        if getattr(error, 'errno', None) in (errno.ENOSPC, errno.EDQUOT):
+            from . import listing
+            listing.box_full(error, always=True)     # « Plus de place sur la box » : on sait quoi faire
+            return
         titled = bool((params or {}).get('t'))   # un titre parle ; un nom d'action (« devlog ») non
         kodi.notify(T(33382) % what if titled else T(33394), ms=8000)
     except Exception:

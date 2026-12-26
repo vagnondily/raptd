@@ -101,7 +101,9 @@ def test_after_a_finished_episode_continue_goes_to_the_next_one():
 
 def test_a_finished_show_or_no_network_starts_again_from_the_first_episode():
     saved = {'ep:tmdb2011:3:8': {'position': 900, 'total': 900, 'watched': True, 'updated': 5}}
-    assert [b['role'] for b in titlepage.play_buttons(SHOW, saved, lambda info, strict=False: None)] == ['play']
+    # à jour (la suite n'est pas encore sortie) : « Recommencer », pas « Lecture S1 · É1 » comme si rien n'était vu
+    (again,) = titlepage.play_buttons(SHOW, saved, lambda info, strict=False: None)
+    assert (again['role'], again['season'], again['episode']) == ('restart', 1, 1)
 
     def offline(info, strict=False):
         raise IOError('pas de réseau')

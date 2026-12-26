@@ -1317,7 +1317,7 @@ def tile_layouts(list_id, width, height, icon, icon_top, label_top, label_h, fon
         out += ['        <control type="image">',
                 '          <left>%d</left><top>%d</top><width>%d</width><height>6</height>' % (
                     width // 2 - 40, height - 26, 80),
-                '          <texture>pill.png</texture><colordiffuse>accent</colordiffuse>',
+                '          <texture>white.png</texture><colordiffuse>accent</colordiffuse>',
                 '          <visible>%s</visible>' % current,
                 '        </control>']
         for color, cond in (('dim', '!' + current), ('accent', current)):

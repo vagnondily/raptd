@@ -44,8 +44,15 @@
           </control>
           <control type="label">
             <left>24</left><top>2</top><width>970</width><height>68</height>
+            <aligny>center</aligny><label>$INFO[ListItem.Label]</label>
+            <textcolor>text</textcolor>
+            <visible>!Control.HasFocus(450)</visible>
+          </control>
+          <control type="label">
+            <left>24</left><top>2</top><width>970</width><height>68</height>
             <aligny>center</aligny><label>$INFO[ListItem.Label]</label><scroll>true</scroll>
             <textcolor>focustext</textcolor><selectedcolor>focustext</selectedcolor>
+            <visible>Control.HasFocus(450)</visible>
           </control>
         </focusedlayout>
       </control>

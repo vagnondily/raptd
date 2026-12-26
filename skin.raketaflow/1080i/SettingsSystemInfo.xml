@@ -61,7 +61,7 @@
           <width>420</width><height>72</height><label>$LOCALIZE[12389]</label>
         </control>
         <control type="button" id="101">
-          <width>420</width><height>72</height><label>$LOCALIZE[12396]</label>
+          <width>420</width><height>72</height><label>$LOCALIZE[12396]</label><visible>false</visible>
         </control>
     </control>
     <control type="image">

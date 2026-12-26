@@ -35,7 +35,7 @@
           </control>
           <control type="image">
             <left>0</left><top>2</top><width>10</width><height>104</height>
-            <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+            <texture>white.png</texture><colordiffuse>focus</colordiffuse>
             <visible>ListItem.IsSelected</visible>
           </control>
           <control type="label">
@@ -85,7 +85,7 @@
           </control>
           <control type="image">
             <left>0</left><top>2</top><width>10</width><height>72</height>
-            <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+            <texture>white.png</texture><colordiffuse>focus</colordiffuse>
             <visible>ListItem.IsSelected</visible>
           </control>
           <control type="label">
@@ -152,7 +152,7 @@
           </control>
           <control type="image">
             <left>0</left><top>3</top><width>10</width><height>104</height>
-            <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse>
+            <texture>white.png</texture><colordiffuse>focus</colordiffuse>
             <visible>ListItem.IsSelected</visible>
           </control>
           <!-- coché (choix multiple) : pastille visible même sur la ligne sélectionnée -->
@@ -176,14 +176,28 @@
             <left>12</left><top>15</top><width>80</width><height>80</height>
             <texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
           </control>
-          <control type="label">
-            <left>110</left><top>12</top><width>700</width><height>44</height>
-            <label>$INFO[ListItem.Label]</label><scroll>true</scroll>
-            <textcolor>focustext</textcolor><selectedcolor>focustext</selectedcolor>
+          <control type="group">
+            <visible>!Control.HasFocus(6)</visible>
+            <control type="label">
+              <left>110</left><top>12</top><width>700</width><height>44</height>
+              <label>$INFO[ListItem.Label]</label><textcolor>text</textcolor>
+            </control>
+            <control type="label">
+              <left>110</left><top>58</top><width>700</width><height>36</height>
+              <font>font12</font><label>$INFO[ListItem.Label2]</label><textcolor>dim</textcolor>
+            </control>
           </control>
-          <control type="label">
-            <left>110</left><top>58</top><width>700</width><height>36</height>
-            <font>font12</font><label>$INFO[ListItem.Label2]</label><textcolor>line</textcolor><selectedcolor>line</selectedcolor>
+          <control type="group">
+            <visible>Control.HasFocus(6)</visible>
+            <control type="label">
+              <left>110</left><top>12</top><width>700</width><height>44</height>
+              <label>$INFO[ListItem.Label]</label><scroll>true</scroll>
+              <textcolor>focustext</textcolor><selectedcolor>focustext</selectedcolor>
+            </control>
+            <control type="label">
+              <left>110</left><top>58</top><width>700</width><height>36</height>
+              <font>font12</font><label>$INFO[ListItem.Label2]</label><textcolor>line</textcolor><selectedcolor>line</selectedcolor>
+            </control>
           </control>
           <!-- coché (choix multiple) : pastille visible même sur la ligne sélectionnée -->
           <control type="image">

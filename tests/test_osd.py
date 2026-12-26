@@ -50,7 +50,7 @@ def test_next_episode_button_sits_at_the_top_right():
     # pas de suite trouvée : grisé et sauté par la télécommande ; ni film sans suite ni TV
     assert 'raketa.next.state),none' in button.find('enable').text
     visible = group.find('visible').text
-    assert '!VideoPlayer.Content(livetv)' in visible and 'raketa.next.url' in visible and 'Player.HasNext' in visible
+    assert '!VideoPlayer.Content(livetv)' in visible and 'raketa.next.url' in visible and 'Playlist.Length(video)' in visible
     # aperçu de la suite quand ce bouton est sélectionné
     preview = [c for c in root.iter('control') if c.find('visible') is not None
                and 'Control.HasFocus(120)' in (c.find('visible').text or '') and c.get('type') == 'group']
@@ -302,7 +302,12 @@ def test_without_background_preparation_the_button_still_shows(monkeypatch):
 def test_no_next_episode_no_button_during_raketa_playback():
     button = _control(_osd(), 120)
     visible = button.find('visible').text
-    assert '[Player.HasNext + String.IsEmpty(Window(Home).Property(raketa.playing))]' in visible
+    # Player.HasNext n'existe pas dans Kodi 21 : le bouton ne se montrait jamais hors de Raketa Flow.
+    assert 'Player.HasNext' not in visible
+    assert ('[Integer.IsGreater(Playlist.Position(video),0) + '       # (liste arrêtée, mais pas vidée par Kodi)
+            'Integer.IsLess(Playlist.Position(video),Playlist.Length(video)) + '
+            'String.IsEmpty(Window(Home).Property(raketa.playing)) + '
+            'String.IsEmpty(Window(Home).Property(raketa.dl.resolving))]') in visible
 
 
 def test_bottom_row_labels_fit_their_button_in_english_and_french():

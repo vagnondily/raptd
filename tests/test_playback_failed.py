@@ -95,3 +95,33 @@ def test_service_sets_it_at_every_start():
     run = source[source.index('    def run(self):'):source.index('    def _sync_if_due(self):')]
     assert 'setup.ensure_quiet_playback()' in run
     assert run.index('ensure_quiet_playback') < run.index('self._loop()')
+
+
+# --- Fin d'une vidéo : Kodi redemandait la date du fichier à son serveur, tout l'écran figé (2.25.1) ---------
+
+QUIET = '  <playlistretries>-1</playlistretries>\n  <playlisttimeout>0</playlisttimeout>\n'
+
+
+@pytest.mark.parametrize('mine', [
+    '',
+    '<advancedsettings version="1.0">\n%s</advancedsettings>\n' % QUIET,          # posé par la 2.25.0
+    '<advancedsettings><videolibrary/></advancedsettings>',
+    '<advancedsettings>\n<videolibrary a="1">\n<hideallitems>true</hideallitems></videolibrary></advancedsettings>'])
+def test_a_finished_video_is_never_asked_again(mine):
+    out = setup.quiet_advanced(mine)
+    root = ET.fromstring(out.encode('utf-8'))
+    assert root.findtext('videolibrary/dateadded') == '0' and len(root.findall('videolibrary')) == 1
+    assert _values(out)[1:] == ('-1', '0') and out.count('<dateadded>') == 1
+    assert ('hideallitems' in mine) == (root.findtext('videolibrary/hideallitems') == 'true')
+    assert setup.quiet_advanced(out) == out
+
+
+def test_the_date_rule_chosen_by_the_user_is_kept():
+    mine = '<advancedsettings>\n%s<videolibrary><dateadded>2</dateadded></videolibrary></advancedsettings>' % QUIET
+    assert setup.quiet_advanced(mine) == mine
+
+
+def test_a_file_too_strange_to_edit_still_gets_the_rest():
+    mine = '<advancedsettings><!-- <videolibrary> --><videolibrary></videolibrary></advancedsettings>'
+    out = setup.quiet_advanced(mine)
+    assert _values(out)[1:] == ('-1', '0') and 'dateadded' not in out

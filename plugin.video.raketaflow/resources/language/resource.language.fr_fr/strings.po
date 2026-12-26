@@ -1270,7 +1270,7 @@ msgstr "Pays en premier (codes, ex. mg, fr, re)"
 
 msgctxt "#32746"
 msgid "Find subtitles (%s)"
-msgstr "Trouver des sous-titres (%s)"
+msgstr "Trouver un sous-titre (%s)"
 
 msgctxt "#32747"
 msgid "Pick from the results…"
@@ -1302,7 +1302,7 @@ msgstr "Ne pas modifier"
 
 msgctxt "#32754"
 msgid "Full list, provider by provider"
-msgstr "Liste complète, fournisseur par fournisseur"
+msgstr "Liste complète, par fournisseur"
 
 msgctxt "#32760"
 msgid "Interface language"
@@ -1394,7 +1394,7 @@ msgstr "Chercher des sous-titres en ligne"
 
 msgctxt "#32813"
 msgid "Subtitle look (size, colour)"
-msgstr "Apparence des sous-titres (taille, couleur)"
+msgstr "Apparence des sous-titres"
 
 msgctxt "#32814"
 msgid "More audio settings"
@@ -1949,8 +1949,8 @@ msgid "Preparing the home screen…"
 msgstr "Préparation de l'accueil…"
 
 msgctxt "#32967"
-msgid "Which box do you use? (can be changed in Settings › Box and performance)"
-msgstr "Quelle box utilises-tu ? (modifiable dans Réglages › Box et performances)"
+msgid "Which box do you use? (see Settings)"
+msgstr "Ta box ? (modifiable dans Réglages)"
 
 msgctxt "#32968"
 msgid "Small box (Mi Box, Fire TV Stick…): saving mode, no trailer during the search"
@@ -3899,6 +3899,10 @@ msgstr "Tes listes de chaînes ont changé depuis la dernière analyse.[CR]Lance
 msgctxt "#33539"
 msgid "New TV guide address saved: the guide will be ready within the hour"
 msgstr "Nouvelle adresse du guide TV enregistrée : le guide sera prêt dans l’heure"
+
+msgctxt "#33540"
+msgid "%d channels hidden: country unknown. Tick “No country” in My channels > Countries shown."
+msgstr "%d chaînes cachées : pays inconnu. Coche « Sans pays » dans Mes chaînes > Pays affichés."
 
 msgctxt "#33542"
 msgid "its sound is in a separate file and cannot be saved"

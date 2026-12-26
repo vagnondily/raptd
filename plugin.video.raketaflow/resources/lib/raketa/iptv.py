@@ -216,7 +216,17 @@ def fetch(url, timeout, headers=None, max_bytes=MAX_PLAYLIST_BYTES, byte_range=N
 
 def load_playlist(url, timeout=20):
     data, _, _, _ = fetch(url, timeout, max_bytes=16 * 1024 * 1024, complete=True)
-    return data.decode('utf-8-sig', 'replace')         # sans le BOM de certaines listes
+    try:
+        return data.decode('utf-8-sig')                # sans le BOM de certaines listes
+    except UnicodeDecodeError:
+        pass
+    lines = []                         # liste enregistrée sous Windows (« Télé »), ou un seul nom abîmé
+    for line in data.split(b'\n'):
+        try:
+            lines.append(line.decode('utf-8-sig'))
+        except UnicodeDecodeError:
+            lines.append(line.decode('cp1252', 'replace'))
+    return '\n'.join(lines)
 
 
 # --- Test d'une chaîne ------------------------------------------------------------------
@@ -697,6 +707,114 @@ def network_failure(result):
     return not error.isdigit() and error not in CONTENT_ERRORS
 
 
+REFUSALS = ('401', '403', '406', '423', '429', '456', '458', '461', '503', '509')
+ALONE_PAUSE = 3                # s : le serveur compte encore la connexion d'avant quelques secondes
+SURE_REFUSALS = 3              # chaînes refusées même seules : ce serveur refuse pour une autre raison
+OFTEN = 0.2                    # part des tests à plusieurs refusés : le serveur compte vraiment ses connexions
+APART, JUST_AFTER, CROWD = 0, 1, 2     # chaîne testée seule, juste après une autre du même serveur, ou avec
+
+
+class OneAtATime(object):
+    """Beaucoup d'abonnements n'acceptent qu'une connexion à la fois : testées à plusieurs, toutes les chaînes du
+    serveur sauf une répondaient « refusé » et disparaissaient de la TV. Une chaîne refusée pendant qu'une autre
+    du même serveur était testée est donc refaite seule. Si elle répond, et que ce serveur refuse souvent à
+    plusieurs, il est testé une chaîne à la fois ; sinon (raté passager) il est de nouveau testé à plusieurs.
+    (Appelée sous le verrou de probe_all.)"""
+
+    def __init__(self):
+        self.hosts = {}                # chaîne -> serveur
+        self.running = {}              # serveur -> {chaîne en test : CROWD, JUST_AFTER ou APART}
+        self.alone = set()             # serveurs testés une chaîne à la fois
+        self.crowd = {}                # serveur -> [tests à plusieurs, dont refusés]
+        self.rescued = {}              # serveur -> chaînes refusées à plusieurs, puis lues seules
+        self.sure = {}                 # serveur -> refus confirmés seuls
+        self.cleared = set()           # serveurs qui refusent pour une autre raison (pays, abonnement fini…)
+        self.answered = set()          # serveurs qui ont donné au moins une chaîne
+        self.after = {}                # serveur -> pas de test avant
+        self.last = {}                 # serveur -> fin du dernier test
+
+    def host(self, channel):
+        """(Pas urlsplit : une adresse mal écrite, « http://[IP]:8080/… », le fait échouer, et l'analyse avec.)"""
+        found = self.hosts.get(id(channel))
+        if found is None:
+            address = (channel.get('url') or '').partition('|')[0].partition('://')[2]
+            found = self.hosts[id(channel)] = address.partition('/')[0].rpartition('@')[2].lower()
+        return found
+
+    def pick(self, queue, now):
+        """Prochaine chaîne à tester, retirée de la file ; None s'il faut attendre."""
+        busy = set(host for host in self.alone if self.running.get(host) or now < self.after.get(host, 0))
+        for index, channel in enumerate(queue):
+            host = self.host(channel)
+            if host in busy:
+                continue
+            del queue[index]
+            others = self.running.setdefault(host, {})
+            for one in others:
+                others[one] = CROWD
+            # (le serveur compte encore quelques secondes la connexion qui vient de finir)
+            fresh = 0 <= now - self.last.get(host, -ALONE_PAUSE) < ALONE_PAUSE
+            others[id(channel)] = CROWD if others else JUST_AFTER if fresh else APART
+            return channel
+        return None
+
+    def ended(self, channel, now):
+        host = self.host(channel)
+        others = self.running.get(host) or {}
+        together = others.pop(id(channel), APART)
+        self.last[host] = now
+        if not others:
+            self.running.pop(host, None)
+        return together
+
+    def again(self, channel, result, together, now):
+        """Ce refus ne prouve rien : la chaîne est à refaire, seule."""
+        host, tries = self.host(channel), channel.get('_alone')     # None : jamais refusée à plusieurs
+        no = refused(result)
+        crowd = self.crowd.setdefault(host, [0, 0])
+        if together == CROWD:
+            crowd[0] += 1
+            crowd[1] += no
+        if not no:
+            if result.get('ok'):
+                self.answered.add(host)
+            if tries is not None and result.get('ok'):
+                self.rescued[host] = self.rescued.get(host, 0) + 1
+                if self.rescued[host] < 2 or crowd[1] < crowd[0] * OFTEN:
+                    self.alone.discard(host)
+            return False
+        if not host or host in self.cleared or together == APART and host not in self.alone:
+            return False                                   # déjà seule sur ce serveur : vrai refus
+        if together == CROWD or host not in self.alone:
+            tries = -1                                     # à plusieurs : ce n'était pas encore un essai seule
+        elif tries is None:
+            tries = 0
+        if tries < (2 if self.sure.get(host, 0) < SURE_REFUSALS else 1):
+            channel['_alone'] = tries + 1
+            self.alone.add(host)
+            self.after[host] = now + ALONE_PAUSE
+            return True
+        self.sure[host] = self.sure.get(host, 0) + 1
+        if self.rescued.get(host, 0) < 2:
+            self.alone.discard(host)
+            # Il donne certaines chaînes et en refuse beaucoup à plusieurs : peut-être une seule connexion permise et
+            # trois chaînes vraiment interdites, tombées d'abord. Toutes les autres seraient perdues : plus de preuves.
+            enough = SURE_REFUSALS * (1 + self.rescued.get(host, 0))
+            if host in self.answered and crowd[1] >= crowd[0] * OFTEN:
+                enough *= 3
+            if self.sure[host] >= enough:
+                self.cleared.add(host)
+        return False
+
+
+def refused(result):
+    """Le serveur a dit non tout de suite (et pas « cette chaîne n'existe pas »)."""
+    if result.get('ok'):
+        return False
+    error = str(result.get('error') or '').lower()
+    return error in REFUSALS or 'reset by peer' in error or 'closed connection' in error
+
+
 def probe_all(channels, timeout=8, workers=6, progress=lambda done, total: None, should_stop=lambda: False,
               should_pause=lambda: False, sleep=time.sleep, online=None, clock=time.time,
               offline_changed=lambda is_offline: None, test=None):
@@ -709,8 +827,9 @@ def probe_all(channels, timeout=8, workers=6, progress=lambda done, total: None,
     test = test or probe
     queue = [c for c in channels if 'probe' not in c]
     lock = threading.Lock()
+    turns = OneAtATime()
     done = [len(channels) - len(queue)]
-    streak = []
+    streak, since = [], [0]                   # derniers échecs d'affilée, et depuis quand
     offline = [False]
     checking = [False]
     if done[0]:
@@ -747,15 +866,24 @@ def probe_all(channels, timeout=8, workers=6, progress=lambda done, total: None,
             with lock:
                 if not queue:
                     return
-                channel = queue.pop(0)
-            begin = clock()
+                begin = clock()
+                channel = turns.pick(queue, begin)
+            if channel is None:              # il ne reste que des chaînes à tester une par une
+                sleep(1)
+                continue
             try:
                 result = test(channel, timeout)
             except Halted:
+                with lock:
+                    turns.ended(channel, clock())
                 return                       # pas de résultat : testée à la prochaine analyse
-            took = clock() - begin
+            except Exception as error:
+                result = {'ok': False, 'error': str(error)[:80]}
+            end = clock()
+            took = end - begin
             check = False
             with lock:
+                together = turns.ended(channel, end)
                 if took > timeout * 4 + 30 and channel.get('_retried', 0) < 2:
                     # La box a dormi pendant le test : son résultat ne dit rien de la chaîne.
                     channel['_retried'] = channel.get('_retried', 0) + 1
@@ -764,27 +892,38 @@ def probe_all(channels, timeout=8, workers=6, progress=lambda done, total: None,
                 if offline[0] and network_failure(result):
                     queue.insert(0, channel)  # fini pendant la coupure : à refaire au retour du réseau
                     continue
+                if turns.again(channel, result, together, end):
+                    queue.insert(0, channel)
+                    continue
                 channel.pop('_retried', None)
+                channel.pop('_alone', None)
                 channel['probe'] = result
                 done[0] += 1
                 count = done[0]
                 if online and network_failure(result):
+                    if not streak:
+                        since[0] = end
                     streak.append(channel)
                     if len(streak) >= OFFLINE_STREAK and not checking[0]:
                         checking[0] = check = True
-                else:
+                elif begin >= since[0]:       # (commencée avant ces échecs, elle ne dit pas que le réseau marche)
                     del streak[:]
             progress(count, len(channels))
             if check:
                 check_network()
 
-    threads = [threading.Thread(target=worker) for _ in range(max(1, min(workers, len(queue) or 1)))]
-    for thread in threads:
-        thread.daemon = True
-        thread.start()
-    for thread in threads:
-        thread.join()
-    return channels
+    while True:
+        threads = [threading.Thread(target=worker) for _ in range(max(1, min(workers, len(queue) or 1)))]
+        for thread in threads:
+            thread.daemon = True
+            thread.start()
+        for thread in threads:
+            thread.join()
+        if not online or len(streak) < 3 or should_stop():
+            return channels
+        check_network()                      # coupure pendant les toutes dernières : elles sont à refaire
+        if not queue:
+            return channels
 
 
 def summary(channels, kept):

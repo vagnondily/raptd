@@ -38,6 +38,9 @@ BLACK_AFTER = 20                   # s sans apparence avant de la recharger
 BLACK_IDLE = 30                    # … seulement si la télécommande a servi depuis (quelqu'un regarde)
 BLACK_RETRY = 120                  # s entre deux essais
 INSTALL_QUIET = 45                 # s sans fichier d'installation récent (Kodi a fini d'installer)
+# Elementum ne crée son dossier qu'à son démarrage : retiré pendant qu'il tournait, plus aucun torrent donné en
+# fichier .torrent (YTS…) ne partait jusqu'au prochain démarrage.
+ELEMENTUM_TEMP, ELEMENTUM_KEPT = 'elementum', ('elementum_library', 'elementum_torrents')
 BIG_JSON = 30 * 1048576            # gros fichiers (liste de chaînes) : pas relus après un plantage
 
 
@@ -51,13 +54,16 @@ def _size(path):
 
 
 def clear_temp(folder, now=None, recent=RECENT):
-    """Vide le dossier temporaire de Kodi (sauf ses journaux et les fichiers de la session en
-    cours). Renvoie les octets libérés."""
+    """Vide le dossier temporaire de Kodi (sauf ses journaux, les fichiers de la session en cours et les
+    dossiers d'Elementum). Renvoie les octets libérés."""
     now = now or time.time()
     freed = 0
     if not folder or not os.path.isdir(folder):
         return 0
     for root, dirs, files in os.walk(folder, topdown=False):
+        inside = os.path.relpath(root, folder).split(os.sep)
+        if inside[0] in ELEMENTUM_KEPT:
+            continue                           # sa bibliothèque et ses téléchargements
         for name in files:
             if root == folder and name.lower().endswith('.log'):
                 continue                       # kodi.log / kodi.old.log : le rapport s'en sert
@@ -70,7 +76,7 @@ def clear_temp(folder, now=None, recent=RECENT):
                 freed += size
             except OSError:
                 continue
-        if root != folder:
+        if root != folder and inside != [ELEMENTUM_TEMP]:
             try:
                 os.rmdir(root)                 # dossier vidé (seulement s'il est vide)
             except OSError:

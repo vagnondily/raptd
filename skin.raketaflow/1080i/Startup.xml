@@ -21,11 +21,11 @@
          (Window(Home).Property(raketa.boot.pct)), et le pourcentage à droite. -->
     <control type="image">
       <left>760</left><top>918</top><width>400</width><height>6</height>
-      <texture>pill.png</texture><colordiffuse>line</colordiffuse>
+      <texture>white.png</texture><colordiffuse>line</colordiffuse>
     </control>
     <control type="image">
       <left>760</left><top>918</top><width>10</width><height>6</height>
-      <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
       <visible>String.IsEmpty(Window(Home).Property(raketa.boot.pct)) | Integer.IsGreater(Window(Home).Property(raketa.boot.pct),0)</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
     </control>
@@ -259,7 +259,7 @@
     </control>
     <control type="image">
       <left>1150</left><top>918</top><width>10</width><height>6</height>
-      <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
+      <texture>white.png</texture><colordiffuse>accent</colordiffuse>
       <visible>Integer.IsGreater(Window(Home).Property(raketa.boot.pct),97)</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
     </control>

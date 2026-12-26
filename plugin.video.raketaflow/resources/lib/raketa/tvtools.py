@@ -212,6 +212,16 @@ def publish():
     return len(parse_blocks(filtered)[1])
 
 
+def own_without_country():
+    """Nombre de chaînes de tes listes que « Pays affichés » cache parce que leur liste ne dit pas leur pays."""
+    data = choices().load()
+    if not data['countries'] or UNKNOWN in data['countries']:
+        return 0
+    known = set(tvfav.key(n) for n in data['hidden'] + tvfav.favourites().names())
+    return sum(1 for c in channels_of(_all_text()) if c['country'] == UNKNOWN and c['key'] not in known
+               and not c['attrs'].get('raketa-checked'))
+
+
 def kodi_log(message):
     try:
         from . import kodi
@@ -240,7 +250,7 @@ def _lang():
 
 def tools_menu():
     """Bouton « Mes chaînes » de la page TV."""
-    _, xbmcgui, iptvkodi, kodi = _kodi()
+    xbmc, xbmcgui, iptvkodi, kodi = _kodi()
     T = kodi.T
     data = choices().load()
     countries = T(33193) if not data['countries'] else T(33194) % len(data['countries'])
@@ -255,6 +265,9 @@ def tools_menu():
         (T(32068), lambda: iptvkodi.iptv_scan(background=True, interactive=True)),
         (T(32069), iptvkodi.iptv_report),
     ]
+    if xbmc.getCondVisibility('PVR.HasRadioChannels'):       # Kodi range les radios d'une liste hors de la page TV
+        entries.insert(1, (xbmc.getLocalizedString(19024),
+                           lambda: xbmc.executebuiltin('ActivateWindow(RadioChannels)')))
     picked = xbmcgui.Dialog().select(T(33197), [label for label, _ in entries])
     if picked >= 0:
         entries[picked][1]()

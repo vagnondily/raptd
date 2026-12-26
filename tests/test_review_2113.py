@@ -143,6 +143,11 @@ def test_sidebar_lights_the_tv_window_that_is_open():
         assert '!Window.IsActive(%s)' % window in first
         # … et c'est l'entrée de la fenêtre ouverte qui s'allume
         assert '[Window.IsActive(%s) + String.IsEqual(ListItem.Property(section),%s)]' % (window, section) in expr
+    # Sur une box, le guide n'a pas d'entrée à lui dans le menu : « TV en direct », comme la recherche et la radio.
+    tv = re.search(r'\[\[([^\[]*\[Window.IsActive\(TVGuide\) \+ !Skin.HasSetting\(raketa_touch\)\])\] \+ '
+                   r'String.IsEqual\(ListItem.Property\(section\),livetv\)\]', expr).group(1)
+    for window in ('RadioChannels', 'RadioGuide', 'RadioSearch', 'TVSearch'):
+        assert '!Window.IsActive(%s)' % window in first and 'Window.IsActive(%s) |' % window in tv
 
 
 def test_selected_empty_guide_slot_says_there_is_no_guide():

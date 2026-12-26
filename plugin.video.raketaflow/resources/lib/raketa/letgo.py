@@ -12,11 +12,14 @@ import os
 import re
 import socket
 import stat
+import struct
 import threading
 import time
 from urllib.parse import urlsplit
 
-SYN_SENT = 2                 # connexion demandée, sans réponse (état TCP de Linux)
+PEERNAME = 28                # SO_PEERNAME (Linux) : dit aussi vers qui va une connexion encore sans réponse
+TCP_INFO, SYN_SENT = 11, 2   # (Linux) état d'une connexion : demandée, encore aucune réponse
+STUCK = 2                    # s : sans aucune réponse depuis ce temps, cet autre serveur est mort
 EVERY = 0.1                  # s
 PATIENCE = 30                # s
 CALM = 5                     # s : plus rien à couper depuis ce temps : Kodi a renoncé
@@ -50,13 +53,15 @@ def _open_copy(number):
     """Copie d'une connexion de ce programme (Kodi garde et ferme la sienne), ou None."""
     copy = None
     try:
+        # Regardé avant de copier : fermer la copie d'un fichier lèverait les verrous des bases de Kodi.
+        if not stat.S_ISSOCK(os.fstat(number).st_mode):
+            return None
         copy = os.dup(number)
-        if stat.S_ISSOCK(os.fstat(copy).st_mode):
-            blocking = os.get_blocking(copy)
-            sock = socket.socket(fileno=copy)
-            if os.get_blocking(copy) != blocking:        # (délai par défaut choisi par une autre extension)
-                os.set_blocking(copy, blocking)
-            return sock
+        blocking = os.get_blocking(copy)
+        sock = socket.socket(fileno=copy)
+        if os.get_blocking(copy) != blocking:            # (délai par défaut choisi par une autre extension)
+            os.set_blocking(copy, blocking)
+        return sock
     except OSError:
         pass
     if copy is not None:
@@ -64,37 +69,69 @@ def _open_copy(number):
     return None
 
 
-def shut(target, asking=()):
-    """Coupe les connexions de ce programme vers target (voir where). asking : connexions sans réponse vues au
-    tour d'avant (le système ne dit pas vers qui elles vont : coupées si elles attendent encore).
-    Renvoie (nombre de coupées, connexions sans réponse vues)."""
+def _peer(sock):
+    """(adresse, port) à l'autre bout, même si le serveur n'a pas encore répondu (getpeername refuse alors :
+    toute connexion lente à s'ouvrir était coupée, d'où qu'elle vienne). None : pas une connexion."""
+    if sock.type != socket.SOCK_STREAM:
+        return None
+    if sock.family == socket.AF_INET:
+        raw = sock.getsockopt(socket.SOL_SOCKET, PEERNAME, 16)
+        return socket.inet_ntop(socket.AF_INET, raw[4:8]), struct.unpack('!H', raw[2:4])[0]
+    if sock.family == socket.AF_INET6:
+        raw = sock.getsockopt(socket.SOL_SOCKET, PEERNAME, 28)
+        address = socket.inet_ntop(socket.AF_INET6, raw[8:24])
+        return address.replace('::ffff:', ''), struct.unpack('!H', raw[2:4])[0]
+    return None
+
+
+def shut(target):
+    """Coupe les connexions de ce programme vers target (voir where), celles qui attendent encore une réponse
+    comprises, et aucune autre. Renvoie le nombre de connexions coupées."""
     port, _, addresses = target.partition(' ')
     wanted = set(addresses.split())
-    done, waiting = 0, set()
+    done = 0
     for number in _numbers():
         sock = _open_copy(number)
         if sock is None:
             continue
         try:
-            if sock.family not in (socket.AF_INET, socket.AF_INET6) or sock.type != socket.SOCK_STREAM:
-                continue
-            try:
-                peer = sock.getpeername()
-                mine = str(peer[1]) == port and peer[0].replace('::ffff:', '') in wanted
-            except OSError:
-                if sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, 1)[0] != SYN_SENT:
-                    continue
-                inode = os.fstat(sock.fileno()).st_ino
-                waiting.add(inode)
-                mine = inode in asking
-            if mine:
+            peer = _peer(sock)
+            if peer and str(peer[1]) == port and peer[0] in wanted:
                 sock.shutdown(socket.SHUT_RDWR)
                 done += 1
-        except (OSError, AttributeError):        # (AttributeError : TCP_INFO absent de ce système)
+        except OSError:                          # (pas reliée, ou déjà fermée)
             pass
         finally:
             sock.close()
-    return done, waiting
+    return done
+
+
+def shut_dead(since, dead, now):
+    """Coupe aussi les connexions qu'un autre serveur laisse sans la moindre réponse depuis STUCK secondes. (Une
+    vidéo en morceaux vient parfois d'un deuxième serveur ; son lecteur le redemande six fois, 30 s à chaque fois.)
+    since : {connexion : sans réponse depuis} et dead : serveurs morts, gardés d'un appel à l'autre. Une demande
+    seulement lente n'est pas touchée. Renvoie le nombre de connexions coupées."""
+    done, seen = 0, {}
+    for number in _numbers():
+        sock = _open_copy(number)
+        if sock is None:
+            continue
+        try:
+            peer = _peer(sock)
+            if peer and sock.getsockopt(socket.IPPROTO_TCP, TCP_INFO, 1)[0] == SYN_SENT:
+                ident = os.fstat(sock.fileno()).st_ino
+                seen[ident] = since.get(ident, now)
+                if peer in dead or now - seen[ident] >= STUCK:
+                    dead.add(peer)
+                    sock.shutdown(socket.SHUT_RDWR)
+                    done += 1
+        except OSError:
+            pass
+        finally:
+            sock.close()
+    since.clear()
+    since.update(seen)
+    return done
 
 
 def cut(target, busy, first=lambda: None, nap=time.sleep, clock=time.time, calm=CALM,
@@ -103,9 +140,9 @@ def cut(target, busy, first=lambda: None, nap=time.sleep, clock=time.time, calm=
     appelée à la première coupure. S'arrête d'elle-même quand il n'y a plus rien à couper. Renvoie le nombre
     de connexions coupées."""
     begun = last = clock()
-    total, waiting = 0, set()
+    total, since, dead = 0, {}, set()
     while target and busy() and clock() - begun < patience and clock() - last < calm:
-        done, waiting = shut(target, waiting)
+        done = shut(target) + shut_dead(since, dead, clock())
         if done:
             last = clock()
             if not total:
@@ -213,22 +250,37 @@ class Guard(threading.Thread):
         self.host, self.endings, self.opened, self.closed = '', 0, 0, threading.Event()
         self.playing = False                     # une vidéo ou une chaîne joue, ou s'ouvre
         self.stoppable = True                    # chaîne que Kodi arrête sans attendre son serveur
+        self.cutting = False                     # run() coupe déjà : _watch_end n'a rien à faire
 
     def run(self):
         from . import kodi
-        gone = 0
+        deaf = threading.Thread(target=self._watch_end, name='raketa-fin')
+        deaf.daemon = True
+        deaf.start()
         while not self.closed.wait(LOOK):
             try:
                 order = kodi.HOME.getProperty(ORDER)
-                gone = gone + 1 if self.playing and not order and not self.alive() else 0
-                if gone >= DEAF:
-                    self.playing = False         # (une seule fois par vidéo)
-                    self._free()
                 if order:
                     kodi.HOME.clearProperty(ORDER)
                     self.obey(order)
             except Exception as error:
                 kodi.log('Vidéo à quitter : %s' % error)
+            self.cutting = False
+
+    def _watch_end(self):
+        """Vidéo disparue sans que sa fin soit annoncée. Dans son propre fil : quand Kodi se fige, run() reste
+        bloqué sur la première question qu'il lui pose. (Touche Stop : l'écran vidéo se ferme, l'apparence donne
+        l'ordre « back », et run() attendait de savoir si le plein écran était encore là. 40 s.)"""
+        from . import kodi
+        gone = 0
+        while not self.closed.wait(LOOK):
+            try:
+                gone = gone + 1 if self.playing and not self.cutting and not self.alive() else 0
+                if gone >= DEAF:
+                    gone, self.playing = 0, False        # (une seule fois par vidéo)
+                    self._free()
+            except Exception as error:
+                kodi.log('Vidéo finie : %s' % error)
 
     def obey(self, order):
         import xbmc
@@ -238,8 +290,10 @@ class Guard(threading.Thread):
             if not what.startswith('*'):
                 self.release(what)
                 kodi.HOME.setProperty(DONE, '1')
-                return
-            self._cut(what[2:], lambda: kodi.HOME.setProperty(DONE, '1'))
+            elif self.playing or self.alive():
+                self._cut(what[2:], lambda: kodi.HOME.setProperty(DONE, '1'))
+            else:
+                kodi.HOME.setProperty(DONE, '1')     # déjà finie : couper toucherait la vidéo suivante
             return
         if word == 'back':
             for _ in range(8):                   # l'écran d'avant n'est pas encore revenu
@@ -291,12 +345,26 @@ class Guard(threading.Thread):
         # il oublie celle qu'on choisit ensuite.
         if self.stoppable:
             kodi.stop_player()
+        self.cutting = True
         total = cut(host, waiting, calm=CHANNEL_CALM, patience=CHANNEL_PATIENCE)
         kodi.log('Chaîne quittée pendant son ouverture : %d connexion(s) coupée(s)' % total)
 
     def _cut(self, target, first=lambda: None, endings=None):
+        """Coupe jusqu'à la fin de cette vidéo, et jamais la suivante : souvent chez le même hébergeur, elle
+        échouait aussitôt, et son lien passait pour mort."""
+        self.cutting = True
         endings = self.endings if endings is None else endings
-        return cut(target, lambda: self.endings == endings and not self.closed.is_set(), first)
+        stopped = not self.alive()
+
+        def busy():
+            nonlocal stopped
+            if self.endings != endings or self.closed.is_set():
+                return False
+            if self.alive():
+                return not stopped               # arrêtée, puis de nouveau une vidéo : c'est la suivante
+            stopped = True
+            return True
+        return cut(target, busy, first)
 
     def ended(self):
         self.endings += 1

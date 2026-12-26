@@ -419,7 +419,7 @@ def test_cleaning_the_box_removes_only_forgotten_parts(box, monkeypatch):
     inside.mkdir()
     for name in ('Dune.mp4.part', 'Alien.ts.part', 'Vieux (2001) [7].mkv.part', 'Vieux (2001) [7].mkv'):
         (inside / name).write_bytes(b'x' * 100)
-    monkeypatch.setattr(perf, '_remove_old_files', lambda *a: 0)
+    monkeypatch.setattr(perf, '_remove_old_files', lambda *a, **k: 0)
     from raketa import recover
     monkeypatch.setattr(recover, 'clear_temp', lambda *a, **k: 0)
     monkeypatch.setattr(recover, 'clear_bad_json', lambda *a: (0, 0))

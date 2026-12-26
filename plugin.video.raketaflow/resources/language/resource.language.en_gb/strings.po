@@ -1949,7 +1949,7 @@ msgid "Preparing the home screen…"
 msgstr ""
 
 msgctxt "#32967"
-msgid "Which box do you use? (can be changed in Settings › Box and performance)"
+msgid "Which box do you use? (see Settings)"
 msgstr ""
 
 msgctxt "#32968"
@@ -3898,6 +3898,10 @@ msgstr ""
 
 msgctxt "#33539"
 msgid "New TV guide address saved: the guide will be ready within the hour"
+msgstr ""
+
+msgctxt "#33540"
+msgid "%d channels hidden: country unknown. Tick “No country” in My channels > Countries shown."
 msgstr ""
 
 msgctxt "#33542"

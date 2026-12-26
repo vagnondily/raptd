@@ -195,7 +195,9 @@ def play_buttons(params, saved, next_for=None):
         except Exception:          # pas de réseau : on repart du début plutôt que de ne rien proposer
             following = None
     if not following:
-        return [first]             # série finie (ou suite introuvable) : on la relance du début
+        # Rien à lancer après (série finie, épisode suivant pas encore sorti, suite introuvable) : « Recommencer »,
+        # et les colonnes s'ouvrent quand même où l'on en est.
+        return [dict(restart, at=(state['season'], state['episode']))]
     main = {'role': 'resume', 'season': following['season'], 'episode': following['episode'],
             'url': episode_url(following['season'], following['episode'])}
     return [main, restart]
@@ -226,7 +228,8 @@ def open_at(buttons, seasons=None, anime=False):
     place N-1 et l'épisode E à la place E-1. Pour les spéciaux, on laisse la saison 1."""
     first = buttons[0] if buttons else {}
     try:
-        season, episode = int(first.get('season') or 0), int(first.get('episode') or 0)
+        season, episode = first.get('at') or (first.get('season'), first.get('episode'))
+        season, episode = int(season or 0), int(episode or 0)
     except (TypeError, ValueError):
         season, episode = 0, 0
     if season < 1:

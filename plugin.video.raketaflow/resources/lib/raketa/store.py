@@ -300,14 +300,21 @@ class Cache(object):
             return False
         return True
 
-    def clear(self):
+    def clear(self, only=''):
+        """only : seulement les entrées dont le début contient ce texte."""
         if not os.path.isdir(self.folder):
             return 0
         count = 0
         for name in os.listdir(self.folder):
-            if name.endswith('.json'):
-                os.remove(os.path.join(self.folder, name))
-                count += 1
+            path = os.path.join(self.folder, name)
+            if not name.endswith('.json'):
+                continue
+            if only:
+                with open(path, 'rb') as handle:
+                    if only.encode('utf-8') not in handle.read(200):
+                        continue
+            os.remove(path)
+            count += 1
         return count
 
 

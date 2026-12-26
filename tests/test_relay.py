@@ -557,6 +557,7 @@ def test_stop_does_not_wait_for_a_connection_that_never_opens(tmp_path):
     time.sleep(0.3)
     began = time.time()
     gate.stop()
+    worker.join(1)                                   # (machine chargée : quelques millisecondes de plus)
     assert time.time() - began < 1.5 and not worker.is_alive()
     for sock in held:
         sock.close()

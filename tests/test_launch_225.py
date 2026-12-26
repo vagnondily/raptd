@@ -244,9 +244,17 @@ def test_a_silent_opening_is_stopped_once_its_connection_is_cut(home, settings, 
     assert home[letgo.ORDER] == 'drop ' + path.split('/')[4]
     assert [text for text, _ in sent] == ['PlayerControl(Stop)'] and sent[0][1] >= 1
     home[letgo.HOST] = '443 1.2.3.4'
-    _opening(monkeypatch, lambda cond, at: False)
+    _opening(monkeypatch, lambda cond, at: cond == 'Player.HasMedia' and at < 1.5)
     player._abandon_opening(path='https://cdn.test/v.mp4')
     assert home[letgo.ORDER] == 'drop * 443 1.2.3.4' and not home.get(letgo.DONE)
+
+
+def test_nothing_open_nothing_cut(home, settings, monkeypatch):
+    """Touche Stop : Kodi avait déjà fini. L'ordre donné quand même coupait la vidéo lancée ensuite."""
+    home[letgo.HOST] = '443 1.2.3.4'
+    _opening(monkeypatch, lambda cond, at: False)
+    player._abandon_opening(path='https://cdn.test/v.mp4')
+    assert not home.get(letgo.ORDER)
 
 
 def test_the_stop_is_not_repeated_every_third_of_a_second(home, settings, monkeypatch):
@@ -324,7 +332,7 @@ def test_only_the_connections_of_this_video_are_cut(silent):
     other = socket.create_connection(other_door.getsockname())
     other.settimeout(0.2)
     mine.setblocking(True)
-    assert letgo.shut(target)[0] == 1
+    assert letgo.shut(target) == 1
     assert mine.recv(10) == b'' and mine.fileno() > 0                    # coupée, mais Kodi la ferme lui-même
     with pytest.raises(socket.timeout):
         other.recv(1)                                                    # les autres continuent
@@ -346,7 +354,7 @@ def test_the_other_connections_keep_their_way_of_waiting(silent):
         socket.setdefaulttimeout(before)
 
 
-def test_a_connection_without_answer_is_cut_the_second_time():
+def test_a_connection_without_answer_is_cut_only_if_it_goes_there():
     door = socket.create_server(('127.0.0.1', 0), backlog=0)
     full = []
     try:
@@ -356,9 +364,9 @@ def test_a_connection_without_answer_is_cut_the_second_time():
             one.connect_ex(door.getsockname())
             full.append(one)
         time.sleep(0.1)
-        done, waiting = letgo.shut('1 127.0.0.1')
-        assert not done and waiting
-        assert letgo.shut('1 127.0.0.1', waiting)[0] == len(waiting)
+        port = door.getsockname()[1]
+        assert letgo.shut('1 127.0.0.1') == 0 == letgo.shut('%d 127.0.0.2' % port)   # un autre serveur, lent
+        assert letgo.shut('%d 127.0.0.1' % port) == 4                    # celles sans réponse aussi
     finally:
         for one in full + [door]:
             one.close()
@@ -372,8 +380,8 @@ def test_where_the_video_comes_from():
 
 def test_kodi_that_insists_is_cut_again_then_left_alone(monkeypatch):
     clock, told = {'now': 0.0}, []
-    answers = [(1, set()), (0, set()), (1, set())]
-    monkeypatch.setattr(letgo, 'shut', lambda target, asking: answers.pop(0) if answers else (0, set()))
+    answers = [1, 0, 1]
+    monkeypatch.setattr(letgo, 'shut', lambda target: answers.pop(0) if answers else 0)
 
     def nap(seconds):
         clock['now'] += seconds

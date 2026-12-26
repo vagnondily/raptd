@@ -10,6 +10,7 @@ il l'ouvre du premier coup (avant : trois demandes de plus à l'hébergeur), et 
 La première moitié (look, mime_of) n'a pas besoin de Kodi.
 """
 import http.client
+import json
 import socket
 import ssl
 import threading
@@ -23,6 +24,7 @@ FIRST = 15                   # s : première réponse (un hébergeur surchargé 
 CONNECT = 5                  # s : une de ses adresses reste muette : la suivante est essayée
 LIMIT = 20                   # s : tout compris ; ensuite, la source suivante
 SAMPLE = 2048                # octets lus : de quoi reconnaître le type du fichier
+SILENT_FAMILY = 'raketa.silent_family'     # adresses (IPv6…) sans réponse : gardé d'un clic à l'autre
 
 HLS, DASH = 'application/vnd.apple.mpegurl', 'application/dash+xml'
 PAGE = 'text/html'           # une page (« fichier supprimé »), pas une vidéo
@@ -66,21 +68,50 @@ def mime_of(said, head, url=''):
 
 
 def _plug(parts, check):
-    """Connexion à l'hébergeur : ses adresses l'une après l'autre (IPv6 annoncé sans route…)."""
+    """Connexion à l'hébergeur : ses adresses l'une après l'autre. Une famille muette (IPv6 annoncé sans
+    route) passe en dernier, ici et pour les liens suivants : elle coûtait 5 s à chaque source."""
     secure = parts.scheme == 'https'
-    trouble = OSError('aucune adresse')
+    trouble, silent = OSError('aucune adresse'), set()
     found = relay._addresses(parts.hostname, parts.port or (443 if secure else 80))
-    for index, (family, kind, proto, _, address) in enumerate(found):
-        sock = socket.socket(family, kind, proto)
+    while found:
+        family, kind, proto, _, address = found.pop(0)
+        sock = None
         try:
-            sock.settimeout(CONNECT if index + 1 < len(found) else FIRST)
+            sock = socket.socket(family, kind, proto)
+            sock.settimeout(CONNECT if found else FIRST)
             sock.connect(address)
+        except OSError as error:
+            trouble = error
+            if sock:
+                sock.close()
+            if isinstance(error, socket.timeout):
+                silent.add(family)
+                found.sort(key=lambda one: one[0] in silent)
+            continue
+        for other in silent - {family}:
+            relay._SILENT[other] = time.time() + relay.KEEP
+        try:
             sock.settimeout(FIRST)
             return relay._tls(check).wrap_socket(sock, server_hostname=parts.hostname) if secure else sock
         except OSError as error:
             trouble = error
             sock.close()
     raise trouble
+
+
+def _recall_silent():
+    """Chaque clic est un programme neuf : ce que le lien d'avant a appris sur les adresses est repris."""
+    from . import kodi
+    try:
+        relay._SILENT.update(json.loads(kodi.HOME.getProperty(SILENT_FAMILY) or '[]'))
+    except (ValueError, TypeError):
+        pass
+
+
+def _keep_silent():
+    from . import kodi
+    if relay._SILENT:
+        kodi.HOME.setProperty(SILENT_FAMILY, json.dumps([[int(k), v] for k, v in list(relay._SILENT.items())]))
 
 
 def look(url, agent=''):
@@ -164,7 +195,9 @@ def checked(url, cancelled, on_wait=None):
         agent = xbmc.getUserAgent()
     except Exception:
         agent = ''
+    _recall_silent()
     done, found = aside(lambda: look(url, agent), LIMIT, cancelled, on_wait=on_wait)
+    _keep_silent()
     if not done:
         return SILENT, url, ''
     return found or (UNSURE, url, '')

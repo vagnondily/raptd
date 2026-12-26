@@ -11,7 +11,7 @@ import threading
 import time
 
 try:
-    from urllib.parse import parse_qsl, urlsplit
+    from urllib.parse import parse_qsl, urlencode, urlsplit
 except ImportError:  # pragma: no cover
     from urlparse import parse_qsl, urlsplit
 
@@ -789,11 +789,17 @@ def _same_address(path, playing):
     return bool(path) and (path.partition('|')[0] == playing.partition('|')[0])
 
 
+def _silent(path):
+    """La vidéo donnée à Kodi (path) s'ouvre encore, et son serveur n'a rien envoyé."""
+    return bool(path) and xbmc.getCondVisibility('Player.HasMedia') and not xbmc.getCondVisibility(SPEAKING)
+
+
 def _drop_silent_opening(path):
     """Retour, mais le serveur n'a encore rien envoyé : arrêter Kodi maintenant le figerait jusqu'à 20 s
     (il attend la réponse pour s'arrêter). L'écran est rendu tout de suite ; la vidéo est arrêtée dès que
     le service a coupé sa connexion (letgo.py), ou dès qu'elle s'ouvre, avant l'image. Un autre titre
     lancé entre-temps attend cette fin (_old_opening_gone)."""
+    letgo.drop(path)
     monitor = kodi.monitor()
     kodi.HOME.setProperty(ABANDONED, path)
     end, asked = time.time() + 60, False
@@ -831,9 +837,7 @@ def _old_opening_gone(cancelled, on_wait=None, limit=45):
 def _abandon_opening(seconds=10, path=''):
     """Retour pendant l'ouverture : la vidéo ne doit pas démarrer quand même quelques secondes après.
     path : adresse directe donnée à Kodi (vide : une extension la cherche encore)."""
-    if path:
-        letgo.drop(path)                         # la connexion est coupée : l'arrêt est immédiat
-    if path and xbmc.getCondVisibility('Player.HasMedia') and not xbmc.getCondVisibility(SPEAKING):
+    if _silent(path):
         _drop_silent_opening(path)
         return
     monitor = kodi.monitor()
@@ -845,8 +849,11 @@ def _abandon_opening(seconds=10, path=''):
     while time.time() < end and not monitor.abortRequested() and _still_mine():
         if xbmc.getCondVisibility('Player.HasMedia'):
             calm = 0
+            if asked is None and _silent(path):               # (elle vient seulement de s'ouvrir)
+                _drop_silent_opening(path)
+                return
             if asked is None or time.time() - asked > 3:      # Kodi peut mettre ce temps à s'arrêter
-                kodi.stop_player()
+                letgo.stop()                                  # (le serveur peut s'être tu entre-temps)
                 asked = time.time()
         elif xbmc.getCondVisibility(kodi.KODI_WAITING):
             calm = 0
@@ -855,6 +862,14 @@ def _abandon_opening(seconds=10, path=''):
             if calm > 2:
                 return
         monitor.waitForAbort(0.3)
+
+
+def _noted_as(work_info):
+    """Nom sous lequel Kodi note cette vidéo dans sa base. Pas l'adresse d'une carte : Kodi y mettrait ses
+    propres marques et sa propre question « Reprendre ? »."""
+    return 'plugin://plugin.video.raketaflow/?' + urlencode([
+        ('a', 'played'), ('k', work_info.get('kind') or ''), ('id', work_info.get('tmdb') or ''),
+        ('t', work_info.get('title') or ''), ('s', work_info.get('season') or 0), ('e', work_info.get('episode') or 0)])
 
 
 def _listitem(work_info, path, start=0, resolved=False):
@@ -868,6 +883,11 @@ def _listitem(work_info, path, start=0, resolved=False):
         item.setProperty('StartPercent', '0')
     elif not resolved:
         item.setProperty('StartOffset', str(offset))
+    if not resolved and path.startswith('http'):
+        # Lancée par nous (page d'un titre, épisode suivant) : Kodi la noterait sous l'adresse de l'hébergeur,
+        # et pour cela lui redemande deux fois la date du fichier à la fin, tout l'écran figé (40 s s'il ne
+        # répond plus). Notée comme venant de l'extension, il ne demande rien (SaveFileStateJob, Kodi 21).
+        item.setProperty('original_listitem_url', _noted_as(work_info))
     art = catalog.clean_art(work_info.get('art'))
     if art:
         item.setArt(art)
@@ -1604,7 +1624,12 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
     kodi.HOME.clearProperty('raketa.slow_told')
     key = work_info['key']
 
-    if not kodi.has_addon(vstream.ADDON_ID):
+    from . import downloads
+    local = None if manual else downloads.local_file(key)
+    if local and local in bad_sources(key):
+        local = None                           # signalé « Mauvaise source » : la recherche en ligne
+    # (pendant une mise à jour de vStream, Kodi ne le voit plus : un titre téléchargé n'en a pas besoin)
+    if not local and not kodi.has_addon(vstream.ADDON_ID):
         _fail(handle, T(32307))
         return
     if not manual and not _while_searching(handle, work_info):
@@ -1616,29 +1641,28 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
         _fail(handle, None)
         return
 
-    if not manual:
-        from . import downloads
-        local = downloads.local_file(key)
-        if local and local in bad_sources(key):
-            local = None                       # signalé « Mauvaise source » : la recherche en ligne
-        if local:
-            # Titre téléchargé : lecture depuis le fichier (box ou clé USB), même sans internet.
-            set_loading(work_info, T(33067))
-            cand = {'path': local, 'host': T(33068), 'offline': True}
-            outcome = {}
-            if play_candidates(handle, [cand], work_info, resume_at, stop_first=handle is None or handle < 0,
-                               report=outcome):
-                return
-            if outcome.get('cancelled'):
-                # Retour pendant l'ouverture du fichier : pas de recherche en ligne derrière.
-                if handle is not None and handle >= 0:
-                    _hide_kodi_failure()
-                clear_loading()
-                return
-            kodi.log('%s : fichier téléchargé illisible, recherche en ligne' % work.title)
+    if local:
+        # Titre téléchargé : lecture depuis le fichier (box ou clé USB), même sans internet.
+        set_loading(work_info, T(33067))
+        cand = {'path': local, 'host': T(33068), 'offline': True}
+        outcome = {}
+        if play_candidates(handle, [cand], work_info, resume_at, stop_first=handle is None or handle < 0,
+                           report=outcome):
+            return
+        if outcome.get('cancelled'):
+            # Retour pendant l'ouverture du fichier : pas de recherche en ligne derrière.
             if handle is not None and handle >= 0:
                 _hide_kodi_failure()
-                handle = -1
+            clear_loading()
+            return
+        kodi.log('%s : fichier téléchargé illisible, recherche en ligne' % work.title)
+        if handle is not None and handle >= 0:
+            _hide_kodi_failure()
+            handle = -1
+        if not kodi.has_addon(vstream.ADDON_ID):
+            clear_loading()
+            _fail(handle, T(32307))
+            return
 
     saved = resume_store().get(key) or {}
     remembered = saved.get('last_source')
@@ -2291,6 +2315,7 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
         if (index and not _next_torrent_pause()) or not _still_mine():
             _told(state)
             break                                  # Retour, ou autre titre lancé : pas de torrent suivant
+        entry = torrents.lasting(entry, now=True)
         play, label = entry['play'], entry.get('label') or ''
         if not index and (handle is None or handle < 0):
             _stop_current(settle=True)            # (rien ne joue : sans effet)
@@ -2340,7 +2365,7 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
                 kodi.notify(T(33318), ms=6000)
                 continue
             remember_torrent(work_info, entry)
-            sync.note_torrent(work_info.get('key'), entry)     # les autres box reliées aussi
+            sync.note_torrent(work_info.get('key'), torrents.lasting(entry))     # les autres box reliées aussi
             if resume_at and _ends_before(resume_at, back_pressed):
                 kodi.notify(T(33478) % fmt_time(resume_at), ms=8000)      # (elle joue depuis le début)
             elif resume_at:
@@ -2376,6 +2401,7 @@ def remember_torrent(work_info, entry):
     key = work_info.get('key')
     if not key or work_info.get('downgraded_from') or not (entry or {}).get('play'):
         return
+    entry = torrents.lasting(entry)
     keep = dict((k, entry[k]) for k in TORRENT_KEEP if entry.get(k) not in (None, ''))
     _note(key, last_torrent=keep, last_source='', last_source_info={}, **_entry_fields(work_info))
     note_pref(work_info, keep, torrent=True)
@@ -2501,6 +2527,7 @@ def info_from_tag(media_type, show, title, season, episode, year, tmdb, find_sho
 
 
 STOPPED_BY_HAND = 12          # fenêtre d'Elementum fermée moins de 12 s après une touche : Retour
+CLOSED_BY_KEY, CLOSED_CALM = 3, 1.5   # s : fermée aussitôt après une touche (Elementum met 1 à 2 s), puis plus rien
 
 
 def _wait_for_torrent(watcher, timeout=TORRENT_TIMEOUT, outcome=None):
@@ -2508,7 +2535,8 @@ def _wait_for_torrent(watcher, timeout=TORRENT_TIMEOUT, outcome=None):
     outcome['stopped'] : sa mise en mémoire a été arrêtée avec Retour (rien n'a échoué)."""
     outcome = {} if outcome is None else outcome
     begin = time.time()
-    idle_since = None
+    idle_since = calm_since = None
+    shown = by_key = False                       # fenêtre de mise en mémoire d'Elementum : là, fermée d'une touche
     monitor = kodi.monitor()
     while time.time() - begin < timeout:
         loading_beat()
@@ -2529,6 +2557,16 @@ def _wait_for_torrent(watcher, timeout=TORRENT_TIMEOUT, outcome=None):
                                       ' | Window.IsVisible(progressdialog) | Window.IsVisible(selectdialog)'
                                       ' | Window.IsVisible(yesnodialog) | Window.IsVisible(okdialog)'
                                       ' | Player.HasMedia | Player.Caching')
+        # Retour va à la fenêtre d'Elementum, pas à la nôtre. Fermée juste après une touche, sans que rien ne
+        # s'ouvre ensuite : c'est lui. (L'écran « Mise en mémoire… » restait encore 8 à 16 s.)
+        there = xbmc.getCondVisibility('Window.IsVisible(progressdialog)')
+        if there or shown:
+            by_key = not there and xbmc.getGlobalIdleTime() <= CLOSED_BY_KEY
+        shown = there
+        calm_since = None if busy or not by_key else calm_since or time.time()
+        if calm_since and time.time() - calm_since > CLOSED_CALM:
+            outcome['stopped'] = True
+            return False
         if not busy and time.time() - begin > 8:
             if idle_since is None and xbmc.getGlobalIdleTime() < STOPPED_BY_HAND:
                 outcome['stopped'] = True          # la fenêtre d'Elementum vient d'être fermée à la main
@@ -3695,7 +3733,8 @@ def reconnect(info, position, outcome=None):
         kodi.log('Reprise après coupure du réseau (torrent) : %s à %ds' % (info.get('title', ''), position))
         rest = (source_cache().get(torrent_cache_key(key), SOURCES_MAX_AGE) or {}).get('ranked') if key else []
         rest = [e for e in without_bad(rest or [], key) if source_id(e) != source_id(info['torrent'])]
-        entries = [info['torrent']] + rest[:TORRENT_TRIES - 1]
+        # (Elementum efface en ce moment le fichier du torrent qui jouait)
+        entries = [torrents.lasting(info['torrent'])] + rest[:TORRENT_TRIES - 1]
         if avoid and len(entries) > 1:
             entries = entries[1:] + entries[:1]
         set_loading(work_info, T(32300) % fmt_time(position))

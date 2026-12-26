@@ -8,6 +8,7 @@ archives, autre épisode, autre année) et lance le meilleur par « /play?uri=�
 Sans dépendance à Kodi (testable seul)."""
 import datetime
 import json
+import os
 import re
 import threading
 
@@ -133,6 +134,22 @@ def play_url(cand, work_info):
                      'season': str(season), 'episode': str(episode)}
     query.update(uri=cand['uri'], doresume='never', skip_file_dialog='true')
     return 'plugin://%s/play?%s' % (ELEMENTUM_ID, urlencode(sorted(query.items())))
+
+
+def lasting(entry, now=False):
+    """Le même torrent, avec une adresse qui marchera encore plus tard. Un site qui donne un fichier .torrent est
+    noté par Elementum avec le chemin de ce fichier, qu'il efface à la fin de la lecture (et à chaque
+    démarrage) : relancer le titre échouait toujours, et les autres box ne recevaient rien. L'aimant fait de
+    son empreinte marche partout. now : lu tout de suite, le fichier (plus rapide) sert s'il est encore là."""
+    play = entry.get('play') or ''
+    parts = urlsplit(play)
+    query = dict(parse_qsl(parts.query))
+    uri, code = query.get('uri') or '', str(entry.get('hash') or '')
+    if not uri or uri.startswith(('magnet:', 'http://', 'https://')) or re.match(r'[0-9a-fA-F]{40}$', uri) \
+            or not re.match(r'[0-9a-fA-F]{40}$', code) or now and os.path.isfile(uri):
+        return entry
+    query['uri'] = 'magnet:?' + 'xt=urn:btih:' + code + '&' + urlencode([('dn', entry.get('name') or code)])
+    return dict(entry, uri=query['uri'], play=play.partition('?')[0] + '?' + urlencode(sorted(query.items())))
 
 
 # --- Résultats ------------------------------------------------------------------------------

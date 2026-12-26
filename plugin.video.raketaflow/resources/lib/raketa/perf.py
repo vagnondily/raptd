@@ -491,7 +491,9 @@ def show_log():
 
 # --- Stockage ----------------------------------------------------------------------------------
 
-def _remove_old_files(folder, max_age, suffixes=None):
+def _remove_old_files(folder, max_age, suffixes=None, only=b'', keep=()):
+    """only : seulement les fichiers dont le début contient ce texte. keep : noms jamais retirés.
+    Renvoie les octets libérés."""
     freed = 0
     now = time.time()
     if not os.path.isdir(folder):
@@ -501,10 +503,14 @@ def _remove_old_files(folder, max_age, suffixes=None):
         try:
             if not os.path.isfile(path):
                 continue
-            if suffixes and not name.lower().endswith(suffixes):
+            if name in keep or suffixes and not name.lower().endswith(suffixes):
                 continue
             if now - os.path.getmtime(path) < max_age:
                 continue
+            if only:
+                with open(path, 'rb') as handle:
+                    if only not in handle.read(200):
+                        continue
             size = os.path.getsize(path)
             os.remove(path)
             freed += size
@@ -523,8 +529,13 @@ def clean_storage():
     cache = os.path.dirname(kodi.profile_path('cache', 'x'))
     freed += _remove_old_files(cache, listing.STALE_MAX, ('.json',))
     # Fiches TMDB, distributions, filmographies : relues à la demande, elles s'accumulaient sans fin.
-    for folder, days in (('meta', 30), ('suggest', 7), ('ids', 90)):
-        freed += _remove_old_files(os.path.dirname(kodi.profile_path(folder, 'x')), days * 24 * 3600, ('.json',))
+    for folder, days in (('meta', 30), ('suggest', 7), ('ids', 90), ('sources', 120)):
+        freed += _remove_old_files(os.path.dirname(kodi.profile_path(folder, 'x')), days * 24 * 3600, ('.json',),
+                                   keep=('hosts.json',))
+    # Liens trouvés pour chaque titre ouvert : utiles 3 h. (« Mauvaise source » et le genre de lien de chaque
+    # série sont dans le même dossier : gardés.)
+    freed += _remove_old_files(os.path.dirname(kodi.profile_path('sources', 'x')), 2 * 24 * 3600, ('.json',),
+                               only=b'"ranked"')
     freed += recover.clear_temp(xbmcvfs.translatePath('special://temp/'), recent=600)
     freed += recover.clear_bad_json(cache)[1]          # listes abîmées (illisibles)
     kodi.set_setting('last_clean', str(int(time.time())))

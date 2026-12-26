@@ -1347,7 +1347,8 @@ def _run(argv, handle, params):
         from . import marks
         marks.publish_revision()                     # ni de cloche sur ses autres affiches
     elif action == 'clear_cache':
-        count = listing.cache().clear() + player.source_cache().clear()
+        # (les liens trouvés seulement : « Mauvaise source » et le genre de lien de chaque série restent)
+        count = listing.cache().clear() + player.source_cache().clear(only='"ranked"')
         kodi.notify(T(32367) % count)
     elif action == 'iptv_scan':
         from . import iptvkodi

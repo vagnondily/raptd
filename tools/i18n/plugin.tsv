@@ -315,7 +315,7 @@
 32743	By country	Par pays
 32744	By playlist	Par liste
 32745	Countries shown first (codes, e.g. mg, fr, re)	Pays en premier (codes, ex. mg, fr, re)
-32746	Find subtitles (%s)	Trouver des sous-titres (%s)
+32746	Find subtitles (%s)	Trouver un sous-titre (%s)
 32747	Pick from the results…	Choisir parmi les résultats…
 32748	Off: no subtitles shown	Désactivés : aucun sous-titre affiché
 32749	Shown: %s	Affichés : %s
@@ -323,7 +323,7 @@
 32751	All public sources	Toutes les sources publiques
 32752	All sources (private ones with my accounts)	Toutes les sources (privées avec mes comptes)
 32753	Do not change	Ne pas modifier
-32754	Full list, provider by provider	Liste complète, fournisseur par fournisseur
+32754	Full list, provider by provider	Liste complète, par fournisseur
 32760	Interface language	Langue de l’interface
 32761	Integrated add-ons (suggestions and installed)	Extensions intégrées (suggestions et installées)
 32762	Go back to Kodi’s original look	Revenir à l’apparence d’origine de Kodi
@@ -346,7 +346,7 @@
 32810	Audio delay (offset)	Décalage audio
 32811	Subtitle delay (offset)	Décalage des sous-titres
 32812	Search subtitles online	Chercher des sous-titres en ligne
-32813	Subtitle look (size, colour)	Apparence des sous-titres (taille, couleur)
+32813	Subtitle look (size, colour)	Apparence des sous-titres
 32814	More audio settings	Plus de réglages audio
 32815	Picture (zoom, brightness…)	Image (zoom, luminosité…)
 32816	Technical info	Infos techniques
@@ -485,7 +485,7 @@
 32964	Adapt the quality to the connection (lower it if the video keeps loading)	Adapter la qualité à la connexion (la baisser si la vidéo recharge souvent)
 32965	Raketa Flow log	Journal de Raketa Flow
 32966	Preparing the home screen…	Préparation de l'accueil…
-32967	Which box do you use? (can be changed in Settings › Box and performance)	Quelle box utilises-tu ? (modifiable dans Réglages › Box et performances)
+32967	Which box do you use? (see Settings)	Ta box ? (modifiable dans Réglages)
 32968	Small box (Mi Box, Fire TV Stick…): saving mode, no trailer during the search	Petite box (Mi Box, Fire TV Stick…) : mode économe, sans bande-annonce pendant la recherche
 32969	Powerful box (Mi Box S, Shield, Fire TV 4K Max…): comfort mode, HD images, trailer during the search, Elementum always ready	Box puissante (Mi Box S, Shield, Fire TV 4K Max…) : mode confort, images HD, bande-annonce pendant la recherche, Elementum toujours prêt
 32970	Looking for new titles: row %d/%d	Recherche des nouveautés : rangée %d/%d
@@ -973,5 +973,6 @@
 33537	No space left on this box: your searches and resume points are no longer saved	Plus de place sur la box : tes recherches et tes reprises ne sont plus gardées
 33538	Your channel lists have changed since the last scan.[CR]Run a full channel scan now?	Tes listes de chaînes ont changé depuis la dernière analyse.[CR]Lancer une analyse complète maintenant ?
 33539	New TV guide address saved: the guide will be ready within the hour	Nouvelle adresse du guide TV enregistrée : le guide sera prêt dans l’heure
+33540	%d channels hidden: country unknown. Tick “No country” in My channels > Countries shown.	%d chaînes cachées : pays inconnu. Coche « Sans pays » dans Mes chaînes > Pays affichés.
 33542	its sound is in a separate file and cannot be saved	son dans un fichier à part, impossible à enregistrer
 33543	the link no longer gives the video	le lien ne donne plus la vidéo

@@ -74,11 +74,11 @@
     <!-- Épisode suivant : en haut à droite, sous l'heure, bien visible et loin des autres
          commandes. Le service vérifie dès le début de la vidéo s'il y a une suite (raketa.next.url) :
          sinon, pas de bouton. Grisé (et sauté par la télécommande) si la suite n'a aucun lien.
-         Lecture hors Raketa Flow : la liste de lecture de Kodi (Player.HasNext).
+         Lecture hors Raketa Flow : la liste de lecture de Kodi, s'il y reste une vidéo.
          ▲ depuis la barre de lecture (ou depuis « Passer l'intro »). -->
     <control type="group">
       <left>1400</left><top>124</top>
-      <visible>Player.HasMedia + !VideoPlayer.Content(livetv) + [!String.IsEmpty(Window(Home).Property(raketa.next.url)) | [Player.HasNext + String.IsEmpty(Window(Home).Property(raketa.playing))]]</visible>
+      <visible>Player.HasMedia + !VideoPlayer.Content(livetv) + [!String.IsEmpty(Window(Home).Property(raketa.next.url)) | [Integer.IsGreater(Playlist.Position(video),0) + Integer.IsLess(Playlist.Position(video),Playlist.Length(video)) + String.IsEmpty(Window(Home).Property(raketa.playing)) + String.IsEmpty(Window(Home).Property(raketa.dl.resolving))]]</visible>
       <animation effect="slide" start="0,-40" end="0,0" time="250" tween="cubic" easing="out">WindowOpen</animation>
       <control type="button" id="120">
         <left>0</left><top>0</top><width>400</width><height>72</height>
@@ -87,7 +87,7 @@
         <textcolor>text</textcolor><focusedcolor>focustext</focusedcolor><disabledcolor>mute</disabledcolor>
         <texturenofocus border="16" colordiffuse="E6111523">rounded.png</texturenofocus>
         <texturefocus border="16" colordiffuse="focus">rounded.png</texturefocus>
-        <visible>Player.HasMedia + !VideoPlayer.Content(livetv) + [!String.IsEmpty(Window(Home).Property(raketa.next.url)) | [Player.HasNext + String.IsEmpty(Window(Home).Property(raketa.playing))]]</visible>
+        <visible>Player.HasMedia + !VideoPlayer.Content(livetv) + [!String.IsEmpty(Window(Home).Property(raketa.next.url)) | [Integer.IsGreater(Playlist.Position(video),0) + Integer.IsLess(Playlist.Position(video),Playlist.Length(video)) + String.IsEmpty(Window(Home).Property(raketa.playing)) + String.IsEmpty(Window(Home).Property(raketa.dl.resolving))]]</visible>
         <enable>!String.IsEqual(Window(Home).Property(raketa.next.state),none)</enable>
         <onclick condition="!String.IsEmpty(Window(Home).Property(raketa.next.url))">Dialog.Close(videoosd)</onclick>
         <onclick condition="!String.IsEmpty(Window(Home).Property(raketa.next.url))">RunPlugin(plugin://plugin.video.raketaflow/?a=next)</onclick>
@@ -330,7 +330,7 @@
         </control>
         <control type="image">
           <left>55</left><top>66</top><width>40</width><height>5</height>
-          <texture colordiffuse="FFE50914">pill.png</texture>
+          <texture colordiffuse="FFE50914">white.png</texture>
           <visible>String.IsEqual(ListItem.Property(key),subs) + VideoPlayer.SubtitlesEnabled + VideoPlayer.HasSubtitles</visible>
         </control>
         <control type="label">
@@ -362,7 +362,7 @@
         </control>
         <control type="image">
           <left>55</left><top>66</top><width>40</width><height>5</height>
-          <texture colordiffuse="FFE50914">pill.png</texture>
+          <texture colordiffuse="FFE50914">white.png</texture>
           <visible>String.IsEqual(ListItem.Property(key),subs) + VideoPlayer.SubtitlesEnabled + VideoPlayer.HasSubtitles</visible>
         </control>
         <control type="label">

@@ -46,7 +46,7 @@
         </control>
         <control type="image">
           <left>140</left><top>274</top><width>80</width><height>6</height>
-          <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
+          <texture>white.png</texture><colordiffuse>accent</colordiffuse>
           <visible>$EXP[SidebarCurrent]</visible>
         </control>
         <control type="image">
@@ -83,7 +83,7 @@
         </control>
         <control type="image">
           <left>140</left><top>274</top><width>80</width><height>6</height>
-          <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
+          <texture>white.png</texture><colordiffuse>accent</colordiffuse>
           <visible>$EXP[SidebarCurrent]</visible>
         </control>
         <control type="image">
@@ -194,7 +194,7 @@
         </control>
         <control type="image">
           <left>88</left><top>114</top><width>80</width><height>6</height>
-          <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
+          <texture>white.png</texture><colordiffuse>accent</colordiffuse>
           <visible>$EXP[SidebarCurrent]</visible>
         </control>
         <control type="image">
@@ -231,7 +231,7 @@
         </control>
         <control type="image">
           <left>88</left><top>114</top><width>80</width><height>6</height>
-          <texture>pill.png</texture><colordiffuse>accent</colordiffuse>
+          <texture>white.png</texture><colordiffuse>accent</colordiffuse>
           <visible>$EXP[SidebarCurrent]</visible>
         </control>
         <control type="image">

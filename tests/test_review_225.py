@@ -141,7 +141,7 @@ def _watched(monkeypatch, looks, order=''):
     guard.obey = lambda order: freed.append(order)
     turns = iter([False] * len(looks) + [True])
     monkeypatch.setattr(guard.closed, 'wait', lambda seconds: next(turns))
-    guard.run()
+    guard._watch_end()
     return guard, freed
 
 

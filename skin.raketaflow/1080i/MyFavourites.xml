@@ -38,10 +38,14 @@
               <texture border="16">rounded.png</texture><colordiffuse>focus</colordiffuse><visible>Control.HasFocus(50)</visible></control>
             <control type="image"><left>12</left><top>10</top><width>60</width><height>60</height>
               <aspectratio>keep</aspectratio><texture background="true">$INFO[ListItem.Icon]</texture></control>
+            <control type="group"><visible>!Control.HasFocus(50)</visible><control type="label"><left>88</left><top>2</top><width>1070</width><height>76</height><aligny>center</aligny>
+              <font>font13_semi</font><label>$INFO[ListItem.Label]</label><textcolor>text</textcolor></control>
             <control type="label"><left>88</left><top>2</top><width>1070</width><height>76</height><aligny>center</aligny>
+              <align>right</align><font>font12</font><label>$INFO[ListItem.Label2]</label><textcolor>dim</textcolor></control></control>
+            <control type="group"><visible>Control.HasFocus(50)</visible><control type="label"><left>88</left><top>2</top><width>1070</width><height>76</height><aligny>center</aligny>
               <font>font13_semi</font><label>$INFO[ListItem.Label]</label><textcolor>focustext</textcolor><scroll>true</scroll></control>
             <control type="label"><left>88</left><top>2</top><width>1070</width><height>76</height><aligny>center</aligny>
-              <align>right</align><font>font12</font><label>$INFO[ListItem.Label2]</label><textcolor>FF3A4152</textcolor></control>
+              <align>right</align><font>font12</font><label>$INFO[ListItem.Label2]</label><textcolor>FF3A4152</textcolor></control></control>
         </focusedlayout>
       </control>
     <include>RaketaTrailerLayer</include>

@@ -3,6 +3,7 @@
 import os
 import time
 import sys
+import types
 
 sys.path.insert(0, os.path.dirname(__file__))
 from test_player_features import _fake_kodi_modules  # noqa: E402
@@ -326,7 +327,10 @@ def test_playback_found_after_a_service_restart_counts_as_busy(monkeypatch):
         def getPlayingFile(self):
             return 'http://x/film.mkv'
     svc.player = _Player()
+    svc.guard = types.SimpleNamespace(host='', playing=False)
+    monkeypatch.setattr(service, '_spawn', lambda work: None)
     monkeypatch.setattr(service.xbmc, 'getCondVisibility', lambda cond: False, raising=False)
     monkeypatch.setattr(kodi.HOME, 'getProperty', lambda key: '', raising=False)
     svc._adopt_playback()
+    assert svc.guard.playing                       # Retour et Stop restent immédiats
     assert svc.media_since > 0                     # le guet de Kodi figé ne ferme pas Kodi en pleine vidéo

@@ -15,11 +15,11 @@
     </control>
     <control type="label">
       <left>340</left><top>820</top><width>1500</width><height>60</height>
-      <font>font20_title</font><textcolor>text</textcolor><label>$INFO[Player.Title]</label>
+      <font>font20_title</font><textcolor>text</textcolor><label>$VAR[NowPlayingTitle]</label>
     </control>
     <control type="label">
       <left>340</left><top>880</top><width>1500</width><height>40</height>
-      <font>font13</font><textcolor>dim</textcolor><label>$INFO[MusicPlayer.Artist]$INFO[MusicPlayer.Album,  ·  ]</label>
+      <font>font13</font><textcolor>dim</textcolor><label>$VAR[NowPlayingDetail]</label>
     </control>
     <control type="progress">
       <left>340</left><top>950</top><width>1300</width><height>10</height>
