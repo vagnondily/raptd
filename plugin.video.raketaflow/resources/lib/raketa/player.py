@@ -1150,6 +1150,8 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             info = dict((k, winner[k]) for k in ('host', 'lang', 'height', 'site', 'hdr', 'audio') if winner.get(k))
             if winner.get('cam'):
                 info['cam'] = 1        # version filmée en salle : une box qui les bloque ne la prendra pas
+            if winner.get('unsure'):
+                info['unsure'] = 1     # le site n'a écrit que le début du titre (voir _sure_enough)
             # (le dernier qui a joué l'emporte : un torrent retenu avant n'est plus le premier essayé)
             try:
                 resume_store().update(work_info['key'], last_source=winner['path'], last_source_info=info,
@@ -1157,7 +1159,8 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             except (IOError, OSError) as error:    # box pleine : la vidéo joue, la reprise se fait quand même
                 from . import listing
                 listing.box_full(error)
-            sync.note_link(work_info['key'], winner['path'], info)    # les autres box reliées aussi
+            if not winner.get('unsure'):
+                sync.note_link(work_info['key'], winner['path'], info)    # les autres box reliées aussi
             note_pref(work_info, winner)                                # épisode suivant : même genre de lien
         try:
             if resume_at:
@@ -1294,15 +1297,22 @@ def _saved_resume(key):
         return 0
 
 
+def _episode_place(work_info):
+    """« Saison 1 · Épisode 5 », « Épisodes spéciaux · Épisode 5 » (saison 0), '' pour un film."""
+    season = work_info.get('season')
+    if work_info.get('kind') != 'episode' or season in (None, ''):
+        return ''
+    episode = int(work_info.get('episode') or 0)
+    return T(32775) % (int(season), episode) if int(season) else T(33514).replace('%d', str(episode))
+
+
 def _ask_resume(position, total, work_info):
     """Fenêtre « Reprendre à 1:13 / Reprendre depuis le début » (image, titre, barre de progression)."""
     from .windows import ResumeDialog
     release_click()
     title = work_info.get('show') or work_info.get('title') or ''
-    sub = ''
-    if work_info.get('kind') == 'episode' and work_info.get('season'):
-        sub = T(32775) % (int(work_info['season']), int(work_info.get('episode') or 0))
-    elif work_info.get('year'):
+    sub = _episode_place(work_info)
+    if not sub and work_info.get('year'):
         sub = str(work_info['year'])
     left = ''
     if total and float(total) > position:
@@ -1323,10 +1333,20 @@ def _num(value):
     return '' if value is None else value
 
 
+def _tmdb_facts(work):
+    """Autres titres et saga d'une œuvre, quand un résultat de recherche laisse un doute."""
+    from . import direct
+    conf = direct.kodi_config()
+    if conf:
+        conf.hurry(crawler.FACTS_WAIT)
+    return crawler.tmdb_facts(work, conf)
+
+
 def work_from_params(params):
     kind = 'episode' if params.get('k') == 'episode' else 'movie'
     work = crawler.Work(kind, params.get('t', ''), year=params.get('y'), season=params.get('s'),
                         episode=params.get('e'), tmdb=params.get('id'), anime=params.get('an') == '1')
+    work.about = lambda: _tmdb_facts(work)
     if kind == 'episode' and work.season is None and work.episode is not None:
         # Spécial (saison 0) gardé avant la 2.24 : sa saison manquait dans l'adresse, plus rien n'était trouvé.
         work.season = 0
@@ -1398,8 +1418,9 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
         linkcheck.check_all(ranked[:CHECK_TOP], budget=5.0, online=lambda: not _offline())
         ranked, dead = linkcheck.reorder(ranked)
         kodi.log('%s : %d liens morts repoussés' % (work.title, dead))
-    if ranked and key and not should_stop():
-        # (une recherche interrompue n'est pas gardée : elle serait incomplète et non vérifiée)
+    if ranked and key and not should_stop() and not ranked[0].get('unsure'):
+        # (une recherche interrompue n'est pas gardée : elle serait incomplète et non vérifiée ; un titre
+        # incertain non plus : il ne sert qu'à ce lancement)
         slim = [dict((k, v) for k, v in c.items() if k != 'score_key') for c in ranked[:40]]
         cache.put(key, {'ranked': slim, 'dropped': dropped, 'near': near,
                         'results': [{'label': r.get('label', ''), 'path': r.get('path', '')} for r in results[:6]]})
@@ -1464,6 +1485,12 @@ def _while_searching(handle, work_info):
     busy = background_search()
     if not busy:
         return True
+    if kodi.HOME.getProperty(BG_TOKEN).rsplit('@', 1)[0] == work_info['key']:
+        # Le même titre : sa recherche continue et le lancera. La question proposait de le lire après
+        # lui-même, ou de jeter la recherche déjà faite.
+        _fail(handle, None)
+        kodi.notify(T(32444) % busy)
+        return False
     kodi.HOME.setProperty(ASKING, '1')
     try:
         choice = xbmcgui.Dialog().select(T(32448) % busy, [T(32449) % busy, T(32450)])
@@ -1600,6 +1627,9 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
         # Signalé « Mauvaise source » (ici ou sur une autre box) : jamais relancé tout seul.
         kodi.log('%s : lien retenu signalé mauvais, recherche' % work.title)
         remembered = None
+    if remembered and not shared and not _sure_enough(saved):
+        kodi.log('%s : lien au titre non confirmé, à peine regardé : recherche' % work.title)
+        remembered = None
     if remembered and not shared and not _allowed_here(remembered_info):
         # Réglages changés depuis (qualité maximale baissée, versions filmées en salle refusées…).
         kodi.log('%s : lien retenu plus permis par les réglages, recherche' % work.title)
@@ -1607,7 +1637,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
     if remembered and kodi.setting_bool('remember_source', True) and not manual \
             and kodi.setting_bool('autoplay', True):
         # Le lien qui a marché la dernière fois (ici ou sur une autre box) part tout de suite.
-        cand = dict(remembered_info, path=remembered)
+        cand = _kept_candidate(remembered_info, remembered)
         cand.setdefault('host', T(32308))
         set_loading(work_info, T(33345) if shared else T(32324))
         outcome = {}
@@ -1758,6 +1788,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
     back_watch = threading.Thread(target=watch_back)
     back_watch.daemon = True
     back_watch.start()
+    work.last_resort = True            # seulement ici : ni préparation, ni téléchargement avec un titre incertain
     try:
         ranked, results, dropped, _ = find_ranked(work, key, progress, stopped)
         ranked = without_bad(ranked, key)          # sources signalées « mauvaises » pour ce titre
@@ -1824,12 +1855,35 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
     if manual or not kodi.setting_bool('autoplay', True):
         clear_loading()
         _fail(handle, None)
+        _tell_unsure(work, candidates)
         offer_manual(work, ranked, work_info, resume_at)
         return
     outcome = {}
+    if candidates[0].get('unsure'):
+        # Les sites n'ont écrit que « Vaiana » : un torrent (trouvé par le numéro TMDB du film) passe devant.
+        clear_loading()
+        state = {}
+        if try_elementum(handle, work_info, resume_at, state=state):
+            return
+        if state.get('resolved'):
+            handle = -1
+        if state.get('told') and not state.get('fakes'):
+            if not state.get('resolved'):
+                _fail(handle, None)            # Retour, ou pas encore sorti : rien d'autre
+            return
+        outcome['torrents'] = True             # (pas une deuxième recherche de torrents ensuite)
+        kodi.log('%s : titre court, rien ne le confirme' % work.title)
+        set_loading(work_info, T(32301))
+        _tell_unsure(work, candidates)
     if not play_candidates(handle, candidates, work_info, resume_at, stop_first=handle is None or handle < 0,
                            report=outcome):
         _after_all_tried(work, ranked, work_info, resume_at, outcome)
+
+
+def _tell_unsure(work, candidates):
+    """Titre court que rien ne confirme (« Vaiana » seul) : à l'utilisateur de voir si c'est le bon film."""
+    if candidates and candidates[0].get('unsure'):
+        kodi.notify(T(33515).replace('%s', crawler.short_title(work.title)), ms=7000)
 
 
 def _after_all_tried(work, ranked, work_info, resume_at, outcome):
@@ -1846,16 +1900,16 @@ def _after_all_tried(work, ranked, work_info, resume_at, outcome):
         clear_loading()
         _tell_offline(work_info)
         return
-    _all_failed(work, ranked, work_info, resume_at)
+    _all_failed(work, ranked, work_info, resume_at, outcome.get('torrents'))
 
 
-def _all_failed(work, ranked, work_info, resume_at):
+def _all_failed(work, ranked, work_info, resume_at, searched=False):
     """Aucune source n'a démarré : Elementum (selon le réglage), sinon le choix à la main."""
     source_cache().put(work_info['key'], {'ranked': []})   # sources usées : nouvelle recherche la prochaine fois
     clear_loading()
     state = {}
-    if try_elementum(-1, work_info, resume_at, state=state) or state.get('told'):
-        return
+    if not searched and (try_elementum(-1, work_info, resume_at, state=state) or state.get('told')):
+        return                         # (searched : torrents déjà cherchés avant ces sources)
     torrent = elementum_url(work_info) and kodi.setting_int('elementum_fallback', 0) == 2
     options = [T(32312), T(32313)] + ([T(32923)] if torrent else []) + [T(32314)]
     choice = xbmcgui.Dialog().select(T(32311), options)
@@ -2103,7 +2157,8 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_s
         clear_loading()
         kodi.notify((T(33314) if fakes else T(33315)) % title, ms=7000)
         if state is not None:
-            state['told'] = state['nothing'] = fakes > 0     # que des faux : rien d'autre à proposer
+            # que des faux : rien d'autre à proposer
+            state['told'] = state['nothing'] = state['fakes'] = fakes > 0
         return False
     slim = [torrent_entry(cand, work_info) for cand in ranked[:20]]
     # Épisode d'une série déjà lue en torrent : la même équipe (et la même langue) d'abord.
@@ -3017,8 +3072,8 @@ class _Current(object):
 
 def _prep_label(work_info):
     """« Saison 1 · Épisode 6 · Mauvaise image », sinon le titre."""
-    if work_info.get('kind') == 'episode' and work_info.get('season'):
-        label = T(32775) % (int(work_info['season']), int(work_info.get('episode') or 0))
+    label = _episode_place(work_info)
+    if label:
         name = (work_info.get('name') or '').strip()
         if re.match(r'(?i)^(e|é|\u00e9)pisode\s*\d+$', name):
             name = ''                       # « Épisode 3 » : déjà dit par « Saison 1 · Épisode 3 »
@@ -3293,6 +3348,31 @@ def _mark_next(work_info, state):
         kodi.HOME.setProperty(NEXT_PREFIX + 'state', state)
 
 
+SURE_AFTER = 300        # s regardées : quitté avant, un film au titre non confirmé était sans doute le mauvais
+
+
+def _sure_enough(saved):
+    """Lien retenu qu'on peut relancer sans chercher (un titre court non confirmé, « unsure » : seulement si le
+    film a été regardé un moment)."""
+    return not (saved.get('last_source_info') or {}).get('unsure') \
+        or bool(saved.get('watched')) or int(saved.get('position') or 0) >= SURE_AFTER
+
+
+def _kept_candidate(info, path):
+    """Source faite d'un lien retenu ici, ou donné par une autre box. Le compte premium est celui
+    d'aujourd'hui sur cette box : sans lui, vStream (qui ne connaît ni Premiumize, ni TorBox, ni
+    Debrid-Link) refusait le lien, et un bon lien passait pour mort."""
+    cand = dict(info or {}, path=path)
+    media = linkcheck.media_url({'params': vstream.params_of(path)})
+    if media.startswith('http'):
+        cand['media_url'] = media
+        try:
+            cand['debrid'] = debrid.host_name(cand) in debrid.supported_names()
+        except Exception as error:             # jamais bloquant : vStream, comme sans compte
+            kodi.log('Compte premium : %s' % error, xbmc.LOGWARNING)
+    return cand
+
+
 def _instant_source(key, pref=None):
     """Fichier téléchargé, sinon le lien qui a marché la dernière fois : pas de recherche."""
     from . import downloads
@@ -3304,16 +3384,17 @@ def _instant_source(key, pref=None):
     if not kodi.setting_bool('remember_source', True):
         return None
     if remembered:
-        cand = dict(saved.get('last_source_info') or {}, path=remembered)
+        cand = _kept_candidate(saved.get('last_source_info'), remembered)
         # (« Mauvaise source » ou plus permis par les réglages d'aujourd'hui : plus relancé)
-        if source_id(cand) not in bad_sources(key) and _allowed_here(saved.get('last_source_info') or {}):
+        if source_id(cand) not in bad_sources(key) and _allowed_here(saved.get('last_source_info') or {}) \
+                and _sure_enough(saved):
             cand.setdefault('host', T(32308))
             return cand
     if saved.get('last_torrent'):
         return None                     # dernier choix ici : un torrent (cherché avec les torrents)
     shared = _shared_link(key, pref)
     if shared:
-        cand = dict(shared['info'], path=shared['path'], shared=True)
+        cand = dict(_kept_candidate(shared['info'], shared['path']), shared=True)
         cand.setdefault('host', T(32308))
         return cand
     return None
@@ -3582,7 +3663,7 @@ def reconnect(info, position, outcome=None):
     if current and not first:                # lien retenu ou partagé : pas de recherche récente
         saved = resume_store().get(key) or {} if key else {}
         known = saved.get('last_source_info') if saved.get('last_source') == current else None
-        first = [dict(known or {}, path=current)]
+        first = [_kept_candidate(known, current)]
         first[0].setdefault('host', info.get('source_host', ''))
         if info.get('source_lang'):
             first[0].setdefault('lang', info['source_lang'])

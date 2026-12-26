@@ -206,19 +206,104 @@ def _anime_numbers(name):
     return low, high
 
 
-def _wrong_episode(flat, season, episode, name=''):
+# Suites et listes, lues dans le nom d'origine (« flat » n'a plus ses tirets) : « S02E08-E10 », « 2x08-10 »,
+# « S02E08 & E09 », « S02E05E06E07 », « S01-S05 », « Saisons 1 à 4 », « Saison 2 Épisodes 1-8 ».
+_DASHES = re.compile(u'[\u2010-\u2015\u2212]')
+_SPACE = r'[ ._]*'
+_TO = u'(?:-|~|(?:to|thru|through|\u00e0|au?)(?![^\\W_]))'
+_AND = r'(?:&|,|\+|(?:et|and)(?![^\W_]))'
+_WORD = r'(?<![^\W_])'                                        # début d'un mot
+_END = r'(?![^\W_])(?!\.[01](?!\d))(?![ ._-]?bits?\b)'        # ni « 720p », ni « 5.1 », ni « 10 bit »
+_FIRST = re.compile(_WORD + r'(?:s(\d{1,2})[ ._-]?e(\d{1,3})|(\d{1,2})x(\d{2,3}))(?!\d)')
+_THEN = re.compile(
+    r'(' + _SPACE + '(?:' + _TO + '|' + _AND + ')?' + _SPACE + r')(?:s(\d{1,2})[ ._-]?)?e(\d{1,3})(?!\d)|'
+    r'(' + _SPACE + '(?:' + _TO + '|' + _AND + ')' + _SPACE + r')(\d{1,2})x(\d{2,3})(?!\d)|'
+    # Sans lettre, seulement collé : « S02E08 - 13 Reasons » n'est pas une suite.
+    r'[-~](\d{1,3})' + _END)
+_NOT_A_NUMBER = (360, 480, 540, 576, 720)                    # « S02E08-720 » : une qualité
+_SEASONS = re.compile(
+    _WORD + r'(?:s(\d{1,2})' + _SPACE + _TO + _SPACE + r's(\d{1,2})(?![ ._-]?e\d)|s(\d{2})-(\d{2})|'
+    r'(?:saisons?|seasons?)[ ._]*(\d{1,2})' + _SPACE + _TO + _SPACE + r'(?:saison|season)[ ._]*(\d{1,2})|'
+    r'(?:saisons|seasons)[ ._]*(\d{1,2})' + _SPACE + _TO + _SPACE + r'(\d{1,2})|'
+    r'(?:saison|season)[ ._]*(\d{1,2})(?:-|[ ._]+' + _TO.replace('-|~|', '') + r'[ ._]+)(\d{1,2}))' + _END)
+_BARE = re.compile(
+    _WORD + u'(e|ep[ ._:-]*|[e\u00e9]pisode[ ._:-]*|(?:eps|[e\u00e9]pisodes)[ ._:-]*)(\\d{1,3})'
+    r'((?:(?:' + _SPACE + '(?:' + _TO + '|' + _AND + ')' + _SPACE + u'(?:e|ep|[e\u00e9]pisodes?)?' + _SPACE
+    + r'|e)\d{1,3}(?!\d))*)' + _END)
+
+
+def _named_episodes(text):
+    """[(premier, dernier)] des épisodes d'un nom qui en annonce plusieurs, [] sinon."""
+    spans, several = [], False
+    for start in _FIRST.finditer(text):
+        a, b, c, d = start.groups()
+        last = (int(a or c), int(b or d))
+        spans.append((last, last))
+        end = start.end()
+        while True:
+            more = _THEN.match(text, end)
+            if not more:
+                break
+            link, season, episode, xlink, xseason, xepisode, glued = more.groups()
+            if glued and int(glued) in _NOT_A_NUMBER:
+                break
+            number = (int(season or xseason or last[0]), int(episode or xepisode or glued))
+            link = (link or xlink or '').strip(' ._')
+            to = bool(glued) or bool(link) and not re.match(_AND, link)     # une suite, pas une liste
+            if to and number < last:
+                break
+            spans.append((last if to else number, number))
+            last, end, several = number, more.end(), True
+    return spans if several else []
+
+
+def _named_seasons(text, anime):
+    """Saisons d'une suite (« S01-S05 ») : ensemble, vide si le nom n'en annonce pas."""
+    found = set()
+    for match in _SEASONS.finditer(text):
+        low, high = [number for number in match.groups() if number]
+        if match.group(3) and anime:
+            continue                          # « Titre S02-05 » : l'épisode 5 de la saison 2
+        if match.group(9) and len(high) > len(low) and high.startswith('0'):
+            continue                          # « Titre Saison 2-08 » : de même
+        if int(low) < int(high):
+            found.update(range(int(low), int(high) + 1))
+    return found
+
+
+def _bare_episodes(text):
+    """[(premier, dernier)] des « Épisode 5 », « Ep 5 », « E05 » écrits loin de leur saison. « 24 épisodes »
+    et « Épisodes : 24 » restent la taille du lot."""
+    spans = []
+    for word, first, more in _BARE.findall(text):
+        others = [int(number) for number in re.findall(r'\d+', more)]
+        if others or not word.rstrip(' ._:-').endswith('s'):
+            spans.append((int(first), max([int(first)] + others)))
+    return spans
+
+
+def _wrong_episode(flat, season, episode, name='', anime=False):
+    text = _DASHES.sub('-', (name or '').lower())
+    spans = _named_episodes(text) if episode is not None else []
+    if spans:
+        return not any(low <= (season, episode) <= high for low, high in spans)
     episodes = [(int(a or c), int(b or d)) for a, b, c, d in _SXE.findall(flat)]
     if episodes:
         return (season, episode) not in episodes
+    several = _named_seasons(text, anime)
+    if season in several:
+        return False                          # lot de plusieurs saisons : Elementum y prend le bon fichier
     seasons = [int(a or b) for a, b in _SEASON.findall(flat)]
-    if seasons:
+    if seasons or several:
         if season not in seasons:
             return True
         # « Titre S2 - 08 » : la bonne saison, mais un autre épisode. Un grand numéro peut compter depuis
         # le début de la série (« Titre S3 - 38 » pour S3E1), plus d'une saison habituelle (24 épisodes).
         numbers = _anime_numbers(name)
-        return bool(numbers and episode is not None and numbers[1] < (100 if season == 1 else 25)
-                    and not numbers[0] <= episode <= numbers[1])
+        spans = ([numbers] if numbers else []) or _bare_episodes(text)
+        return bool(spans and episode is not None
+                    and all(high < (100 if season == 1 else 25) for low, high in spans)
+                    and not any(low <= episode <= high for low, high in spans))
     numbers = _anime_numbers(name)
     if numbers is None or episode is None:
         return False
@@ -251,7 +336,7 @@ def analyse(torrent, work_info):
         reason = 'fake'
     elif work_info.get('kind') == 'episode':
         season, episode = _episode_numbers(work_info)
-        if season is not None and _wrong_episode(flat, season, episode, name):
+        if season is not None and _wrong_episode(flat, season, episode, name, bool(work_info.get('anime'))):
             reason = 'episode'
     elif _wrong_year(flat, work_info.get('year')):
         reason = 'year'

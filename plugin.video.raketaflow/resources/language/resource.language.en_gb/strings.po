@@ -3820,6 +3820,14 @@ msgctxt "#33513"
 msgid "Elementum is still downloading its program (about 45 MB). Raketa Flow will check again by itself, or press this button later."
 msgstr ""
 
+msgctxt "#33514"
+msgid "Specials · Episode %d"
+msgstr ""
+
+msgctxt "#33515"
+msgid "The sites only wrote “%s”: check that it is the right movie"
+msgstr ""
+
 msgctxt "#33517"
 msgid "“%s” has no link yet: it stays in your queue and what comes after it plays instead"
 msgstr ""

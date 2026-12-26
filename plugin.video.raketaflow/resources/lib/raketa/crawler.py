@@ -7,9 +7,9 @@ les éléments d'un dossier sous forme de dicts {'label', 'path', 'folder'}.
 import re
 import threading
 import time
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import parse_qsl, quote_plus, urlsplit
 
-from . import linkpref, sources, textmatch, vstream
+from . import direct, linkpref, sources, textmatch, vstream
 
 MIN_SIMILARITY = 0.6
 MAX_RESULTS = 6          # résultats de recherche explorés
@@ -21,10 +21,17 @@ HARD_BUDGET = 35         # s : passé ce délai, n'importe quelle source suffit
 FOREIGN_WAIT = 8         # s de plus pour trouver le son français quand il est voulu en premier
 DUB_WAIT = 10            # s au plus pour la recherche en plus de la version française d'un animé
 NEAR_WAIT = 10           # s laissées au site de l'épisode précédent avant de lancer avec un autre
+FACTS_WAIT = 4           # s laissées à TMDB pour dire si un titre proche est un autre film
+FACTS_AGE = 30 * 24 * 3600
 QUICK_BUDGET = 3         # s : une source idéale (1re langue, bonne qualité, hébergeur fiable) suffit
 
 
 _SUBTITLE = re.compile(r'\s*:\s*|\s+[-\u2013]\s+')      # « Titre : sous-titre », « Titre - sous-titre »
+
+
+def short_title(title):
+    """« Vaiana : La Légende du bout du monde » -> « Vaiana »."""
+    return _SUBTITLE.split(title or '')[0].strip()
 
 
 class Work(object):
@@ -40,6 +47,16 @@ class Work(object):
         self.tmdb = tmdb
         self.cat = cat
         self.anime = bool(anime)
+        self.about = None                   # donne ses autres titres et sa saga (voir tmdb_facts)
+        self.last_resort = False            # prêt à essayer un titre court que rien ne confirme (short_titles)
+        self._facts = ()
+
+    def facts(self):
+        """Ce que TMDB en sait, demandé une seule fois et seulement si un résultat laisse un doute ; None si
+        TMDB ne répond pas à temps."""
+        if self._facts == ():
+            self._facts = (_in_time(FACTS_WAIT, self.about) if self.about else None) or None
+        return self._facts
 
     @property
     def is_episode(self):
@@ -59,7 +76,7 @@ class Work(object):
         écarte lui-même les résultats qui n'ont pas presque tous les mots demandés. (« The Walking Dead »
         trouvé pour « The Walking Dead : Daryl Dixon » est refusé ensuite : voir pick_results.)"""
         titles = [self.title]
-        short = _SUBTITLE.split(self.title or '')[0].strip()
+        short = short_title(self.title)
         if short != self.title and len(re.sub(r'[^A-Za-z]', '', textmatch.fold(short))) >= 4:
             titles.append(short)
         return [(title, cat) for title in titles for cat in self.search_cats()]
@@ -111,11 +128,157 @@ def _only_the_short_title(work, label):
                                    and textmatch.title_numbers(work.title) == textmatch.title_numbers(label))
 
 
+# Éditions et versions écrites après un titre : le même film.
+_EDITION = re.compile(
+    r"\b(?:(?:director s|directors|final|theatrical|ultimate|extended|integral) cut|"
+    r"(?:special|ultimate|extended|collector|limited|anniversary|criterion|theatrical) (?:edition|version)|"
+    r"(?:edition|version) (?:speciale|collector|limitee|ultime|longue|integrale|originale|restauree|remasterisee|"
+    r"cinema|francaise|anglaise|non censuree|extended)|non censuree?|film complet|sous titres?|haute definition)\b")
+_ADDED = frozenset((
+    'le la les l un une the a an s d de du des et of '                                        # petits mots
+    'extended remaster remastered remasterise remasterisee restaure restauree uncut unrated uncensored redux imax '
+    'complet version edition inedit exclu exclue nouveau nouveaute gratuit regarder voir telecharger en '
+    'francais francaise anglais stfr dub dubbed audio telesync custom repack proper 3d qualite tv '
+    'marvel disney pixar dreamworks netflix hbo wars star').split())                           # marque, saga devant
+# Séries : parties d'une même série (« Kaamelott : Livre 1 », « La Casa de Papel - Partie 5 »), pays.
+_PARTS = frozenset('livre partie part volume vol chapitre chapter book arc cour mini us uk'.split())
+_BRACKETS = re.compile(r'\[[^\]]*\]|\([^)]*\)')
+# Saison, langue ou qualité : ce qui suit n'est plus le titre (« Dark.S01E05.FRENCH.720p.HDTV.x264-ÉQUIPE »).
+_AFTER = re.compile(
+    r"(?<![^\W_])(?:s\d{1,2}(?:[ ._-]?e\d{1,3})?|\d{1,2}x\d{2,3}|(?:saison|season)[ ._]*\d{1,2}|"
+    r"vf[fiq2]?|vo|vost\w*|multi|truefrench|french|subfrench|qc|\d{3,4}[pi]|4k(?:light)?|"
+    r"(?:full[ ._-]?|[uf])?hd(?:light|rip|cam|ts|tc|tv|r(?:10)?)?|(?:bd|br|web|dvd)[ ._-]?rip|blu[ ._-]?ray|"
+    r"web[ ._-]?dl|dvd(?:scr)?|remux|[xh][ ._]?26[45]|hevc|xvid|divx|\d{1,2}[ ._-]?bits?|md|ld|"
+    r"\d{1,2}h\d{2})(?![^\W_])", re.I)
+
+
+def _bare(work, label):
+    """Titre écrit par un site, sans ce qu'il ajoute entre crochets, entre parenthèses ou à la suite."""
+    bare = _BRACKETS.sub(' ', textmatch.strip_tags(label))
+    if not textmatch.title_words(bare):
+        return label
+    wanted = textmatch.fold(work.title)
+    for tag in _AFTER.finditer(bare):
+        before = set(textmatch.title_words(bare[:tag.start()]))
+        # (« S01E05 Dark » : devant le titre ; « The French Dispatch » : dedans)
+        if textmatch.fold(tag.group()) not in wanted.split() \
+                and (before - _ADDED or before and before >= set(textmatch.title_words(wanted))):
+            return bare[:tag.start()]
+    return bare
+
+
+def _extra_words(work, label):
+    """Mots du site en plus du titre voulu : « Joker : Folie à deux » pour « Joker », « Saw X » pour « Saw »,
+    « Fear the Walking Dead » pour « The Walking Dead ». Vide : c'est le même titre. None : on ne peut pas
+    comparer ainsi (saga écrite devant, « John Wick 5 - Ballerina », ou titre abrégé ou complété au milieu)."""
+    mine = textmatch.title_words(work.title)
+    parts = [p for p in _SUBTITLE.split(_bare(work, label)) if not _EMPTY.match(textmatch.fold(p))]
+    for start in range(1, len(parts)):
+        if textmatch.title_words(' '.join(parts[start:])) == mine:
+            return None
+    theirs = [w for w in textmatch.title_words(_EDITION.sub(' ', textmatch.fold(' '.join(parts)))) if w not in _ADDED]
+    wanted = [w for w in mine if w not in _ADDED]
+    if set(wanted) - set(theirs):
+        return None
+    # (les numéros sont comparés par title_similarity : « Avatar 2 : La Voie de l'eau » est le bon film)
+    extra = set(w for w in theirs if not w.isdigit()) - set(wanted)
+    if work.is_episode:
+        extra -= _PARTS
+    if extra and len(wanted) > 1 and (theirs[0], theirs[-1]) == (wanted[0], wanted[-1]):
+        return None                       # au milieu : « Demon Slayer - Kimetsu no Yaiba : Le Train de l'infini »
+    return extra
+
+
+def _loses_its_number(title, label):
+    """« Blade Runner » pour « Blade Runner 2049 », « Wonder Woman » pour « Wonder Woman 1984 »."""
+    numbers = set(re.findall(r' ((?:19|20)\d\d)\b', textmatch.fold(title)))
+    return bool(numbers) and not numbers & set(textmatch.fold(label).split())
+
+
+def _another_film(work, label, others, titles):
+    """Le libellé désigne aussi bien, ou mieux, un de ces autres films que celui voulu."""
+    theirs = _bare(work, label)
+
+    def close(title):
+        # « Dune : Première partie » s'écrit aussi « Dune » : ce n'est pas aussi vrai de la deuxième partie.
+        title = short_title(title) if _empty_subtitle(title) else title
+        return 0 if _loses_its_number(title, label) else textmatch.title_similarity(title, theirs, numbers=True)
+
+    best = max([close(title) for title in others] or [0])
+    return best >= MIN_SIMILARITY and best >= max(close(title) for title in [work.title] + titles)
+
+
+def _same_work(work, label):
+    """Un titre proche, sans année ni numéro TMDB qui le confirme, est-il bien cette œuvre ?"""
+    if work.is_episode and work.anime:
+        return True                       # titres d'animés trop variés d'un site à l'autre
+    if _loses_its_number(work.title, label):
+        return False
+    extra = _extra_words(work, label)
+    if not extra and (extra is not None or work.is_episode):
+        return True
+    facts = work.facts()
+    if facts is None:
+        return not extra
+    if _another_film(work, label, facts['saga'], facts['titles']):
+        return False
+    return not extra or any(extra <= set(textmatch.title_words(title)) for title in facts['titles'] + facts['parts'])
+
+
+def tmdb_facts(work, conf):
+    """Ce qu'il faut savoir d'une œuvre pour juger un titre proche, ou None (pas de clé, pas de réponse) :
+    'titles' ses autres titres, 'parts' les noms de ses saisons, 'saga' les titres des autres films de sa saga,
+    'older' les films d'avant qui portent exactement son titre court. conf : direct.Config."""
+    if conf is None or not str(work.tmdb or '').isdigit():
+        return None
+    name = 'facts:%s:%s' % (work.kind, work.tmdb)
+    kept = conf.cache.get(name, FACTS_AGE) if conf.cache else None
+    if kept:
+        return kept
+
+    def ask(path, more=''):
+        answer = conf.get('%s%s?language=%s&api_key=%s%s' % (direct.TMDB_API, path, conf.lang, conf.api_key, more))
+        return answer[0] if answer and isinstance(answer[0], dict) else None
+
+    def others(films):
+        return [film for film in films or [] if str(film.get('id')) != str(work.tmdb)]
+
+    def names(film):
+        return [film[key] for key in ('title', 'original_title', 'name', 'original_name') if film.get(key)]
+
+    data = ask('%s/%s' % ('tv' if work.is_episode else 'movie', work.tmdb), '&append_to_response=alternative_titles')
+    if not data:
+        return None
+    more = data.get('alternative_titles') or {}
+    more = more.get('titles') or more.get('results') or []
+    facts = {'titles': names(data) + [title for item in more for title in names(item)],
+             'parts': [part['name'] for part in data.get('seasons') or [] if part.get('name')],
+             'saga': [], 'older': []}
+    # Une de ces listes manque : on ne peut rien affirmer.
+    if (data.get('belongs_to_collection') or {}).get('id'):
+        saga = ask('collection/%s' % data['belongs_to_collection']['id'])
+        if not saga:
+            return None
+        facts['saga'] = [title for film in others(saga.get('parts')) for title in names(film)]
+    short = short_title(work.title)
+    if not work.is_episode and short != work.title:
+        films = ask('search/movie', '&query=' + quote_plus(short.encode('utf-8')))
+        if not films:
+            return None
+        facts['older'] = [title for film in others(films.get('results')) for title in names(film)
+                          if (film.get('vote_count') or 0) >= 10 and work.year
+                          and '1900' < (film.get('release_date') or '')[:4] <= str(work.year)
+                          and textmatch.title_similarity(short, title, numbers=True) >= 1]
+    if conf.cache:
+        conf.cache.put(name, facts)
+    return facts
+
+
 def pick_results(work, items, prefs=None, near=None):
     """Garde les résultats de recherche qui ressemblent à l'œuvre, du plus sûr au moins sûr. À titre
     égal, ceux de la langue voulue d'abord : leurs sites sont fouillés en premier. near : genre de lien
     de l'épisode précédent (linkpref) ; son site passe devant les autres."""
-    picked = []
+    picked, doubtful = [], set()
     for order, item in enumerate(items):
         if not item.get('folder'):
             continue          # en-têtes de sites (« 1. Site X ») et textes
@@ -135,11 +298,14 @@ def pick_results(work, items, prefs=None, near=None):
         if str(work.tmdb or '').isdigit() and theirs.isdigit() and int(theirs) and theirs != str(work.tmdb):
             continue          # même titre, autre œuvre : « One Piece » (animé, ou série avec acteurs)
         same = theirs.isdigit() and int(theirs) and theirs == str(work.tmdb or '')
-        if not same and _only_the_short_title(work, label):
-            # Gardé seulement si l'année confirme ; pour un animé, si elle ne dit pas le contraire.
-            close = bool(work.year and year and abs(year - work.year) <= 1)
-            if not close and not (work.is_episode and work.anime and not (work.year and year)):
-                continue
+        close = bool(work.year and year and abs(year - work.year) <= 1)
+        if not same and not close:
+            if _only_the_short_title(work, label):
+                # Gardé seulement si l'année confirme ; pour un animé, si elle ne dit pas le contraire.
+                if not (work.is_episode and work.anime and not (work.year and year)):
+                    continue
+            else:
+                doubtful.add(order)       # rien ne le confirme : vérifié plus bas
         if work.anime and not work.is_episode and any(n is not None for n in _season_episode(item)):
             continue          # film d'animation cherché aussi chez les animés : pas un épisode de la série
         season_ok = 0
@@ -156,11 +322,48 @@ def pick_results(work, items, prefs=None, near=None):
         # Walking Dead » pour « The Walking Dead »), dont les liens passeraient sinon devant
         # par la langue ou la qualité.
         picked = [entry for entry in picked if entry[1] <= -0.9]
+    # « Joker : Folie à deux » trouvé pour « Joker », sans le vrai : refusé, et la recherche continue.
+    picked = [entry for entry in picked
+              if entry[4] not in doubtful or _same_work(work, entry[-1].get('label', ''))]
     # Le site de l'épisode précédent d'abord, même s'il n'écrit pas la saison dans ses titres (une
     # autre saison est déjà écartée), mais pas pour un titre moins ressemblant.
     best = min([entry[1] for entry in picked] or [0])
     picked.sort(key=lambda entry: (not (_near(entry[-1], near) and entry[1] <= best + 0.1),) + entry[:5])
     return [entry[-1] for entry in picked[:MAX_RESULTS]]
+
+
+def short_titles(work, items):
+    """Résultats qui n'ont que le début du titre (« Vaiana » pour « Vaiana : La Légende du bout du monde ») et
+    que rien ne contredit : essayés en dernier recours, quand aucun site n'a rien de sûr. Films seulement (pour
+    une série, le titre court est la série d'origine)."""
+    if work.is_episode or work.anime:
+        return []
+    found = {}
+    for item in items:
+        label, params = item.get('label', ''), item.get('params') or {}
+        if not item.get('folder') or vstream.is_navigation(label) or not _only_the_short_title(work, label):
+            continue
+        if textmatch.title_similarity(work.title, label, numbers=True) < MIN_SIMILARITY \
+                or set(textmatch.title_words(_EDITION.sub(' ', textmatch.fold(_bare(work, label))))) - _ADDED \
+                - set(textmatch.title_words(work.title)):
+            continue                      # un autre sous-titre : une autre œuvre
+        year = _int(params.get('sYear')) or textmatch.find_year(label, work.title)
+        if year or (_int(params.get('sTmdbId')) or 0):
+            continue                      # une année ou un numéro TMDB : pick_results a déjà tranché
+        site = params.get('sourceName') or params.get('site') or ''
+        found.setdefault(site, {})[item.get('path')] = item
+    kept = []
+    for entries in found.values():
+        entries = list(entries.values())
+        # Plusieurs « Vaiana » sur un site : le bon ne se reconnaît pas, sauf si c'est la même affiche.
+        thumbs = set((item.get('params') or {}).get('sThumb') or '' for item in entries)
+        if len(entries) == 1 or (len(thumbs) == 1 and '' not in thumbs):
+            kept += entries
+    if not kept:
+        return []
+    facts = work.facts()                  # sans TMDB, impossible de savoir si un autre film porte ce titre
+    return [item for item in kept if facts and not _another_film(
+        work, item.get('label', ''), facts['saga'] + facts['older'], facts['titles'])][:MAX_RESULTS]
 
 
 def _near(item, near):
@@ -290,7 +493,7 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
         return finished.is_set() or should_stop()
 
     explorer = Explorer(work, lister, over)
-    results, known, begun, ranked = [], set(), clock(), []
+    results, known, begun, ranked, aside = [], set(), clock(), [], {}
     for title, cat in work.searches():
         late = clock() - begun > hard_budget
         if should_stop() or (ranked and (late or title != work.title)) or (late and title != work.title):
@@ -302,6 +505,8 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
         for item in items:
             item['params'] = item.get('params') or vstream.params_of(item.get('path'))
         fresh = [r for r in pick_results(work, items, prefs, near) if r.get('path') not in known]
+        if work.last_resort and not ranked and cat == vstream.CAT_MOVIES:
+            aside.update((r.get('path'), r) for r in short_titles(work, items))
         if not fresh:
             continue
         known.update(r.get('path') for r in fresh)
@@ -311,6 +516,13 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
         ranked = sources.rank(list(explorer.found), prefs)[0]
         if _enough(work, ranked, prefs, near):
             break                 # sinon : autre catégorie (animé rangé ailleurs), puis titre court
+    if not results and aside and not should_stop():
+        # Rien de sûr nulle part : les titres courts mis de côté, signalés « unsure » (jamais partagés).
+        results = list(aside.values())
+        _explore_all(results, explorer, prefs, near, over, should_stop, progress, parallel, texts,
+                     soft_budget, hard_budget, clock, sleep, quick_budget)
+        for cand in explorer.found:
+            cand['unsure'] = True
     finished.set()
     ranked, dropped = sources.rank(list(explorer.found), prefs)
     return ranked, results, dropped
@@ -323,14 +535,26 @@ def _listed(lister, url):
         return []
 
 
-def _within(seconds, lister, url):
-    """Résultats d'une recherche s'ils arrivent à temps, sinon rien."""
+def _in_time(seconds, ask):
+    """Réponse de ask() si elle arrive à temps, sinon None (erreur comprise)."""
     found = []
-    thread = threading.Thread(target=lambda: found.extend(_listed(lister, url)))
+
+    def run():
+        try:
+            found.append(ask())
+        except Exception:
+            pass
+
+    thread = threading.Thread(target=run)
     thread.daemon = True
     thread.start()
     thread.join(seconds)
-    return [] if thread.is_alive() else found
+    return found[0] if found else None
+
+
+def _within(seconds, lister, url):
+    """Résultats d'une recherche s'ils arrivent à temps, sinon rien."""
+    return _in_time(seconds, lambda: _listed(lister, url)) or []
 
 
 def _enough(work, ranked, prefs, near):
