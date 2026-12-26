@@ -435,9 +435,12 @@ class _Progress(object):
         if not self.shown or time.time() - self.checked < 1.0:
             return
         self.checked = time.time()
-        shown = self.shown                   # (fermée par un autre fil entre-temps : plus rien à rouvrir)
-        if shown and not xbmc.getCondVisibility('Window.IsVisible(progressdialog)'):
+        visible = xbmc.getCondVisibility('Window.IsVisible(progressdialog)')
+        shown = self.shown                   # lu après la réponse : Retour (un autre fil) a pu la fermer entre-temps
+        if shown and not visible:
             self.dialog.create(*shown)
+            if self.shown is None:           # … ou pendant qu'on la rouvrait : elle resterait seule à l'écran
+                self.dialog.close()
 
     def update(self, pct, text=''):
         loading_beat()
@@ -565,23 +568,20 @@ def _gather_details(work_info):
     préparé par le service, sinon sur ce qui a été gardé lors d'une lecture précédente.
     """
     wanted = work_info.get('show') or work_info.get('title', '')
-    shown = kodi.label('ListItem.TVShowTitle') or kodi.label('ListItem.Title') \
-        or kodi.label('ListItem.Label')
+    show, name, text, plot, clip, genre, year, minutes, rating, mpaa = kodi.labels(*(
+        'ListItem.' + key for key in ('TVShowTitle', 'Title', 'Label', 'Plot', 'Trailer', 'Genre', 'Year',
+                                      'Duration(mins)', 'Rating', 'MPAA')))
+    shown = show or name or text
     saved = resume_store().get(work_info.get('key')) or {}
     if details.same_title(wanted, shown):
         work_info['art'] = _art_from_listitem() or saved.get('art') or {}
-        work_info['plot'] = kodi.label('ListItem.Plot') or saved.get('plot', '')
-        if trailer.address(kodi.label('ListItem.Trailer')):
-            work_info['trailer'] = kodi.label('ListItem.Trailer')
-        work_info['genres'] = kodi.label('ListItem.Genre') or saved.get('genres', '')   # « Pour toi »
-        work_info['meta'] = details.meta_line(
-            kodi.label('ListItem.Year'), kodi.label('ListItem.Genre'),
-            kodi.label('ListItem.Duration(mins)'), kodi.label('ListItem.Rating'),
-            kodi.label('ListItem.MPAA')) or saved.get('meta', '')
-        if work_info.get('kind') == 'episode':
-            name = kodi.label('ListItem.Title')
-            if name and not details.same_title(wanted, name):
-                work_info['name'] = name
+        work_info['plot'] = plot or saved.get('plot', '')
+        if trailer.address(clip):
+            work_info['trailer'] = clip
+        work_info['genres'] = genre or saved.get('genres', '')      # « Pour toi »
+        work_info['meta'] = details.meta_line(year, genre, minutes, rating, mpaa) or saved.get('meta', '')
+        if work_info.get('kind') == 'episode' and name and not details.same_title(wanted, name):
+            work_info['name'] = name
         return work_info
     work_info['art'] = saved.get('art') or {}
     work_info['plot'] = saved.get('plot', '')
@@ -978,7 +978,7 @@ def _seek_to(position, patience=45):
         elif jumped is None:
             kodi.log('Reprise : ouverte à %ds, saut à %ds' % (current, target))
             try:
-                player.seekTime(target)
+                kodi.seek(player, target)
             except RuntimeError:                 # vidéo arrêtée entre-temps (Retour, flux coupé)
                 kodi.log('Reprise : la vidéo s\'est arrêtée avant le saut')
                 return False
@@ -2718,12 +2718,9 @@ def play_url(url, behind=False, auto=False, go=False):
 
 
 def _art_from_listitem():
-    art = {}
-    for key in ('poster', 'fanart', 'thumb', 'landscape', 'clearlogo'):
-        value = kodi.label('ListItem.Art(%s)' % key)
-        if value:
-            art[key] = value
-    return art
+    keys = ('poster', 'fanart', 'thumb', 'landscape', 'clearlogo')
+    found = zip(keys, kodi.labels(*('ListItem.Art(%s)' % key for key in keys)))
+    return dict((key, value) for key, value in found if value)
 
 
 def _fail(handle, message):

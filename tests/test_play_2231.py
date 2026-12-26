@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """2.23.1 : avancer dans une vidéo, « Passer l'intro », sous-titres français puis anglais, même site
 pour l'épisode suivant."""
+import json
 import os
 import re
 import sys
@@ -488,12 +489,13 @@ class _Playlist(object):
     def size(self):
         return len(self.items)
 
-    def __getitem__(self, index):
-        link, label = self.items[index]
-        return types.SimpleNamespace(getPath=lambda: link, getLabel=lambda: label)
-
     def remove(self, link):
         self.items = [one for one in self.items if one[0] != link]
+
+    def json(self, text):
+        """Lue par JSON-RPC : playlist[n].getPath() retient tous les scripts de Kodi."""
+        assert json.loads(text)['params'] == {'playlistid': 1, 'properties': ['mediapath']}
+        return json.dumps({'result': {'items': [{'mediapath': link, 'label': label} for link, label in self.items]}})
 
 
 class _Turns(object):
@@ -522,6 +524,7 @@ def answers(home, monkeypatch):
     world = types.SimpleNamespace(list=_Playlist(), asked=[], turns=_Turns(monkeypatch, downloads), dl=downloads)
     monkeypatch.setattr(xbmc, 'PLAYLIST_VIDEO', 1, raising=False)
     monkeypatch.setattr(xbmc, 'PlayList', lambda kind: world.list, raising=False)
+    monkeypatch.setattr(xbmc, 'executeJSONRPC', lambda text: world.list.json(text), raising=False)
     monkeypatch.setattr(xbmc, 'executebuiltin', lambda text, *a: world.asked.append(
         vstream.params_of(text[len('RunPlugin('):-1])), raising=False)
 

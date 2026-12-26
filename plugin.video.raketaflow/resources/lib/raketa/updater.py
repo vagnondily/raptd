@@ -75,6 +75,15 @@ def installed_version(addon_id):
         return None
 
 
+def _read_addons():
+    """Kodi relit ses extensions ; on attend qu'il connaisse notre dépôt, sans retenir les autres scripts."""
+    from .partners import installed
+    xbmc.executebuiltin('UpdateLocalAddons')
+    for _ in range(20):
+        if kodi.monitor().waitForAbort(0.5) or installed(REPO):
+            return
+
+
 def installed_versions():
     return dict((addon_id, installed_version(addon_id)) for addon_id in IDS + (REPO,))
 
@@ -229,8 +238,7 @@ def ensure_repo(remote):
     try:
         place_zip(_download(_package_url(REPO, remote[REPO])), REPO, _addons_dir(),
                   xbmcvfs.translatePath('special://temp/'))
-        kodi.run_and_wait('UpdateLocalAddons')
-        kodi.monitor().waitForAbort(1.5)
+        _read_addons()
         kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': REPO, 'enabled': True})
         kodi.log('Mise à jour automatique : dépôt Raketa Flow installé')
         return kodi.addon_enabled(REPO)
@@ -542,8 +550,7 @@ def install():
         try:
             place_zip(_download(_package_url(REPO, remote[REPO])), REPO, _addons_dir(),
                       xbmcvfs.translatePath('special://temp/'))
-            kodi.run_and_wait('UpdateLocalAddons')
-            xbmc.sleep(1500)
+            _read_addons()
             kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': REPO, 'enabled': True})
         except Exception as error:
             kodi.log('Mise à jour : dépôt non installé (%s)' % error, xbmc.LOGWARNING)
@@ -569,7 +576,7 @@ def install():
                 kodi.log('Mise à jour de %s impossible : %s' % (addon_id, error), xbmc.LOGWARNING)
                 xbmcgui.Dialog().ok(kodi.NAME, T(32982) % error)
                 return False
-        kodi.run_and_wait('UpdateLocalAddons')
+        xbmc.executebuiltin('UpdateLocalAddons')
         done = _wait_for(todo, 20, dialog, 90, 99)
     dialog.close()
     publish({} if done else todo)

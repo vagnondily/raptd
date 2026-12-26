@@ -209,9 +209,10 @@ def toggle_from_context():
     """Menu de Kodi sur une chaîne (pages TV) : favori ajouté ou retiré."""
     import sys
     from . import kodi
+    kodi.screen_free()
     item = sys.listitem
-    toggle(current_name(item.getLabel()),
-           item.getArt('thumb') or item.getArt('icon') or kodi.label('ListItem.Icon'))
+    name, logo = item.getLabel(), item.getArt('thumb') or item.getArt('icon')
+    toggle(current_name(name), logo or kodi.label('ListItem.Icon'))
 
 
 def toggle(name, logo=''):

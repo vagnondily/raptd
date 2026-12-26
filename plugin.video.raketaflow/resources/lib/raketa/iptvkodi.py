@@ -338,15 +338,18 @@ def iptv_scan(background=False, interactive=False):
     beat = threading.Thread(target=heartbeat)
     beat.daemon = True
     beat.start()
+    screens = []
     try:
-        return _iptv_scan(background, interactive)
+        return _iptv_scan(background, interactive, screens)
     finally:
         done.set()
+        for screen in screens:           # erreur imprévue : la barre ne reste pas à l'écran
+            screen.close()
         kodi.HOME.clearProperty(SCAN_BEAT)
         kodi.HOME.clearProperty(SCAN_TEXT)
 
 
-def _iptv_scan(background=False, interactive=False):
+def _iptv_scan(background=False, interactive=False, screens=None):
     sources = configured_sources()
     if not sources:
         if (not background or interactive) and xbmcgui.Dialog().yesno(
@@ -365,6 +368,8 @@ def _iptv_scan(background=False, interactive=False):
     if background and interactive and not resume:
         kodi.notify(T(33159), ms=6000)
     screen = ScanScreen(background)
+    if screens is not None:
+        screens.append(screen)
     channels, errors, guides, covered = [], [], [], []
     retest = kodi.setting_bool('iptv_retest_ready', False)
     github_report = raketa_report() if raketa_source() else {}
@@ -1972,8 +1977,8 @@ def pvr_has_own_list():
 def configure_pvr(m3u_path, epg_url):
     """Crée (ou met à jour) une instance « Raketa TV » d'IPTV Simple qui lit la liste filtrée."""
     if not kodi.has_addon(PVR_ID):
-        kodi.run_and_wait('InstallAddon(%s)' % PVR_ID)
-        if not kodi.has_addon(PVR_ID):
+        from . import partners
+        if not partners.install_addon(PVR_ID, timeout=180):
             kodi.notify(T(32632), ms=6000)
             return False
     folder = xbmcvfs.translatePath('special://profile/addon_data/%s/' % PVR_ID)

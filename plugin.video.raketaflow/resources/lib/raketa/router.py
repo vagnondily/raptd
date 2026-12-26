@@ -248,7 +248,10 @@ def _leave_videos_root():
         if xbmc.getCondVisibility('!Window.IsActive(busydialog) + !Window.IsActive(busydialognocancel)'
                                   ' + !Container.IsUpdating + !System.HasActiveModalDialog'):
             if xbmc.getCondVisibility('String.IsEmpty(Container.FolderPath) + Integer.IsGreater(Container.NumItems,0)'):
-                kodi.run_and_wait('Action(Back)')
+                xbmc.executebuiltin('Action(Back)')
+                gone = time.time() + 1
+                while time.time() < gone and xbmc.getCondVisibility('Window.IsActive(videos)'):
+                    xbmc.sleep(50)
                 return
             if kodi.label('Container.FolderPath'):
                 return
@@ -1049,9 +1052,9 @@ def skip_forward(seconds=85):
     kodi.HOME.setProperty(nextup.INTRO_SKIPPED, '1')      # intro passée : le bouton s'en va
     try:
         if known_end > position + 2:
-            xbmc_player.seekTime(known_end)
+            kodi.seek(xbmc_player, known_end)
             return
-        xbmc_player.seekTime(position + seconds)
+        kodi.seek(xbmc_player, position + seconds)
     except RuntimeError:                                   # vidéo arrêtée entre-temps
         return
     info = player._playing_info()

@@ -932,14 +932,14 @@ LATE = 30                           # s
 
 
 def _entries(playlist):
-    """[(adresse, nom)] de la liste de lecture de Kodi (elle peut changer pendant qu'on la lit)."""
-    out = []
-    try:
-        for index in range(playlist.size()):
-            out.append((playlist[index].getPath(), playlist[index].getLabel()))
-    except Exception:
-        pass
-    return out
+    """[(adresse, nom)] de la liste de lecture de Kodi. Par JSON-RPC : lire « playlist[n] » attend l'écran en
+    retenant tous les scripts, donc la vidéo qui joue ou que Kodi est en train de fermer."""
+    from . import kodi
+    if not playlist.size():
+        return []
+    found = kodi.jsonrpc('Playlist.GetItems', {'playlistid': 1, 'properties': ['mediapath']}) or {}
+    return [(item.get('mediapath') or item.get('file') or '', item.get('label') or '')
+            for item in found.get('items') or []]
 
 
 def _dropped():

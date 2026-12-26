@@ -41,8 +41,9 @@ def add_from_context():
     item = getattr(sys, 'listitem', None)
     if item is None:
         return
-    path = item.getPath()
-    label = xbmcgui.Dialog().input(T(32400), item.getLabel()) or item.getLabel()
+    kodi.screen_free()
+    path, name = item.getPath(), item.getLabel()
+    label = xbmcgui.Dialog().input(T(32400), name) or name
     style = xbmcgui.Dialog().select(T(32401), [T(32402), T(32403)])
     if style < 0:
         return

@@ -1091,6 +1091,7 @@ def start():
     from . import kodi
     relay = Relay(lambda ident: kodi.HOME.getProperty(ADDRESS % ident), _room, kodi.log,
                   lists=lambda: kodi.HOME.getProperty(LIST))
+    kodi.webos()                 # réponse retenue avant la première vidéo : _room() n'attend alors jamais Kodi
     last = kodi.HOME.getProperty(LAST_PORT)
     port = str(relay.start(int(last) if last.isdigit() else 0))
     kodi.HOME.setProperty(LAST_PORT, port)

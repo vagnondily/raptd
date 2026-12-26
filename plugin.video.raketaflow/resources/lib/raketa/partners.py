@@ -203,7 +203,7 @@ def install_repo(entry):
     if not url:
         kodi.log('%s : aucun zip utilisable' % entry['id'], xbmc.LOGWARNING)
         return False
-    kodi.run_and_wait('UpdateLocalAddons')
+    xbmc.executebuiltin('UpdateLocalAddons')
     monitor = kodi.monitor()
     for _ in range(40):
         if installed(entry['id']):

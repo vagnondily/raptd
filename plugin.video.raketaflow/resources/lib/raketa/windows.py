@@ -50,11 +50,21 @@ class _Base(xbmcgui.WindowXMLDialog):
         self.closed = True
         self.close()
 
-    def selected(self, control_id):
-        """La carte choisie dans cette liste (voir kodi.screen_free)."""
+    def __del__(self):
+        try:
+            kodi.window_gone(self.xml)
+        except Exception:                    # (Kodi range déjà ce script)
+            pass
+
+    def selected(self, control_id, *names):
+        """Ces propriétés de la carte choisie dans cette liste ({} si aucune) : voir kodi.screen_free."""
         control = self.getControl(control_id)
         kodi.screen_free()
-        return control.getSelectedItem()
+        item = control.getSelectedItem()
+        if not item:
+            return {}
+        kodi.screen_free()
+        return dict((name, item.getProperty(name)) for name in names)
 
     def onAction(self, action):
         if action.getId() in ACTION_BACK:
@@ -172,9 +182,9 @@ class ProfilesScreen(_Base):
 
     def onClick(self, control_id):
         if control_id == 100:
-            item = self.selected(100)
+            item = self.selected(100, 'add', 'id')
             if item:
-                self.finish('add' if item.getProperty('add') else item.getProperty('id'))
+                self.finish('add' if item['add'] else item['id'])
         elif control_id == 201:
             self.finish('manage')
 
@@ -204,9 +214,9 @@ class EndScreen(_Base):
 
     def onClick(self, control_id):
         if control_id == 3201:
-            item = self.selected(3201)
+            item = self.selected(3201, 'path', 'folder')
             if item:
-                self.finish({'path': item.getProperty('path'), 'folder': item.getProperty('folder') == 'true'})
+                self.finish({'path': item['path'], 'folder': item['folder'] == 'true'})
         elif control_id == 3202:
             self.finish('cancel')
 
@@ -308,10 +318,10 @@ class TracksPanel(_Base):
     def onClick(self, control_id):
         if control_id not in (4101, 4102, 4103) or self.closed:      # (OK appuyé deux fois : une seule compte)
             return
-        item = self.selected(control_id)
+        item = self.selected(control_id, 'index')
         if not item:
             return
-        index = item.getProperty('index')
+        index = item['index']
         playerid = self.props.get('playerid', 1)
         if control_id == 4101 and (index == 'source' or index.startswith('voice:')):
             self.finish(index)
@@ -414,9 +424,9 @@ class InstallScreen(_Base):
         try:
             if self.items.size() != len(steps):
                 self.items.reset()
-                self.items.addItems([xbmcgui.ListItem(s['name']) for s in steps])
-            for index, step in enumerate(steps):
-                item = self.items.getListItem(index)
+                self.rows = [xbmcgui.ListItem(s['name']) for s in steps]      # (relues par getListItem, elles
+                self.items.addItems(self.rows)                                # retiendraient tous les scripts)
+            for item, step in zip(self.rows, steps):
                 item.setLabel(step['name'])
                 item.setLabel2(step['note'] or '')
                 item.setProperty('state', step['state'])

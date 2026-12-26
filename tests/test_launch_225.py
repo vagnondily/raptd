@@ -153,6 +153,7 @@ def aside_world(home, monkeypatch):
                                   over=threading.Event())
     monkeypatch.setattr(xbmc, 'PLAYLIST_VIDEO', 1, raising=False)
     monkeypatch.setattr(xbmc, 'PlayList', lambda kind: world.list, raising=False)
+    monkeypatch.setattr(xbmc, 'executeJSONRPC', lambda text: world.list.json(text), raising=False)
 
     def run(address, watched):
         assert watched                                       # jamais RunPlugin : il ne dit pas quand il a fini

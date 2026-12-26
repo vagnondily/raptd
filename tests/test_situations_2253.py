@@ -2,6 +2,7 @@
 """2.25.3 : défauts trouvés en suivant des situations entières (deux choses à la fois, animés, écrans…)."""
 import json
 import os
+import re
 import sys
 import time
 import types
@@ -503,3 +504,76 @@ def test_the_page_of_a_plain_folder_never_offers_to_play_it():
     text = open(path, encoding='utf-8').read()
     play, close = (text.split('id="%d">' % n)[1].split('</control>')[0] for n in (8, 24))
     assert '!ListItem.IsFolder' in play and '[ListItem.IsFolder |' in close
+
+
+def test_nothing_on_the_screen_is_read_through_a_list_item(monkeypatch):
+    """playlist[n].getPath(), sys.listitem… attendent l'écran en retenant tous les scripts, donc la vidéo."""
+    for name in sorted(os.listdir(LIB)):
+        if name.endswith('.py'):
+            text = open(os.path.join(LIB, name), encoding='utf-8').read()
+            assert not re.search(r'(?<!« )playlist\[|\.getListItem\(|getSelectedItem\(\)\.', text), name
+            if name != 'kodi.py':
+                assert '.seekTime(' not in text, name                         # kodi.seek
+            assert "run_and_wait('InstallAddon" not in text, name             # partners.install_addon
+            for read in re.finditer(r'item = sys\.listitem|path, name = item\.getPath', text):
+                assert 'screen_free()' in text[read.start() - 60:read.start()], name
+
+
+def test_a_jump_never_holds_the_other_scripts(monkeypatch):
+    from raketa import kodi
+    asked, old = [], []
+    player = types.SimpleNamespace(seekTime=old.append)
+    monkeypatch.setattr(kodi, 'jsonrpc', lambda method, params=None: asked.append((method, params)) or {})
+    kodi.seek(player, 3725.25)
+    kodi.seek(player, -4)
+    assert [params['value']['time'] for _, params in asked] == [
+        {'hours': 1, 'minutes': 2, 'seconds': 5, 'milliseconds': 250},
+        {'hours': 0, 'minutes': 0, 'seconds': 0, 'milliseconds': 0}]
+    assert {method for method, _ in asked} == {'Player.Seek'} and old == []
+    monkeypatch.setattr(kodi, 'jsonrpc', lambda method, params=None: None)    # refusé : comme avant
+    kodi.seek(player, 12.5)
+    assert old == [12.5]
+
+
+def test_the_relay_never_asks_kodi_which_device_it_is(monkeypatch):
+    from raketa import kodi, relay
+    import xbmc
+    asked = []
+    monkeypatch.setattr(kodi, '_WEBOS', [])
+    monkeypatch.setattr(xbmc, 'getCondVisibility', lambda text: asked.append(text) or False, raising=False)
+    assert kodi.webos() is False and kodi.webos() is False and len(asked) == 1
+    text = open(relay.__file__, encoding='utf-8').read()
+    assert text.index('kodi.webos()') < text.index('port = str(relay.start(')
+
+
+def test_back_while_the_search_window_reopens_leaves_nothing_on_the_screen(monkeypatch):
+    """Retour (un autre fil) pendant que Kodi répond « elle n'est plus là » : rouverte, elle restait seule."""
+    from raketa import player
+    calls = []
+    window = player._Progress()
+    window.dialog = types.SimpleNamespace(create=lambda *a: calls.append('open'), close=lambda: calls.append('close'))
+    window.shown, window.checked = ('Raketa Flow', ''), 0.0
+
+    def gone(text):
+        window.close()
+        return False
+    monkeypatch.setattr(player.xbmc, 'getCondVisibility', gone, raising=False)
+    window._keep_open()
+    assert calls == ['close']
+    calls[:] = []
+    window.shown, window.checked = ('Raketa Flow', ''), 0.0
+    monkeypatch.setattr(player.xbmc, 'getCondVisibility', lambda text: False, raising=False)
+    window.dialog.create = lambda *a: calls.append('open') or setattr(window, 'shown', None)      # au pire moment
+    window._keep_open()
+    assert calls == ['open', 'close']
+
+
+def test_a_window_is_let_go_only_once_it_has_faded_out(monkeypatch):
+    from raketa import kodi
+    import xbmc
+    answers, waited = [True, True, False], []
+    monkeypatch.setattr(kodi, 'monitor', lambda: types.SimpleNamespace(abortRequested=lambda: False))
+    monkeypatch.setattr(xbmc, 'getCondVisibility', lambda text: answers.pop(0), raising=False)
+    monkeypatch.setattr(xbmc, 'sleep', waited.append, raising=False)
+    kodi.window_gone('raketa-skip.xml')
+    assert waited == [20, 20] and answers == []

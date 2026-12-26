@@ -423,6 +423,12 @@ def label(name):
     return xbmc.getInfoLabel(name)
 
 
+def labels(*names):
+    """Plusieurs valeurs à l'écran, lues d'un coup : une seule attente de l'écran pour toutes."""
+    screen_free()
+    return [xbmc.getInfoLabel(name) for name in names]
+
+
 def card(label='', label2='', path=''):
     """Une carte de liste, remplie « hors écran » : sinon chaque titre ou résumé posé attend l'écran."""
     return xbmcgui.ListItem(label, label2, path, True)
@@ -430,17 +436,38 @@ def card(label='', label2='', path=''):
 
 def main_ready():
     """Attend que le fil principal de Kodi réponde. À appeler juste avant ce qui l'attend en retenant tous les
-    scripts : ouvrir ou fermer une de nos fenêtres, executebuiltin(..., True)."""
+    scripts : ouvrir ou fermer une de nos fenêtres, executebuiltin(..., True). (Reste le risque, infime, d'un arrêt
+    demandé dans la même image.)"""
     try:
-        jsonrpc('XBMC.GetInfoBooleans', {'booleans': ['System.AlwaysTrue']})
+        jsonrpc('XBMC.GetInfoBooleans', {'booleans': ['true']})
     except Exception:                       # (jamais au point d'empêcher une fenêtre de se fermer)
         pass
 
 
 def run_and_wait(command):
-    """xbmc.executebuiltin(command, True) : voir main_ready."""
+    """xbmc.executebuiltin(command, True) : voir main_ready. Seulement pour une commande qui finit aussitôt : tous
+    les scripts, donc la vidéo, attendent avec elle (jamais InstallAddon : partners.install_addon)."""
     main_ready()
     xbmc.executebuiltin(command, True)
+
+
+def window_gone(xml):
+    """Attend (1 s au plus) que cette fenêtre fermée ait fini de s'effacer. Jetée pendant son fondu, Kodi la referme
+    une seconde fois, en retenant tous les scripts jusqu'à la réponse de son fil principal."""
+    until = time.time() + 1
+    while time.time() < until and not monitor().abortRequested() \
+            and xbmc.getCondVisibility('Window.IsVisible(%s)' % xml):
+        xbmc.sleep(20)
+
+
+def seek(player, seconds):
+    """Player.seekTime sans retenir tous les scripts : il attend le lecteur jusqu'à une demi-seconde, alors que le
+    lecteur attend justement le relais. RuntimeError, comme lui, si plus rien ne joue."""
+    total = int(round(max(0.0, seconds) * 1000))
+    at = {'hours': total // 3600000, 'minutes': total // 60000 % 60, 'seconds': total // 1000 % 60,
+          'milliseconds': total % 1000}
+    if jsonrpc('Player.Seek', {'playerid': 1, 'value': {'time': at}}) is None:
+        player.seekTime(total / 1000.0)
 
 
 def jsonrpc(method, params=None):
@@ -458,12 +485,18 @@ def has_addon(addon_id):
     return xbmc.getCondVisibility('System.HasAddon(%s)' % addon_id)
 
 
+_WEBOS = []                  # réponse retenue : l'appareil ne change pas
+
+
 def webos():
-    """Kodi sur TV LG (webOS) : pas de FFmpeg Direct ; Elementum vérifié à part (lgtorrent.py)."""
-    try:
-        return bool(xbmc.getCondVisibility('System.Platform.WebOS'))
-    except Exception:
-        return False
+    """Kodi sur TV LG (webOS) : pas de FFmpeg Direct ; Elementum vérifié à part (lgtorrent.py).
+    Demandé une seule fois : le relais s'en sert en ouvrant une vidéo, et ne doit jamais attendre l'écran."""
+    if not _WEBOS:
+        try:
+            _WEBOS.append(bool(xbmc.getCondVisibility('System.Platform.WebOS')))
+        except Exception:
+            return False
+    return _WEBOS[0]
 
 
 def addon_enabled(addon_id):

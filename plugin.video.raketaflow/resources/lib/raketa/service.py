@@ -558,7 +558,7 @@ class Service(object):
         now = time.time()
         target = max(0.0, min(self.freeze.from_here(current, now) + seconds, total - 1))
         self.freeze.aim(target, now)
-        self.player.seekTime(target)
+        kodi.seek(self.player, target)
 
     def _relaunch_after_cut(self, session, dead=False, suspect=''):
         """Relance au même endroit, sur l'écran de chargement (pas de passage par l'accueil). Un lien
@@ -1321,7 +1321,7 @@ class Service(object):
     def _seek(self, position):
         try:
             if self.player.isPlayingVideo():
-                self.player.seekTime(max(0, position - 1))
+                kodi.seek(self.player, position - 1)
         except RuntimeError:
             pass
 
