@@ -116,6 +116,7 @@ class Tracker(xbmc.Player):
 
 class Service(object):
     stuck_stop = False          # vidéo arrêtée par Raketa Flow parce que son lien ne répond plus
+    past_end = False            # avance au-delà de la fin : arrêtée par Raketa Flow, c'est la vraie fin
     net_check = {'at': 0.0, 'online': False, 'busy': False}      # dernière réponse à « internet marche ? »
     playing_file = ''
     relay = None                # relais vidéo (relay.py)
@@ -254,7 +255,7 @@ class Service(object):
             kodi.log('Calage du son : %s' % error, xbmc.LOGWARNING)
         self.reconnect_cancel.set()                  # une autre lecture démarre : plus rien à relancer
         self.freeze.new_playback()                   # (coupure de la vidéo d'avant oubliée)
-        self.stuck_stop = False
+        self.stuck_stop = self.past_end = False
         self._show_freeze('')
         try:
             self.playing_file, self.relayed = _playing_address(self.player)
@@ -356,6 +357,8 @@ class Service(object):
     def ended(self, finished, error=False):
         if trailer.playing():
             return
+        past_end, self.past_end = self.past_end, False
+        finished = finished or past_end
         failed_channel, self.opening_channel = self.opening_channel, None
         opened_for = time.time() - self.media_since if self.media_since else 0
         handled = time.time() - self.channel_handled < 15   # chaîne déjà arrêtée et expliquée
@@ -454,6 +457,12 @@ class Service(object):
         """Avance, retour ou reprise : le flux recharge, ce n'est pas une coupure du réseau."""
         if not trailer.playing():
             self.freeze.sought(target, time.time())
+        session = self.session
+        if session and session.total and target >= session.total and not trailer.playing():
+            # Avance jusqu'au bout ou plus loin (▲ : +10 min, → près de la fin). Kodi lirait d'abord tout le
+            # reste de la vidéo, image fixe, avant de la dire finie : elle finit maintenant.
+            self.past_end = True
+            kodi.HOME.setProperty(letgo.ORDER, 'stop')
 
     def step(self, seconds):
         """Boutons « −10 s » et « +10 s » du lecteur : chaque appui compte, et compte 10 s. (« Seek(10) » de

@@ -537,3 +537,28 @@ def test_the_official_addon_gets_the_right_title(trakt, home):
     assert not home.get(traktmark.IDS)                                          # pas celui du film d'avant
 
 
+
+
+# --- Avance au-delà de la fin ------------------------------------------------------------------------
+
+def test_a_jump_past_the_end_ends_the_video_now(home, monkeypatch):
+    """▲ (+10 min) à 5 min de la fin : Kodi lisait tout le reste avant de conclure, image fixe."""
+    from test_stall import _Session, _service
+    svc = _service(monkeypatch, _Session(2700, 3000))
+    svc._run_job = lambda *a, **k: None
+    svc.sought(2999)                                          # juste avant la fin : Kodi continue
+    assert not home.get(letgo.ORDER) and not svc.past_end
+    svc.sought(3300)
+    assert home[letgo.ORDER] == 'stop' and svc.past_end
+    session = svc.session
+    svc.ended(False)                                          # Kodi annonce un simple arrêt
+    assert svc.saved == [True] and session.position == 3000 and not svc.reconnects and not svc.past_end
+
+
+def test_a_stop_without_jump_is_not_the_end(home, monkeypatch):
+    from test_stall import _Session, _service
+    svc = _service(monkeypatch, _Session(2700, 3000))
+    svc._run_job = lambda *a, **k: None
+    svc.sought(2800)
+    svc.ended(False)
+    assert svc.saved == [False]
