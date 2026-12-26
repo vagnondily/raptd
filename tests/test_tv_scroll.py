@@ -19,149 +19,132 @@ ADD, REMOVE, OURS = 'Ajouter aux favoris', 'Retirer des favoris', 'Favori TV (aj
 
 # --- Un seul bouton favori ----------------------------------------------------------------------
 
+SKIN = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i')
+
+
+def _skin(name):
+    with open(os.path.join(SKIN, name), encoding='utf-8') as handle:
+        return handle.read()
+
+
+def _shown(labels, ours=OURS):
+    """Lignes que le skin montre pour un menu de Kodi (libellés dans l'ordre), d'après ses conditions."""
+    text = _skin('Includes_CardMenu.xml')
+    names = {14076: ADD, 14077: REMOVE, 10008: 'Lire ensuite', 13347: "Placer en file d'attente",
+             13412: 'Lire à partir de cet épisode', 16103: 'Marquer comme vu', 16104: 'Marquer comme non vu'}
+    label = dict((1001 + i, text_) for i, text_ in enumerate(labels))
+    if ours not in labels:
+        return None                       # pas une chaîne : la liste de Kodi, telle quelle
+    rows = re.findall(r'<include content="ChannelMenuRow">.*?name="button" value="(\d+)".*?name="shown" value="([^"]*)"',
+                      text, re.S)
+    assert len(rows) == ctxmenu.MAX_BUTTONS
+    out = []
+    for button, shown in rows:
+        value = label.get(int(button), '')
+        parts = shown.split(' + ')
+        assert parts[0] == '!String.IsEmpty(Control.GetLabel(%s))' % button
+        hidden = [names[int(re.search(r'LOCALIZE\[(\d+)\]', part).group(1))] for part in parts[1:]]
+        assert all('Control.GetLabel(%s)' % button in part for part in parts)
+        if value and value not in hidden:
+            out.append(value)
+    return out
+
+
 def test_channel_menu_keeps_only_the_tv_favourite_button():
-    buttons = [(1001, 'Changer de chaîne'), (1002, ADD), (1003, 'Gérer…'), (1004, OURS)]
-    assert ctxmenu.plan(buttons, OURS, {ADD, REMOVE}) == ([1002], 1004)
-    buttons[1] = (1002, REMOVE)                       # déjà dans les favoris de Kodi
-    assert ctxmenu.plan(buttons, OURS, {ADD, REMOVE}) == ([1002], 1004)
+    assert _shown(['Changer de chaîne', ADD, 'Gérer…', OURS]) == ['Changer de chaîne', 'Gérer…', OURS]
+    assert _shown(['Changer de chaîne', REMOVE, 'Gérer…', OURS]) == ['Changer de chaîne', 'Gérer…', OURS]
 
 
 def test_live_channel_menu_drops_kodi_entries_meant_for_videos():
     # Rangée « Chaînes TV » de l'accueil : Kodi y propose des entrées de vidéo sans objet en direct
-    useless = {'Lire ensuite', "Placer en file d'attente", 'Marquer comme vu', 'Lire à partir de cet épisode'}
-    buttons = [(1001, 'Lire'), (1002, 'Lire ensuite'), (1003, "Placer en file d'attente"),
-               (1004, 'Informations'), (1005, 'Marquer comme vu'), (1006, 'Lire à partir de cet épisode'),
-               (1007, OURS)]
-    assert ctxmenu.plan(buttons, OURS, useless | {ADD, REMOVE}) == ([1002, 1003, 1005, 1006], 1007)
+    assert _shown(['Lire', 'Lire ensuite', "Placer en file d'attente", 'Informations', 'Marquer comme vu',
+                   'Lire à partir de cet épisode', OURS]) == ['Lire', 'Informations', OURS]
     assert len(ctxmenu.KODI_HIDDEN) == 7 and 208 not in ctxmenu.KODI_HIDDEN     # « Lire » reste
 
 
 def test_menus_without_our_button_are_left_alone():
     # Film, épisode, dossier : le favori de Kodi y reste (ce n'est pas une chaîne)
-    buttons = [(1001, 'Lire'), (1002, ADD), (1003, 'Informations')]
-    assert ctxmenu.plan(buttons, OURS, {ADD, REMOVE}) == ([], None)
+    assert _shown(['Lire', ADD, 'Informations']) is None
+    cards = _skin('Includes_CardMenu.xml')
+    expression = re.search(r'<expression name="RaketaChannelMenu">(.*?)</expression>', cards).group(1)
+    # Service pas encore lancé : la propriété est vide, et un bouton sans texte ne doit pas lui ressembler.
+    assert expression.startswith('!String.IsEmpty(Window(Home).Property(raketa.tvfav.ours)) + [')
+    assert expression.count('String.IsEqual(') == ctxmenu.MAX_BUTTONS
+    menu = _skin('DialogContextMenu.xml')
+    assert '<onload condition="$EXP[RaketaChannelMenu]">SetFocus(9800)</onload>' in menu
+    assert '<visible>String.IsEmpty(Window(10106).Property(card))</visible>' in menu       # la liste de Kodi
+    assert menu.count('SetProperty(card,1,10106)') == 2 and '<onunload>ClearProperty(card,10106)</onunload>' in menu
 
 
-def test_focus_moves_off_the_hidden_button():
-    buttons = [(1001, ADD), (1002, 'Gérer…'), (1003, OURS)]
-    assert ctxmenu.next_focus(buttons, [1001], 1001) == 1002
-    assert ctxmenu.next_focus([(1001, 'Gérer…'), (1002, OURS), (1003, ADD)], [1003], 1003) == 1002
-    assert ctxmenu.next_focus(buttons, [1001], 1002) is None        # le bouton choisi reste
+def test_our_button_says_add_or_remove():
+    text = _skin('Includes_CardMenu.xml')
+    for button in (1001, 1020):
+        found = re.search(r'<variable name="ChannelMenuText%d">(.*?)</variable>' % button, text, re.S).group(1)
+        assert '$INFO[Window(Home).Property(raketa.tvfav.label)]' in found
+        assert '<value>$INFO[Control.GetLabel(%d)]</value>' % button in found
 
 
-def test_menu_is_tidied_once_per_opening_and_waits_for_its_buttons(monkeypatch):
-    # Le menu est ouvert 5 tours, fermé 2, rouvert 3 ; ses boutons n'existent qu'au 2e tour.
-    states = [True] * 5 + [False] * 2 + [True] * 3
-    calls, ready = [], iter([False, True, True])
+def _watch(monkeypatch, states, page=True, label=lambda: 'Ajouter aux favoris TV'):
+    home, told, slept = {}, [], []
 
-    def tidy():
-        calls.append(len(calls))
-        return next(ready)
-    monkeypatch.setattr(ctxmenu, 'tidy', tidy)
+    class _Properties(object):
+        def setProperty(self, key, value):
+            home[key] = value
+            told.append((key, value))
+
+        def clearProperty(self, key):
+            home.pop(key, None)
+            told.append((key, None))
+    monkeypatch.setattr(kodi, 'HOME', _Properties())
+    monkeypatch.setattr(kodi, 'T', lambda number: {32462: OURS}.get(number, str(number)))
+    monkeypatch.setattr(ctxmenu, 'favourite_label', label)
+    asked = []
 
     def cond(expr):
+        asked.append(expr)
         if expr == ctxmenu.CHANNEL_PAGES:
-            return True                   # on est sur une page TV
+            return page
         return states.pop(0) if states else False
     monkeypatch.setattr(sys.modules['xbmc'], 'getCondVisibility', cond, raising=False)
-    turns = iter(range(len(states)))
-    ctxmenu.watch(lambda: next(turns, None) is None, clock=lambda: 0.0, sleep=lambda s: None)
-    assert len(calls) == 3            # 1re ouverture : un essai sans boutons puis un vrai ; 2e : un
+    turns = iter(range(len(states) or 20))
+    ctxmenu.watch(lambda: next(turns, None) is None, sleep=slept.append)
+    return home, told, asked, slept
+
+
+def test_the_button_name_is_told_once_per_opening_and_forgotten_after(monkeypatch):
+    calls = []
+
+    def label():
+        calls.append(1)
+        return 'Ajouter aux favoris TV'
+    home, told, _asked, _slept = _watch(monkeypatch, [True] * 5 + [False] * 2 + [True] * 3 + [False], label=label)
+    assert len(calls) == 2                                       # un seul regard par ouverture
+    assert home == {ctxmenu.OURS_PROPERTY: OURS}                 # menu fermé : l'état de la chaîne est oublié
+    assert told.count((ctxmenu.LABEL_PROPERTY, 'Ajouter aux favoris TV')) == 2
+
+
+def test_an_unreadable_favourite_list_never_ends_the_watch(monkeypatch):
+    def broken():
+        raise OSError('illisible')
+    monkeypatch.setattr(sys.modules['xbmc'], 'log', lambda *a: None, raising=False)
+    home, _told, _asked, slept = _watch(monkeypatch, [True] * 4 + [False] * 2, label=broken)
+    assert home == {ctxmenu.OURS_PROPERTY: OURS} and len(slept) == 6
 
 
 def test_menu_watcher_rests_away_from_channel_pages(monkeypatch):
     # Pendant une vidéo ou dans les réglages : une seule question par tour, et des tours lents.
-    asked, slept = [], []
-
-    def cond(expr):
-        asked.append(expr)
-        return False
-    monkeypatch.setattr(sys.modules['xbmc'], 'getCondVisibility', cond, raising=False)
-    monkeypatch.setattr(ctxmenu, 'tidy', lambda: (_ for _ in ()).throw(AssertionError('pas de menu')))
-    turns = iter(range(20))
-    ctxmenu.watch(lambda: next(turns, None) is None, clock=lambda: 0.0, sleep=slept.append)
+    _home, _told, asked, slept = _watch(monkeypatch, [], page=False)
     assert asked == [ctxmenu.CHANNEL_PAGES] * 20
     assert slept == [ctxmenu.IDLE] * 20 and ctxmenu.IDLE >= 0.5
 
 
-class _Button(object):
-    def __init__(self, label, menu):
-        self.label, self.menu, self.visible = label, menu, True
-
-    def _alive(self):
-        _event(self.menu)
-        assert not self.menu['freed'], 'bouton touché après la fermeture du menu'
-
-    def getLabel(self):
-        self._alive()
-        return self.label
-
-    def setVisible(self, value):
-        self._alive()
-        self.visible = value
-
-    def setLabel(self, value):
-        self._alive()
-        self.label = value
-
-
-def _event(menu):
-    """Une étape de plus. Le menu commence à se fermer à l'étape close_after ; comme dans Kodi, ses
-    boutons ne sont libérés que deux étapes plus tard (fin du fondu de fermeture)."""
-    menu['step'] += 1
-    start = menu['close_after']
-    if start is not None and menu['step'] > start:
-        menu['open'] = False
-        menu['freed'] = menu['step'] > start + 2
-
-
-def _menu(monkeypatch, labels, close_after=None):
-    """Menu factice : close_after = nombre d'étapes avant que le menu commence à se fermer."""
-    menu = {'open': True, 'freed': False, 'step': 0, 'close_after': close_after}
-    buttons = dict((1001 + i, _Button(label, menu)) for i, label in enumerate(labels))
-
-    class _Window(object):
-        def __init__(self, window_id):
-            pass
-
-        def getControl(self, control_id):
-            _event(menu)
-            assert not menu['freed'], 'bouton cherché après la fermeture du menu'
-            if control_id not in buttons:
-                raise RuntimeError('no control')
-            return buttons[control_id]
-
-        def setFocusId(self, control_id):
-            menu['focus'] = control_id
-
-    def is_open():
-        _event(menu)
-        return menu['open']
-    useless = {14076: ADD, 14077: REMOVE, 10008: 'Lire ensuite', 13347: 'Placer en file d\'attente'}
-    monkeypatch.setattr(sys.modules['xbmcgui'], 'Window', _Window, raising=False)
-    monkeypatch.setattr(sys.modules['xbmc'], 'getLocalizedString', lambda n: useless.get(n, ''), raising=False)
-    monkeypatch.setattr(sys.modules['xbmc'], 'getInfoLabel', lambda key: '1002', raising=False)
-    monkeypatch.setattr(ctxmenu, 'is_favourite', lambda: False)
-    names = {32462: OURS, 33239: 'Ajouter aux favoris TV', 33240: 'Retirer des favoris TV'}
-    monkeypatch.setattr(kodi, 'T', lambda number: names.get(number, str(number)))
-    return buttons, is_open
-
-
-LABELS = ['Lire', ADD, 'Lire ensuite', 'Placer en file d\'attente', 'Gérer…', OURS]
-
-
-def test_tidy_hides_kodi_favourite_and_names_ours(monkeypatch):
-    buttons, is_open = _menu(monkeypatch, LABELS)
-    assert ctxmenu.tidy(is_open) is True
-    assert [b.visible for _, b in sorted(buttons.items())] == [True, False, False, False, True, True]
-    assert buttons[1006].label == 'Ajouter aux favoris TV'
-
-
-def test_tidy_never_touches_a_button_once_the_menu_closes(monkeypatch):
-    # OK ou Retour tout de suite après l'appui long : Kodi libère les boutons à la fin du fondu.
-    for close_after in range(0, 40):
-        buttons, is_open = _menu(monkeypatch, LABELS, close_after)
-        assert ctxmenu.tidy(is_open) is True          # jamais d'accès à un bouton libéré
+def test_python_never_touches_the_buttons_of_a_kodi_window():
+    # 2.25.2 : le service lisait le texte des boutons du menu ; Kodi les détruit à la fermeture, et un
+    # appui long suivi de Retour pouvait fermer Kodi net. Seules NOS fenêtres (windows.py) ont des boutons à nous.
+    for name in sorted(os.listdir(LIB)):
+        if name.endswith('.py') and name != 'windows.py':
+            code = re.sub(r'(?s)""".*?"""|#[^\n]*', '', open(os.path.join(LIB, name), encoding='utf-8').read())
+            assert 'getControl(' not in code, name
 
 
 def test_kodi_favourite_button_is_hidden_on_our_own_channel_lists():

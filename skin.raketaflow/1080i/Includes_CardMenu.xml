@@ -214,4 +214,148 @@
       <param name="up" value="9709" /><param name="down" value="9701" />
       <param name="icon" value="$VAR[CardMenuIcon9]" /><param name="shown" value="String.Contains(Control.GetLabel(1001), 9.)" /></include>
   </include>
+  <!-- Le menu ouvert est celui d'une chaîne TV (il porte notre bouton favori). -->
+  <expression name="RaketaChannelMenu">!String.IsEmpty(Window(Home).Property(raketa.tvfav.ours)) + [String.IsEqual(Control.GetLabel(1001),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1002),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1003),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1004),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1005),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1006),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1007),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1008),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1009),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1010),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1011),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1012),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1013),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1014),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1015),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1016),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1017),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1018),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1019),Window(Home).Property(raketa.tvfav.ours)) | String.IsEqual(Control.GetLabel(1020),Window(Home).Property(raketa.tvfav.ours))]</expression>
+  <variable name="ChannelMenuText1001">
+    <value condition="String.IsEqual(Control.GetLabel(1001),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1001)]</value>
+  </variable>
+  <variable name="ChannelMenuText1002">
+    <value condition="String.IsEqual(Control.GetLabel(1002),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1002)]</value>
+  </variable>
+  <variable name="ChannelMenuText1003">
+    <value condition="String.IsEqual(Control.GetLabel(1003),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1003)]</value>
+  </variable>
+  <variable name="ChannelMenuText1004">
+    <value condition="String.IsEqual(Control.GetLabel(1004),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1004)]</value>
+  </variable>
+  <variable name="ChannelMenuText1005">
+    <value condition="String.IsEqual(Control.GetLabel(1005),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1005)]</value>
+  </variable>
+  <variable name="ChannelMenuText1006">
+    <value condition="String.IsEqual(Control.GetLabel(1006),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1006)]</value>
+  </variable>
+  <variable name="ChannelMenuText1007">
+    <value condition="String.IsEqual(Control.GetLabel(1007),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1007)]</value>
+  </variable>
+  <variable name="ChannelMenuText1008">
+    <value condition="String.IsEqual(Control.GetLabel(1008),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1008)]</value>
+  </variable>
+  <variable name="ChannelMenuText1009">
+    <value condition="String.IsEqual(Control.GetLabel(1009),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1009)]</value>
+  </variable>
+  <variable name="ChannelMenuText1010">
+    <value condition="String.IsEqual(Control.GetLabel(1010),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1010)]</value>
+  </variable>
+  <variable name="ChannelMenuText1011">
+    <value condition="String.IsEqual(Control.GetLabel(1011),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1011)]</value>
+  </variable>
+  <variable name="ChannelMenuText1012">
+    <value condition="String.IsEqual(Control.GetLabel(1012),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1012)]</value>
+  </variable>
+  <variable name="ChannelMenuText1013">
+    <value condition="String.IsEqual(Control.GetLabel(1013),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1013)]</value>
+  </variable>
+  <variable name="ChannelMenuText1014">
+    <value condition="String.IsEqual(Control.GetLabel(1014),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1014)]</value>
+  </variable>
+  <variable name="ChannelMenuText1015">
+    <value condition="String.IsEqual(Control.GetLabel(1015),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1015)]</value>
+  </variable>
+  <variable name="ChannelMenuText1016">
+    <value condition="String.IsEqual(Control.GetLabel(1016),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1016)]</value>
+  </variable>
+  <variable name="ChannelMenuText1017">
+    <value condition="String.IsEqual(Control.GetLabel(1017),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1017)]</value>
+  </variable>
+  <variable name="ChannelMenuText1018">
+    <value condition="String.IsEqual(Control.GetLabel(1018),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1018)]</value>
+  </variable>
+  <variable name="ChannelMenuText1019">
+    <value condition="String.IsEqual(Control.GetLabel(1019),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1019)]</value>
+  </variable>
+  <variable name="ChannelMenuText1020">
+    <value condition="String.IsEqual(Control.GetLabel(1020),Window(Home).Property(raketa.tvfav.ours)) + !String.IsEmpty(Window(Home).Property(raketa.tvfav.label))">$INFO[Window(Home).Property(raketa.tvfav.label)]</value>
+    <value>$INFO[Control.GetLabel(1020)]</value>
+  </variable>
+  <include name="ChannelMenuRows">
+    <include content="ChannelMenuRow"><param name="id" value="9801" /><param name="button" value="1001" />
+      <param name="label" value="$VAR[ChannelMenuText1001]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1001)) + !String.IsEqual(Control.GetLabel(1001),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1001),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1001),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1001),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1001),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1001),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1001),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9802" /><param name="button" value="1002" />
+      <param name="label" value="$VAR[ChannelMenuText1002]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1002)) + !String.IsEqual(Control.GetLabel(1002),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1002),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1002),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1002),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1002),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1002),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1002),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9803" /><param name="button" value="1003" />
+      <param name="label" value="$VAR[ChannelMenuText1003]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1003)) + !String.IsEqual(Control.GetLabel(1003),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1003),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1003),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1003),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1003),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1003),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1003),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9804" /><param name="button" value="1004" />
+      <param name="label" value="$VAR[ChannelMenuText1004]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1004)) + !String.IsEqual(Control.GetLabel(1004),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1004),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1004),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1004),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1004),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1004),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1004),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9805" /><param name="button" value="1005" />
+      <param name="label" value="$VAR[ChannelMenuText1005]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1005)) + !String.IsEqual(Control.GetLabel(1005),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1005),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1005),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1005),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1005),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1005),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1005),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9806" /><param name="button" value="1006" />
+      <param name="label" value="$VAR[ChannelMenuText1006]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1006)) + !String.IsEqual(Control.GetLabel(1006),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1006),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1006),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1006),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1006),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1006),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1006),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9807" /><param name="button" value="1007" />
+      <param name="label" value="$VAR[ChannelMenuText1007]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1007)) + !String.IsEqual(Control.GetLabel(1007),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1007),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1007),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1007),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1007),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1007),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1007),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9808" /><param name="button" value="1008" />
+      <param name="label" value="$VAR[ChannelMenuText1008]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1008)) + !String.IsEqual(Control.GetLabel(1008),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1008),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1008),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1008),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1008),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1008),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1008),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9809" /><param name="button" value="1009" />
+      <param name="label" value="$VAR[ChannelMenuText1009]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1009)) + !String.IsEqual(Control.GetLabel(1009),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1009),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1009),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1009),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1009),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1009),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1009),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9810" /><param name="button" value="1010" />
+      <param name="label" value="$VAR[ChannelMenuText1010]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1010)) + !String.IsEqual(Control.GetLabel(1010),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1010),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1010),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1010),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1010),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1010),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1010),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9811" /><param name="button" value="1011" />
+      <param name="label" value="$VAR[ChannelMenuText1011]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1011)) + !String.IsEqual(Control.GetLabel(1011),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1011),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1011),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1011),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1011),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1011),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1011),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9812" /><param name="button" value="1012" />
+      <param name="label" value="$VAR[ChannelMenuText1012]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1012)) + !String.IsEqual(Control.GetLabel(1012),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1012),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1012),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1012),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1012),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1012),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1012),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9813" /><param name="button" value="1013" />
+      <param name="label" value="$VAR[ChannelMenuText1013]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1013)) + !String.IsEqual(Control.GetLabel(1013),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1013),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1013),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1013),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1013),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1013),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1013),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9814" /><param name="button" value="1014" />
+      <param name="label" value="$VAR[ChannelMenuText1014]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1014)) + !String.IsEqual(Control.GetLabel(1014),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1014),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1014),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1014),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1014),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1014),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1014),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9815" /><param name="button" value="1015" />
+      <param name="label" value="$VAR[ChannelMenuText1015]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1015)) + !String.IsEqual(Control.GetLabel(1015),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1015),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1015),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1015),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1015),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1015),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1015),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9816" /><param name="button" value="1016" />
+      <param name="label" value="$VAR[ChannelMenuText1016]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1016)) + !String.IsEqual(Control.GetLabel(1016),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1016),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1016),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1016),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1016),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1016),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1016),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9817" /><param name="button" value="1017" />
+      <param name="label" value="$VAR[ChannelMenuText1017]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1017)) + !String.IsEqual(Control.GetLabel(1017),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1017),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1017),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1017),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1017),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1017),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1017),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9818" /><param name="button" value="1018" />
+      <param name="label" value="$VAR[ChannelMenuText1018]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1018)) + !String.IsEqual(Control.GetLabel(1018),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1018),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1018),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1018),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1018),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1018),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1018),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9819" /><param name="button" value="1019" />
+      <param name="label" value="$VAR[ChannelMenuText1019]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1019)) + !String.IsEqual(Control.GetLabel(1019),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1019),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1019),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1019),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1019),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1019),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1019),$LOCALIZE[16104])" /></include>
+    <include content="ChannelMenuRow"><param name="id" value="9820" /><param name="button" value="1020" />
+      <param name="label" value="$VAR[ChannelMenuText1020]" />
+      <param name="shown" value="!String.IsEmpty(Control.GetLabel(1020)) + !String.IsEqual(Control.GetLabel(1020),$LOCALIZE[14076]) + !String.IsEqual(Control.GetLabel(1020),$LOCALIZE[14077]) + !String.IsEqual(Control.GetLabel(1020),$LOCALIZE[10008]) + !String.IsEqual(Control.GetLabel(1020),$LOCALIZE[13347]) + !String.IsEqual(Control.GetLabel(1020),$LOCALIZE[13412]) + !String.IsEqual(Control.GetLabel(1020),$LOCALIZE[16103]) + !String.IsEqual(Control.GetLabel(1020),$LOCALIZE[16104])" /></include>
+  </include>
 </includes>

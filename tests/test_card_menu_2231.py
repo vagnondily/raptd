@@ -138,7 +138,8 @@ def test_the_menu_window_keeps_working_for_everything_else():
     beside = re.search(r'<control type="button" id="9790">.*?</control>', text, re.S).group(0)
     assert '<width>1920</width><height>1080</height>' in beside
     for way in ('up', 'down', 'left', 'right'):
-        assert '<on%s condition="$EXP[RaketaCard]">9701</on%s><on%s>996</on%s>' % (way, way, way, way) in beside
+        assert ('<on{0} condition="$EXP[RaketaCard]">9701</on{0}><on{0} condition="$EXP[RaketaChannelMenu]">9800</on{0}>'
+                '<on{0}>996</on{0}>'.format(way)) in beside
 
 
 # --- Marquer comme vu / pas vu --------------------------------------------------------------------

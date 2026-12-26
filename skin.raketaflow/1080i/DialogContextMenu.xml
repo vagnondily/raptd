@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Menu contextuel (appui long / touche Menu) : un tiroir à droite, l'écran reste visible à gauche.
-     Kodi recopie le bouton 1000 dans la liste 996 : une chaîne, un fichier ou un réglage montre cette
-     liste telle quelle. Sur une carte Raketa Flow (raketa/cardmenu.py), la liste 996 est cachée : Kodi y
+     Kodi recopie le bouton 1000 dans la liste 996 : un fichier ou un réglage montre cette liste telle
+     quelle. Une chaîne TV a la liste 9800 : les mêmes lignes, sans celles qui ne servent pas en direct. Sur une carte Raketa Flow (raketa/cardmenu.py), la liste 996 est cachée : Kodi y
      ajoute ses propres entrées, en double et sans ordre. La liste 9700 n'affiche que les nôtres, avec
      leur icône, rangées par groupes (Includes_CardMenu.xml, généré par tools/gen_cardmenu.py).
      Kodi place ce menu sur l'élément sélectionné en se servant de la taille de l'image 999,
@@ -13,10 +13,10 @@
   <!-- La liste 996 prend d'abord le focus (Kodi le veut), puis passe la main et disparaît. -->
   <onload condition="$EXP[RaketaCard]">SetFocus(9701)</onload>
   <onload condition="$EXP[RaketaCard]">SetProperty(card,1,10106)</onload>
+  <onload condition="$EXP[RaketaChannelMenu]">SetFocus(9800)</onload>
+  <onload condition="$EXP[RaketaChannelMenu]">SetProperty(card,1,10106)</onload>
   <onunload>ClearProperty(card,10106)</onunload>
-  <!-- Fondu court : sur une chaîne, Raketa Flow cache le bouton favori de Kodi (il en reste un seul)
-       pendant ce temps, sans qu'on voie la liste bouger. Le fondu de fermeture (150 ms) laisse
-       aussi au service le temps de voir que le menu se ferme avant d'en toucher un bouton. -->
+  <!-- Fondu court : le temps que Raketa Flow dise si la chaîne est déjà une favorite (le nom du bouton). -->
   <animation effect="fade" start="0" end="100" time="140" delay="90">WindowOpen</animation>
   <animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
   <controls>
@@ -35,10 +35,10 @@
       <left>0</left><top>0</top><width>1920</width><height>1080</height>
       <texturefocus /><texturenofocus />
       <onclick>noop</onclick>
-      <onup condition="$EXP[RaketaCard]">9701</onup><onup>996</onup>
-      <ondown condition="$EXP[RaketaCard]">9701</ondown><ondown>996</ondown>
-      <onright condition="$EXP[RaketaCard]">9701</onright><onright>996</onright>
-      <onleft condition="$EXP[RaketaCard]">9701</onleft><onleft>996</onleft>
+      <onup condition="$EXP[RaketaCard]">9701</onup><onup condition="$EXP[RaketaChannelMenu]">9800</onup><onup>996</onup>
+      <ondown condition="$EXP[RaketaCard]">9701</ondown><ondown condition="$EXP[RaketaChannelMenu]">9800</ondown><ondown>996</ondown>
+      <onright condition="$EXP[RaketaCard]">9701</onright><onright condition="$EXP[RaketaChannelMenu]">9800</onright><onright>996</onright>
+      <onleft condition="$EXP[RaketaCard]">9701</onleft><onleft condition="$EXP[RaketaChannelMenu]">9800</onleft><onleft>996</onleft>
     </control>
     <control type="group">
       <left>1220</left>
@@ -72,6 +72,14 @@
         <orientation>vertical</orientation><itemgap>6</itemgap>
         <scrolltime tween="quadratic">160</scrolltime>
         <include>CardMenuRows</include>
+      </control>
+      <control type="grouplist" id="9800">
+        <visible>$EXP[RaketaChannelMenu]</visible>
+        <left>50</left><top>140</top><width>600</width><height>900</height>
+        <orientation>vertical</orientation><itemgap>6</itemgap>
+        <onup>9800</onup><ondown>9800</ondown>
+        <scrolltime tween="quadratic">160</scrolltime>
+        <include>ChannelMenuRows</include>
       </control>
       <control type="grouplist" id="996">
         <visible>String.IsEmpty(Window(10106).Property(card))</visible>

@@ -488,6 +488,21 @@
       </control>
     </definition>
   </include>
+  <!-- Une ligne du menu d'une chaîne : la même que celles de Kodi, qu'elle presse à sa place. -->
+  <include name="ChannelMenuRow">
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <width>600</width>
+        <include condition="Skin.HasSetting(raketa_touch)">ContextButtonTouch</include>
+        <include condition="!Skin.HasSetting(raketa_touch)">ContextButton</include>
+        <label>$PARAM[label]</label>
+        <texturenofocus />
+        <onclick>SendClick(10106,$PARAM[button])</onclick>
+        <onleft>Action(Back)</onleft>
+        <visible>$PARAM[shown]</visible>
+      </control>
+    </definition>
+  </include>
   <include name="CardMenuLine">
     <definition>
       <control type="group" id="$PARAM[id]">
