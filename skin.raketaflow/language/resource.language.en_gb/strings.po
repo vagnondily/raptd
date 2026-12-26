@@ -381,7 +381,7 @@ msgid "Opens the programme guide of the TV channels."
 msgstr ""
 
 msgctxt "#31094"
-msgid "Choose the TV guide source (XMLTV) and how channels are sorted."
+msgid "Your main channels, the ones to hide, the countries shown, your lists and the channel check."
 msgstr ""
 
 msgctxt "#31095"
@@ -1348,10 +1348,42 @@ msgctxt "#31370"
 msgid "Trakt lists"
 msgstr ""
 
+msgctxt "#31371"
+msgid "episode"
+msgstr ""
+
+msgctxt "#31372"
+msgid "Refresh logos"
+msgstr ""
+
+msgctxt "#31373"
+msgid "Hide foreign"
+msgstr ""
+
+msgctxt "#31374"
+msgid "Hide incompatible"
+msgstr ""
+
 msgctxt "#31375"
 msgid "On this TV, reopen Kodi from the TV home screen."
 msgstr ""
 
 msgctxt "#31376"
 msgid "Kodi font (Chinese, Japanese, Arabic, Hebrew)"
+msgstr ""
+
+msgctxt "#31377"
+msgid "Opens this add-on's own settings. Raketa Flow has already set what it needs."
+msgstr ""
+
+msgctxt "#31378"
+msgid "Kodi's video player: length of the jumps, refresh rate, audio and subtitle languages, look of the subtitles."
+msgstr ""
+
+msgctxt "#31379"
+msgid "Kodi's language, region, time and date, skin, font and screensaver."
+msgstr ""
+
+msgctxt "#31380"
+msgid "Screen, sound output, Internet access, power saving and add-on updates."
 msgstr ""

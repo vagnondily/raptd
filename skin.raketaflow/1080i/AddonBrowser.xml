@@ -37,12 +37,13 @@
         <width>320</width><height>72</height><label>$LOCALIZE[10004]</label>
         <align>center</align><textoffsetx>10</textoffsetx>
       </control>
+      <!-- Textes courts : « Masquer les éléments incompatibles » (Kodi) passait sous l'interrupteur. -->
       <control type="radiobutton" id="7">
-        <width>420</width><height>72</height><label>$LOCALIZE[25001]</label>
+        <width>445</width><height>72</height><label>$LOCALIZE[31373]</label>
         <visible>Control.IsEnabled(7)</visible>
       </control>
       <control type="radiobutton" id="8">
-        <width>420</width><height>72</height><label>$LOCALIZE[24999]</label>
+        <width>445</width><height>72</height><label>$LOCALIZE[31374]</label>
         <visible>Control.IsEnabled(8)</visible>
       </control>
       <control type="label" id="201">

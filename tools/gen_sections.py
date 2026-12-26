@@ -429,6 +429,9 @@ def tile_list(n):
     ]
     if n > 1:
         lines.append('        <onup>%d</onup>' % list_id(n - 1))
+    else:
+        # vStream absent : ▲ revient au bouton « Lancer l'assistant » (7000, Home.xml).
+        lines.append('        <onup condition="!System.HasAddon(plugin.video.vstream)">7000</onup>')
     if n < ROWS:
         lines += row_down(n + 1)
     lines += [

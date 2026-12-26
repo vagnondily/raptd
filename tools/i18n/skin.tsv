@@ -93,7 +93,7 @@
 31091	Order or remove the rows you added to “My add-ons”.	Range ou retire les rangées ajoutées à « Mes extensions ».
 31092	The Raketa Flow list (checked every day) or public iptv-org lists by country, language, category or region.	La liste Raketa Flow (vérifiée chaque jour) ou les listes publiques iptv-org par pays, langue, catégorie ou région.
 31093	Opens the programme guide of the TV channels.	Ouvre le guide des programmes des chaînes TV.
-31094	Choose the TV guide source (XMLTV) and how channels are sorted.	Choisis la source du guide TV (XMLTV) et le rangement des chaînes.
+31094	Your main channels, the ones to hide, the countries shown, your lists and the channel check.	Tes chaînes principales, celles à masquer, les pays affichés, tes listes et l’analyse des chaînes.
 31095	Kodi settings for the on-screen keyboard (AZERTY, QWERTY).	Réglages Kodi du clavier à l’écran (AZERTY, QWERTY).
 31096	On-screen keyboard	Clavier à l’écran
 31097	Starting…	Démarrage…
@@ -335,5 +335,13 @@
 31368	E	É
 31369	Cast	Distribution
 31370	Trakt lists	Listes Trakt
+31371	episode	épisode
+31372	Refresh logos	Actualiser les logos
+31373	Hide foreign	Masquer étrangères
+31374	Hide incompatible	Masquer incompatibles
 31375	On this TV, reopen Kodi from the TV home screen.	Sur la TV LG, rouvre Kodi depuis l’accueil de la TV.
 31376	Kodi font (Chinese, Japanese, Arabic, Hebrew)	Police de Kodi (chinois, japonais, arabe, hébreu)
+31377	Opens this add-on's own settings. Raketa Flow has already set what it needs.	Ouvre les réglages propres à cette extension. Raketa Flow a déjà réglé ce qu’il lui faut.
+31378	Kodi's video player: length of the jumps, refresh rate, audio and subtitle languages, look of the subtitles.	Le lecteur vidéo de Kodi : longueur des sauts, fréquence de l’image, langues du son et des sous-titres, aspect des sous-titres.
+31379	Kodi's language, region, time and date, skin, font and screensaver.	Langue de Kodi, région, heure et date, apparence, police et écran de veille.
+31380	Screen, sound output, Internet access, power saving and add-on updates.	Écran, sortie du son, accès à Internet, mise en veille et mises à jour des extensions.

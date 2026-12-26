@@ -355,6 +355,17 @@
     <value>$INFO[VideoPlayer.Year]$INFO[VideoPlayer.Genre,  ·  ]</value>
   </variable>
 
+  <!-- Page d'une série, au-dessus des épisodes : « Saison 2  ·  8 épisodes », « Saison 3  ·  1 épisode ». -->
+  <variable name="SeasonHeading">
+    <value condition="Integer.IsEqual(Container(5020).NumItems,1)">$INFO[Container(5010).ListItem.Label]$INFO[Container(5020).NumItems,  ·  , $LOCALIZE[31371]]</value>
+    <value>$INFO[Container(5010).ListItem.Label]$INFO[Container(5020).NumItems,  ·  , $LOCALIZE[31362]]</value>
+  </variable>
+  <!-- Page TV : « 4835 Chaînes », et le nom du groupe choisi. Pas pour le premier (toutes les chaînes) :
+       trop long pour la place, et la pastille allumée dessous le dit déjà. -->
+  <variable name="TVHeading">
+    <value condition="Integer.IsGreater(Container(11).CurrentItem,1)">$INFO[Container(50).NumItems,, $LOCALIZE[31019]]$INFO[Container(11).ListItem.Label, · ]</value>
+    <value>$INFO[Container(50).NumItems,, $LOCALIZE[31019]]</value>
+  </variable>
   <variable name="SettingsHelp">
     <value condition="Control.HasFocus(138)">$LOCALIZE[31364]</value>
     <value condition="Control.HasFocus(9100) + String.IsEqual(Container(9100).ListItem.Property(cat),play)">$LOCALIZE[31356]</value>
@@ -385,6 +396,12 @@
     <value condition="Control.HasFocus(133)">$LOCALIZE[31190]</value>
     <value condition="Control.HasFocus(134)">$LOCALIZE[31191]</value>
     <value condition="Control.HasFocus(114)">$LOCALIZE[31192]</value>
+    <value condition="Control.HasFocus(107) | Control.HasFocus(108)">$LOCALIZE[31377]</value>
+    <value condition="Control.HasFocus(110)">$LOCALIZE[31378]</value>
+    <value condition="Control.HasFocus(111)">$LOCALIZE[31379]</value>
+    <value condition="Control.HasFocus(112)">$LOCALIZE[31380]</value>
+    <value condition="Control.HasFocus(137)">$LOCALIZE[31340]</value>
+    <value condition="Control.HasFocus(139)">$LOCALIZE[31366]</value>
     <value>$LOCALIZE[31066]</value>
   </variable>
 
@@ -505,8 +522,10 @@
           <aspectratio align="left" aligny="bottom">keep</aspectratio>
           <visible>!String.IsEmpty(ListItem.Art(clearlogo))</visible>
         </control>
+        <!-- Pas de défilement ici (il redessine l'écran sans arrêt, lourd pour une Mi Box 2) : un très
+             long titre finit par « … », sa page l'affiche en entier. -->
         <control type="label">
-          <left>0</left><top>60</top><width>1300</width><height>110</height>
+          <left>0</left><top>60</top><width>1700</width><height>110</height>
           <font>font_hero</font><textcolor>text</textcolor>
           <label>$VAR[HeroTitle]</label>
           <visible>String.IsEmpty(ListItem.Art(clearlogo))</visible>

@@ -3,7 +3,7 @@
 import datetime
 import re
 
-from . import catalog, listing, nextup, vstream
+from . import catalog, kodi, listing, nextup, vstream
 from .torrents import parse_day
 
 _PREFIX = re.compile(r'^\s*S\s*\d+\s*E\s*\d+\s*[-:·]?\s*', re.I)
@@ -12,6 +12,12 @@ _PREFIX = re.compile(r'^\s*S\s*\d+\s*E\s*\d+\s*[-:·]?\s*', re.I)
 def episode_name(item):
     """« S1 E2 Le retour » -> « Le retour »."""
     return _PREFIX.sub('', item.get('title') or item.get('label') or '').strip()
+
+
+def number_label(season, episode):
+    """« S1 · É4 », « S1 · E4 » si Kodi est en anglais. (replace : un texte pas encore lisible ne fait
+    pas perdre l'épisode suivant, comme le ferait « % ».)"""
+    return kodi.T(33242).replace('%d', str(season), 1).replace('%d', str(episode), 1)
 
 
 def coming_day(aired, today=None):
@@ -103,7 +109,7 @@ def _next_for(info, strict=False, kept=False):
     return {
         'season': found['season'], 'episode': found['episode'],
         'name': episode_name(item),
-        'label': 'S%d · É%d' % (found['season'], found['episode']),
+        'label': number_label(found['season'], found['episode']),
         'plot': item.get('plot', ''),
         'thumb': art.get('thumb') or art.get('fanart') or '',
         'fanart': art.get('fanart') or (info.get('art') or {}).get('fanart', ''),

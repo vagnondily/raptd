@@ -68,6 +68,8 @@ TAIL = '''    </control>
   </controls>
 </window>
 '''
+# Avec le gros bouton « Fermer » du mode tactile (téléphone).
+TAIL_TOUCH = TAIL.replace('  </controls>', '    <include content="TouchClose" />\n  </controls>')
 
 def title(label, width, sublabel=''):
     s = '''      <control type="label">
@@ -140,10 +142,12 @@ s += '''      <control type="image">
         <itemgap>10</itemgap><orientation>vertical</orientation>
         <onleft>9002</onleft><ondown>9000</ondown>
 '''
-s += ctl('button', 35, '$LOCALIZE[19041]', 310)
-s += ctl('button', 31, '$LOCALIZE[19204]', 310)
-s += ctl('button', 30, '$LOCALIZE[19205]', 310)
-s += ctl('togglebutton', 34, '$LOCALIZE[19024]', 310, '<altlabel>$LOCALIZE[19023]</altlabel>')
+# « Refresh channel logos » (19041) et « Group management » (19205) ne tiennent pas dans 310 px : textes courts.
+SIDE = '<textoffsetx>16</textoffsetx>'
+s += ctl('button', 35, '$LOCALIZE[31372]', 310, SIDE)
+s += ctl('button', 31, '$LOCALIZE[19204]', 310, SIDE)
+s += ctl('button', 30, '$LOCALIZE[19146]', 310, SIDE)
+s += ctl('togglebutton', 34, '$LOCALIZE[19024]', 310, '<altlabel>$LOCALIZE[19023]</altlabel>' + SIDE)
 s += '      </control>\n'
 s += '''      <control type="grouplist" id="9000">
         <left>40</left><top>870</top><width>1680</width><height>80</height>
@@ -152,7 +156,7 @@ s += '''      <control type="grouplist" id="9000">
 '''
 for cid, lab in ((4, '$LOCALIZE[186]'), (5, '$LOCALIZE[14070]'), (6, '$LOCALIZE[222]')):
     s += '        <control type="button" id="%d"><width>300</width><height>72</height><label>%s</label><align>center</align><textoffsetx>0</textoffsetx></control>\n' % (cid, lab)
-s += '      </control>\n' + TAIL
+s += '      </control>\n' + TAIL_TOUCH
 write('DialogPVRChannelManager.xml', s)
 
 # ---------------------------------------------------------------- gestionnaire de groupes
@@ -201,7 +205,7 @@ for gid, top, buttons in ROWS:
         s += ('        <control type="%s" id="%d"><width>%d</width><height>72</height><font>font12</font>'
               '<textoffsetx>22</textoffsetx><label>%s</label>%s</control>\n') % (kind, cid, w, lab, extra)
     s += '      </control>\n'
-s += TAIL
+s += TAIL_TOUCH
 write('DialogPVRGroupManager.xml', s)
 
 # ---------------------------------------------------------------- guide d'une chaîne
@@ -230,18 +234,20 @@ s += '''      <control type="grouplist" id="9001">
         <ondown>9000</ondown>
 '''
 s += ctl('edit', 9, '$LOCALIZE[16017]', 1160)
-s += ctl('radiobutton', 10, '$LOCALIZE[19133]', 1160)
+# Textes d'Estuary (Kodi 21) pour chaque numéro : 10 cherche aussi dans les descriptions, 30 ignore les
+# programmes terminés.
+s += ctl('radiobutton', 10, '$LOCALIZE[19134]', 1160)
 s += ctl('spincontrolex', 21, '$LOCALIZE[19141]', 1160)
 s += ctl('spincontrolex', 23, '$LOCALIZE[19148]', 1160)
 s += ctl('spincontrolex', 18, '$LOCALIZE[515]', 1160)
-s += ctl('radiobutton', 30, '$LOCALIZE[19121]', 1160)
-for kind, cid, lab in (('radiobutton', 11, '$LOCALIZE[19134]'), ('spincontrolex', 12, '$LOCALIZE[19128]'),
-                       ('spincontrolex', 13, '$LOCALIZE[19129]'), ('edit', 14, '$LOCALIZE[19126]'),
-                       ('edit', 15, '$LOCALIZE[19127]'), ('edit', 16, '$LOCALIZE[19126]'),
-                       ('edit', 17, '$LOCALIZE[19127]'), ('spincontrolex', 19, '$LOCALIZE[19132]'),
-                       ('radiobutton', 20, '$LOCALIZE[19123]'), ('radiobutton', 22, '$LOCALIZE[19123]'),
+s += ctl('radiobutton', 30, '$LOCALIZE[19339]', 1160)
+for kind, cid, lab in (('radiobutton', 11, '$LOCALIZE[19135]'), ('spincontrolex', 12, '$LOCALIZE[19130]'),
+                       ('spincontrolex', 13, '$LOCALIZE[19131]'), ('edit', 14, '$LOCALIZE[19128]'),
+                       ('edit', 15, '$LOCALIZE[19129]'), ('edit', 16, '$LOCALIZE[19126]'),
+                       ('edit', 17, '$LOCALIZE[19127]'), ('radiobutton', 19, '$LOCALIZE[19121]'),
+                       ('radiobutton', 20, '$LOCALIZE[19132]'), ('radiobutton', 22, '$LOCALIZE[19123]'),
                        ('radiobutton', 24, '$LOCALIZE[19124]'), ('radiobutton', 27, '$LOCALIZE[19125]'),
-                       ('radiobutton', 31, '$LOCALIZE[19122]')):
+                       ('radiobutton', 31, '$LOCALIZE[19340]')):
     s += ctl(kind, cid, lab, 1160, '<visible>false</visible>')
 s += '''      </control>
       <control type="grouplist" id="9000">
@@ -251,7 +257,7 @@ s += '''      </control>
 '''
 for cid, lab, w in ((26, '$LOCALIZE[137]', 260), (29, '$LOCALIZE[190]', 260), (28, '$LOCALIZE[409]', 260), (25, '$LOCALIZE[222]', 260)):
     s += '        <control type="button" id="%d"><width>%d</width><height>72</height><label>%s</label><align>center</align><textoffsetx>0</textoffsetx></control>\n' % (cid, w, lab)
-s += '      </control>\n' + TAIL
+s += '      </control>\n' + TAIL_TOUCH
 write('DialogPVRGuideSearch.xml', s)
 print('ok')
 

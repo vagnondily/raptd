@@ -36,9 +36,11 @@
         <label>$VAR[OSDKicker]</label>
         <visible>VideoPlayer.Content(livetv)</visible>
       </control>
-      <control type="label">
+      <!-- Titre trop long : il défile jusqu'au bout (voir DialogVideoInfo.xml) ; un titre court ne bouge pas. -->
+      <control type="fadelabel">
         <left>120</left><top>96</top><width>1280</width><height>80</height>
         <font>font30_title</font><textcolor>text</textcolor>
+        <scrollout>false</scrollout><pauseatend>3000</pauseatend>
         <label>$INFO[VideoPlayer.Title]</label>
       </control>
       <!-- Source qui joue (lien ou torrent, avec son nom) et vérification de la durée : on sait si

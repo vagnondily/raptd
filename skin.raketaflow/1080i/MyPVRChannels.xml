@@ -22,9 +22,9 @@
       <label>$LOCALIZE[31016]</label>
     </control>
     <control type="label">
-      <left>160</left><top>92</top><width>380</width><height>36</height>
+      <left>160</left><top>92</top><width>395</width><height>36</height>
       <font>font12</font><textcolor>mute</textcolor>
-      <label>$INFO[Container(50).NumItems,, $LOCALIZE[31019]]$INFO[Container(11).ListItem.Label, · ]</label>
+      <label>$VAR[TVHeading]</label>
       <visible>PVR.HasTVChannels</visible>
     </control>
     <control type="button" id="7001">

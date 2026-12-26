@@ -19,7 +19,8 @@
       </control>
       <control type="image">
         <left>50</left><top>50</top><width>200</width><height>120</height>
-        <aspectratio>keep</aspectratio><texture background="true">$INFO[ListItem.ChannelLogo]</texture>
+        <aspectratio>keep</aspectratio><texture background="true" fallback="channel_fallback.png">$INFO[ListItem.Icon]</texture>
+        <visible>String.Contains(ListItem.Icon,%2f)</visible>
       </control>
       <control type="label">
         <left>290</left><top>50</top><width>1260</width><height>44</height>

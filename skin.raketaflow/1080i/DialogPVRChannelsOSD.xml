@@ -45,7 +45,7 @@
           <control type="image">
             <left>84</left><top>18</top><width>110</width><height>74</height>
             <aspectratio>keep</aspectratio>
-            <texture background="true">$INFO[ListItem.ChannelLogo]</texture>
+            <texture background="true" fallback="channel_fallback.png">$INFO[ListItem.Icon]</texture>
           </control>
           <control type="label">
             <left>210</left><top>12</top><width>490</width><height>40</height>
@@ -80,7 +80,7 @@
           <control type="image">
             <left>84</left><top>18</top><width>110</width><height>74</height>
             <aspectratio>keep</aspectratio>
-            <texture background="true">$INFO[ListItem.ChannelLogo]</texture>
+            <texture background="true" fallback="channel_fallback.png">$INFO[ListItem.Icon]</texture>
           </control>
           <control type="label">
             <left>210</left><top>12</top><width>490</width><height>40</height>

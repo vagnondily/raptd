@@ -44,13 +44,14 @@
       </control>
       <control type="image">
         <left>30</left><top>20</top><width>240</width><height>140</height>
-        <texture background="true">$INFO[ListItem.ChannelLogo]</texture><aspectratio>keep</aspectratio>
+        <texture background="true" fallback="channel_fallback.png">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+        <visible>String.Contains(ListItem.Icon,%2f)</visible>
       </control>
       <control type="label">
         <left>20</left><top>20</top><width>260</width><height>140</height>
         <font>font20_title</font><textcolor>text</textcolor><align>center</align><aligny>center</aligny>
         <label>$INFO[ListItem.ChannelName]</label>
-        <visible>String.IsEmpty(ListItem.ChannelLogo)</visible>
+        <visible>!String.Contains(ListItem.Icon,%2f)</visible>
       </control>
       <control type="label">
         <left>340</left><top>0</top><width>1300</width><height>40</height>

@@ -381,8 +381,8 @@ msgid "Opens the programme guide of the TV channels."
 msgstr "Ouvre le guide des programmes des chaînes TV."
 
 msgctxt "#31094"
-msgid "Choose the TV guide source (XMLTV) and how channels are sorted."
-msgstr "Choisis la source du guide TV (XMLTV) et le rangement des chaînes."
+msgid "Your main channels, the ones to hide, the countries shown, your lists and the channel check."
+msgstr "Tes chaînes principales, celles à masquer, les pays affichés, tes listes et l’analyse des chaînes."
 
 msgctxt "#31095"
 msgid "Kodi settings for the on-screen keyboard (AZERTY, QWERTY)."
@@ -1348,6 +1348,22 @@ msgctxt "#31370"
 msgid "Trakt lists"
 msgstr "Listes Trakt"
 
+msgctxt "#31371"
+msgid "episode"
+msgstr "épisode"
+
+msgctxt "#31372"
+msgid "Refresh logos"
+msgstr "Actualiser les logos"
+
+msgctxt "#31373"
+msgid "Hide foreign"
+msgstr "Masquer étrangères"
+
+msgctxt "#31374"
+msgid "Hide incompatible"
+msgstr "Masquer incompatibles"
+
 msgctxt "#31375"
 msgid "On this TV, reopen Kodi from the TV home screen."
 msgstr "Sur la TV LG, rouvre Kodi depuis l’accueil de la TV."
@@ -1355,3 +1371,19 @@ msgstr "Sur la TV LG, rouvre Kodi depuis l’accueil de la TV."
 msgctxt "#31376"
 msgid "Kodi font (Chinese, Japanese, Arabic, Hebrew)"
 msgstr "Police de Kodi (chinois, japonais, arabe, hébreu)"
+
+msgctxt "#31377"
+msgid "Opens this add-on's own settings. Raketa Flow has already set what it needs."
+msgstr "Ouvre les réglages propres à cette extension. Raketa Flow a déjà réglé ce qu’il lui faut."
+
+msgctxt "#31378"
+msgid "Kodi's video player: length of the jumps, refresh rate, audio and subtitle languages, look of the subtitles."
+msgstr "Le lecteur vidéo de Kodi : longueur des sauts, fréquence de l’image, langues du son et des sous-titres, aspect des sous-titres."
+
+msgctxt "#31379"
+msgid "Kodi's language, region, time and date, skin, font and screensaver."
+msgstr "Langue de Kodi, région, heure et date, apparence, police et écran de veille."
+
+msgctxt "#31380"
+msgid "Screen, sound output, Internet access, power saving and add-on updates."
+msgstr "Écran, sortie du son, accès à Internet, mise en veille et mises à jour des extensions."

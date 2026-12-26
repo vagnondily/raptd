@@ -80,9 +80,13 @@
           <texture diffuse="mask_poster.png" background="true">$VAR[PosterArt]</texture>
           <aspectratio scalediffuse="false">scale</aspectratio>
         </control>
-        <control type="label">
+        <!-- Titre trop long : il défile une fois jusqu'au bout, attend, puis recommence ; un titre court ne
+             bouge pas. (Un « label » qui défile s'arrête pour toujours après trois tours : Kodi garde
+             cette fenêtre en mémoire, le titre long suivant serait coupé.) -->
+        <control type="fadelabel">
           <left>450</left><top>70</top><width>1340</width><height>90</height>
           <font>font30_title</font><textcolor>text</textcolor>
+          <scrollout>false</scrollout><pauseatend>3000</pauseatend>
           <label>$INFO[ListItem.Title]</label>
         </control>
         <control type="label">
@@ -235,7 +239,7 @@
         <control type="label">
           <left>560</left><top>0</top><width>1260</width><height>44</height>
           <font>font14_bold</font><textcolor>text</textcolor>
-          <label>$INFO[Container(5010).ListItem.Label]$INFO[Container(5020).NumItems,  ·  , $LOCALIZE[31362]]</label>
+          <label>$VAR[SeasonHeading]</label>
           <visible>![Container(5010).IsUpdating | [Container(5020).IsUpdating + ![!String.IsEmpty(ListItem.UniqueID(tmdb)) + String.IsEqual(Container(5020).ListItemAbsolute(0).UniqueID(tmdb),ListItem.UniqueID(tmdb)) + String.IsEqual(Container(5020).ListItemAbsolute(0).Season,Container(5010).ListItem.Season)]]]</visible>
         </control>
         <control type="label">

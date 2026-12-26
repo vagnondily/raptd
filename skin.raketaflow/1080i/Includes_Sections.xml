@@ -1425,6 +1425,7 @@
         <onback condition="String.IsEqual(Window(Home).Property(raketa.section),platform) + String.IsEmpty(Window(Home).Property(raketa.platform.parent))">SetProperty(raketa.goto,$INFO[Window(Home).Property(raketa.platform.origin)],home)</onback>
         <onfocus condition="Integer.IsLess(Window(Home).Property(raketa.depth),1)">SetProperty(raketa.depth,1,home)</onfocus>
         <onfocus condition="!String.IsEqual(Window(Home).Property(raketa.rowof.1),Window(Home).Property(raketa.section))">SetProperty(raketa.rowof.1,$INFO[Window(Home).Property(raketa.section)],home)</onfocus>
+        <onup condition="!System.HasAddon(plugin.video.vstream)">7000</onup>
         <ondown condition="Control.IsVisible(5021) + !String.IsEqual(Window(Home).Property(raketa.rowof.2),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5021).CurrentItem,1)">SetFocus(5021,0,absolute)</ondown>
         <ondown condition="![Control.IsVisible(5021) + !String.IsEqual(Window(Home).Property(raketa.rowof.2),Window(Home).Property(raketa.section)) + Integer.IsGreater(Container(5021).CurrentItem,1)]">5021</ondown>
         <itemlayout condition="String.IsEqual(Window(Home).Property(raketa.r1.style),wide)" width="424" height="344">
