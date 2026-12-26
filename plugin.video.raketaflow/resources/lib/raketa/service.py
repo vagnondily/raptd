@@ -19,7 +19,7 @@ import time
 
 import xbmc
 
-from . import homerows, kodi, nextup, player, relay, stall, trailer
+from . import homerows, kodi, letgo, nextup, player, relay, stall, trailer
 from .kodi import T
 
 SCAN_AGES = (0, 24 * 3600, 7 * 24 * 3600)   # jamais, chaque jour, chaque semaine
@@ -150,6 +150,7 @@ class Service(object):
         self.skin_beat_at = 0.0                # dernier signe de l'apparence vu
         self.freeze_shown = ''
         self.playing_file = ''                 # adresse lue par Kodi (pour savoir si son serveur répond)
+        self.guard = letgo.Guard(lambda ident: self.relay and self.relay.release(ident))
         self.tv_channel = None                 # chaîne TV en cours (relancée après une coupure)
         self.media_since = 0.0                 # une lecture s'ouvre ou joue depuis (0 : aucune)
         self.opening_channel = None            # chaîne en train de s'ouvrir (image pas encore là)
@@ -234,7 +235,7 @@ class Service(object):
         self.channel_handled = time.time()
         kodi.log('Chaîne %s : pas de réponse du flux depuis la box (%s), arrêtée sans attendre Kodi'
                  % (name, result.get('error') or '?'))
-        xbmc.executebuiltin('PlayerControl(Stop)')
+        letgo.stop()
         self._tv_failed(name, checked=(found, result))
 
     def started(self):
@@ -266,6 +267,9 @@ class Service(object):
         front = threading.Thread(target=_bring_to_front, args=(bool(raw),))
         front.daemon = True
         front.start()
+        note = threading.Thread(target=self._note_host, args=(self.playing_file,))
+        note.daemon = True
+        note.start()
         if not raw and player.elementum_file(self.playing_file):
             # Elementum relance la lecture quand le torrent est prêt, ou la lecture vient de ses menus
             # (Trakt) : même lecteur Raketa Flow (épisode suivant, reprise, « À suivre »).
@@ -288,6 +292,11 @@ class Service(object):
             player.clear_next()
             return
         self._begin_session()
+
+    def _note_host(self, playing_file):
+        host = letgo.adopt(playing_file)
+        if self.playing_file == playing_file and self.media_since:
+            self.guard.host = host
 
     def _begin_session(self):
         kodi.HOME.setProperty(player.SOURCE_LABEL, self.session.info.get('source_label') or '')
@@ -368,6 +377,8 @@ class Service(object):
         stalled = self.freeze.stalled_recently(time.time())
         jump = self.freeze.jumping(time.time())       # avance ou reprise dont l'image n'est jamais venue
         stuck, self.stuck_stop = self.stuck_stop, False      # arrêtée par Raketa Flow : lien muet
+        letgo.forget(self.guard.host)
+        self.guard.ended()
         self.freeze.reset()
         self._show_freeze('')
         with self.lock:
@@ -651,7 +662,7 @@ class Service(object):
                 kodi.log('Vidéo figée depuis %ds avec internet : ce lien ne répond plus' % int(limit))
                 self.stuck_stop = True
                 player.set_loading(self.session.info, T(32300) % player.fmt_time(self.session.position))
-                kodi.stop_player()          # (l'écran de chargement est déjà là : l'accueil ne clignote pas)
+                letgo.stop()                # (l'écran de chargement est déjà là : l'accueil ne clignote pas)
 
     def _online_now(self, now):
         """La box a internet ? Demandé dans un fil (jusqu'à 8 s), au plus toutes les 15 s. False tant
@@ -1347,6 +1358,7 @@ class Service(object):
             self.relay = relay.start()
         except Exception as error:
             kodi.log('Relais vidéo : %s' % error, xbmc.LOGWARNING)
+        self.guard.start()                 # Retour : arrêt immédiat, même si le serveur ne répond plus
         kodi.ON_BUTTON.update(step_back=lambda: self.step(-10), step_forward=lambda: self.step(10))
         kodi.HOME.setProperty(STEP_READY, '1')
         if restarted and xbmc.getSkinDir() == 'skin.raketaflow':
@@ -1684,6 +1696,7 @@ class Service(object):
         except Exception as error:
             kodi.log('Suivi des arrêts : %s' % error, xbmc.LOGWARNING)
         self._guarded(_let_kodi_go)
+        self.guard.closed.set()
         self._guarded(self._stop_relay)
         _join_threads(STOP_BUDGET)
 

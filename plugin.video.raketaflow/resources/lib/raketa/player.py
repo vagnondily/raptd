@@ -20,8 +20,8 @@ import xbmcgui
 import xbmcplugin
 import xbmcaddon
 
-from . import (catalog, crawler, debrid, details, hoststats, kodi, linkcheck, linkpref, netspeed, nextup, relay, sources,
-               store, sync, textmatch, torrents, trailer, vstream)
+from . import (catalog, crawler, debrid, details, hoststats, kodi, letgo, linkcheck, linkpref, netspeed, nextup, relay,
+               sources, store, sync, textmatch, torrents, trailer, vstream)
 from .kodi import T
 
 PLAYING_PROPERTY = 'raketa.playing'
@@ -784,15 +784,17 @@ def _same_address(path, playing):
 
 def _drop_silent_opening(path):
     """Retour, mais le serveur n'a encore rien envoyé : arrêter Kodi maintenant le figerait jusqu'à 20 s
-    (il attend la réponse pour s'arrêter). L'écran est rendu tout de suite ; la vidéo est arrêtée dès
-    qu'elle s'ouvre, avant l'image. Un autre titre lancé entre-temps attend cette fin (_old_opening_gone)."""
+    (il attend la réponse pour s'arrêter). L'écran est rendu tout de suite ; la vidéo est arrêtée dès que
+    le service a coupé sa connexion (letgo.py), ou dès qu'elle s'ouvre, avant l'image. Un autre titre
+    lancé entre-temps attend cette fin (_old_opening_gone)."""
     monitor = kodi.monitor()
     kodi.HOME.setProperty(ABANDONED, path)
     end, asked = time.time() + 60, False
     try:
         while time.time() < end and not monitor.abortRequested() and xbmc.getCondVisibility('Player.HasMedia'):
-            if not asked and xbmc.getCondVisibility(SPEAKING):
-                if not _same_address(path, _playing_file()):
+            speaking = xbmc.getCondVisibility(SPEAKING)
+            if not asked and (speaking or kodi.HOME.getProperty(letgo.DONE)):
+                if speaking and not _same_address(path, _playing_file()):
                     return                       # une chaîne, un autre titre : rien à arrêter
                 kodi.stop_player()               # une seule fois : une demande en trop arrêterait la suivante
                 asked = True
@@ -822,8 +824,9 @@ def _old_opening_gone(cancelled, on_wait=None, limit=45):
 def _abandon_opening(seconds=10, path=''):
     """Retour pendant l'ouverture : la vidéo ne doit pas démarrer quand même quelques secondes après.
     path : adresse directe donnée à Kodi (vide : une extension la cherche encore)."""
-    relayed = relay.leave(path) if path else False       # le relais lâche Kodi : l'arrêt est immédiat
-    if path and not relayed and xbmc.getCondVisibility('Player.HasMedia') and not xbmc.getCondVisibility(SPEAKING):
+    if path:
+        letgo.drop(path)                         # la connexion est coupée : l'arrêt est immédiat
+    if path and xbmc.getCondVisibility('Player.HasMedia') and not xbmc.getCondVisibility(SPEAKING):
         _drop_silent_opening(path)
         return
     monitor = kodi.monitor()
@@ -947,7 +950,7 @@ def _stop_current(settle=False):
     current = xbmc.Player()
     if not current.isPlayingVideo():
         return
-    kodi.stop_player()
+    letgo.stop()
     monitor = kodi.monitor()
     for _ in range(30):
         if not current.isPlaying() or monitor.waitForAbort(0.1):
@@ -1057,6 +1060,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
         start = 0 if probe.wanted else at
         item = _listitem(work_info, path, start, resolved=not state['resolved'])
         links.dress(item, path, state.get('mime') or '', vstream.params_of(cand['path']).get('bUseInputstream'))
+        letgo.remember('' if relayed or known else path)
         kodi.HOME.setProperty(PLAYING_PROPERTY, json.dumps(dict(work_info, source=cand['path'],
                                                                 source_lang=cand.get('lang') or '',
                                                                 source_host=hoststats.host_key(cand),
@@ -1109,8 +1113,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             _abandon_opening(path=direct)
             return False
         if xbmc.Player().isPlaying():
-            relay.leave(path)                  # (sinon Kodi attendrait la suite pour s'arrêter)
-            kodi.stop_player()
+            letgo.stop()
         if start and waited.get('opened') and not waited.get('slow'):
             # Flux ouvert puis coupé : ce serveur ne sait pas partir du milieu d'une vidéo.
             state.setdefault('no_middle', []).append(cand)

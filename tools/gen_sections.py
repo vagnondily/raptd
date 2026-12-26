@@ -841,16 +841,23 @@ def timers():
             ' + !Window.IsVisible(DialogPlayerProcessInfo.xml) + !Window.IsVisible(DialogPVRChannelsOSD.xml)'
             ' + !Window.IsVisible(raketa-tracks.xml) + !Skin.HasSetting(raketa_osd_keep)">Dialog.Close(videoosd)</onstop>',
             '  </timer>']
-    # Retour pendant une vidéo : arrêt juste après la sortie du plein écran (voir VideoFullScreen.xml).
+    # Retour pendant une vidéo : arrêt juste après la sortie du plein écran (voir VideoFullScreen.xml). C'est le
+    # service qui le fait (letgo.py) ; ici, le filet : la demande est encore là une seconde après.
+    asked = '!String.IsEmpty(Window(Home).Property(raketa.backstop))'
     out += ['  <timer>',
+            '    <name>raketa_back_wait</name>',
+            '    <description>Vidéo quittée : le service doit l\'arrêter</description>',
+            '    <start reset="true">' + asked + ' + [String.IsEqual(Window(Home).Property(raketa.leave),stop)'
+            ' | !Window.IsActive(fullscreenvideo) + !Window.IsActive(fullscreenlivetv)]</start>',
+            '    <stop>String.IsEmpty(Window(Home).Property(raketa.backstop))</stop>',
+            '  </timer>',
+            '  <timer>',
             '    <name>raketa_back_stop</name>',
             '    <description>Retour = arrêt net, sans écran noir</description>',
-            '    <start reset="true">!String.IsEmpty(Window(Home).Property(raketa.backstop))'
-            ' + !Window.IsActive(fullscreenvideo) + !Window.IsActive(fullscreenlivetv)</start>',
+            '    <start reset="true">' + asked + ' + Integer.IsGreater(Skin.TimerElapsedSecs(raketa_back_wait),0)</start>',
             '    <stop>String.IsEmpty(Window(Home).Property(raketa.backstop))</stop>',
             '    <onstart>ClearProperty(raketa.backstop,home)</onstart>',
-            # (le relais lâche la vidéo : sinon Kodi attendrait l'hébergeur pour s'arrêter, écran figé)
-            '    <onstart condition="Player.HasVideo">SetProperty(raketa.relay.left,*,home)</onstart>',
+            '    <onstart>ClearProperty(raketa.leave,home)</onstart>',
             '    <onstart condition="Player.HasVideo">PlayerControl(Stop)</onstart>',
             '  </timer>']
     # Écran d'ouverture : l'accueil s'ouvre quand le service a préparé ses rangées (barre et

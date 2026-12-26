@@ -113,6 +113,7 @@ def _watch_env(monkeypatch, result, removed=True, internet=True, again=True):
     monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
     monkeypatch.setattr(kodi, 'notify', lambda text, **k: seen['notes'].append(text))
     monkeypatch.setattr(service.xbmc, 'executebuiltin', lambda cmd, *a: seen['builtin'].append(cmd), raising=False)
+    monkeypatch.setattr(service.letgo, 'stop', lambda: seen['builtin'].append('PlayerControl(Stop)'))
     channel = {'name': 'RTL9 (720p)', 'url': 'https://cdn.example/rtl9/playlist.m3u8', 'attrs': {}}
     monkeypatch.setattr(iptvkodi, 'check_channel', lambda name, timeout=7: (channel, result))
     monkeypatch.setattr(iptvkodi, 'repair_modules', lambda: [])

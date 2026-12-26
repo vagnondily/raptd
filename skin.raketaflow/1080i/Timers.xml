@@ -249,12 +249,18 @@
     <onstop condition="Window.IsActive(videoosd) + !Window.IsVisible(DialogSelect.xml) + !Window.IsVisible(DialogSettings.xml) + !Window.IsVisible(DialogSubtitles.xml) + !Window.IsVisible(DialogPlayerProcessInfo.xml) + !Window.IsVisible(DialogPVRChannelsOSD.xml) + !Window.IsVisible(raketa-tracks.xml) + !Skin.HasSetting(raketa_osd_keep)">Dialog.Close(videoosd)</onstop>
   </timer>
   <timer>
+    <name>raketa_back_wait</name>
+    <description>Vidéo quittée : le service doit l'arrêter</description>
+    <start reset="true">!String.IsEmpty(Window(Home).Property(raketa.backstop)) + [String.IsEqual(Window(Home).Property(raketa.leave),stop) | !Window.IsActive(fullscreenvideo) + !Window.IsActive(fullscreenlivetv)]</start>
+    <stop>String.IsEmpty(Window(Home).Property(raketa.backstop))</stop>
+  </timer>
+  <timer>
     <name>raketa_back_stop</name>
     <description>Retour = arrêt net, sans écran noir</description>
-    <start reset="true">!String.IsEmpty(Window(Home).Property(raketa.backstop)) + !Window.IsActive(fullscreenvideo) + !Window.IsActive(fullscreenlivetv)</start>
+    <start reset="true">!String.IsEmpty(Window(Home).Property(raketa.backstop)) + Integer.IsGreater(Skin.TimerElapsedSecs(raketa_back_wait),0)</start>
     <stop>String.IsEmpty(Window(Home).Property(raketa.backstop))</stop>
     <onstart>ClearProperty(raketa.backstop,home)</onstart>
-    <onstart condition="Player.HasVideo">SetProperty(raketa.relay.left,*,home)</onstart>
+    <onstart>ClearProperty(raketa.leave,home)</onstart>
     <onstart condition="Player.HasVideo">PlayerControl(Stop)</onstart>
   </timer>
   <timer>

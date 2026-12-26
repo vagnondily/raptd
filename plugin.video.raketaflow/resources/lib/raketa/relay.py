@@ -651,7 +651,6 @@ class _Server(ThreadingMixIn, HTTPServer):
         pass                                     # Kodi a fermé sa connexion : normal
 
     def service_actions(self):
-        self.relay.release()
         self.relay.tidy()
 
 
@@ -747,11 +746,10 @@ class _Handler(BaseHTTPRequestHandler):
 
 class Relay(object):
     """Le petit serveur de la box. lookup(identifiant) -> adresse de la vidéo ; room() -> (fichier de
-    la réserve ou None, nombre de blocs) ; left() -> identifiant de la vidéo quittée, « * » pour celle en
-    cours, '' : aucune."""
+    la réserve ou None, nombre de blocs)."""
 
-    def __init__(self, lookup, room, log=lambda text: None, clock=time.time, left=lambda: ''):
-        self.lookup, self.room, self.log, self.clock, self.left = lookup, room, log, clock, left
+    def __init__(self, lookup, room, log=lambda text: None, clock=time.time):
+        self.lookup, self.room, self.log, self.clock = lookup, room, log, clock
         self.refused = ('', 0.0)                 # (vidéo quittée à l'instant, jusqu'à quand)
         self.lock = threading.Lock()
         self.current = ('', None)                # une seule vidéo gardée à la fois
@@ -806,13 +804,10 @@ class Relay(object):
         source.close()
         self._told(source)
 
-    def release(self):
-        """Vidéo quittée (Retour) alors que l'hébergeur ne répond plus : pour s'arrêter, Kodi attend la suite,
-        et tout l'écran avec lui, jusqu'à 20 s. Ses lectures sont coupées net. La réserve reste : relancer
-        la même vidéo est immédiat."""
-        left = self.left()
-        if not left:
-            return
+    def release(self, left='*'):
+        """Vidéo quittée (letgo.py ; left : son identifiant, « * » pour celle en cours) alors que l'hébergeur ne
+        répond plus : ses lectures sont coupées net, Kodi ne les attend plus. La réserve reste : relancer la
+        même vidéo est immédiat."""
         with self.lock:
             ident, source = self.current
             if source is None or left not in ('*', ident):
@@ -860,7 +855,6 @@ class Relay(object):
 PORT = 'raketa.relay.port'                       # porte du relais, donnée par le service
 LAST_PORT = 'raketa.relay.last'                  # la même, gardée quand le service redémarre (mise à jour)
 ADDRESS = 'raketa.relay.%s'                      # adresse d'une vidéo confiée au relais
-LEFT = 'raketa.relay.left'                       # vidéo quittée : son identifiant, ou « * » (voir release)
 FILES = ('mp4', 'mkv', 'avi', 'm4v', 'webm', 'mov', 'ts', 'flv', 'wmv', 'mpg')
 # Adresses que vStream complète lui-même (hosters/lien_direct.py) : laissées telles quelles.
 VSTREAM_OWN = ('hds.', 'bidzen', 'zerocdn.to', 'pixsil', 'aplayer1.me', 'sport7', 'toonanime')
@@ -910,17 +904,6 @@ def original(url):
         return url
     from . import kodi
     return kodi.HOME.getProperty(ADDRESS % match.group(1)).partition('|')[0] or url
-
-
-def leave(url=''):
-    """L'utilisateur quitte cette vidéo (vide : celle en cours) : à appeler juste avant de l'arrêter. False :
-    elle ne passe pas par le relais."""
-    from . import kodi
-    match = re.search(r'127\.0\.0\.1:\d+/raketa/(\w+)', url)
-    if url and not match:
-        return False
-    kodi.HOME.setProperty(LEFT, match.group(1) if match else '*')
-    return True
 
 
 def through(cand, url, mime=''):
@@ -1066,14 +1049,7 @@ def _room():
 def start():
     """Service : ouvre le relais. None si la box ne le permet pas (Kodi lit alors comme avant)."""
     from . import kodi
-
-    def left():
-        ident = kodi.HOME.getProperty(LEFT)
-        if ident:
-            kodi.HOME.clearProperty(LEFT)
-        return ident
-    kodi.HOME.clearProperty(LEFT)
-    relay = Relay(lambda ident: kodi.HOME.getProperty(ADDRESS % ident), _room, kodi.log, left=left)
+    relay = Relay(lambda ident: kodi.HOME.getProperty(ADDRESS % ident), _room, kodi.log)
     last = kodi.HOME.getProperty(LAST_PORT)
     port = str(relay.start(int(last) if last.isdigit() else 0))
     kodi.HOME.setProperty(LAST_PORT, port)

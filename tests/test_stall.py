@@ -3,6 +3,7 @@
 au même endroit quand le réseau revient.  python3 -m pytest tests"""
 import os
 import sys
+import types
 import threading
 
 import pytest
@@ -114,6 +115,7 @@ def _service(monkeypatch, session, stalled_ago=None, tv_channel=None):
     svc.session = session
     svc.upnext_dialog = None
     svc.freeze = stall.FreezeWatch()
+    svc.guard = types.SimpleNamespace(host='', ended=lambda: None)
     if stalled_ago is not None:
         svc.freeze.last_stall = service.time.time() - stalled_ago
     svc.freeze_shown = ''

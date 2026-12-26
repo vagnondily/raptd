@@ -5,6 +5,8 @@ import glob
 import http.client
 import json
 import os
+import re
+import socket
 import sys
 import threading
 import time
@@ -17,7 +19,7 @@ from test_french_and_rows_222 import home, settings  # noqa: E402,F401
 from test_play_2231 import OTHER, _play_one, _Playlist, _Turns  # noqa: E402
 from test_relay import VIDEO, Host, ask, quick, world  # noqa: E402,F401
 
-from raketa import downloads, kodi, links, player, relay, traktmark  # noqa: E402
+from raketa import downloads, kodi, letgo, links, player, relay, traktmark  # noqa: E402
 
 FIXTURES = (home, settings, quick, world)
 LIB = os.path.dirname(kodi.__file__)
@@ -229,12 +231,22 @@ def test_a_channel_opened_meanwhile_is_not_stopped(home, settings, monkeypatch):
     assert not sent
 
 
-def test_the_relay_lets_go_so_kodi_stops_at_once(home, settings, monkeypatch):
+def test_a_silent_opening_is_stopped_once_its_connection_is_cut(home, settings, monkeypatch):
     home[relay.PORT] = '4567'
     path = relay.wrap('https://host.test/film.mp4')
-    sent = _opening(monkeypatch, lambda cond, at: cond == 'Player.HasMedia' and at < 0.5)
+
+    def conds(cond, at):
+        if at >= 1:
+            home[letgo.DONE] = '1'                                       # (le service l'a coupée)
+        return cond == 'Player.HasMedia' and at < 1.5
+    sent = _opening(monkeypatch, conds)
     player._abandon_opening(path=path)
-    assert home[relay.LEFT] == path.split('/')[4] and sent == [('PlayerControl(Stop)', 0)]
+    assert home[letgo.ORDER] == 'drop ' + path.split('/')[4]
+    assert [text for text, _ in sent] == ['PlayerControl(Stop)'] and sent[0][1] >= 1
+    home[letgo.HOST] = '443 1.2.3.4'
+    _opening(monkeypatch, lambda cond, at: False)
+    player._abandon_opening(path='https://cdn.test/v.mp4')
+    assert home[letgo.ORDER] == 'drop * 443 1.2.3.4' and not home.get(letgo.DONE)
 
 
 def test_the_stop_is_not_repeated_every_third_of_a_second(home, settings, monkeypatch):
@@ -271,15 +283,12 @@ def test_a_silent_link_is_slow_not_dead(home, settings, monkeypatch):
 
 def test_a_video_left_is_cut_at_once_even_with_a_silent_host(world):
     gate, host = world(rate=400000)
-    left = []
-    gate.left = lambda: left.pop() if left else ''
     conn, answer = ask(gate)
     assert answer.read(100000) == VIDEO[:100000]
-    left.append('autre')                                                 # une autre vidéo : celle-ci continue
-    time.sleep(0.3)
+    gate.release('autre')                                                # une autre vidéo : celle-ci continue
     assert answer.read(1000) == VIDEO[100000:101000]
     began = time.time()
-    left.append('*')
+    gate.release('*')
     with pytest.raises((http.client.HTTPException, OSError)):
         answer.read()
     assert time.time() - began < 1
@@ -292,20 +301,163 @@ def test_a_video_left_is_cut_at_once_even_with_a_silent_host(world):
     conn.close()
 
 
-def test_leaving_is_asked_by_name(home, settings):
-    home[relay.PORT] = '4567'
-    path = relay.wrap('https://host.test/film.mp4')
-    assert relay.leave(path) and home[relay.LEFT] == path.split('/')[4]
-    assert not relay.leave('https://cdn.test/v.mp4') and home[relay.LEFT] == path.split('/')[4]
-    assert relay.leave() and home[relay.LEFT] == '*'
+# --- Vidéo quittée, serveur muet : la connexion de Kodi est coupée (letgo.py) ------------------------
+
+@pytest.fixture
+def silent():
+    """Serveur qui accepte et ne dit rien. silent.open() : une connexion vers lui, comme celle de Kodi."""
+    door = socket.create_server(('127.0.0.1', 0))
+    made = [door]
+
+    def connect():
+        made.append(socket.create_connection(door.getsockname()))
+        return made[-1]
+    yield types.SimpleNamespace(open=connect, port=door.getsockname()[1])
+    for one in made:
+        one.close()
 
 
-def test_the_skin_lets_go_before_it_stops():
-    root = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i', 'Timers.xml')
-    with open(root, encoding='utf-8') as handle:
-        text = handle.read()
-    timer = text[text.index('raketa_back_stop'):]
-    assert 0 < timer.index('SetProperty(%s,*,home)' % relay.LEFT) < timer.index('PlayerControl(Stop)')
+def test_only_the_connections_of_this_video_are_cut(silent):
+    mine, target = silent.open(), letgo.where('http://127.0.0.1:%d/film.mp4|Referer=x' % silent.port)
+    assert target == '%d 127.0.0.1' % silent.port
+    other_door = socket.create_server(('127.0.0.1', 0))
+    other = socket.create_connection(other_door.getsockname())
+    other.settimeout(0.2)
+    mine.setblocking(True)
+    assert letgo.shut(target)[0] == 1
+    assert mine.recv(10) == b'' and mine.fileno() > 0                    # coupée, mais Kodi la ferme lui-même
+    with pytest.raises(socket.timeout):
+        other.recv(1)                                                    # les autres continuent
+    other.close()
+    other_door.close()
+
+
+def test_the_other_connections_keep_their_way_of_waiting(silent):
+    """Python rend « non bloquante » toute connexion qu'il ouvre quand un script a choisi un délai par
+    défaut : celles de Kodi ne doivent pas changer."""
+    kept = silent.open()
+    kept.setblocking(True)
+    before = socket.getdefaulttimeout()
+    socket.setdefaulttimeout(5)
+    try:
+        letgo.shut('1 127.0.0.1')
+        assert os.get_blocking(kept.fileno())
+    finally:
+        socket.setdefaulttimeout(before)
+
+
+def test_a_connection_without_answer_is_cut_the_second_time():
+    door = socket.create_server(('127.0.0.1', 0), backlog=0)
+    full = []
+    try:
+        for _ in range(4):                                               # file d'attente pleine : plus de réponse
+            one = socket.socket()
+            one.setblocking(False)
+            one.connect_ex(door.getsockname())
+            full.append(one)
+        time.sleep(0.1)
+        done, waiting = letgo.shut('1 127.0.0.1')
+        assert not done and waiting
+        assert letgo.shut('1 127.0.0.1', waiting)[0] == len(waiting)
+    finally:
+        for one in full + [door]:
+            one.close()
+
+
+def test_where_the_video_comes_from():
+    assert letgo.where('https://a.test/x', [(2, 1, 6, '', ('9.9.9.9', 443)), (2, 1, 6, '', ('8.8.8.8', 443))]) \
+        == '443 8.8.8.8 9.9.9.9'
+    assert letgo.where('/storage/film.mkv') == '' == letgo.where('pvr://channels/tv/1.pvr')
+
+
+def test_kodi_that_insists_is_cut_again_then_left_alone(monkeypatch):
+    clock, told = {'now': 0.0}, []
+    answers = [(1, set()), (0, set()), (1, set())]
+    monkeypatch.setattr(letgo, 'shut', lambda target, asking: answers.pop(0) if answers else (0, set()))
+
+    def nap(seconds):
+        clock['now'] += seconds
+    total = letgo.cut('443 1.1.1.1', lambda: True, lambda: told.append(1), nap, lambda: clock['now'])
+    assert total == 2 and told == [1] and letgo.CALM <= clock['now'] < letgo.CALM + 1      # pas la vidéo suivante
+    assert letgo.cut('', lambda: True) == 0
+
+
+@pytest.fixture
+def guard(home, monkeypatch):
+    world = types.SimpleNamespace(sent=[], conds=set(), cut=[], released=[])
+    monkeypatch.setattr(player.xbmc, 'getCondVisibility', lambda cond: cond in world.conds, raising=False)
+    monkeypatch.setattr(kodi, 'stop_player', lambda: world.sent.append('stop'))
+    monkeypatch.setattr(kodi, 'log', lambda *a: None)
+    monkeypatch.setattr(letgo, 'GRACE', 0.05)
+    monkeypatch.setattr(letgo, 'LOOK', 0.01)
+    monkeypatch.setattr(letgo, 'cut', lambda target, busy, first: world.cut.append(target) or first() or 1)
+    world.guard = letgo.Guard(world.released.append)
+    world.guard.host = '443 1.2.3.4'
+    return world
+
+
+def test_back_stops_first_and_cuts_only_when_kodi_waits(guard, home):
+    guard.conds.add('Player.HasMedia')
+    home[letgo.BACK] = '1'
+    guard.guard.obey('back')
+    assert guard.sent == ['stop'] and guard.cut == ['443 1.2.3.4'] and guard.released == ['*']
+    assert not home.get(letgo.BACK)                                      # le filet de l'apparence ne sert pas
+    del guard.cut[:], guard.released[:]
+    guard.guard.host = '443 1.2.3.4'
+    threading.Timer(0.01, guard.guard.ended).start()                     # serveur bavard : arrêt immédiat
+    guard.guard.obey('stop')
+    assert guard.sent == ['stop', 'stop'] and not guard.cut and not guard.released
+
+
+def test_back_waits_for_the_screen_and_gives_up_in_full_screen(guard, home):
+    guard.conds.update(('Player.HasMedia', letgo.FULL_SCREEN))
+    guard.guard.obey('back')
+    assert not guard.sent                                                # il est revenu à la vidéo
+    threading.Timer(0.03, lambda: guard.conds.discard(letgo.FULL_SCREEN)).start()
+    guard.guard.obey('back')
+    assert guard.sent == ['stop']
+    guard.conds.clear()
+    guard.guard.obey('stop')                                             # rien ne joue
+    assert guard.sent == ['stop']
+
+
+def test_an_abandoned_opening_is_cut_without_stopping_kodi(guard, home):
+    guard.guard.obey('drop * 80 5.6.7.8')
+    assert guard.cut == ['80 5.6.7.8'] and home[letgo.DONE] == '1' and not guard.sent
+    home.pop(letgo.DONE)
+    guard.guard.obey('drop 43693160a97e')
+    assert guard.released == ['43693160a97e'] and home[letgo.DONE] == '1' and not guard.sent
+
+
+def test_stop_does_it_alone_when_the_service_is_silent(home, monkeypatch):
+    sent = []
+    monkeypatch.setattr(kodi, 'stop_player', lambda: sent.append(1))
+    monkeypatch.setattr(kodi, 'monitor', lambda: types.SimpleNamespace(waitForAbort=lambda s: time.sleep(0.01)))
+    letgo.stop(patience=0.05)
+    assert sent == [1] and not home.get(letgo.ORDER)
+    monkeypatch.setattr(kodi, 'monitor', lambda: types.SimpleNamespace(
+        waitForAbort=lambda s: home.pop(letgo.ORDER, None) and False))
+    letgo.stop()                                                          # le service a pris l'ordre
+    assert sent == [1]
+
+
+def test_the_skin_asks_the_service_and_keeps_a_safety_net():
+    root = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i')
+
+    def read(name):
+        with open(os.path.join(root, name), encoding='utf-8') as handle:
+            return handle.read()
+    full = read('VideoFullScreen.xml')
+    # (Kodi juge toutes les conditions avant la première action : la même pour les deux)
+    conditions = re.findall(r'<onunload condition="([^"]*)">SetProperty\(raketa\.(?:backstop|leave),', full)
+    assert len(conditions) == 2 and conditions[0] == conditions[1]
+    assert full.index('SetProperty(raketa.backstop,1,home)') < full.index('SetProperty(%s,back,home)' % letgo.ORDER)
+    assert 'SetProperty(%s,stop,home)' % letgo.ORDER in read('VideoOSD.xml')
+    assert 'PlayerControl(Stop)' not in read('VideoOSD.xml')
+    timers = read('Timers.xml')
+    net = timers[timers.index('<name>raketa_back_stop'):]
+    net = net[:net.index('</timer>')]
+    assert 'Skin.TimerElapsedSecs(raketa_back_wait),0)' in net and 'PlayerControl(Stop)' in net
 
 
 # --- Trakt -----------------------------------------------------------------------------------------

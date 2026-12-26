@@ -453,7 +453,9 @@
         </item>
         <item>
           <label>$LOCALIZE[31053]</label><icon>icons/stop.png</icon>
-          <onclick>PlayerControl(Stop)</onclick>
+          <!-- (le service arrête la vidéo, sans attendre un serveur muet ; filet : raketa_back_stop) -->
+          <onclick>SetProperty(raketa.backstop,1,home)</onclick>
+          <onclick>SetProperty(raketa.leave,stop,home)</onclick>
         </item>
       </content>
     </control>
