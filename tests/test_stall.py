@@ -10,6 +10,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(__file__))
 import test_sound_and_startup  # noqa: E402,F401  (xbmc.Player factice pour player.py)
+from test_french_and_rows_222 import _Home  # noqa: E402
 del test_sound_and_startup  # seul son effet compte : il installe le faux xbmc.Player
 
 from raketa import player, service, stall  # noqa: E402
@@ -227,6 +228,7 @@ def _reconnect_service(monkeypatch, online_after, playing=False):
     svc = service.Service.__new__(service.Service)
     svc.monitor = _Monitor()
     svc.player = _Player(playing)
+    monkeypatch.setattr(service.kodi, 'HOME', _Home())      # (l'écran de chargement a un propriétaire)
     answers = iter([False] * online_after + [True] * 10)
     monkeypatch.setattr(service.stall, 'online', lambda hosts, **k: next(answers))
     svc.told = []

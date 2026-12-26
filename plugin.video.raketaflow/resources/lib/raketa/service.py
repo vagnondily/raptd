@@ -49,6 +49,7 @@ REMOTE_DIALOGS = ('[System.HasActiveModalDialog + !Window.IsModalDialogTopmost(r
                   'Window.IsActive(osdaudiosettings) | Window.IsActive(osdvideosettings) | '
                   'Window.IsActive(subtitlesearch) | Window.IsActive(playerprocessinfo) | '
                   'Window.IsActive(videobookmarks)')
+KEEP_FOR = 15                               # s laissées pour répondre « Garder cette vidéo » ou « Autre source »
 IDLE_FOR_WORK = 20                          # secondes sans toucher la télécommande avant un travail de fond
 
 
@@ -76,6 +77,8 @@ class Session(object):
         self.saved_at = time.time()    # dernier enregistrement de la position pendant la lecture
         self.intro_done = False        # intro passée avec le bouton des commandes du lecteur
         self.checked = False           # durée comparée à celle du titre (bonne vidéo ?)
+        self.kept = False              # durée étrange, mais « Garder cette vidéo » choisi
+        self.last_one = False          # épisode sans suite : écran de fin préparé d'avance
         self.busy_at = 0.0             # dernière fois que la vidéo rechargeait (avance, réseau lent)
 
     def steady(self, now=None):
@@ -130,6 +133,8 @@ class Service(object):
     screen_free_at = None           # écran libre depuis ce moment (aucune question de Kodi ouverte)
     open_token = 0
     channel_handled = 0.0
+    launch_mark = ''                # lancement au début de l'attente d'une relance (LOADING_LAUNCH)
+    end_screen = None
 
     def __init__(self):
         self.monitor = kodi.settings_monitor()
@@ -359,6 +364,8 @@ class Service(object):
             return
         past_end, self.past_end = self.past_end, False
         finished = finished or past_end
+        # Dit tout de suite à la préparation de la suite (player._Current) : Retour, ou la vraie fin ?
+        kodi.HOME.setProperty(player.OVER, '%s@%.6f' % ('ended' if finished or error else 'stopped', time.time()))
         failed_channel, self.opening_channel = self.opening_channel, None
         opened_for = time.time() - self.media_since if self.media_since else 0
         handled = time.time() - self.channel_handled < 15   # chaîne déjà arrêtée et expliquée
@@ -444,6 +451,9 @@ class Service(object):
             return
         if player.preparing_next():
             return          # « Suivant » demandé : la suite se prépare (petite jauge) et se lancera seule
+        if _is_clip(session):
+            player.clear_next()         # petit clip à la place du titre : il n'a pas été vu, rien ne s'enchaîne
+            return
         if session.upcoming and (counting or not session.upnext_done) and kodi.setting_bool('autoplay_next', True):
             # Fin naturelle sans carte affichée (vidéo plus courte que prévu), ou pendant son compte à
             # rebours : on enchaîne (épisode suivant, ou titre suivant de la file « À suivre »).
@@ -719,12 +729,17 @@ class Service(object):
     def _reconnect(self, relaunch, hosts, cancel, suspect=''):
         """Attend le retour du réseau (15 min au plus), puis relance. Annulé si autre chose démarre."""
         self.reconnecting = True
+        self.launch_mark = kodi.HOME.getProperty(player.LOADING_LAUNCH)
         try:
             self._wait_and_relaunch(relaunch, hosts, cancel, suspect)
         finally:
             self.reconnecting = False
-            if not cancel.is_set() and not self.player.isPlaying():
+            if not cancel.is_set() and not self.player.isPlaying() and not self._other_launch():
                 player.clear_loading()               # rien n'est reparti : l'écran ne reste pas
+
+    def _other_launch(self):
+        """Un autre titre a été cliqué pendant l'attente : la relance lui laisse la place, et l'écran."""
+        return player.launched_since(self.launch_mark)
 
     def _wait_and_relaunch(self, relaunch, hosts, cancel, suspect=''):
         self.monitor.waitForAbort(1)
@@ -737,10 +752,16 @@ class Service(object):
             while not self.monitor.abortRequested() and not cancel.is_set() and time.time() < deadline:
                 if self.player.isPlaying():
                     return                               # on regarde déjà autre chose
+                if self._other_launch():
+                    kodi.log('Relance abandonnée : un autre titre a été lancé')
+                    return
                 if player.back_pressed():
                     kodi.log('Relance arrêtée avec Retour')
                     return
-                if not stall.online(hosts, should_stop=lambda: cancel.is_set() or self.monitor.abortRequested()):
+                online = stall.online(hosts, should_stop=lambda: cancel.is_set() or self.monitor.abortRequested())
+                if self._other_launch():
+                    continue                             # (cliqué pendant ce test, qui prend quelques secondes)
+                if not online:
                     if not told:
                         told = True
                         player.clear_loading()
@@ -760,13 +781,15 @@ class Service(object):
                 kodi.log('%s (essai %d)' % ('Réseau revenu : la lecture repart' if told else 'La lecture repart', tries))
                 if relaunch():
                     return
+                # (la relance est elle-même un lancement : c'est lui le dernier, maintenant)
+                self.launch_mark = kodi.HOME.getProperty(player.LOADING_LAUNCH)
                 if tries >= RECONNECT_TRIES:
                     break
                 # Réseau encore instable : on réessaie un peu plus tard.
                 told = True
                 kodi.set_activity(T(33165))
                 for _ in range(10):
-                    if cancel.is_set() or self.monitor.waitForAbort(2):
+                    if cancel.is_set() or self._other_launch() or self.monitor.waitForAbort(2):
                         break
         finally:
             kodi.set_activity('')
@@ -779,8 +802,10 @@ class Service(object):
         xbmc.Monitor, qui ne doivent naître que dans le fil principal d'un appel (sinon Kodi peut
         planter sur Android). True si une autre source a été lancée."""
         token = '%d%03d' % (int(time.time() * 1000), threading.get_ident() % 1000)
-        kodi.HOME.setProperty(player.JOB_INFO % token,
-                              json.dumps({'info': info, 'position': int(position or 0)}, default=str))
+        order = {'info': info, 'position': int(position or 0)}
+        if do == 'reconnect':
+            order['launch'] = self.launch_mark       # l'extension vérifie encore en démarrant (1 à 2 s)
+        kodi.HOME.setProperty(player.JOB_INFO % token, json.dumps(order, default=str))
         xbmc.executebuiltin('RunPlugin(plugin://%s/?a=job&do=%s&token=%s)' % (kodi.ADDON_ID, do, token))
         begin = time.time()
         try:
@@ -803,7 +828,7 @@ class Service(object):
 
     def _checkpoint(self, session):
         info = session.info
-        if not info.get('key'):
+        if not info.get('key') or _is_clip(session):
             return
         try:
             fields = dict((k, info[k]) for k in ('kind', 'title', 'year', 'tmdb', 'show', 'season', 'episode',
@@ -816,6 +841,9 @@ class Service(object):
     def _save(self, session, finished):
         info = session.info
         if not info.get('key') or not session.total:
+            return
+        if _is_clip(session):
+            kodi.log('%s : vidéo de %d s à la place du titre, reprise gardée' % (info.get('title', ''), session.total))
             return
         position = session.total if finished else session.position
         fields = dict((k, info[k]) for k in ('kind', 'title', 'year', 'tmdb', 'show', 'season', 'episode',
@@ -869,7 +897,8 @@ class Service(object):
             # la moitié, ou tout de suite si on le presse). Non : pas de bouton.
             session.prepare_started = True
             threading.Thread(target=self._prepare_next, args=(session,)).start()
-        if not session.is_episode and not session.recos_started and session.total - session.position < 600:
+        if (not session.is_episode or getattr(session, 'last_one', False)) and not session.recos_started \
+                and session.total - session.position < 600:
             session.recos_started = True
             threading.Thread(target=self._load_recos, args=(session,)).start()
         self._skip(session)
@@ -897,13 +926,19 @@ class Service(object):
         info = session.info
         title = info.get('show') or info.get('title', '')
         text = T(33323) % (player.fmt_time(session.total), title, player.fmt_time(int(info['runtime']) * 60))
+        # yesnocustom : 1 = oui, 0 = non (ou pas de réponse), -1 = Retour ; yesno ne distinguait pas « Garder
+        # cette vidéo » du silence. (Texte vide : pas de troisième bouton.)
+        asked = time.time()
         if verdict == 'very_short' and info.get('kind') != 'episode':      # sans réponse : autre source
             # (un épisode garde sa vidéo sans réponse : la durée d'une série sur TMDB est celle d'un
             # épisode type, des épisodes plus courts sont normaux)
-            keep = xbmcgui.Dialog().yesno(kodi.NAME, text, nolabel=T(33325), yeslabel=T(33324), autoclose=15000)
+            keep = session.kept = xbmcgui.Dialog().yesnocustom(
+                kodi.NAME, text, '', nolabel=T(33325), yeslabel=T(33324), autoclose=KEEP_FOR * 1000) == 1
         else:                            # sans réponse : on garde
-            keep = not xbmcgui.Dialog().yesno(kodi.NAME, text, nolabel=T(33324), yeslabel=T(33325),
-                                              autoclose=15000)
+            answer = xbmcgui.Dialog().yesnocustom(kodi.NAME, text, '', nolabel=T(33324), yeslabel=T(33325),
+                                                  autoclose=KEEP_FOR * 1000)
+            keep = answer != 1
+            session.kept = answer == 0 and time.time() - asked < KEEP_FOR - 0.5
         if keep or session.stop.is_set() or self.session is not session:
             return
         try:
@@ -1046,9 +1081,10 @@ class Service(object):
                 self.upnext_dialog = None
                 self._play_next(auto=True)
             return
-        upcoming = session.upcoming
-        if session.upnext_done or not upcoming or not kodi.setting_bool('autoplay_next', True):
+        if session.upnext_done or not session.upcoming or not kodi.setting_bool('autoplay_next', True):
             return
+        if _is_clip(session):
+            return          # petit clip à la place du titre (« fichier supprimé »…) : rien ne s'enchaîne
         if player.preparing_next():
             return          # « Suivant » déjà demandé : pas de carte « À suivre » en plus de la jauge
         if session.position < self._credits_start(session):
@@ -1061,20 +1097,30 @@ class Service(object):
             return
         from .windows import UpNextDialog
         seconds = max(5, kodi.setting_int('upnext_countdown', 10))
-        dialog = UpNextDialog.create(upcoming=upcoming, seconds=seconds)
+        dialog = UpNextDialog.create(upcoming=self._upcoming(session), seconds=seconds)
         dialog.deadline = time.time() + seconds
         self.upnext_dialog = dialog
         dialog.show()
 
+    @staticmethod
+    def _upcoming(session):
+        """La suite, celle du bouton « Suivant » : un titre de la file « À suivre » sans aucun lien a pu laisser
+        sa place à celui d'après, ici ou dans l'appel lancé par le bouton."""
+        shown = player.shown_next()
+        if shown and shown['url'] != session.upcoming.get('url'):
+            session.upcoming = shown
+        return session.upcoming
+
     def _credits_start(self, session):
-        """Début du générique : AniSkip s'il le connaît, sinon N secondes avant la fin."""
+        """Début du générique : AniSkip s'il le connaît, sinon N secondes avant la fin (jamais dans la première
+        moitié : la carte s'ouvrait dès le début d'une vidéo très courte)."""
         for segment in session.segments:
             if segment['type'] == nextup.OUTRO and segment['start'] > session.total * 0.6:
                 return segment['start']
         if not session.is_episode:
             # Film suivi d'un titre de la file : la carte arrive avec le générique (plus long).
-            return session.total - max(60, min(300, int(session.total * 0.04)))
-        return session.total - max(10, kodi.setting_int('upnext_seconds', 40))
+            return max(session.total * 0.5, session.total - max(60, min(300, int(session.total * 0.04))))
+        return max(session.total * 0.5, session.total - max(10, kodi.setting_int('upnext_seconds', 40)))
 
     def _still_watching(self):
         def ask():
@@ -1101,8 +1147,8 @@ class Service(object):
             pass
 
     def _close_dialogs(self):
-        for name in ('skip_dialog', 'upnext_dialog'):
-            dialog = getattr(self, name)
+        for name in ('skip_dialog', 'upnext_dialog', 'end_screen'):
+            dialog = getattr(self, name, None)
             if dialog and not dialog.closed:
                 dialog.close()
             setattr(self, name, None)
@@ -1122,6 +1168,7 @@ class Service(object):
         # assez tôt pour être prêts à la fin, assez tard pour ne pas chercher si on abandonne.
         upcoming = player.find_upcoming(session.info, should_stop=session.stop.is_set)
         if not upcoming or session.stop.is_set():
+            session.last_one = not upcoming          # suggestions de fin cherchées avant la fin (tick)
             return
         session.upcoming = upcoming
         if not kodi.setting_bool('prepare_next', True):
@@ -1129,7 +1176,9 @@ class Service(object):
         while not session.stop.is_set() and not (half_way(session) and session.steady()):
             session.stop.wait(2.0)
         if not session.stop.is_set():
-            player.prepare_sources(session.info, upcoming, should_stop=session.stop.is_set)
+            # (un titre de la file sans aucun lien laisse sa place : la suite retenue peut être une autre)
+            session.upcoming = player.prepare_sources(session.info, self._upcoming(session),
+                                                      should_stop=session.stop.is_set) or session.upcoming
 
     def _load_recos(self, session):
         from . import discover, recommend
@@ -1153,20 +1202,41 @@ class Service(object):
     def _end_screen(self, session):
         if not kodi.setting_bool('end_recos', True):
             return
+        over = time.time()
         if session.recos is None:
             self._load_recos(session)
         entries = session.recos or []
         self.monitor.waitForAbort(1.0)
-        if not entries or self.player.isPlaying():
+        if not entries or self._screen_taken(over):
             return
         from .windows import EndScreen
         title = session.info.get('show') or session.info.get('title', '')
-        screen = EndScreen.create(title=T(32337) % title, entries=entries)
-        screen.doModal()
+        self.end_screen = screen = EndScreen.create(title=T(32337) % title, entries=entries)
+        if self.end_screen is screen:             # (sinon une vidéo a démarré pendant sa création : started)
+            screen.doModal()
         choice = screen.result
+        self.end_screen = None
         del screen
         if isinstance(choice, dict) and choice.get('path'):
             self._open_choice(choice, entries)
+
+    def _screen_taken(self, over):
+        """L'utilisateur est passé à autre chose depuis la fin de la vidéo (over) : un autre titre se lance, ou une
+        fenêtre est ouverte. L'écran de fin s'ouvrait par-dessus et prenait la télécommande."""
+        home = kodi.HOME
+        for _ in range(10):                       # (les fenêtres du lecteur mettent un instant à se fermer)
+            try:
+                asked = float(home.getProperty(player.LAST_REQUEST) or 0) > over
+            except ValueError:
+                asked = False
+            if asked or self.player.isPlaying() or home.getProperty(player.CLICK) \
+                    or home.getProperty('raketa.loading.title'):
+                return True
+            if not xbmc.getCondVisibility('System.HasActiveModalDialog'):
+                return False
+            if self.monitor.waitForAbort(0.3):
+                break
+        return True
 
     @staticmethod
     def _open_choice(choice, entries):
@@ -2037,6 +2107,18 @@ def _drop_dead_loading(now=None):
     player.release_click()
     player.clear_loading()
     return True
+
+
+def _is_clip(session):
+    """Un petit clip joue à la place du titre (« fichier supprimé », extrait) : très loin de la durée annoncée,
+    moins de 5 min, et l'utilisateur n'a pas choisi « Garder cette vidéo ». (Un épisode court mais vrai, ou un
+    épisode spécial, compte comme les autres.)"""
+    from . import sources
+    info = session.info
+    if getattr(session, 'kept', False) or not session.total or session.total > player.CLIP_MAX \
+            or (info.get('kind') == 'episode' and str(info.get('season')) == '0'):
+        return False
+    return sources.duration_verdict(session.total, info.get('runtime'), info.get('kind')) == 'very_short'
 
 
 def half_way(session):

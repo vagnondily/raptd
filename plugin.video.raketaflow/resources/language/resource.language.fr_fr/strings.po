@@ -3820,6 +3820,10 @@ msgctxt "#33513"
 msgid "Elementum is still downloading its program (about 45 MB). Raketa Flow will check again by itself, or press this button later."
 msgstr "Elementum télécharge encore son programme (environ 45 Mo). Raketa Flow vérifiera à nouveau tout seul, ou rappuie sur ce bouton plus tard."
 
+msgctxt "#33517"
+msgid "“%s” has no link yet: it stays in your queue and what comes after it plays instead"
+msgstr "« %s » n’a pas encore de lien : il reste dans ta file, et la suite passe devant"
+
 msgctxt "#33520"
 msgid "%s is not live right now"
 msgstr "%s n’est pas en direct en ce moment"

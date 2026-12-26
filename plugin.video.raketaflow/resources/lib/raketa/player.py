@@ -26,7 +26,7 @@ from .kodi import T
 
 PLAYING_PROPERTY = 'raketa.playing'
 NEXT_PREFIX = 'raketa.next.'
-NEXT_KEYS = ('url', 'name', 'label', 'thumb', 'fanart', 'plot', 'state', 'queue', 'via')
+NEXT_KEYS = ('url', 'name', 'label', 'thumb', 'fanart', 'plot', 'state', 'queue', 'via', 'after')
 NEXT_PROGRESS = ('pct', 'step', 'beat')      # avancement de la préparation faite par le service
 LOADING_KEYS = ('title', 'sub', 'fanart', 'poster', 'logo', 'meta', 'plot', 'criteria', 'status', 'pct', 'num', 'step',
                 'torrent',
@@ -46,6 +46,7 @@ PENDING_MAX_AGE = 900   # titre confié à Elementum : reconnu s'il démarre dan
 BAD_MAX_AGE = 60 * 24 * 3600   # source signalée « mauvaise » : écartée 60 jours pour ce titre
 SOURCE_LABEL = 'raketa.source.label'   # source qui joue, affichée dans les commandes du lecteur
 SOURCE_CHECK = 'raketa.source.check'   # « ✓ durée vérifiée » ou « ! durée bien plus courte »
+CLIP_MAX = 5 * 60       # s : une vidéo plus courte que ça à la place du titre est un clip (« fichier supprimé »…)
 
 
 def prefs_from_settings():
@@ -363,6 +364,12 @@ def _still_mine():
     """Faux dès qu'un autre titre est cliqué, avant même que son lancement ne démarre."""
     return not _LAUNCH['id'] or (kodi.HOME.getProperty(LOADING_LAUNCH) == _LAUNCH['id']
                                  and kodi.HOME.getProperty(CLICK) != '1')
+
+
+def launched_since(launch):
+    """Un titre a été cliqué, ou lancé, depuis ce lancement-là (valeur de LOADING_LAUNCH notée avant) :
+    l'écran de chargement et la prochaine lecture sont à lui."""
+    return kodi.HOME.getProperty(CLICK) == '1' or kodi.HOME.getProperty(LOADING_LAUNCH) != launch
 
 
 def _forget_playing():
@@ -1063,7 +1070,7 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
         letgo.remember('' if relayed or known else path)
         kodi.HOME.setProperty(PLAYING_PROPERTY, json.dumps(dict(work_info, source=cand['path'],
                                                                 source_lang=cand.get('lang') or '',
-                                                                source_host=hoststats.host_key(cand),
+                                                                source_host=hoststats.host_key(cand), resume_at=at,
                                                                 source_label=T(33321) % sources.describe(cand))))
         traktmark.announce(work_info)
         if not state['resolved']:
@@ -1475,9 +1482,8 @@ def _while_searching(handle, work_info):
 
 def _play_queue_head():
     """Le titre attendu n'a rien donné : on passe au suivant de la file, s'il y en a un."""
-    from . import lists
-    head = lists.lists().head()
-    if head and 'a=play' in head.get('url', ''):
+    head = _queued_upcoming()
+    if head:
         play_url(head['url'])
 
 
@@ -1794,6 +1800,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
             told = {}                          # (Retour pendant la mise en mémoire : on s'arrête là)
             if not try_elementum(-1, work_info, resume_at, state=told) and not told.get('told'):
                 kodi.notify(T(32447) % work_info['title'], ms=5000)
+                _note_without_link(key)        # (s'il est encore dans la file : pas relancé en boucle)
                 _play_queue_head()
             return
         kodi.notify(T(32445) % work_info['title'])
@@ -1811,7 +1818,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
             return
         if not state.get('resolved'):
             _fail(handle, None)
-        if not state.get('told'):
+        if not _launch_after_queued(params.get('queued'), state) and not state.get('told'):
             offer_manual(work, ranked, work_info, resume_at)
         return
     if manual or not kodi.setting_bool('autoplay', True):
@@ -2026,6 +2033,8 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_s
         kodi.log('%s : pas encore sorti (%s), pas de recherche de torrents' % (title, work_info.get('released')))
         kodi.notify(T(33313) % title, ms=7000)
         _told(state)                               # dit clairement : pas d'autre question
+        if state is not None:
+            state['nothing'] = True                # (et ce n'est pas un Retour)
         return False
     kodi.log('%s : recherche avec Elementum' % title)
     from . import perf
@@ -2094,7 +2103,7 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_s
         clear_loading()
         kodi.notify((T(33314) if fakes else T(33315)) % title, ms=7000)
         if state is not None:
-            state['told'] = fakes > 0              # que des faux : rien d'autre à proposer
+            state['told'] = state['nothing'] = fakes > 0     # que des faux : rien d'autre à proposer
         return False
     slim = [torrent_entry(cand, work_info) for cand in ranked[:20]]
     # Épisode d'une série déjà lue en torrent : la même équipe (et la même langue) d'abord.
@@ -2441,6 +2450,8 @@ def play_url(url, behind=False, auto=False, go=False):
         if kodi.wait_free(30):
             xbmc.executebuiltin('PlayMedia(%s)' % url)
         return
+    if behind:
+        params['queued'] = _queued_next(work_from_params(params)[1])     # (dict : ne sert qu'ici)
     if behind and kodi.setting_bool('autoplay', True) and xbmc.Player().isPlayingVideo():
         play_behind(params, auto, go)
         return
@@ -2557,13 +2568,78 @@ def play_folder_sources(handle, hosters, context_label, work_info, report=None):
 
 # --- Épisode suivant (préparé par le service) ------------------------------------------------
 
+NO_LINK = 'raketa.queue.nolink'     # titres de la file « À suivre » cherchés sans rien trouver : {clé: heure}
+NO_LINK_FOR = 24 * 3600             # s : ils restent dans la file, mais laissent leur place aux suivants
+
+
+def _without_link():
+    try:
+        known = json.loads(kodi.HOME.getProperty(NO_LINK) or '{}')
+    except ValueError:
+        known = {}
+    return dict((key, at) for key, at in known.items() if time.time() - at < NO_LINK_FOR)
+
+
 def _queued_upcoming():
-    """Titre en tête de la file « À suivre » (il passe avant l'épisode suivant)."""
+    """Premier titre de la file « À suivre » (il passe avant l'épisode suivant). Un titre cherché depuis
+    moins d'un jour sans rien trouver est passé : il bloquait « Suivant » et toutes les séries."""
     from . import lists
-    head = lists.lists().head()
-    if not head or 'a=play' not in head.get('url', ''):
+    passed = _without_link()
+    for entry in lists.lists().queue():
+        if 'a=play' not in entry.get('url', ''):
+            return None
+        searched = passed.get(lists.play_key(entry['url']))
+        if not searched or (entry.get('added') or 0) > searched:       # (remis dans la file depuis : réessayé)
+            return lists.as_upcoming(entry, entry['url'], {})
+    return None
+
+
+def _note_without_link(key):
+    kodi.HOME.setProperty(NO_LINK, json.dumps(dict(_without_link(), **{key: time.time()})))
+
+
+def shown_next():
+    """La suite telle que le bouton « Suivant » la montre en ce moment ({} : aucune)."""
+    shown = dict((key, kodi.HOME.getProperty(NEXT_PREFIX + key)) for key in NEXT_KEYS)
+    return shown if shown['url'] else {}
+
+
+def _queued_next(work_info):
+    """Ce titre est la suite affichée, et il vient de la file « À suivre » : sa description, sinon None."""
+    shown = shown_next()
+    return shown if shown.get('queue') and _same_work(shown['url'], work_info) else None
+
+
+def _after_queued(queued, info, should_stop=lambda: False):
+    """Un titre de la file n'a aucun lien (la recherche est allée au bout) : il reste dans la file, mais la
+    suite est le titre d'après, sinon l'épisode suivant. None : il n'y a rien d'autre."""
+    from . import lists
+    key, shown = lists.play_key(queued['url']), shown_next()
+    known = key in _without_link()
+    if known and shown and lists.play_key(shown['url']) != key:
+        return shown                             # le service (ou « Suivant ») a déjà pris la suite d'après
+    _note_without_link(key)
+    following = find_upcoming(info, should_stop)
+    if should_stop():
         return None
-    return lists.as_upcoming(head, head['url'], {})
+    if not following:
+        set_next(queued, 'none')                 # bouton « Suivant » grisé
+        return None
+    kodi.log('File « À suivre » : %s sans lien, laisse sa place' % queued.get('name'))
+    if not known:                                # dit une seule fois
+        kodi.notify(T(33517).replace('%s', queued.get('name') or ''), ms=7000)
+    return following
+
+
+def _launch_after_queued(queued, state=None, auto=False, go=False):
+    """La suite demandée n'a rien donné. Si elle venait de la file « À suivre », la suivante est lancée à
+    sa place (True). state : réponse de try_elementum (Retour : on s'arrête là)."""
+    if not queued or (state and state.get('told') and not state.get('nothing')) or _offline():
+        return False
+    following = _after_queued(queued, json.loads(queued.get('after') or '{}'))
+    if following:
+        play_url(following['url'], behind=True, auto=auto, go=go)
+    return bool(following)
 
 
 def find_upcoming(info, should_stop=lambda: False):
@@ -2571,6 +2647,10 @@ def find_upcoming(info, should_stop=lambda: False):
     lecteur s'allume tout de suite ; ses liens seront cherchés plus tard (prepare_sources)."""
     from . import episodes
     upcoming = _queued_upcoming()
+    if upcoming:
+        # De quoi retrouver l'épisode suivant plus tard, si ce titre n'a finalement aucun lien.
+        upcoming['after'] = json.dumps(dict((k, info.get(k)) for k in (
+            'kind', 'tmdb', 'show', 'title', 'season', 'episode', 'anime')))
     try:
         if not upcoming and info.get('kind') == 'episode':
             upcoming = episodes.next_for(info)
@@ -2593,7 +2673,8 @@ def find_upcoming(info, should_stop=lambda: False):
 
 def prepare_sources(info, upcoming, should_stop=lambda: False, sleep=time.sleep):
     """Liens de la suite, cherchés pendant la vidéo (à la moitié) : la jauge s'affiche quelques
-    secondes en haut à droite puis se replie en une fine barre, presque invisible."""
+    secondes en haut à droite puis se replie en une fine barre, presque invisible. Renvoie la suite
+    retenue : un titre de la file « À suivre » sans aucun lien laisse sa place à celui d'après."""
     params = dict(parse_qsl(urlsplit(upcoming['url']).query))
     work, next_info = work_from_params(params)
     key = next_info['key']
@@ -2624,6 +2705,7 @@ def prepare_sources(info, upcoming, should_stop=lambda: False, sleep=time.sleep)
     def torrent_progress(pct, text):
         progress(text, pct * (SEARCH_SHARE + 5) // 100)
 
+    sure = True                  # la recherche est allée au bout (ni erreur, ni Elementum muet)
     try:
         from . import perf
         ranked, torrent_list = [], []
@@ -2638,7 +2720,7 @@ def prepare_sources(info, upcoming, should_stop=lambda: False, sleep=time.sleep)
                                               same_site=True)
             except Exception as error:
                 kodi.log('Préparation de l’épisode suivant : %s' % error, xbmc.LOGWARNING)
-                ranked = []
+                ranked, sure = [], False
             if torrent_list and has_good(ranked):
                 torrent_list = []              # lu par vStream, en bonne qualité
             elif torrent_list:
@@ -2647,10 +2729,20 @@ def prepare_sources(info, upcoming, should_stop=lambda: False, sleep=time.sleep)
             # Pas de lien vStream : les torrents de la suite cherchés dès maintenant (prêts à la fin,
             # ou quand « Suivant » est pressé), sans réveiller Elementum sur une petite box.
             torrent_list = find_torrents_quiet(next_info, should_stop, torrent_progress,
-                                               wake=not perf.light_mode()) or []
+                                               wake=not perf.light_mode())
+            sure = sure and torrent_list is not None
+            torrent_list = torrent_list or []
         if should_stop():
             # Une autre vidéo a peut-être démarré : son bouton « Suivant » n'est pas celui-ci.
             return upcoming
+        if upcoming.get('queue') and sure and not ranked and not torrent_list and not _offline():
+            following = _after_queued(upcoming, info, should_stop)
+            if following:
+                if gauge:
+                    gauge[0].close()            # (celle de la suite d'après prend la place)
+                return prepare_sources(info, following, should_stop, sleep)
+            if should_stop():
+                return upcoming
         upcoming['sources'] = len(ranked) or len(torrent_list)
         if not ranked and (torrent_list or elementum_for_next(info, next_info)):
             upcoming['via'] = 'elementum'       # pas de lien vStream : Elementum lira la suite (mêmes règles)
@@ -2699,10 +2791,13 @@ def play_next(auto=False, go=False):
         if resume_at is None:
             return                                   # Retour à la question : rien ne se lance
         state = {}
-        if try_elementum(-1, next_info, resume_at, asked=True, state=state) or state.get('told'):
-            return                                   # (Retour pendant le chargement : on s'arrête là)
+        if try_elementum(-1, next_info, resume_at, asked=True, state=state):
+            return
+        if state.get('told'):                        # Retour pendant le chargement : on s'arrête là
+            _launch_after_queued(_queued_next(next_info), state, auto, go)      # (que des faux : la suite)
+            return
         # Aucun torrent n'a démarré : une recherche vStream, sans reposer « Reprendre ? ».
-        play_work(-1, dict(parse_qsl(urlsplit(url).query)), resume_at=resume_at)
+        play_work(-1, dict(parse_qsl(urlsplit(url).query), queued=_queued_next(next_info)), resume_at=resume_at)
         return
     play_url(url, behind=True, auto=auto, go=go)
 
@@ -2727,7 +2822,8 @@ PREP_ALIVE = 30         # secondes sans signe de vie : la préparation a disparu
 COLLAPSE_AFTER = 6      # secondes de jauge complète avant de la replier en fine barre
 ASK_FOR = 30            # secondes laissées pour répondre ; sans réponse, la vidéo continue
 SERVICE_ALIVE = 30      # idem pour la préparation faite par le service
-NEAR_END = 90           # vidéo arrêtée à moins de 90 s de la fin : elle s'est finie d'elle-même
+NEAR_END = 90           # vidéo arrêtée à moins de 90 s de la fin : elle s'est finie d'elle-même…
+OVER = 'raketa.play.over'       # … sauf si le service a vu un arrêt : « stopped@heure » ou « ended@heure »
 
 
 def _gauge_step(pct):
@@ -2873,6 +2969,7 @@ class _Current(object):
 
     def __init__(self, player=None):
         self.player = player or xbmc.Player()
+        self.since = time.time()
         self.key = _playing_info().get('key')
         self.position = self.total = 0.0
         self.stopped = self.ended = False
@@ -2887,18 +2984,35 @@ class _Current(object):
             except RuntimeError:
                 pass
             return
-        if self.total and self.position >= self.total - NEAR_END:
+        if self.total and self.position >= self.total - NEAR_END and not self._stopped_by_hand():
             self.ended = True
         else:
             self.stopped = True
+
+    def _stopped_by_hand(self):
+        """Près de la fin, seul Kodi sait si c'était Retour (Stop) ou la vraie fin : il le dit au service,
+        un peu après l'arrêt. 2 s sans nouvelles : la vraie fin."""
+        monitor = kodi.monitor()
+        for _ in range(20):
+            word, _, at = kodi.HOME.getProperty(OVER).partition('@')
+            try:
+                if word and float(at or 0) >= self.since:
+                    return word == 'stopped'
+            except ValueError:
+                pass
+            if monitor.waitForAbort(0.1):
+                break
+        return False
 
     def playing(self):
         return not (self.stopped or self.ended)
 
     def replaced(self):
-        """Une autre vidéo a pris la place (choisie par l'utilisateur entre-temps)."""
-        now = _playing_info().get('key')
-        return bool(self.player.isPlayingVideo() and now and self.key and now != self.key)
+        """Autre chose joue à sa place (choisi par l'utilisateur entre-temps) : une vidéo, ou une chaîne
+        (elle n'a pas de clé). Une fois la vidéo finie, tout ce qui joue est autre chose, radio comprise."""
+        if self.ended and self.player.isPlaying():
+            return True
+        return bool(self.key and self.player.isPlayingVideo() and _playing_info().get('key') != self.key)
 
 
 def _prep_label(work_info):
@@ -2919,6 +3033,9 @@ def _follow_service(params, gauge, current, cancelled, sleep):
     _, wanted = work_from_params(params)
     while not cancelled():
         state = kodi.HOME.getProperty(NEXT_PREFIX + 'state')
+        if url and _same_work(url, wanted) and kodi.HOME.getProperty(NEXT_PREFIX + 'url') != url:
+            # Le service a changé de suite : ce titre de la file « À suivre » n'a aucun lien.
+            return 'none' if wanted['key'] in _without_link() else ''
         if state != 'searching' or not url or not _same_work(url, wanted):
             return state
         try:
@@ -2941,10 +3058,12 @@ def _follow_service(params, gauge, current, cancelled, sleep):
 def play_behind(params, auto=False, go=False):
     """« Suivant » (ou un autre épisode) demandé pendant une vidéo : elle continue pendant que la
     suite se prépare (petite jauge ronde en haut à droite), puis la suite la remplace."""
+    before = kodi.HOME.getProperty(LOADING_LAUNCH)
     try:
         _play_behind(params, auto, go=go)
     finally:
-        clear_loading()
+        if _LAUNCH['id'] or not launched_since(before):
+            clear_loading()      # (sinon l'écran est celui d'un titre cliqué pendant cette préparation)
 
 
 def _play_behind(params, auto=False, player=None, sleep=None, go=False):
@@ -3005,7 +3124,7 @@ def _play_behind(params, auto=False, player=None, sleep=None, go=False):
         # Même genre de lien que l'épisode précédent : s'il venait d'un torrent (animés surtout), les
         # torrents d'abord, cherchés pendant la vidéo ; vStream seulement s'ils ne donnent rien.
         torrents_first = not instant and _torrents_first(work_info)
-        followed = None
+        followed, state = None, ''
         if torrents_first and not cancelled():
             # Le service cherche peut-être déjà ces torrents (préparation à mi-épisode) : on suit sa
             # recherche, puis on reprend sa liste gardée, au lieu d'une seconde recherche Burst.
@@ -3028,8 +3147,10 @@ def _play_behind(params, auto=False, player=None, sleep=None, go=False):
                 torrent_list = []              # un lien vStream de bonne qualité passe devant
             elif torrent_list:
                 ranked = []                    # vStream pas mieux : les torrents (même genre) d'abord
+        # (titre de la file que le service vient de chercher partout, sans rien : pas une seconde fois)
+        searched = state == 'none' and key in _without_link()
         if (not instant and not ranked and not torrent_list and not torrents_first and not cancelled()
-                and elementum_for_next(_playing_info(), work_info)):
+                and not searched and elementum_for_next(_playing_info(), work_info)):
             # Pas de lien vStream : les torrents aussi sont cherchés pendant la vidéo (avant : l'écran
             # de recherche coupait l'épisode en cours), avec la même question quand ils sont prêts.
             found = find_torrents_quiet(work_info, cancelled, torrent_progress)
@@ -3040,8 +3161,10 @@ def _play_behind(params, auto=False, player=None, sleep=None, go=False):
                 gauge.close()
                 _mark_next(work_info, 'none')
                 told = {}
-                if ((not auto and current.playing())
-                        or not try_elementum(-1, work_info, _saved_resume(key), state=told)) and not told.get('told'):
+                if not auto and current.playing():
+                    kodi.notify(T(33236) % _prep_label(work_info), ms=6000)
+                elif not try_elementum(-1, work_info, _saved_resume(key), state=told) \
+                        and not _launch_after_queued(params.get('queued'), told, auto, go) and not told.get('told'):
                     kodi.notify(T(33236) % _prep_label(work_info), ms=6000)
                 return
             torrent_list = found or []
@@ -3053,6 +3176,8 @@ def _play_behind(params, auto=False, player=None, sleep=None, go=False):
         if not instant and not ranked and not torrent_list:
             gauge.close()
             _mark_next(work_info, 'none')   # bouton grisé : pas de carte « À suivre » qui ne lance rien
+            if _launch_after_queued(params.get('queued'), None, auto, go):
+                return
             kodi.notify(T(33236) % _prep_label(work_info), ms=6000)
             return
         if not auto and not go and current.playing():
@@ -3309,9 +3434,17 @@ def run_job(do, token):
     raw = kodi.HOME.getProperty(JOB_INFO % token)
     kodi.HOME.clearProperty(JOB_INFO % token)      # pris : le service sait que l'appel a démarré
     done = False
-    new_launch()
     try:
         data = json.loads(raw) if raw else {}
+    except ValueError:
+        data = {}
+    if 'launch' in data and launched_since(data['launch']):
+        # L'extension met 1 à 2 s à démarrer : un titre cliqué entre-temps garde son écran et sa lecture.
+        kodi.log('Relance abandonnée : un autre titre a été lancé')
+        kodi.HOME.setProperty(JOB_RESULT % token, '2')
+        return
+    new_launch()
+    try:
         info = data.get('info') or {}
         if do in ('down', 'up'):
             done = bool(switch_quality(info, do))
@@ -3325,6 +3458,8 @@ def run_job(do, token):
     except Exception as error:
         kodi.log('Relance (%s) : %s' % (do, error), xbmc.LOGWARNING)
     finally:
+        if not done and not _still_mine():
+            done = 'stop'                          # un autre titre a été lancé pendant ce temps : il passe avant
         kodi.HOME.setProperty(JOB_RESULT % token, '2' if done == 'stop' else '1' if done else '0')
         _LAUNCH['id'] = ''
 
@@ -3350,13 +3485,19 @@ def show_episodes():
         return
     items.sort(key=lambda e: int(e.get('episode') or 0))
     current_number = int(info.get('episode') or 0)
-    labels = []
+    labels, coming = [], []
     for item in items:
         mark = '▶ ' if int(item.get('episode') or 0) == current_number else ''
-        labels.append('%s%d. %s' % (mark, int(item.get('episode') or 0), episodes.episode_name(item)))
+        day = episodes.coming_day(item.get('aired'))
+        coming.append(T(33483) % kodi.short_day(day) if day else '')       # « Sort le 03/01/2027 »
+        labels.append('%s%d. %s%s' % (mark, int(item.get('episode') or 0), episodes.episode_name(item),
+                                      u'  \u00b7  ' + coming[-1] if day else ''))
     current = next((i for i, e in enumerate(items) if int(e.get('episode') or 0) == current_number), 0)
     choice = xbmcgui.Dialog().select(T(32321) % int(info.get('season') or 0), labels, preselect=current)
     if choice >= 0 and choice != current:
+        if coming[choice]:
+            kodi.notify(coming[choice], ms=5000)            # pas encore sorti : rien à chercher
+            return
         play_url(items[choice]['path'], behind=True)
 
 
@@ -3458,6 +3599,14 @@ def reconnect(info, position, outcome=None):
     return play_candidates(None, ordered, work_info, start, report=outcome)
 
 
+def _position_now():
+    """Position (s) de la vidéo qui joue, ou None si plus rien ne joue."""
+    try:
+        return int(xbmc.Player().getTime())
+    except RuntimeError:
+        return None
+
+
 def change_source():
     """« Changer de source » pendant la lecture : la source en cours marquée, les autres liens et
     les torrents trouvés, et « Mauvaise source » pour l'écarter de ce titre et passer à la suivante.
@@ -3480,16 +3629,19 @@ def change_source():
     if not [o for o in options if o[1] != 'bad']:
         kodi.notify(T(33399), ms=5000)
         return
+    # Image figée : la vidéo peut s'arrêter pendant que la liste est ouverte (et repartir du début).
+    before = _position_now()
     choice = xbmcgui.Dialog().select(T(32316), [label for label, _, _ in options])
     if choice < 0:
         return
     _, kind, chosen = options[choice]
     if kind != 'bad' and (chosen.get('path') if kind == 'link' else source_id(chosen)) == current:
         return                          # la source qui joue déjà : rien à relancer
-    try:
-        position = int(xbmc.Player().getTime())
-    except RuntimeError:
-        position = 0
+    after = _position_now() if _playing_info().get('key') == info.get('key') else None
+    if before is None and after is None:
+        position = resume_store().resume_point(info.get('key')) or 0       # gardée par le service à l'arrêt
+    else:
+        position = max(before or 0, after or 0)
     position = position if position > 30 else 0
     if kind == 'bad':
         report_bad(work_info, info, current, ranked, torrent_list, position)
@@ -3558,22 +3710,58 @@ def _playing_context(info):
 
 
 def reject_playing(info):
-    """Vérification de durée : la vidéo qui joue n'est pas la bonne. Source écartée, suivante du début."""
+    """Vérification de durée : la vidéo qui joue n'est pas la bonne. Source écartée ; la suivante part d'où
+    ce titre devait partir (la position dans un faux clip ne veut rien dire)."""
     if not info.get('play_url'):
         return False
-    _, work_info, current, ranked, torrent_list = _playing_context(info)
-    return report_bad(work_info, info, current, ranked, torrent_list, 0)
+    work, work_info, current, ranked, torrent_list = _playing_context(info)
+    start = info['resume_at'] if 'resume_at' in info else _saved_resume(work_info['key'])
+    if not ranked and not torrent_list:
+        # Titre parti d'un lien retenu ou partagé : aucune liste en mémoire, il faut chercher.
+        if not _real_video():
+            return _search_again(info, work_info, current, start)
+        found = _sources_behind(work, work_info, info)       # vraie vidéo : elle continue pendant ce temps
+        if found is None:
+            return False                # vidéo arrêtée ou remplacée entre-temps
+        ranked, torrent_list = found
+    return report_bad(work_info, info, current, ranked, torrent_list, start)
 
 
-def report_bad(work_info, info, current, ranked, torrent_list, position):
-    """« Mauvaise source » : écartée de ce titre (et oubliée si c'était le lien retenu), puis la
-    suivante au même endroit : un autre torrent si c'en était un, sinon un autre lien."""
+def _real_video():
+    """La vidéo qui joue est assez longue pour être regardée (pas un clip « fichier supprimé »)."""
+    video = xbmc.Player()
+    try:
+        return bool(video.isPlayingVideo() and video.getTotalTime() >= CLIP_MAX)
+    except RuntimeError:
+        return False
+
+
+def _search_again(info, work_info, current, start):
+    """Petit clip à la place du titre, sans autre source connue : lancement normal, avec l'écran de
+    recherche. (Cherchées derrière lui, les sources arrivaient après sa fin : rien ne partait.)"""
+    _set_aside(work_info, current)
+    if not _still_mine():
+        return False                    # un autre titre a été cliqué entre-temps
+    set_loading(work_info, T(32309))
+    _stop_current()
+    play_work(-1, dict(parse_qsl(urlsplit(info['play_url']).query)), resume_at=start)
+    return True
+
+
+def _set_aside(work_info, current):
+    """Source écartée de ce titre, et oubliée si c'était le lien retenu."""
     key = work_info['key']
     mark_bad(key, current)
     if current and current == (resume_store().get(key) or {}).get('last_source'):
         resume_store().update(key, last_source='', last_source_info={})
     kodi.log('%s : source signalée mauvaise (%s)' % (work_info.get('title', ''), current))
     kodi.notify(T(33327), ms=5000)
+
+
+def report_bad(work_info, info, current, ranked, torrent_list, position):
+    """« Mauvaise source » : écartée de ce titre (et oubliée si c'était le lien retenu), puis la
+    suivante au même endroit : un autre torrent si c'en était un, sinon un autre lien."""
+    _set_aside(work_info, current)
     other_torrents = [e for e in torrent_list if source_id(e) != current]
     other_links = [c for c in ranked if c.get('path') != current]
     if info.get('torrent') and other_torrents:
