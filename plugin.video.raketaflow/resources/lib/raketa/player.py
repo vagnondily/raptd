@@ -828,14 +828,14 @@ def _abandon_opening(seconds=10, path=''):
         return
     monitor = kodi.monitor()
     end = time.time() + seconds
-    calm, asked = 0, 0.0
+    calm, asked = 0, None
     if xbmc.getCondVisibility('Window.IsTopmost(busydialog)'):
         # Kodi attend encore vStream : ce Retour-là (le nôtre est déjà noté) arrête l'attente et vStream.
         xbmc.executebuiltin('Action(Back)')
     while time.time() < end and not monitor.abortRequested() and _still_mine():
         if xbmc.getCondVisibility('Player.HasMedia'):
             calm = 0
-            if time.time() - asked > 3:          # Kodi peut mettre ce temps à s'arrêter
+            if asked is None or time.time() - asked > 3:      # Kodi peut mettre ce temps à s'arrêter
                 kodi.stop_player()
                 asked = time.time()
         elif xbmc.getCondVisibility(kodi.KODI_WAITING):
