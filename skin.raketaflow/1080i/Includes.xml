@@ -149,7 +149,7 @@
   <default type="progress">
     <texturebg colordiffuse="66FFFFFF">white.png</texturebg>
     <lefttexture />
-    <midtexture colordiffuse="accent">white.png</midtexture>
+    <midtexture border="1,0,0,0" colordiffuse="accent">white.png</midtexture>
     <righttexture />
   </default>
   <default type="scrollbar">
@@ -252,6 +252,7 @@
   </variable>
   <!-- Rangée restée vide : la connexion, ou simplement rien pour l'instant. -->
   <variable name="EmptyRowText">
+    <value condition="String.IsEqual(Window(Home).Property(raketa.nonet),date)">$LOCALIZE[31381]</value>
     <value condition="!String.IsEmpty(Window(Home).Property(raketa.nonet))">$LOCALIZE[31367]</value>
     <value>$LOCALIZE[31067]</value>
   </variable>
@@ -1073,7 +1074,7 @@
       <control type="progress">
         <left>28</left><top>186</top><width>298</width><height>5</height>
         <info>ListItem.Progress</info>
-        <midtexture colordiffuse="live">white.png</midtexture>
+        <midtexture border="1,0,0,0" colordiffuse="live">white.png</midtexture>
         <visible>!String.IsEmpty(ListItem.StartTime)</visible>
       </control>
       <control type="image">

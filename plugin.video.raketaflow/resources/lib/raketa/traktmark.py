@@ -56,9 +56,22 @@ def _vstream():
         return None
 
 
+def _official(info):
+    """L'extension Trakt officielle est allumée, reliée à un compte et marque ce genre de titre : un film vu
+    était sinon compté deux fois."""
+    try:
+        import xbmcaddon
+        addon = xbmcaddon.Addon('script.trakt')
+        if not addon.getSetting('authorization') or addon.getSetting('ExcludeHTTP') == 'true':
+            return False
+        return addon.getSetting('scrobble_episode' if info.get('kind') == 'episode' else 'scrobble_movie') != 'false'
+    except Exception:                     # pas installée, ou éteinte
+        return False
+
+
 def _wanted(addon, info):
     """Compte relié dans vStream, et envoi permis par ses réglages pour ce genre de titre."""
-    if not addon.getSetting('bstoken') or addon.getSetting('use_trakt_addon') == 'true':
+    if not addon.getSetting('bstoken') or addon.getSetting('use_trakt_addon') == 'true' or _official(info):
         return False                      # (« true » : l'extension Trakt officielle s'en charge)
     name = 'trakt_tvshows_activate_scrobbling' if info.get('kind') == 'episode' \
         else 'trakt_movies_activate_scrobbling'
@@ -110,11 +123,11 @@ def _token(key):
 
 
 def announce(info):
-    """Avant la lecture : l'extension Trakt officielle, si l'utilisateur l'a choisie dans vStream, a besoin
-    de l'identifiant du titre (vStream le donnait)."""
-    addon = _vstream() if _number(info.get('tmdb')) else None
-    if addon and addon.getSetting('use_trakt_addon') == 'true':
-        kodi.HOME.setProperty(IDS, json.dumps({'tmdb': _number(info['tmdb'])}))
+    """Avant la lecture : l'identifiant du titre, pour l'extension Trakt officielle si elle est installée. Sans lui,
+    elle cherche le titre français, que Trakt ne reconnaît pas toujours."""
+    tmdb = _number(info.get('tmdb'))
+    if tmdb:
+        kodi.HOME.setProperty(IDS, json.dumps({'tmdb': tmdb}))
     else:
         kodi.HOME.clearProperty(IDS)      # (celui du titre d'avant marquerait celui-ci)
 

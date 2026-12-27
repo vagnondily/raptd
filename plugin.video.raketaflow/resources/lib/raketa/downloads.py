@@ -44,6 +44,8 @@ IDLE_BEFORE_RESOLVE = 8                  # secondes sans toucher la télécomman
 ROW_EVERY = 30              # secondes entre deux mises à jour de la rangée pendant un téléchargement
 
 
+NET_EVERY = 30              # s entre deux vérifications d'Internet, titre en attente de la connexion
+NET_ANYWAY = 600            # s : un essai quand même (les serveurs de référence peuvent être bloqués ici)
 RETRIES = 3                 # coupures réseau tolérées sur une même source avant de passer à la suivante
 SPARE = 100 * 1024 * 1024   # place gardée libre en plus de la taille du fichier
 BLIND_SPARE = 300 * 1024 * 1024    # la même, tant que la taille n'est pas connue
@@ -54,7 +56,7 @@ SMALLEST_FILM, SMALLEST = 5000000, 1000000     # octets ; plus petit (épisode :
 
 class Unsupported(Exception):
     """Source impossible à enregistrer (flux chiffré, playlist vide…) : on essaie la suivante."""
-    text = 0                # numéro du texte montré dans la liste (0 : le message de l'erreur)
+    text = 33558            # texte montré dans la liste (le message de l'erreur, en français, est pour le journal)
 
 
 class SoundApart(Unsupported):
@@ -755,13 +757,14 @@ def publish():
         for name in ('label', 'path', 'sig'):
             home.clearProperty('raketa.downloads.' + name)
         return False
-    sig = '%08x' % (zlib.crc32(repr([(e.get('key'), e.get('state'), e.get('error'), percent(e))
-                                     for e in items]).encode('utf-8')) & 0xffffffff)
+    done = sum(1 for e in items if e.get('state') == DONE)
+    label = T(33081) % (done, len(items))       # dans la signature : la langue de Kodi peut changer
+    sig = '%08x' % (zlib.crc32(repr([label] + [(e.get('key'), e.get('state'), e.get('error'), percent(e))
+                                               for e in items]).encode('utf-8')) & 0xffffffff)
     if home.getProperty('raketa.downloads.sig') == sig and home.getProperty('raketa.downloads.path'):
         return False    # rien de neuf (un titre qui attend) : la rangée se rechargeait toutes les 10 s
     home.setProperty('raketa.downloads.sig', sig)
-    done = sum(1 for e in items if e.get('state') == DONE)
-    home.setProperty('raketa.downloads.label', T(33081) % (done, len(items)))
+    home.setProperty('raketa.downloads.label', label)
     home.setProperty('raketa.downloads.path',
                      catalog.plugin_url(a='dl_row', w=1, v=str(int(time.time() * 10) % 100000)))
     return True
@@ -970,6 +973,7 @@ def sweep():
 
 class Worker(object):
     """Fil du service : un téléchargement à la fois, en pause pendant les vidéos."""
+    net_lost = net_at = 0.0              # depuis quand la connexion manque, dernière vérification
 
     def __init__(self, monitor):
         self.monitor = monitor
@@ -995,6 +999,32 @@ class Worker(object):
                 self._note(job['key'], state=QUEUED)
                 publish()
             return False
+
+    def _net_gone(self, key):
+        """Un essai vient de rater : si c'est la box qui n'a plus Internet (coupure de courant, box internet qui
+        redémarre), le titre attend au lieu de passer en « échec », lui puis toute la file. Vrai si c'est ça."""
+        from . import kodi, player
+        if not player._offline():
+            return False
+        if not self.net_lost:
+            kodi.log('Téléchargements : pas d\'Internet, ils reprendront tout seuls')
+        self.net_lost = self.net_at = time.monotonic()
+        self._note(key, state=QUEUED, error='')
+        return True
+
+    def _net_ready(self):
+        """Internet manquait au dernier essai : on attend qu'il réponde avant de chercher de nouveau des liens."""
+        from . import network
+        if not self.net_lost:
+            return True
+        now = time.monotonic()
+        if now - self.net_at < NET_EVERY:
+            return False
+        self.net_at = now
+        if network.check(should_stop=self.monitor.abortRequested) or now - self.net_lost >= NET_ANYWAY:
+            self.net_lost = 0.0
+            return True
+        return False
 
     @staticmethod
     def _note(key, **fields):
@@ -1068,7 +1098,7 @@ class Worker(object):
             if changed and self._refresh_open_list():
                 changed = False
             job = store().next_job()
-            if not job or not self._folder_ready(job):
+            if not job or not self._folder_ready(job) or not self._net_ready():
                 continue
             try:
                 self.download(job)
@@ -1081,8 +1111,8 @@ class Worker(object):
                     if job['key'] not in (self.full_told, self.box_told):
                         self.box_told = job['key']
                         kodi.notify(kodi.T(33537), ms=8000)
-                else:
-                    self._note(job['key'], state=FAILED, error=str(error)[:120])
+                elif not self._net_gone(job['key']):
+                    self._note(job['key'], state=FAILED, error=kodi.T(33559))
             kodi.HOME.clearProperty('raketa.dl.now')
             changed = publish() or changed
             if changed and self._refresh_open_list():
@@ -1144,7 +1174,8 @@ class Worker(object):
             store().carry_on(key, state=QUEUED)     # reprendra plus tard, pas « aucune source »
             return
         if not ranked:
-            store().carry_on(key, state=FAILED, error=T(33065))
+            if not self._net_gone(key):
+                store().carry_on(key, state=FAILED, error=T(33065))
             return
         max_height = HEIGHTS.get(kodi.setting_int('dl_quality', 1), 720)
         # Sources sous la qualité choisie d'abord (fichier plus léger), les autres en secours.
@@ -1191,7 +1222,9 @@ class Worker(object):
                 return
             url = resolve(cand)
             if not url:
-                last_error, dead = 'lien non résolu', True
+                if self._net_gone(key):
+                    return
+                last_error, dead = T(33543), True
                 if keep_part(cand):
                     return                              # (site lent pour l'instant : réessayé plus tard)
                 continue
@@ -1222,7 +1255,7 @@ class Worker(object):
                 drop_parts(target, name)
                 continue
             except Unsupported as error:
-                last_error = T(error.text) if error.text else str(error)
+                last_error = T(error.text)
                 kodi.log('Téléchargement %s : source écartée (%s)' % (job.get('title'), error))
                 if isinstance(error, NotVideo):         # lien mort : « Réessayer » en cherchera d'autres
                     dead = True
@@ -1230,13 +1263,15 @@ class Worker(object):
                         return                          # (page d'attente de l'hébergeur : le morceau reste)
                 continue
             except (IOError, OSError, HTTPError, HTTPException) as error:
-                last_error, dead = str(error), True
+                last_error, dead = T(33543 if isinstance(error, HTTPError) else 33559), True
                 kodi.log('Téléchargement %s : %s' % (job.get('title'), error), xbmc.LOGWARNING)
                 if _no_space(error):                    # (en écrivant la liste, pas le film)
                     self._no_room(key, target, name)
                     return
                 if not os.path.isdir(target):               # clé débranchée : le titre attend son retour
                     store().carry_on(key, state=QUEUED)
+                    return
+                if self._net_gone(key):
                     return
                 if fetcher.received >= 1024 * 1024 and not getattr(fetcher, 'restarted', False):
                     # Coupure après un vrai progrès : on garde le morceau et on reprendra avec
@@ -1263,7 +1298,8 @@ class Worker(object):
             player._tell_unsure([cand])               # « Le Roi lion » sans année : à vérifier
             kodi.log('Téléchargé : %s (%d Mo)' % (path, size // (1024 * 1024)))
             return
-        # Liens morts : « Réessayer » en cherche d'autres. Box sans internet : rien ne dit qu'ils le sont.
-        if dead and not player._offline():
+        if dead and self._net_gone(key):
+            return
+        if dead:                            # liens morts : « Réessayer » en cherchera d'autres
             player.source_cache().put(key, {'ranked': []})
         store().carry_on(key, state=FAILED, error=last_error[:120] or T(33065))

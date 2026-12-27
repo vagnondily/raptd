@@ -188,9 +188,17 @@ def _read_all(response, max_bytes, deadline, whole=False):
             raise Halted('Kodi se ferme')
         if time.time() > deadline:
             if whole:
-                raise IOError('liste trop lente (%d octets reçus)' % size)
+                raise ListError('liste trop lente (%d octets reçus)' % size, 'slow')
             break
     return b''.join(parts)
+
+
+class ListError(IOError):
+    """Liste pas lue en entier. why : 'cut' (coupée en route) ou 'slow' (trop lente)."""
+
+    def __init__(self, message, why):
+        IOError.__init__(self, message)
+        self.why = why
 
 
 def fetch(url, timeout, headers=None, max_bytes=MAX_PLAYLIST_BYTES, byte_range=None, complete=False):
@@ -213,7 +221,7 @@ def fetch(url, timeout, headers=None, max_bytes=MAX_PLAYLIST_BYTES, byte_range=N
         announced = response.headers.get('Content-Length') or ''
         response.close()
         if complete and announced.isdigit() and len(data) < min(int(announced), max_bytes):
-            raise IOError('liste incomplète (%d octets sur %s)' % (len(data), announced))
+            raise ListError('liste incomplète (%d octets sur %s)' % (len(data), announced), 'cut')
     else:
         path = base[7:] if base.startswith('file://') else base
         with open(path, 'rb') as handle:

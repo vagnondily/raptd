@@ -24,7 +24,7 @@ def number_label(season, episode):
 _TODAY = {'day': None, 'until': 0.0}
 
 
-def _today():
+def current_day():
     """La date, même sur une box rallumée des mois en arrière, sans internet (newepisodes.today). Gardée une minute :
     demandée pour chaque épisode d'une rangée."""
     now = time.monotonic()
@@ -41,7 +41,7 @@ def _today():
 def coming_day(aired, today=None):
     """Jour de sortie (date) d'un épisode pas encore sorti, sinon None."""
     day = parse_day(aired)
-    return day if day and day > (today or _today()) else None
+    return day if day and day > (today or current_day()) else None
 
 
 class Unreadable(LookupError):

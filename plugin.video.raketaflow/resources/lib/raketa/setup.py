@@ -514,6 +514,7 @@ def vstream_views(quiet=False):
         kodi.notify(T(32527))
 
 
+TORRENT_FOLDER_SAID = 'raketa.torrent.folder'       # Window(Home) : pourquoi le dossier ne sert pas (dit une fois)
 # Langue préférée de Raketa Flow (MULTI, VF, VOSTFR, VO) -> langues que Burst met en avant.
 BURST_LANGUAGES = ('fr,en', 'fr', 'fr,en', 'all')
 
@@ -539,9 +540,13 @@ def elementum_rules():
         'resolution_preference_movies': resolution, 'resolution_preference_shows': resolution,
         'providers_source': search_with_burst,
     }
-    folder = kodi.setting('torrent_folder').strip()
+    folder = torrent_folder()
     if folder:
         elementum.update(download_storage='0', download_path=folder)   # fichier : sur la clé USB
+        # Fin d'un film : effacé, comme en mémoire. Elementum demandait « Continuer le téléchargement ? », se
+        # répondait « oui » 5 s après, et la clé se remplissait. Un choix fait à la main dans Elementum reste.
+        elementum.update(keep_downloading=_no_question, keep_files_playing=_no_question,
+                         keep_files_finished=_no_question)
     else:
         elementum['download_storage'] = '1'                 # mémoire
     block = 'false' if kodi.setting_bool('block_cam', True) else 'true'
@@ -562,6 +567,38 @@ def elementum_rules():
     if kodi.setting_bool('elementum_library', False):
         elementum['local_force_library'] = 'true'           # Android 10+ : son programme ne peut pas tourner
     return {ELEMENTUM: elementum, BURST: burst}
+
+
+def _no_question(current):
+    return '2' if current in ('', '1') else current         # 1 : « demander », sa valeur d'office
+
+
+def torrent_folder():
+    """« Dossier de cache des torrents » s'il peut servir maintenant, sinon '' (cache en mémoire). Elementum refuse
+    de démarrer, et ouvre ses réglages avec un message, si ce dossier manque (clé USB retirée ou pas encore
+    montée), s'il est protégé, ou s'il est sur le réseau."""
+    folder = kodi.setting('torrent_folder').strip()
+    if not folder:
+        return ''
+    path = xbmcvfs.translatePath(folder)
+    why = 'dossier réseau' if '://' in path or path.startswith('\\\\') else '' if _writable(path) else 'introuvable ou protégé'
+    if kodi.HOME.getProperty(TORRENT_FOLDER_SAID) != why:
+        kodi.HOME.setProperty(TORRENT_FOLDER_SAID, why)
+        kodi.log('Cache des torrents : %s' % ('dossier %s, la mémoire sert à la place' % why if why else 'dossier de retour'))
+        if why == 'dossier réseau':
+            kodi.notify(T(33557), ms=8000)
+    return '' if why else folder
+
+
+def _writable(folder):
+    test = os.path.join(folder, '.raketa')
+    try:
+        with open(test, 'w') as handle:
+            handle.write('1')
+        os.remove(test)
+        return True
+    except (IOError, OSError):
+        return False
 
 
 def search_with_burst(current):
@@ -632,6 +669,16 @@ def apply_elementum_rules():
     if changed:
         kodi.log('Elementum / Burst : %d réglages remis aux règles de Raketa Flow' % changed)
     return changed
+
+
+def subtitle_list_once():
+    """L'assistant des versions 2.0 à 2.3 réglait Kodi pour prendre le premier sous-titre trouvé : « Chercher des
+    sous-titres » se refermait sans montrer la liste. Corrigé une fois sur ces box."""
+    if kodi.setting_bool('subtitle_list_done', False):
+        return False
+    _set('subtitles.downloadfirst', False)
+    kodi.set_setting('subtitle_list_done', 'true')
+    return True
 
 
 def french_first_once():

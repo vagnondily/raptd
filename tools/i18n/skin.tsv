@@ -345,3 +345,4 @@
 31378	Kodi's video player: length of the jumps, refresh rate, audio and subtitle languages, look of the subtitles.	Le lecteur vidéo de Kodi : longueur des sauts, fréquence de l’image, langues du son et des sous-titres, aspect des sous-titres.
 31379	Kodi's language, region, time and date, skin, font and screensaver.	Langue de Kodi, région, heure et date, apparence, police et écran de veille.
 31380	Screen, sound output, Internet access, power saving and add-on updates.	Écran, sortie du son, accès à Internet, mise en veille et mises à jour des extensions.
+31381	The box's date is wrong: this fills in by itself once the box has the time.	La date de la box est fausse : ça se remplira tout seul quand elle sera à l’heure.

@@ -140,7 +140,7 @@ def analyse(lines, flag):
     if any(mark in line for line in tail[-20:] for mark in CLEAN_MARKS):
         return []
     when = flag.get('beat') or flag.get('started') or 0
-    report = [T(33171) % time.strftime('%d/%m %H:%M', time.localtime(when)) if when else T(33171) % '?']
+    report = [T(33171) % kodi.day_time(when) if when else T(33171) % '?']
     if flag.get('frozen'):
         # Kodi ne répondait plus (écran figé, souvent noir), vu par le guet de recover.py.
         report.append((T(33374) if flag.get('frozen_quit') else T(33373)) % int(flag['frozen']))
@@ -227,7 +227,7 @@ def start(now=None, report=True):
         # Rien de cassé : pas de cache vidé, pas de mode prudent, pas d'alerte. Une ligne pour le
         # journal (détails), hors du résumé « En bref ».
         when = previous.get('beat') or previous.get('started') or now
-        report = [T(33425) % time.strftime('%d/%m %H:%M', time.localtime(when))] + report[1:]
+        report = [T(33425) % kodi.day_time(when)] + report[1:]
         if _recent_loud_report(now):
             # Un vrai arrêt brusque de moins de 3 jours reste à lire (on vient peut-être d'en
             # envoyer la photo) : celui-ci, sans gravité, ne le remplace pas.

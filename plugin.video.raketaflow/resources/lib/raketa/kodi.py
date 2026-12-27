@@ -609,6 +609,22 @@ def set_info(listitem, info):
         tag.setUniqueIDs(ids, 'imdb' if 'imdb' in ids else 'tmdb')
 
 
+def _month_first():
+    form = xbmc.getRegion('dateshort') or ''
+    return '%d' in form and -1 < form.find('%m') < form.find('%d')
+
+
+def day_month(day, month):
+    """« 03/01 » (« 01/03 » si Kodi met le mois en premier) : même ordre que toutes les autres dates."""
+    return '%02d/%02d' % ((month, day) if _month_first() else (day, month))
+
+
+def day_time(stamp):
+    """« 03/01 18:10 », dans l'ordre choisi dans Kodi."""
+    when = time.localtime(stamp)
+    return '%s %s' % (day_month(when.tm_mday, when.tm_mon), time.strftime('%H:%M', when))
+
+
 def short_day(day):
     """« 03/01/2027 » (date), dans l'ordre choisi dans Kodi."""
     form = xbmc.getRegion('dateshort') or '%d/%m/%Y'

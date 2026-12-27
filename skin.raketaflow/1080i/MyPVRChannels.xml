@@ -99,7 +99,7 @@
       <control type="progress">
         <left>400</left><top>142</top><width>560</width><height>8</height>
         <info>Container(50).ListItem.Progress</info>
-        <midtexture colordiffuse="live">white.png</midtexture>
+        <midtexture border="1,0,0,0" colordiffuse="live">white.png</midtexture>
         <visible>!String.IsEmpty(Container(50).ListItem.StartTime)</visible>
       </control>
       <control type="label">

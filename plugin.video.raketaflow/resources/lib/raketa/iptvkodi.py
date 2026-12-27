@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """TV en direct dans Kodi : analyse des 6 listes, liste filtrée, réglage d'IPTV Simple."""
+import datetime
 import json
 import os
 import re
@@ -431,7 +432,7 @@ def _iptv_scan(background=False, interactive=False, screens=None):
             if covered_source:
                 covered.append(name)             # ses chaînes sont dans la liste Raketa Flow
                 continue
-            errors.append('%s : %s' % (name, str(error)[:80]))
+            errors.append('%s : %s' % (name, _list_error(error)))
             failed.append(name)
             raketa_failed = raketa_failed or bool(raketa and name == raketa[0])
     if failed and len(failed) == len(sources) - len(covered) and not channels:
@@ -924,6 +925,12 @@ def refresh_guide_if_due(max_age=20 * 3600, should_stop=None):
     return True
 
 
+def _list_error(error):
+    """Pourquoi une liste n'a pas été lue, dans la langue de l'écran (le journal garde le message complet)."""
+    kodi.log('Analyse TV : liste refusée (%s)' % error, xbmc.LOGWARNING)
+    return T({'cut': 33560, 'slow': 33561}.get(getattr(error, 'why', ''), 0)) or str(error)[:80]
+
+
 def iptv_report():
     _, report_path = _paths()
     unread = [line for line in kodi.HOME.getProperty(SCAN_ERRORS).split('\n') if line]
@@ -935,7 +942,8 @@ def iptv_report():
         return
     stats = dict({'total': 0, 'working': 0, 'kept': 0, 'by_quality': {}}, **report.get('stats') or {})
     lines = [
-        T(32610) % time.strftime('%d/%m/%Y %H:%M', time.localtime(report['time'])),
+        T(32610) % ('%s %s' % (kodi.short_day(datetime.date.fromtimestamp(report['time'])),
+                               time.strftime('%H:%M', time.localtime(report['time'])))),
         T(32611) % stats['total'],
         T(32612) % stats['working'],
         T(32613) % stats['kept'],
@@ -1405,10 +1413,10 @@ def reload_tv_if_due(idle=None):
 
 def _day(value):
     """'2026-12-13' -> '13/12'."""
-    try:
-        return time.strftime('%d/%m', time.strptime(value or '', '%Y-%m-%d'))
-    except ValueError:
+    parts = str(value or '').split('-')
+    if len(parts) != 3 or not (parts[1].isdigit() and parts[2].isdigit()):
         return value or '?'
+    return kodi.day_month(int(parts[2]), int(parts[1]))
 
 
 def status_text(report=None):
@@ -1417,7 +1425,7 @@ def status_text(report=None):
     stamp = max(int(report.get('time') or 0), int(report.get('quick_time') or 0))
     if not stamp:
         return ''
-    text = T(33226) % (time.strftime('%d/%m', time.localtime(stamp)), time.strftime('%H:%M', time.localtime(stamp)))
+    text = T(33226) % tuple(kodi.day_time(stamp).split(' '))
     count = (_read_text(_paths()[0]) or '').count('#EXTINF')
     if count:
         text += '  ·  ' + T(33227) % count
@@ -1425,9 +1433,8 @@ def status_text(report=None):
         text += '  ·  ' + T(33228) % _day(report['raketa_date'])
         checked = int(report.get('github_checked') or 0)
         if checked and time.time() - checked < 86400:
-            hour = time.strftime('%H:%M', time.localtime(checked))
-            day = time.strftime('%d/%m', time.localtime(checked))
-            if day == time.strftime('%d/%m', time.localtime()):
+            day, hour = kodi.day_time(checked).split(' ')
+            if day == kodi.day_time(time.time()).split(' ')[0]:
                 text += T(33419) % hour
             else:
                 text += T(33432) % (day, hour)      # hier soir : « vérifiée le 14/12 à 23:30 »

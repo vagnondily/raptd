@@ -28,6 +28,7 @@ IMG = 'https://image.tmdb.org/t/p/'
 TIMEOUT = 8
 PER_PAGE = 20                 # titres par page Trakt (comme vStream)
 DETAILS_MAX_AGE = 14 * 24 * 3600
+GONE_MAX_AGE = 3 * 24 * 3600        # titre que TMDB n'a plus : redemandé après 3 jours
 DETAILS_THREADS = 4
 
 # Noms des genres TMDB, comme vStream (resources/lib/tmdb.py, TMDB_GENRES) : le profil Enfants
@@ -60,6 +61,9 @@ _MOVIE_DEFAULT = 'with_original_language=en|fr'
 _SERIES_DEFAULT = '&without_genres=10767|10763|10764&with_status=0|2|3'
 
 
+_GONE = set()                # adresses qui ont répondu 404 : la fiche n'existe plus, ce n'est pas une panne
+
+
 def _http_json(url, headers=None, timeout=TIMEOUT):
     """(données JSON, en-têtes) ou None."""
     # Réponses compressées : 5 à 8 fois moins à télécharger sur une connexion lente.
@@ -74,7 +78,9 @@ def _http_json(url, headers=None, timeout=TIMEOUT):
         if sent.get('content-encoding', '').lower() == 'gzip':
             body = zlib.decompress(body, 16 + zlib.MAX_WBITS)
         return json.loads(body.decode('utf-8')), sent
-    except Exception:
+    except Exception as error:
+        if getattr(error, 'code', 0) == 404 and len(_GONE) < 500:
+            _GONE.add(url)
         return None
 
 
@@ -432,13 +438,23 @@ _KEEP = ('id', 'title', 'name', 'poster_path', 'backdrop_path', 'overview', 'vot
 
 
 def details(conf, kind, tmdb):
-    """Fiche TMDB réduite d'un film ('movie') ou d'une série ('tv'), gardée 14 jours."""
+    """Fiche TMDB réduite d'un film ('movie') ou d'une série ('tv'), gardée 14 jours. None : pas arrivée.
+    {} : TMDB n'a plus ce titre (404, retenu 3 jours) ; sans cela, une liste Trakt qui en contient un
+    passait pour « pas arrivée à temps » à chaque lecture, et restait figée des semaines."""
     key = 'd:%s:%s:%s' % (kind, tmdb, conf.lang)
     if conf.cache is not None:
         cached = conf.cache.get(key, DETAILS_MAX_AGE)
-        if cached:
+        if cached and not cached.get('gone'):
             return cached
-    answer = conf.get('%s%s/%s?language=%s&api_key=%s' % (TMDB_API, kind, tmdb, conf.lang, conf.api_key))
+        if cached and conf.cache.get(key, GONE_MAX_AGE):
+            return {}
+    url = '%s%s/%s?language=%s&api_key=%s' % (TMDB_API, kind, tmdb, conf.lang, conf.api_key)
+    answer = conf.get(url)
+    if not answer and url in _GONE:
+        _GONE.discard(url)
+        if conf.cache is not None:
+            conf.cache.put(key, {'gone': True})
+        return {}
     if not answer or not isinstance(answer[0], dict) or not answer[0].get('id'):
         return None
     info = dict((k, answer[0].get(k)) for k in _KEEP if answer[0].get(k) is not None)
@@ -449,7 +465,7 @@ def details(conf, kind, tmdb):
 
 
 def details_many(conf, pairs):
-    """{(type, id): fiche} pour plusieurs titres, 4 à la fois."""
+    """{(type, id): fiche} pour plusieurs titres, 4 à la fois ({} : titre que TMDB n'a plus)."""
     found = {}
     todo = list(dict.fromkeys(pairs))
     lock = threading.Lock()
@@ -463,7 +479,7 @@ def details_many(conf, pairs):
                     return            # trop tard : plus de nouvelle fiche (la box a d'autres choses à faire)
                 kind, tmdb = todo.pop(0)
             info = details(conf, kind, tmdb)
-            if info:
+            if info is not None:
                 with lock:
                     found[(kind, tmdb)] = info
 

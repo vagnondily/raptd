@@ -1326,8 +1326,11 @@ def _offline():
 
 
 def _tell_offline(work_info):
-    kodi.log('%s : la box n\'a pas internet, liens gardés' % work_info.get('title', ''), xbmc.LOGWARNING)
-    kodi.notify(T(33479), ms=7000)
+    from . import network
+    late = network.problem() == 'date'
+    kodi.log('%s : la box n\'a pas %s, liens gardés' % (work_info.get('title', ''), 'l\'heure' if late else 'internet'),
+             xbmc.LOGWARNING)
+    kodi.notify(T(33556 if late else 33479), ms=7000)
 
 
 def _entry_fields(work_info):

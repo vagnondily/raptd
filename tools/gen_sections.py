@@ -1005,13 +1005,15 @@ def default_section():
     # Une mise à jour recharge l'apparence sans relancer Kodi : les rangées posées par l'ancienne version
     # restent en mémoire, à d'autres places (l'accueil montrait « @shows », « @queue »). LAYOUT change
     # avec les rangées : l'accueil est alors reposé. Sauf si une rubrique vient d'être choisie (jump) : ses
-    # rangées sont déjà celles de la nouvelle version.
-    stale = '[String.IsEmpty(%s) | [!String.IsEqual(%s,%s) + String.IsEmpty(%s)]]' % (
-        prop('section'), prop('layout'), layout(), prop('jump'))
+    # rangées sont déjà celles de la nouvelle version. Pareil quand la langue de Kodi change (réglages, fin de
+    # l'installation) : les titres posés dans l'ancienne langue restaient jusqu'au redémarrage.
+    stale = '[String.IsEmpty(%s) | [[!String.IsEqual(%s,%s) | !String.IsEqual(%s,System.Language)] + String.IsEmpty(%s)]]' % (
+        prop('section'), prop('layout'), layout(), prop('lang'), prop('jump'))
     out = ['  <include name="HomeDefaultSection">']
     for cond, section_rows in ((NOT_KIDS, rows), (KIDS, KIDS_SECTIONS[key])):
         for action in section_actions(key, title, section_rows, go_home=False):
             out.append('    <onload condition="%s + %s">%s</onload>' % (escape(stale), cond, escape(action)))
+    out.append('    <onload>SetProperty(raketa.lang,$INFO[System.Language],home)</onload>')
     out.append('    <onload>SetProperty(raketa.layout,%s,home)</onload>' % layout())
     out.append('  </include>')
     return out

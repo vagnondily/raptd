@@ -43,7 +43,7 @@
       <control type="progress" id="5303">
         <left>0</left><top>262</top><width>640</width><height>8</height>
         <texturebg colordiffuse="FF2A3042">raketa_white.png</texturebg>
-        <midtexture colordiffuse="FF2EDEF0">raketa_white.png</midtexture>
+        <midtexture border="1,0,0,0" colordiffuse="FF2EDEF0">raketa_white.png</midtexture>
       </control>
       <control type="label">
         <left>656</left><top>246</top><width>80</width><height>40</height>

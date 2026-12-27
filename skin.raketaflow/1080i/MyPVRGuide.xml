@@ -78,8 +78,10 @@
     </control>
 
     <!-- Grille. -->
+    <!-- Hauteur : la règle (48) + exactement 7 lignes de 78. Avec une ligne coupée en bas, Kodi la jette et la refait,
+         logo compris, à chaque image : le guide au repos occupait tout le processeur. -->
     <control type="epggrid" id="50">
-      <left>140</left><top>440</top><width>1760</width><height>620</height>
+      <left>140</left><top>440</top><width>1760</width><height>594</height>
       <orientation>vertical</orientation>
       <scrolltime tween="cubic" easing="out">250</scrolltime>
       <timeblocks>24</timeblocks>

@@ -206,7 +206,8 @@ def discover_query(spec, today=None, kids=False):
         if spec.get('p') == 'gems':
             parts += ['sort_by=vote_average.desc', 'vote_count.gte=%d' % (300 if kind == 'show' else 1500)]
         elif spec.get('p') == 'new':
-            today = today or datetime.date.today()
+            from . import episodes
+            today = today or episodes.current_day()
             since = (today - datetime.timedelta(days=365)).isoformat()
             field = 'first_air_date.gte' if kind == 'show' else 'primary_release_date.gte'
             parts += ['%s=%s' % (field, since), 'sort_by=popularity.desc', 'vote_count.gte=40']

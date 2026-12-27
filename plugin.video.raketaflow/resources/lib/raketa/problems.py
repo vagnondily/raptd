@@ -254,7 +254,7 @@ def _python_errors(lines):
 
 
 def _day_time(entry):
-    return time.strftime('%d/%m %H:%M', time.localtime(entry.get('time', 0)))
+    return kodi.day_time(entry.get('time', 0))
 
 
 def _fix_line(entry):

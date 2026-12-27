@@ -1372,7 +1372,8 @@ def publish_state():
         elif settings.get('sync_token'):
             text = T(33456)                      # accès GitHub gardé : seul le code est à entrer
         elif (_link() or {}).get('lost_at') and _secret()[0]:
-            lost = time.strftime('%d/%m %H:%M', time.localtime(_link()['lost_at']))
+            from . import kodi
+            lost = kodi.day_time(_link()['lost_at'])
             text = T(33502) % lost               # et pourquoi, et quoi faire
         else:
             text = T(33363)
@@ -1382,13 +1383,22 @@ def publish_state():
         _log('Partage, état : %s' % error)
 
 
+def _why(error):
+    """Pourquoi GitHub n'a pas répondu comme il faut, dans la langue de l'écran (le journal a tout le message)."""
+    from .kodi import T
+    if getattr(error, 'status', 0):
+        return T(33562).replace('%d', str(error.status))
+    return T(33563) if isinstance(error, SyncError) else str(error)[:80]
+
+
 def _when_text(at):
     if not at:
         return '-'
     stamp = time.localtime(at)
     if time.strftime('%Y%m%d', stamp) == time.strftime('%Y%m%d'):
         return time.strftime('%H:%M', stamp)
-    return time.strftime('%d/%m %H:%M', stamp)
+    from . import kodi
+    return kodi.day_time(at)
 
 
 # --- Fenêtre « Partage entre mes box » ----------------------------------------------------------
@@ -1488,7 +1498,7 @@ def link_box():
             _drop_access()
         if not before[0] or _secret() != before:
             _forget_code()                # (un code déjà connu reste : une coupure ne le fait pas perdre)
-        xbmcgui.Dialog().ok(T(33331), T(33354) % str(error)[:80])
+        xbmcgui.Dialog().ok(T(33331), T(33354) % _why(error))
         return False
     if not ready:
         _forget_code()                    # l'accès GitHub reste : la prochaine fois, juste le code

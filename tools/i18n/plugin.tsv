@@ -454,7 +454,7 @@
 32932	Your criteria: %s	Vos critères : %s
 32933	%dp minimum	%dp minimum
 32934	up to %dp	jusqu'à %dp
-32935	%d sources ready	%d sources prêtes
+32935	Sources ready: %d	Sources prêtes : %d
 32936	no CAM	sans CAM
 32937	Premium: %s	Premium : %s
 32938	Starting Raketa Flow…	Démarrage de Raketa Flow…
@@ -489,7 +489,7 @@
 32968	Small box (Mi Box, Fire TV Stick…): saving mode, no trailer during the search	Petite box (Mi Box, Fire TV Stick…) : mode économe, sans bande-annonce pendant la recherche
 32969	Powerful box (Mi Box S, Shield, Fire TV 4K Max…): comfort mode, HD images, trailer during the search, Elementum always ready	Box puissante (Mi Box S, Shield, Fire TV 4K Max…) : mode confort, images HD, bande-annonce pendant la recherche, Elementum toujours prêt
 32970	Looking for new titles: row %d/%d	Recherche des nouveautés : rangée %d/%d
-32971	%d new titles added to the catalogue	%d nouveautés ajoutées au catalogue
+32971	New titles in the catalogue: %d	Nouveautés dans le catalogue : %d
 32972	The channel scan takes a few minutes. Continue it in the background? You can use Kodi in the meantime.	L’analyse des chaînes prend quelques minutes. La continuer en arrière-plan ? Tu peux utiliser Kodi en attendant.
 32973	Stop	Arrêter
 32974	In the background	En arrière-plan
@@ -662,7 +662,7 @@
 33191	My main channels	Mes chaînes principales
 33192	Channels to show or hide	Chaînes à afficher ou masquer
 33193	all countries	tous les pays
-33194	%d countries	%d pays
+33194	%d selected	%d pays
 33195	%d hidden	%d masquées
 33196	Countries shown	Pays affichés
 33197	My channels	Mes chaînes
@@ -988,3 +988,11 @@
 33553	Update cancelled. Kodi will install it by itself later.	Mise à jour annulée. Kodi l'installera tout seul plus tard.
 33554	Nothing found for « %s ».	Rien trouvé pour « %s ».
 33555	Already in your lists: %s	Déjà dans tes listes : %s
+33556	The box's date is wrong (power cut?). It sets itself once online: try again in a minute. If it stays wrong, set it in the box's own settings.	La date de la box est fausse (coupure de courant ?). Elle se règle toute seule avec Internet : réessaie dans une minute. Sinon, règle-la dans les réglages de la box.
+33557	Elementum cannot use a network folder for the torrent cache: the box's memory is used instead. Pick a USB drive in Settings.	Elementum ne sait pas utiliser un dossier réseau pour le cache des torrents : la mémoire de la box sert à la place. Choisis une clé USB dans Réglages.
+33558	video encrypted or in a format that cannot be saved	vidéo chiffrée, ou dans un format impossible à enregistrer
+33559	the download was cut on the way	téléchargement coupé en route
+33560	list cut on the way	liste coupée en route
+33561	list too slow to read	liste trop lente à lire
+33562	GitHub answered %d	GitHub a répondu %d
+33563	GitHub's answer could not be read	réponse de GitHub illisible

@@ -217,6 +217,7 @@ def elementum_wake(wait=45, should_stop=lambda: False):
     kodi.set_activity(T(32940))
     try:
         kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': ELEMENTUM, 'enabled': True})
+        _elementum_rules_now()
         monitor = kodi.monitor()
         end = time.time() + wait
         while time.time() < end and not should_stop() and not monitor.abortRequested():
@@ -228,6 +229,16 @@ def elementum_wake(wait=45, should_stop=lambda: False):
         return False
     finally:
         kodi.set_activity('')
+
+
+def _elementum_rules_now():
+    """Elementum vient d'être rallumé : ses réglages ne s'écrivent pas pendant qu'il dort, et son dossier de cache a
+    pu disparaître entre-temps (clé USB retirée). Écrits avant qu'il les lise, sinon il ne démarre pas."""
+    from . import setup
+    try:
+        setup.apply_elementum_rules()
+    except Exception as error:
+        kodi.log('Règles Elementum au réveil : %s' % error, xbmc.LOGWARNING)
 
 
 def elementum_settle(wait=10, should_stop=lambda: False):
@@ -278,6 +289,7 @@ def elementum_keep_awake():
     if not _lg_torrents_ok():
         return False                     # TV LG : éteint car il n'y démarre pas
     kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': ELEMENTUM, 'enabled': True})
+    _elementum_rules_now()
     kodi.log('Elementum réveillé (réglage « toujours actif »)')
     return True
 

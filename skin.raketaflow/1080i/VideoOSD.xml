@@ -160,13 +160,13 @@
       <control type="progress">
         <left>120</left><top>840</top><width>1680</width><height>20</height>
         <info>Player.Progress</info>
-        <midtexture colordiffuse="accent">white.png</midtexture>
+        <midtexture border="1,0,0,0" colordiffuse="accent">white.png</midtexture>
         <visible>Control.HasFocus(87)</visible>
       </control>
       <control type="progress">
         <left>120</left><top>846</top><width>1680</width><height>8</height>
         <info>Player.Progress</info>
-        <midtexture colordiffuse="live">white.png</midtexture>
+        <midtexture border="1,0,0,0" colordiffuse="live">white.png</midtexture>
         <visible>VideoPlayer.Content(livetv)</visible>
       </control>
       <!-- La barre sélectionnable : ◀ ▶ cumulent le saut (10 s, 30 s, 1 min…) et Kodi ne déplace

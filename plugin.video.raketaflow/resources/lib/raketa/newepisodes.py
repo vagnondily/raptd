@@ -333,6 +333,11 @@ def today():
     return pick_today(day, parse_day(shared.get('day')))
 
 
+def last_day():
+    """Dernière date donnée par TMDB, ou None."""
+    return parse_day(_shared().get('day'))
+
+
 def _note_day(headers):
     """Retient la date donnée par TMDB. Jamais celle de la box : c'est elle qu'on vérifie."""
     server = server_day(headers)

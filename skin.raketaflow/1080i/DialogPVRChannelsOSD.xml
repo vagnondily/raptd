@@ -58,7 +58,7 @@
           <control type="progress">
             <left>210</left><top>92</top><width>490</width><height>4</height>
             <info>ListItem.Progress</info>
-            <midtexture colordiffuse="live">white.png</midtexture>
+            <midtexture border="1,0,0,0" colordiffuse="live">white.png</midtexture>
             <visible>ListItem.HasEpg</visible>
           </control>
           <control type="image">
@@ -94,7 +94,7 @@
             <left>210</left><top>92</top><width>490</width><height>4</height>
             <info>ListItem.Progress</info>
             <texturebg colordiffuse="33000000">white.png</texturebg>
-            <midtexture colordiffuse="live">white.png</midtexture>
+            <midtexture border="1,0,0,0" colordiffuse="live">white.png</midtexture>
             <visible>ListItem.HasEpg</visible>
           </control>
         </focusedlayout>

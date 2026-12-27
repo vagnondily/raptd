@@ -52,8 +52,9 @@ def not_released(work_info, today=None):
     prétend l'avoir est un faux (souvent un « .exe »). Les épisodes ne sont pas concernés."""
     if work_info.get('kind') == 'episode':
         return False
+    from . import episodes                  # (sa date tient compte d'une box rallumée sans l'heure)
     released = parse_day(work_info.get('released'))
-    return bool(released) and released > (today or datetime.date.today())
+    return bool(released) and released > (today or episodes.current_day())
 
 
 def parse_day(value):

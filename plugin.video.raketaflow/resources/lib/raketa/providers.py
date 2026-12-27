@@ -125,7 +125,8 @@ def plan(key, region=DEFAULT_REGION, kids=False, today=None):
     entry = platform(key)
     if not entry:
         return []
-    today = today or datetime.date.today()
+    from . import episodes
+    today = today or episodes.current_day()
     rows = []
 
     def add(text, genre_text, kind, filters):

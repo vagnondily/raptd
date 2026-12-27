@@ -410,11 +410,50 @@ def tmdbhelper_players():
         return False
 
 
-def _write_players():
-    folder = xbmcvfs.translatePath('special://profile/addon_data/%s/players/' % TMDBH)
-    if not os.path.isdir(folder):
-        os.makedirs(folder, exist_ok=True)
-    elementum = kodi.has_addon('plugin.video.elementum')
+def refresh_players():
+    """À chaque démarrage : les lecteurs déjà posés dans TMDb Helper par une ancienne version (sans titre, ou qui
+    donnaient la vidéo à Elementum sans les règles de Raketa Flow) sont remis à jour. Le lecteur que
+    l'utilisateur a choisi par défaut n'est pas touché."""
+    if not kodi.has_addon(TMDBH):
+        return False
+    folder = _players_folder()
+    old = [name for name in ('raketa_elementum.json', 'raketa_vstream.json') if os.path.isfile(os.path.join(folder, name))]
+    changed = False
+    for name, data in _players().items():
+        if name not in old:
+            continue
+        try:
+            with io.open(os.path.join(folder, name), encoding='utf-8') as handle:
+                same = json.load(handle) == data
+        except ValueError:                   # fichier vide ou abîmé
+            same = False
+        if not same:
+            _write_player(folder, name, data)
+            changed = True
+    if changed:
+        kodi.log('TMDb Helper : lecteurs de Raketa Flow mis à jour')
+    return changed
+
+
+def _players_folder():
+    return xbmcvfs.translatePath('special://profile/addon_data/%s/players/' % TMDBH)
+
+
+def _write_player(folder, name, data):
+    # (à côté d'abord : un disque plein laissait un fichier vide, que TMDb Helper ne sait pas lire)
+    temp = os.path.join(folder, name + '.tmp')
+    try:
+        with io.open(temp, 'w', encoding='utf-8') as handle:
+            handle.write(json.dumps(data, indent=2, ensure_ascii=False))
+        os.replace(temp, os.path.join(folder, name))
+    except (IOError, OSError):
+        if os.path.exists(temp):
+            os.remove(temp)
+        raise
+
+
+def _players():
+    """{fichier: contenu} des lecteurs donnés à TMDb Helper."""
     players = {
         # Passe par Raketa Flow : Elementum est réveillé s'il dort (petite box), puis lit le torrent.
         'raketa_elementum.json': {
@@ -431,24 +470,24 @@ def _write_players():
                             % kodi.ADDON_ID,
         },
     }
-    if not elementum:
+    if not kodi.has_addon('plugin.video.elementum'):
         # Sans Elementum (TV LG, ou torrents pas installés) : pas de lecteur qui ne mènerait à rien.
         players.pop('raketa_elementum.json')
+    return players
+
+
+def _write_players():
+    folder = _players_folder()
+    if not os.path.isdir(folder):
+        os.makedirs(folder, exist_ok=True)
+    elementum = kodi.has_addon('plugin.video.elementum')
+    if not elementum:
         try:
             os.remove(os.path.join(folder, 'raketa_elementum.json'))
         except OSError:
             pass
-    for name, data in players.items():
-        # (à côté d'abord : un disque plein laissait un fichier vide, que TMDb Helper ne sait pas lire)
-        temp = os.path.join(folder, name + '.tmp')
-        try:
-            with io.open(temp, 'w', encoding='utf-8') as handle:
-                handle.write(json.dumps(data, indent=2, ensure_ascii=False))
-            os.replace(temp, os.path.join(folder, name))
-        except (IOError, OSError):
-            if os.path.exists(temp):
-                os.remove(temp)
-            raise
+    for name, data in _players().items():
+        _write_player(folder, name, data)
     helper = xbmcaddon.Addon(TMDBH)
     first = 'raketa_elementum.json' if elementum else 'raketa_vstream.json'
     helper.setSetting('default_player_movies', '%s play_movie' % first)

@@ -537,10 +537,7 @@ def test_an_old_token_is_renewed_and_kept_for_vstream(trakt):
 
 
 def test_the_official_addon_gets_the_right_title(trakt, home):
-    traktmark.announce(MOVIE)
-    assert not home.get(traktmark.IDS)
-    trakt.addon['use_trakt_addon'] = 'true'
-    traktmark.announce(MOVIE)
+    traktmark.announce(MOVIE)                   # toujours donné : sinon elle cherche le titre français
     assert json.loads(home[traktmark.IDS]) == {'tmdb': 603}
     traktmark.announce({'title': 'Inconnu'})
     assert not home.get(traktmark.IDS)                                          # pas celui du film d'avant

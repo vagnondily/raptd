@@ -1825,8 +1825,8 @@ msgid "up to %dp"
 msgstr "jusqu'à %dp"
 
 msgctxt "#32935"
-msgid "%d sources ready"
-msgstr "%d sources prêtes"
+msgid "Sources ready: %d"
+msgstr "Sources prêtes : %d"
 
 msgctxt "#32936"
 msgid "no CAM"
@@ -1965,8 +1965,8 @@ msgid "Looking for new titles: row %d/%d"
 msgstr "Recherche des nouveautés : rangée %d/%d"
 
 msgctxt "#32971"
-msgid "%d new titles added to the catalogue"
-msgstr "%d nouveautés ajoutées au catalogue"
+msgid "New titles in the catalogue: %d"
+msgstr "Nouveautés dans le catalogue : %d"
 
 msgctxt "#32972"
 msgid "The channel scan takes a few minutes. Continue it in the background? You can use Kodi in the meantime."
@@ -2657,7 +2657,7 @@ msgid "all countries"
 msgstr "tous les pays"
 
 msgctxt "#33194"
-msgid "%d countries"
+msgid "%d selected"
 msgstr "%d pays"
 
 msgctxt "#33195"
@@ -3959,3 +3959,35 @@ msgstr "Rien trouvé pour « %s »."
 msgctxt "#33555"
 msgid "Already in your lists: %s"
 msgstr "Déjà dans tes listes : %s"
+
+msgctxt "#33556"
+msgid "The box's date is wrong (power cut?). It sets itself once online: try again in a minute. If it stays wrong, set it in the box's own settings."
+msgstr "La date de la box est fausse (coupure de courant ?). Elle se règle toute seule avec Internet : réessaie dans une minute. Sinon, règle-la dans les réglages de la box."
+
+msgctxt "#33557"
+msgid "Elementum cannot use a network folder for the torrent cache: the box's memory is used instead. Pick a USB drive in Settings."
+msgstr "Elementum ne sait pas utiliser un dossier réseau pour le cache des torrents : la mémoire de la box sert à la place. Choisis une clé USB dans Réglages."
+
+msgctxt "#33558"
+msgid "video encrypted or in a format that cannot be saved"
+msgstr "vidéo chiffrée, ou dans un format impossible à enregistrer"
+
+msgctxt "#33559"
+msgid "the download was cut on the way"
+msgstr "téléchargement coupé en route"
+
+msgctxt "#33560"
+msgid "list cut on the way"
+msgstr "liste coupée en route"
+
+msgctxt "#33561"
+msgid "list too slow to read"
+msgstr "liste trop lente à lire"
+
+msgctxt "#33562"
+msgid "GitHub answered %d"
+msgstr "GitHub a répondu %d"
+
+msgctxt "#33563"
+msgid "GitHub's answer could not be read"
+msgstr "réponse de GitHub illisible"

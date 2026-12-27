@@ -564,7 +564,7 @@ def test_the_home_is_laid_out_again_after_an_update():
     block = re.search(r'<include name="HomeDefaultSection">(.*?)</include>', text, re.S).group(1)
     lines = re.findall(r'<onload[^>]*>.*?</onload>', block)
     stamp = re.search(r'SetProperty\(raketa.layout,(\w+),home\)', lines[-1]).group(1)
-    assert all('!String.IsEqual(Window(Home).Property(raketa.layout),%s)' % stamp in line for line in lines[:-1])
+    assert all('!String.IsEqual(Window(Home).Property(raketa.layout),%s)' % stamp in line for line in lines[:-2])
     assert not any('raketa.layout,' in line for line in lines[:-1])      # posée en dernier
 
 

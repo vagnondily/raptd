@@ -15,7 +15,7 @@ import time
 
 import xbmc
 
-from . import kodi
+from . import kodi, netspeed
 from .kodi import T
 
 SETTING = 'audio_offset_ms'
@@ -47,7 +47,7 @@ def describe(ms):
     ms = clamp(ms)
     if not ms:
         return T(33148)
-    text = ('%.3f' % (abs(ms) / 1000.0)).rstrip('0').rstrip('.').replace('.', ',')
+    text = ('%.3f' % (abs(ms) / 1000.0)).rstrip('0').rstrip('.').replace('.', netspeed.decimal_mark())
     return (T(33149) if ms > 0 else T(33150)) % text
 
 

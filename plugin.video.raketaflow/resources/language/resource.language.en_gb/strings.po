@@ -1825,7 +1825,7 @@ msgid "up to %dp"
 msgstr ""
 
 msgctxt "#32935"
-msgid "%d sources ready"
+msgid "Sources ready: %d"
 msgstr ""
 
 msgctxt "#32936"
@@ -1965,7 +1965,7 @@ msgid "Looking for new titles: row %d/%d"
 msgstr ""
 
 msgctxt "#32971"
-msgid "%d new titles added to the catalogue"
+msgid "New titles in the catalogue: %d"
 msgstr ""
 
 msgctxt "#32972"
@@ -2657,7 +2657,7 @@ msgid "all countries"
 msgstr ""
 
 msgctxt "#33194"
-msgid "%d countries"
+msgid "%d selected"
 msgstr ""
 
 msgctxt "#33195"
@@ -3958,4 +3958,36 @@ msgstr ""
 
 msgctxt "#33555"
 msgid "Already in your lists: %s"
+msgstr ""
+
+msgctxt "#33556"
+msgid "The box's date is wrong (power cut?). It sets itself once online: try again in a minute. If it stays wrong, set it in the box's own settings."
+msgstr ""
+
+msgctxt "#33557"
+msgid "Elementum cannot use a network folder for the torrent cache: the box's memory is used instead. Pick a USB drive in Settings."
+msgstr ""
+
+msgctxt "#33558"
+msgid "video encrypted or in a format that cannot be saved"
+msgstr ""
+
+msgctxt "#33559"
+msgid "the download was cut on the way"
+msgstr ""
+
+msgctxt "#33560"
+msgid "list cut on the way"
+msgstr ""
+
+msgctxt "#33561"
+msgid "list too slow to read"
+msgstr ""
+
+msgctxt "#33562"
+msgid "GitHub answered %d"
+msgstr ""
+
+msgctxt "#33563"
+msgid "GitHub's answer could not be read"
 msgstr ""

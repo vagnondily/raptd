@@ -677,8 +677,12 @@ class Service(object):
         # Internet vérifié quelle que soit l'erreur : un forfait épuisé renvoie souvent une page de
         # l'opérateur (« pas une vidéo ») pour chaque chaîne, qui ne doivent pas toutes disparaître.
         if not _internet_ok():
-            kodi.log('Chaîne %s : pas de réponse, internet ne répond pas non plus' % name)
-            kodi.notify(T(33422), ms=7000)
+            from . import network
+            network.check()
+            late = network.problem() == 'date'
+            kodi.log('Chaîne %s : pas de réponse, %s' % (name, 'la date de la box est fausse' if late
+                                                        else 'internet ne répond pas non plus'))
+            kodi.notify(T(33556 if late else 33422), ms=7000)
             return
         if channel and not iptvkodi.sure_dead(result) and not iptvkodi.protected_channel(channel) \
                 and not iptvkodi.second_failure(channel):
@@ -1460,7 +1464,7 @@ class Service(object):
 
     def _housekeeping(self):
         """Fil de fond : ne travaille que si rien ne joue et que la télécommande est posée."""
-        from . import audiosync, lgdev, listing, perf, setup, subs
+        from . import audiosync, lgdev, listing, partners, perf, setup, subs
         monitor = self.monitor
 
         def busy():
@@ -1474,7 +1478,8 @@ class Service(object):
                          or self.media_since)
                     or xbmc.getCondVisibility('System.HasActiveModalDialog | Window.IsActive(virtualkeyboard)'))
 
-        for job in (perf.ensure_keymap, perf.ensure_splash, perf.auto_updates, perf.check_vstream_update,
+        for job in (setup.apply_elementum_rules, perf.ensure_keymap, perf.ensure_splash, perf.auto_updates,
+                    perf.check_vstream_update, setup.subtitle_list_once, partners.refresh_players,
                     perf.apply_images, perf.vstream_no_upnext, perf.apply_tv, perf.pvr_gate, perf.clean_if_due,
                     subs.configure_a4k, setup.french_first_once, voices.after_restart, setup.follow_audio_language,
                     setup.follow_subtitle_language, setup.follow_trakt_rating, audiosync.maintain):
@@ -2034,6 +2039,8 @@ class Service(object):
         now = now or time.time()
         if now - self.skin_checked < recover.SKIN_CHECK:
             return
+        if now - self.skin_checked > recover.SKIN_ASLEEP:
+            self.skin_lost = 0.0        # la box dormait (ou l'heure vient d'arriver) : ces heures ne comptent pas
         self.skin_checked = now
         try:
             beat = kodi.HOME.getProperty(recover.SKIN_BEAT)
