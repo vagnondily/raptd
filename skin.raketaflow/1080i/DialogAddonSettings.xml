@@ -95,6 +95,9 @@
         <colorwidth>48</colorwidth><colorheight>36</colorheight><textoffsetx>28</textoffsetx><aligny>center</aligny>
       </control>
       <control type="grouplist" id="9000">
+        <!-- Kodi garde cette fenêtre en mémoire : sans ce choix fixe, la flèche revenait au dernier bouton pressé
+             (« Annuler », « Par défaut »), et le clic suivant perdait les choix. -->
+        <defaultcontrol always="true">28</defaultcontrol>
         <left>1560</left><top>100</top><width>230</width><height>300</height>
         <orientation>vertical</orientation><itemgap>12</itemgap>
         <onleft>5</onleft><onright>3</onright>

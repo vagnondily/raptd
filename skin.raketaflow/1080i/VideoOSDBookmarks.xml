@@ -2,7 +2,8 @@
 <!-- VideoOSDBookmarks : fenêtre de Kodi peu utilisée dans Raketa Flow, présente pour que Kodi puisse toujours l'ouvrir.
      Écrite par tools/gen_fallback_windows.py (numéros de contrôle de Kodi 21). -->
 <window>
-  <defaultcontrol always="true">11</defaultcontrol>
+  <!-- Les boutons, pas la liste : sans aucun signet, elle ne prend pas la main et les flèches ne faisaient rien. -->
+  <defaultcontrol always="true">9001</defaultcontrol>
   <depth>0.52</depth>
   <controls>
     <control type="group">

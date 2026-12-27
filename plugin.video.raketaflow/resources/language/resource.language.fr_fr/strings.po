@@ -3445,8 +3445,8 @@ msgid "Update Raketa Flow automatically (then offer to restart, never during a v
 msgstr "Mettre à jour Raketa Flow automatiquement (puis proposer de redémarrer, jamais pendant une vidéo)"
 
 msgctxt "#33417"
-msgid "Close the settings to see your downloads"
-msgstr "Ferme les réglages pour voir tes téléchargements"
+msgid "Close the settings, then try again"
+msgstr "Ferme les réglages puis réessaie"
 
 msgctxt "#33418"
 msgid "Kodi is still busy with a source: try again in a moment"
@@ -3943,3 +3943,15 @@ msgstr "pas une liste de chaînes (page web ou réponse vide)"
 msgctxt "#33551"
 msgid "No channel list left: its channels are gone from Live TV"
 msgstr "Plus aucune liste choisie : ses chaînes quittent la TV"
+
+msgctxt "#33552"
+msgid "The installation did not finish last time: it goes on now."
+msgstr "L'installation ne s'était pas terminée : elle reprend maintenant."
+
+msgctxt "#33553"
+msgid "Update cancelled. Kodi will install it by itself later."
+msgstr "Mise à jour annulée. Kodi l'installera tout seul plus tard."
+
+msgctxt "#33554"
+msgid "Nothing found for « %s »."
+msgstr "Rien trouvé pour « %s »."

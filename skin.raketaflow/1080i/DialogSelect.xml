@@ -208,6 +208,9 @@
         </focusedlayout>
       </control>
       <control type="grouplist" id="9001">
+        <!-- Kodi garde cette fenêtre en mémoire : sans ce choix fixe, la flèche revenait au dernier bouton pressé
+             (« Annuler », « Par défaut »), et le clic suivant perdait les choix. -->
+        <defaultcontrol always="true">5</defaultcontrol>
         <left>950</left><top>110</top><width>260</width><height>400</height>
         <orientation>vertical</orientation><itemgap>16</itemgap>
         <onleft condition="Control.IsVisible(6)">6</onleft><onleft condition="!Control.IsVisible(6)">3</onleft>

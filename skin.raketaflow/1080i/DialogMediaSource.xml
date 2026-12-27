@@ -42,6 +42,9 @@
         <onup>10</onup><ondown>9001</ondown>
       </control>
       <control type="grouplist" id="9001">
+        <!-- Kodi garde cette fenêtre en mémoire : sans ce choix fixe, la flèche revenait au dernier bouton pressé
+             (« Annuler », « Par défaut »), et le clic suivant perdait les choix. -->
+        <defaultcontrol always="true">18</defaultcontrol>
         <left>50</left><top>690</top><width>1200</width><height>72</height>
         <orientation>horizontal</orientation><itemgap>14</itemgap><align>right</align>
         <onup>12</onup>

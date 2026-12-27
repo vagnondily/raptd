@@ -101,10 +101,30 @@ def test_the_assistant_waits_for_the_skin_but_not_for_ever(monkeypatch, screen, 
 def test_a_box_already_set_up_never_sees_the_assistant(monkeypatch, screen, settings):  # noqa: F811
     settings['setup_done'] = True
     monkeypatch.setattr(kodi, 'setting_bool', lambda name, default=False: bool(settings.get(name, default)))
+    monkeypatch.setattr(setup, 'unfinished', lambda: None)
     svc = _service()
     monkeypatch.setattr(setup, 'first_run_check', lambda: pytest.fail('assistant rouvert'))
     svc._offer_setup(15.0)
     assert svc.setup_offered
+
+
+def test_an_interrupted_installation_goes_on_once_the_screen_is_free(monkeypatch, screen, settings):  # noqa: F811
+    settings['setup_done'] = True
+    monkeypatch.setattr(kodi, 'setting_bool', lambda name, default=False: bool(settings.get(name, default)))
+    monkeypatch.setattr(setup, 'unfinished', lambda: {'groups': ['core'], 'language': 'fr', 'tries': 0})
+    asked = []
+    monkeypatch.setattr(setup, 'first_run_check', lambda: asked.append(1))
+    monkeypatch.setattr(service, '_screen_free', lambda waited: True)
+    monkeypatch.setattr(setup, 'installing', lambda: False)
+    svc = _service()
+    svc._offer_setup(15.0)
+    assert not asked
+    svc._offer_setup(21.0)
+    assert asked and svc.setup_offered
+    monkeypatch.setattr(setup, 'installing', lambda: True)       # service relancé pendant l'installation
+    svc = _service()
+    svc._offer_setup(15.0)
+    assert svc.setup_offered and len(asked) == 1
 
 
 def test_the_service_asks_through_the_free_screen_check():

@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import os
 import sys
 
 import pytest
@@ -13,6 +14,10 @@ def _one_launch_per_test():
     xbmc = sys.modules.get('xbmc')
     if xbmc is not None and type(xbmc).__name__ != 'module' and 'executeJSONRPC' not in vars(xbmc):
         xbmc.executeJSONRPC = lambda text: '{}'         # rien à dire (kodi.seek passe alors par seekTime)
+    kodi = sys.modules.get('raketa.kodi')
+    if kodi is not None and not isinstance(kodi.PROFILE, str) and not hasattr(kodi, '_real_pending_path'):
+        kodi._real_pending_path = kodi._pending_path     # faux Kodi sans dossier : aucun réglage en attente
+        kodi._pending_path = lambda: kodi._real_pending_path() if isinstance(kodi.PROFILE, str) else os.devnull + '/x'
     yield
     player = sys.modules.get('raketa.player')
     if player is not None and hasattr(player, '_LAUNCH'):

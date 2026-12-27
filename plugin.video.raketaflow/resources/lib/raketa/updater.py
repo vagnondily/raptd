@@ -515,12 +515,18 @@ def place_zip(data, addon_id, addons_dir, temp_dir):
     shutil.rmtree(old, ignore_errors=True)
 
 
-def _wait_for(todo, seconds, dialog, start, end):
+class Cancelled(Exception):
+    """« Annuler » dans la fenêtre de la mise à jour, avant que rien ne soit posé."""
+
+
+def _wait_for(todo, seconds, dialog, start, end, can_cancel=False):
     monitor = kodi.monitor()
     waited = 0.0
     while waited < seconds and not monitor.abortRequested():
         if all(version_key(installed_version(k) or '0') >= version_key(v[1]) for k, v in todo.items()):
             return True
+        if can_cancel and dialog.iscanceled():
+            raise Cancelled()
         dialog.update(start + int((end - start) * waited / seconds), T(32979))
         monitor.waitForAbort(1)
         waited += 1
@@ -531,6 +537,16 @@ def install():
     """Réglages > « Installer la mise à jour » (ou le bouton du skin)."""
     dialog = xbmcgui.DialogProgress()
     dialog.create(kodi.NAME, T(32978))
+    try:
+        return _install(dialog)
+    except Cancelled:
+        dialog.close()
+        kodi.log('Mise à jour : annulée')
+        kodi.notify(T(33553), ms=5000)
+        return False
+
+
+def _install(dialog):
     try:
         remote = remote_versions()
     except Exception as error:
@@ -555,7 +571,7 @@ def install():
         except Exception as error:
             kodi.log('Mise à jour : dépôt non installé (%s)' % error, xbmc.LOGWARNING)
     xbmc.executebuiltin('UpdateAddonRepos')
-    done = _wait_for(todo, 30, dialog, 5, 45)
+    done = _wait_for(todo, 30, dialog, 5, 45, can_cancel=True)
     placed = False
     service_placed = False       # extension posée par Raketa Flow : son service tourne encore en ancienne version
     # 2. Sinon, Raketa Flow pose les fichiers lui-même.
@@ -565,6 +581,8 @@ def install():
             have, offer = todo[addon_id]
             if version_key(installed_version(addon_id) or '0') >= version_key(offer):
                 continue
+            if not (placed or service_placed) and dialog.iscanceled():
+                raise Cancelled()
             name = T(32983) if addon_id.startswith('skin.') else kodi.NAME
             dialog.update(50 + 20 * number, T(32981) % (name, offer))
             try:

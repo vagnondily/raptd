@@ -592,7 +592,7 @@ def add_trakt_list(text=None):
     found = resolve(path)
     if found is None:
         match = re.match(r'^lists/(\d+)$', path)
-        if not match:
+        if not match or is_gone(path):          # adresse illisible, ou liste que Trakt dit absente ou privée
             xbmcgui.Dialog().ok(kodi.NAME, kodi.T(33291))
             return False
         # Liste TV Time / Trakt par numéro : vStream la lit sans compte, même si la vérification
@@ -699,10 +699,6 @@ def refresh_lists_if_due(should_stop=lambda: False):
 
 def refresh_row():
     """Recharge la rangée « Listes Trakt » de la rubrique affichée (nouvelle adresse = Kodi la relit)."""
+    from . import homerows
     from .catalog import plugin_url
-    _, kodi = _kodi()
-    home = kodi.HOME
-    path = plugin_url(a='trakt_lists', w=1, v=int(time.time() * 10) % 100000)
-    for k in range(1, SKIN_ROWS + 1):
-        if 'a=trakt_lists' in home.getProperty('raketa.r%d.path' % k):
-            home.setProperty('raketa.r%d.path' % k, path)
+    homerows.reread('a=trakt_lists', plugin_url(a='trakt_lists', w=1, v=int(time.time() * 10) % 100000))

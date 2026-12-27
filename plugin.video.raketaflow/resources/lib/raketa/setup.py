@@ -50,6 +50,8 @@ def setup(first=False):
             kodi.set_setting('setup_done', 'true')     # on ne redemande pas à chaque démarrage
         return
     language = dialog.select(T(32503), ['Français', 'English'])
+    if language < 0:
+        return                            # Retour : rien n'est choisi, l'assistant reviendra
     language = 'en' if language == 1 else 'fr'
     # Torrents aussi sur TV LG : Elementum y est vérifié tout seul après l'installation, avec une
     # solution de secours (lgtorrent.py) ; ses réglages n'apparaissent que s'il démarre.
@@ -68,23 +70,112 @@ def setup(first=False):
     kodi.set_setting('setup_done', 'true')
     kodi.set_setting('ui_language', language)
     kodi.set_setting('setup_groups', ','.join(groups))
-    job = run_install(groups, language)
-    if xbmc.getSkinDir() != 'skin.raketaflow' and kodi.has_addon('skin.raketaflow'):
-        if dialog.yesno(kodi.NAME, T(32510)):
-            _set('lookandfeel.skin', 'skin.raketaflow')
-            return apply_language(language)
+    _note_unfinished(groups, language)
+    _complete(run_install(groups, language), language, offer_skin=True)
+
+
+def _complete(job, language, offer_skin=False):
+    """Installation finie : apparence, langue, accueil rechargé. Dans cet ordre, et jamais pendant un film."""
+    monitor = kodi.monitor()
+    if monitor.abortRequested() or (job.in_background and not _wait_quiet()):
+        return                          # Kodi se ferme avant la fin : reprise au prochain démarrage
+    switch = offer_skin and xbmc.getSkinDir() != 'skin.raketaflow' and kodi.has_addon('skin.raketaflow') \
+        and xbmcgui.Dialog().yesno(kodi.NAME, T(32510))
     current = (kodi.jsonrpc('Settings.GetSettingValue', {'setting': 'locale.language'}) or {}).get('value')
-    if current == LANGUAGES.get(language, LANGUAGES['fr'])['addon']:
-        refresh_home(job)             # la langue ne change pas : Kodi ne recharge rien de lui-même
-    apply_language(language)          # en dernier : Kodi recharge l'interface
+    reloads = bool(language) and current != LANGUAGES.get(language, LANGUAGES['fr'])['addon']
+    if not reloads:
+        refresh_home(job)               # la langue ne change pas : Kodi ne recharge rien de lui-même
+    if language:
+        reloads = apply_language(language) and reloads
+    _clear_unfinished()
+    if switch:
+        if reloads:
+            # La langue recharge l'interface. L'apparence après, en tout dernier : Kodi demande alors
+            # « Garder ce changement ? », et ce rechargement fermait sa question (réponse : non).
+            monitor.waitForAbort(1)
+            kodi.screen_free()
+            monitor.waitForAbort(1)
+        _set('lookandfeel.skin', 'skin.raketaflow')
+
+
+def _wait_quiet(seconds=5):
+    """Installation finie en arrière-plan : la langue et l'accueil rechargent toute l'interface de Kodi, ce qui
+    mettait en pause et cachait le film commencé entre-temps. On attend que rien ne joue. False : Kodi se ferme."""
+    monitor = kodi.monitor()
+    free = 0
+    while free < seconds:
+        if monitor.waitForAbort(1):
+            return False
+        busy = (kodi.playing() or bool(kodi.HOME.getProperty('raketa.loading.title'))
+                or xbmc.getCondVisibility('System.HasActiveModalDialog | Window.IsActive(fullscreenvideo)'))
+        free = 0 if busy else free + 1
+    return True
+
+
+# Installation commencée et pas finie (box éteinte, Kodi fermé pendant le téléchargement) : elle reprend au
+# démarrage suivant. Sans cela, il manquait la plupart des modules et l'assistant ne revenait jamais.
+UNFINISHED = 'setup-unfinished.json'
+RESUMES = 2                             # reprises au plus : une installation qui échoue ne revient pas sans fin
+
+
+def _note_unfinished(groups, language, tries=0):
+    from . import store
+    try:
+        store._write(kodi.profile_path(UNFINISHED), {'groups': list(groups), 'language': language, 'tries': tries})
+    except (IOError, OSError) as error:
+        kodi.log('Installation : reprise impossible si elle est coupée (%s)' % error)
+
+
+def unfinished():
+    """{'groups', 'language', 'tries'} d'une installation coupée, ou None."""
+    from . import store
+    saved = store._read(kodi.profile_path(UNFINISHED), None)
+    if not isinstance(saved, dict) or not isinstance(saved.get('groups'), list):
+        return None
+    return saved
+
+
+def _clear_unfinished():
+    try:
+        os.remove(kodi.profile_path(UNFINISHED))
+    except OSError:
+        pass
+
+
+def resume():
+    """Installation coupée par la fermeture de Kodi : elle reprend, sans reposer les questions."""
+    saved = unfinished()
+    if not saved or installing():
+        return
+    groups = [g for g in saved['groups'] if g in GROUPS] or ['core']
+    language = saved.get('language') if saved.get('language') in LANGUAGES else 'fr'
+    tries = int(saved.get('tries') or 0) + 1
+    if tries > RESUMES:
+        _clear_unfinished()
+        return
+    _note_unfinished(groups, language, tries)
+    kodi.log('Installation coupée la dernière fois : reprise (%d)' % tries)
+    kodi.notify(T(33552), ms=5000)
+    _complete(run_install(groups, language), language)
 
 
 def repair():
     """Réinstalle ce qui manque (vStream absent, extension désinstallée…), sans reposer les questions."""
     groups = [g for g in (kodi.get_setting('setup_groups') or 'core,plus,torrent').split(',') if g in GROUPS]
     language = kodi.get_setting('ui_language') or 'fr'
-    job = run_install(groups or ['core'], language)
-    refresh_home(job)
+    saved = unfinished()                 # assistant jamais allé au bout : sa langue n'a pas été appliquée
+    _complete(run_install(groups or ['core'], language), language if saved else None)
+
+
+def after_install(addon_id):
+    """Extension ajoutée depuis sa tuile (« Mes extensions ») : reliée à Raketa Flow comme par l'assistant."""
+    try:
+        if addon_id in (ELEMENTUM, BURST):
+            elementum_apply(quiet=True)
+        elif addon_id == partners.TMDBH:
+            partners.tmdbhelper_players()
+    except Exception as error:
+        kodi.log('Réglages de %s : %s' % (addon_id, error), xbmc.LOGWARNING)
 
 
 def refresh_home(job):
@@ -124,8 +215,10 @@ def _run_install(groups, language, threading, windows):
     # écran : sinon ils recevaient un moniteur de secours qui ne voit jamais Kodi s'arrêter, et
     # l'installation continuait pendant l'arrêt de Kodi.
     kodi.monitor()
+    fresh = []                           # gardé d'un essai à l'autre : l'accueil est rechargé pour vStream
     while True:
         job = InstallJob(groups, language)
+        job.installed_now = fresh
         worker = threading.Thread(target=job.run)
         worker.daemon = True
         worker.start()
@@ -156,6 +249,7 @@ class InstallJob(object):
         self.done = False
         self.report = []
         self.installed_now = []
+        self.in_background = False
         self._background = None
 
     # --- état lu par l'écran -------------------------------------------------------------
@@ -180,6 +274,7 @@ class InstallJob(object):
                 pass
 
     def go_background(self):
+        self.in_background = True
         self._background = kodi.Bar(T(32867), self.status)
         kodi.notify(T(32887), ms=4000)
 
@@ -198,6 +293,9 @@ class InstallJob(object):
         except Exception as error:          # l'écran ne doit jamais rester bloqué
             kodi.log('Installation interrompue : %s' % error, xbmc.LOGERROR)
             self.report.append(T(32514))
+            for step in self.steps:         # sinon l'écran disait « Tout est prêt », sans « Réessayer »
+                if step['state'] in ('run', 'wait'):
+                    step['state'], step['note'] = 'fail', T(32860)
         finally:
             self.done = True
             self.pct = 100
@@ -232,8 +330,9 @@ class InstallJob(object):
 
         self._progress(T(32866), 3)
         todo = [a for a in wanted if not partners.installed(a['id'])]
+        # (ce qui vient d'un dépôt tiers pas encore ajouté n'est pas attendu ici)
         available = partners.refresh_available(
-            [a['id'] for a in todo], timeout=40,
+            [a['id'] for a in todo if not a.get('repo') or partners.installed(a['repo'])], timeout=40,
             on_wait=lambda s: self._progress('%s %d s' % (T(32866), s)))
 
         # Dépôts tiers : pour ce qui n'est proposé par aucun dépôt déjà là, et toujours pour vStream
@@ -271,6 +370,8 @@ class InstallJob(object):
                 partners.enable(key)
                 self._set(key, 'ok', T(32858))
                 continue
+            if key not in available:
+                available = available | partners.available_ids()       # liste arrivée depuis (connexion lente)
             if key not in available:
                 self._set(key, 'fail', T(32859))
                 self.report.append(T(32517) % name)
@@ -760,7 +861,10 @@ def ensure_quiet_playback(path=None):
 
 
 def first_run_check():
-    """Appelé par le service : propose l'assistant tant qu'il n'a jamais été lancé."""
+    """Appelé par le service : propose l'assistant tant qu'il n'a jamais été lancé, ou reprend une
+    installation coupée."""
     if kodi.setting_bool('setup_done', False):
+        if unfinished() and not installing():
+            xbmc.executebuiltin('RunPlugin(plugin://%s/?a=setup&resume=1)' % kodi.ADDON_ID)
         return
     xbmc.executebuiltin('RunPlugin(plugin://%s/?a=setup&first=1)' % kodi.ADDON_ID)

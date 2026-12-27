@@ -75,6 +75,9 @@
         <control type="togglebutton" id="34"><width>310</width><height>72</height><label>$LOCALIZE[19024]</label><altlabel>$LOCALIZE[19023]</altlabel><textoffsetx>16</textoffsetx></control>
       </control>
       <control type="grouplist" id="9000">
+        <!-- Kodi garde cette fenêtre en mémoire : sans ce choix fixe, la flèche revenait au dernier bouton pressé
+             (« Annuler », « Par défaut »), et le clic suivant perdait les choix. -->
+        <defaultcontrol always="true">4</defaultcontrol>
         <left>40</left><top>870</top><width>1680</width><height>80</height>
         <itemgap>16</itemgap><orientation>horizontal</orientation><align>right</align>
         <onup>20</onup><onleft>20</onleft>

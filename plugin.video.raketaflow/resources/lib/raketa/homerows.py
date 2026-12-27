@@ -111,6 +111,14 @@ def reread_empty():
     return count
 
 
+def reread(wanted, path):
+    """Donne une nouvelle adresse aux rangées affichées dont l'adresse contient « wanted » : Kodi les relit."""
+    for n in range(1, SKIN_ROWS + 1):
+        name = 'raketa.r%d.path' % n
+        if wanted in kodi.HOME.getProperty(name):
+            kodi.HOME.setProperty(name, path)
+
+
 def from_the_start():
     """Une autre page s'affiche dans la même rubrique (plateforme, recherche) : ses rangées repartent
     de leur premier titre. L'apparence le fait seule quand la rubrique change (raketa.rowof.N)."""

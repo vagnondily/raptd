@@ -3445,7 +3445,7 @@ msgid "Update Raketa Flow automatically (then offer to restart, never during a v
 msgstr ""
 
 msgctxt "#33417"
-msgid "Close the settings to see your downloads"
+msgid "Close the settings, then try again"
 msgstr ""
 
 msgctxt "#33418"
@@ -3942,4 +3942,16 @@ msgstr ""
 
 msgctxt "#33551"
 msgid "No channel list left: its channels are gone from Live TV"
+msgstr ""
+
+msgctxt "#33552"
+msgid "The installation did not finish last time: it goes on now."
+msgstr ""
+
+msgctxt "#33553"
+msgid "Update cancelled. Kodi will install it by itself later."
+msgstr ""
+
+msgctxt "#33554"
+msgid "Nothing found for « %s »."
 msgstr ""

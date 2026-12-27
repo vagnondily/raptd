@@ -169,12 +169,17 @@ class Lists(object):
         return self.remove(QUEUE, key)
 
 
+def is_play(url):
+    """Adresse qui lance une vidéo dans Raketa Flow (« sMedia=playlist » de vStream contient aussi « a=play »)."""
+    return dict(parse_qsl((url or '').partition('?')[2])).get('a') == 'play'
+
+
 def playable_url(entry, last_episode=None):
     """Adresse à lire pour « Tout lire » : un film ou un épisode, une série reprend où on en est.
 
     last_episode : (saison, épisode, fini) du dernier épisode vu de la série, s'il y en a un."""
     url = entry.get('url', '')
-    if entry.get('kind') in ('movie', 'episode') and 'a=play' in url:
+    if entry.get('kind') in ('movie', 'episode') and is_play(url):
         return url
     if entry.get('kind') == 'show' and entry.get('tmdb'):
         from .catalog import plugin_url
@@ -271,6 +276,9 @@ def publish():
                 # Plateformes, Listes Trakt, Téléchargements, À suivre, puis les listes (voir gen_sections).
                 home.setProperty('raketa.r%d.%s' % (k + FIRST_ROW - 1, part),
                                  home.getProperty('raketa.lists.r%d.%s' % (k, part)))
+        # « Gérer mes listes » : Kodi ne relit une rangée que si son adresse change.
+        from . import homerows
+        homerows.reread('a=lists_row', catalog.plugin_url(a='lists_row', w=1, v=rev))
 
 
 def _focused_art():
@@ -346,8 +354,7 @@ def play_after(params):
     if not url:
         kodi.notify(kodi.T(32428))
         return
-    entry['url'] = url
-    entry['key'] = play_key(url)
+    entry.update(url=url, key=play_key(url), folder=False)      # l'épisode à lire, même pour une série
     store_ = lists()
     if store_.add(QUEUE, entry):
         kodi.notify(kodi.T(32429) % (entry['title'], len(store_.queue())))
@@ -369,7 +376,7 @@ def play_all(name):
     for entry in lists().items(name):
         url = next_url(entry)
         if url:
-            entries.append(dict(entry, url=url, key=play_key(url)))
+            entries.append(dict(entry, url=url, key=play_key(url), folder=False))
     if not entries:
         player.drop_click()
         kodi.notify(kodi.T(32428))
@@ -395,7 +402,7 @@ def manage(name):
         if new and not store_.rename(name, new):
             kodi.notify(T(32433))
     elif choice == 1:
-        if xbmcgui.Dialog().yesno(name, T(32434) % name):
+        if xbmcgui.Dialog().yesno(name, T(32434) % name) and name in store_.names():      # (pas recréée vide)
             store_.replace(name, [])
     elif choice == 2:
         if xbmcgui.Dialog().yesno(name, T(32435) % name):

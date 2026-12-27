@@ -36,7 +36,14 @@ def get_setting(key):
     """Valeur brute d'un réglage de Raketa Flow ('' si vide)."""
     if key in _WRITTEN:
         return _WRITTEN[key]
-    return ADDON.getSetting(key)
+    value = ADDON.getSetting(key)
+    if os.path.exists(_pending_path()):
+        # Écrit par un bouton de la fenêtre des réglages, encore ouverte : chaque appui est un autre
+        # processus, qui relisait l'ancienne valeur sur le disque (« Premiumize — non connecté »).
+        entry = _read_pending().get(key)
+        if isinstance(entry, dict) and 'new' in entry and value == (entry.get('old') or ''):
+            return entry['new']
+    return value
 
 
 def set_setting(key, value, secret=False):
@@ -65,6 +72,15 @@ def _pending_path():
     return os.path.join(PROFILE, PENDING)
 
 
+def _read_pending():
+    try:
+        with open(_pending_path(), encoding='utf-8') as handle:
+            pending = json.load(handle)
+    except (OSError, ValueError):
+        return {}
+    return pending if isinstance(pending, dict) else {}
+
+
 def _fingerprint(value):
     import hashlib
     return hashlib.sha256(('raketa-pending:' + (value or '')).encode('utf-8')).hexdigest()[:24]
@@ -72,13 +88,7 @@ def _fingerprint(value):
 
 def _note_pending(key, old, new, secret=False):
     path = _pending_path()
-    try:
-        with open(path, encoding='utf-8') as handle:
-            pending = json.load(handle)
-    except (OSError, ValueError):
-        pending = {}
-    if not isinstance(pending, dict):
-        pending = {}
+    pending = _read_pending()
     if secret:
         entry = pending.get(key) if isinstance(pending.get(key), dict) else {'old_fp': _fingerprint(old)}
         entry.pop('old', None)
@@ -119,18 +129,14 @@ def apply_pending(now=None):
     if now - _closed_since[0] < 2:
         return False
     _closed_since[0] = None
-    try:
-        with open(path, encoding='utf-8') as handle:
-            pending = json.load(handle)
-    except (OSError, ValueError):
-        pending = {}
+    pending = _read_pending()
     try:
         os.remove(path)
     except OSError:
         pass
     fresh = xbmcaddon.Addon(ADDON_ID)
     restored = False
-    for key, entry in (pending.items() if isinstance(pending, dict) else ()):
+    for key, entry in pending.items():
         if isinstance(entry, dict) and entry.get('secret'):
             if _restore_secret(fresh, key, entry):
                 restored = True

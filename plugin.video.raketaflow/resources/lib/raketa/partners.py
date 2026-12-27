@@ -90,22 +90,33 @@ def available_ids():
     return set(a.get('addonid') for a in result.get('addons') or [] if a.get('addonid'))
 
 
+ASK_AGAIN = 10               # s : dépôt relu tant qu'un add-on attendu n'y est pas
+STILL, PATIENT = 3, 12       # lectures (toutes les 2 s) sans rien de neuf avant d'arrêter d'attendre
+
+
 def refresh_available(want=(), timeout=45, on_wait=None):
     """Met à jour les dépôts puis attend que leurs listes soient lues.
 
     S'arrête dès que tous les add-ons voulus sont proposés, ou quand la liste ne bouge plus.
+
+    Un add-on voulu manque encore : on attend plus longtemps (sur une connexion lente, une liste peut
+    arriver 15 s après les autres) et on redemande. La liste d'Elementum est servie par un programme de son
+    dépôt, pas encore démarré quand Kodi la lit : Kodi la croyait vide et ne la relisait que 24 h après.
     """
     kodi.run_and_wait('UpdateAddonRepos')
     monitor = kodi.monitor()
     ids, last, stable, waited = set(), -1, 0, 0
     while waited <= timeout and not monitor.abortRequested():
         ids = available_ids()
-        if want and all(w in ids or installed(w) for w in want):
+        missing = [w for w in want if w not in ids and not installed(w)]
+        if want and not missing:
             break
         stable = stable + 1 if len(ids) == last else 0
         last = len(ids)
-        if stable >= 3 and ids and waited >= 6:
+        if stable >= (PATIENT if missing else STILL) and ids and waited >= 6:
             break
+        if missing and waited and waited % ASK_AGAIN == 0:
+            kodi.run_and_wait('UpdateAddonRepos')
         if on_wait:
             on_wait(waited)
         monitor.waitForAbort(2)
@@ -240,23 +251,51 @@ def _kodi_busy(own_progress=False):
     return xbmc.getCondVisibility('Window.IsVisible(extendedprogressdialog) | Window.IsVisible(progressdialog)')
 
 
-def install_with_repo(addon_id):
-    """Tuile « Installer » de la page Extensions : le dépôt tiers de l'add-on d'abord (Elementum,
-    TMDb Helper…), sinon Kodi ne le trouvait pas (« dépôt indisponible ») sur une box qui avait
-    passé ce groupe dans l'assistant."""
+def _entry(addon_id):
+    """(add-on, son dépôt tiers) d'après le manifeste ({} et None s'il n'y est pas)."""
     try:
         data = manifest()
     except Exception:
         data = {}
     entry = dict((a.get('id'), a) for a in data.get('addons', [])).get(addon_id) or {}
-    repos = dict((r.get('id'), r) for r in data.get('repositories', []))
-    repo = repos.get(entry.get('repo'))
-    if repo and not installed(repo['id']):
-        if install_repo(repo):
-            refresh_available([addon_id], timeout=60)
-        else:
-            kodi.log('Dépôt %s : installation impossible' % repo['id'])
-    return install_addon(addon_id)
+    return entry, dict((r.get('id'), r) for r in data.get('repositories', [])).get(entry.get('repo'))
+
+
+def install_with_repo(addon_id, on_wait=None, own_progress=False, found=None):
+    """Tuile « Installer » de la page Extensions : le dépôt tiers de l'add-on d'abord (Elementum,
+    TMDb Helper…), sinon Kodi ne le trouvait pas (« dépôt indisponible ») sur une box qui avait
+    passé ce groupe dans l'assistant."""
+    if installed(addon_id):
+        return install_addon(addon_id)
+    repo = (found or _entry(addon_id))[1]
+    if repo and not installed(repo['id']) and not install_repo(repo):
+        kodi.log('Dépôt %s : installation impossible' % repo['id'])
+    if addon_id not in available_ids():
+        # Même si le dépôt était déjà là : sa liste a pu échouer la première fois.
+        refresh_available([addon_id], timeout=60, on_wait=on_wait)
+    return install_addon(addon_id, on_wait=on_wait, own_progress=own_progress)
+
+
+def install_from_tile(addon_id):
+    """Clic sur « Installer : … » : une barre pendant l'attente, puis les mêmes réglages que par l'assistant."""
+    T = kodi.T
+    found = _entry(addon_id)
+    name = found[0].get('name') or addon_id
+    message = T(32515) % name
+    bar, shown = kodi.Bar(kodi.NAME, message), [0]
+
+    def on_wait(_seconds):
+        shown[0] = min(95, shown[0] + 1)
+        bar.update(shown[0], kodi.NAME, message)
+    try:
+        ok = install_with_repo(addon_id, on_wait, own_progress=True, found=found)
+        if ok:
+            from . import setup
+            setup.after_install(addon_id)
+    finally:
+        bar.close()
+    kodi.notify(T(32516 if ok else 32517) % name)
+    return ok
 
 
 def install_addon(addon_id, timeout=420, on_wait=None, own_progress=False):

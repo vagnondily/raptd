@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Extensions : rangées personnelles (n'importe quel dossier d'add-on) et add-ons conseillés."""
 import sys
+import time
 
 import xbmc
 import xbmcgui
@@ -19,11 +20,16 @@ def custom_rows():
 def publish_rows():
     """Copie les rangées perso dans des propriétés de l'accueil (section « Mes extensions »)."""
     rows = custom_rows().rows()
+    shown = kodi.HOME.getProperty('raketa.section') == 'extensions'
     for n in range(1, ROWS + 1):
         row = rows[n - 1] if n <= len(rows) else {}
         kodi.HOME.setProperty('raketa.custom.r%d.label' % n, row.get('label', ''))
         kodi.HOME.setProperty('raketa.custom.r%d.path' % n, row.get('path', ''))
         kodi.HOME.setProperty('raketa.custom.r%d.style' % n, row.get('style', 'poster'))
+        if shown:                        # rubrique à l'écran : ses rangées avaient été copiées au clic du menu
+            for part in ('label', 'path', 'style'):
+                kodi.HOME.setProperty('raketa.r%d.%s' % (n + 1, part),
+                                      kodi.HOME.getProperty('raketa.custom.r%d.%s' % (n, part)))
     kodi.HOME.setProperty('raketa.custom.count', str(len(rows)))
     if xbmc.getSkinDir() == 'skin.raketaflow':
         xbmc.executebuiltin('Skin.SetBool(raketa_has_custom,%s)' % ('true' if rows else 'false'))
@@ -111,6 +117,14 @@ def quote(text):
 
 
 def add_path(path, label):
-    custom_rows().add(label, widget_path(path), 'poster')
+    if custom_rows().add(label, widget_path(path), 'poster'):
+        kodi.notify(T(32404))
     publish_rows()
     kodi.notify(T(32405) % label)
+
+
+def reread():
+    """Extension installée depuis sa tuile : « Installer : … » s'en va de la rangée à l'écran."""
+    from . import homerows
+    from .catalog import plugin_url
+    homerows.reread('a=addons', plugin_url(a='addons', w=1, v=int(time.time() * 10) % 100000))

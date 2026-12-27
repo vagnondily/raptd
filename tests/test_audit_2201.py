@@ -51,7 +51,7 @@ def test_an_addon_is_installed_with_its_repository(monkeypatch):
     monkeypatch.setattr(partners, 'manifest', lambda: data)
     monkeypatch.setattr(partners, 'installed', lambda addon_id: False)
     monkeypatch.setattr(partners, 'install_repo', lambda repo: calls.append(('repo', repo['id'])) or True)
-    monkeypatch.setattr(partners, 'refresh_available', lambda ids, timeout=0: calls.append(('refresh', ids)))
+    monkeypatch.setattr(partners, 'refresh_available', lambda ids, **k: calls.append(('refresh', ids)))
     monkeypatch.setattr(partners, 'install_addon', lambda addon_id, **k: calls.append(('addon', addon_id)) or True)
     assert partners.install_with_repo('plugin.video.elementum')
     assert calls == [('repo', 'repository.elementumorg'), ('refresh', ['plugin.video.elementum']),

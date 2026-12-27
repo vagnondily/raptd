@@ -199,7 +199,7 @@ def search(query):
     if profiles.is_kids():
         plan = [row for row in plan if row[0] != 'sites']      # profil Enfants : pas de sites vStream
         if not plan:
-            kodi.notify(T(32371) % query, ms=4000)
+            kodi.notify(T(33554).replace('%s', query), ms=4000)       # (« essaie les sites » : aucun ici)
             return
     elif len(plan) == 1:                                       # seulement « sur les sites »
         # Rien trouvé, ou rien reçu ? « Aucun résultat » était dit même quand le réseau était lent.
@@ -247,7 +247,19 @@ def next_in_saga(info):
     saga = saga_of(info['tmdb'])
     if not saga:
         return None
-    return next_part(saga_entries(saga['id']), info['tmdb'])
+    found = next_part(saga_entries(saga['id']), info['tmdb'])
+    return found if found and released(found) else None
+
+
+def released(entry):
+    """Le film est sorti (année, ou date quand elle est connue). « Avatar 4 » annoncé pour 2029 était
+    proposé à la fin d'« Avatar 3 », sans aucun lien possible."""
+    import time
+    from . import episodes
+    if episodes.coming_day(entry.get('aired')):
+        return False
+    year = str(entry.get('year') or '')
+    return not year.isdigit() or int(year) <= time.localtime().tm_year
 
 
 # --- Catalogue vStream -----------------------------------------------------------------------

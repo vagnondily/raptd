@@ -1939,7 +1939,7 @@ class Service(object):
         ses questions (« Activer cette apparence ? », « Garder ce changement ? ») et n'a qu'une seule
         fenêtre Oui / Non : ouvert par-dessus, l'assistant recevait un « Non » d'office pour toujours."""
         from . import setup
-        if kodi.setting_bool('setup_done', False):
+        if kodi.setting_bool('setup_done', False) and (setup.installing() or not setup.unfinished()):
             self.setup_offered = True
             return
         if not _screen_free(waited):

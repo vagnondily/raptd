@@ -39,6 +39,9 @@
         <control type="radiobutton" id="31"><width>1160</width><height>72</height><label>$LOCALIZE[19340]</label><visible>false</visible></control>
       </control>
       <control type="grouplist" id="9000">
+        <!-- Kodi garde cette fenêtre en mémoire : sans ce choix fixe, la flèche revenait au dernier bouton pressé
+             (« Annuler », « Par défaut »), et le clic suivant perdait les choix. -->
+        <defaultcontrol always="true">26</defaultcontrol>
         <left>40</left><top>800</top><width>1160</width><height>80</height>
         <itemgap>16</itemgap><orientation>horizontal</orientation><align>right</align>
         <onup>9001</onup>

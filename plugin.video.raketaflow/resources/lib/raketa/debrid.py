@@ -699,7 +699,8 @@ def _device_login(item):
 def _key_login(item):
     import xbmcgui
     from .kodi import T
-    xbmcgui.Dialog().ok(item.name, T(32912) % item.site.replace('https://', ''))
+    if not xbmcgui.Dialog().ok(item.name, T(32912) % item.site.replace('https://', '')):
+        return False                         # Retour sur l'explication : pas de clavier derrière
     key = xbmcgui.Dialog().input(T(32913) % item.name)
     if not key.strip():
         return False

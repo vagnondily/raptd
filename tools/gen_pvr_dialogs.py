@@ -100,6 +100,13 @@ def write(name, text):
     with open(os.path.join(OUT, name), 'w', encoding='utf-8') as f:
         f.write(text)
 
+# Kodi garde ces fenêtres en mémoire : sans ce choix fixe, la flèche revenait au dernier bouton
+# pressé (« Annuler », « Par défaut »), et le clic suivant perdait les choix.
+FIRST = '''        <!-- Kodi garde cette fenêtre en mémoire : sans ce choix fixe, la flèche revenait au dernier bouton pressé
+             (« Annuler », « Par défaut »), et le clic suivant perdait les choix. -->
+        <defaultcontrol always="true">%d</defaultcontrol>
+'''
+
 # ---------------------------------------------------------------- gestionnaire de chaînes
 W, H = 1760, 980
 s = head('Gestionnaire de chaînes de Kodi (menu contextuel d\'une chaîne → Gérer…). '
@@ -150,7 +157,7 @@ s += ctl('button', 30, '$LOCALIZE[19146]', 310, SIDE)
 s += ctl('togglebutton', 34, '$LOCALIZE[19024]', 310, '<altlabel>$LOCALIZE[19023]</altlabel>' + SIDE)
 s += '      </control>\n'
 s += '''      <control type="grouplist" id="9000">
-        <left>40</left><top>870</top><width>1680</width><height>80</height>
+''' + FIRST % 4 + '''        <left>40</left><top>870</top><width>1680</width><height>80</height>
         <itemgap>16</itemgap><orientation>horizontal</orientation><align>right</align>
         <onup>20</onup><onleft>20</onleft>
 '''
@@ -197,10 +204,10 @@ ROWS = ((9000, 740, (('button', 29, '$LOCALIZE[186]', 220, ''),
                      ('togglebutton', 34, '$LOCALIZE[19174]', 460, '<altlabel>$LOCALIZE[19173]</altlabel>'))))
 for gid, top, buttons in ROWS:
     s += '''      <control type="grouplist" id="%d">
-        <left>40</left><top>%d</top><width>1680</width><height>80</height>
+%s        <left>40</left><top>%d</top><width>1680</width><height>80</height>
         <itemgap>12</itemgap><orientation>horizontal</orientation>
         <onup>%s</onup><ondown>%s</ondown>
-''' % (gid, top, '13' if gid == 9000 else '9000', '9001' if gid == 9000 else '13')
+''' % (gid, FIRST % 29 if gid == 9000 else '', top, '13' if gid == 9000 else '9000', '9001' if gid == 9000 else '13')
     for kind, cid, lab, w, extra in buttons:
         s += ('        <control type="%s" id="%d"><width>%d</width><height>72</height><font>font12</font>'
               '<textoffsetx>22</textoffsetx><label>%s</label>%s</control>\n') % (kind, cid, w, lab, extra)
@@ -251,7 +258,7 @@ for kind, cid, lab in (('radiobutton', 11, '$LOCALIZE[19135]'), ('spincontrolex'
     s += ctl(kind, cid, lab, 1160, '<visible>false</visible>')
 s += '''      </control>
       <control type="grouplist" id="9000">
-        <left>40</left><top>800</top><width>1160</width><height>80</height>
+''' + FIRST % 26 + '''        <left>40</left><top>800</top><width>1160</width><height>80</height>
         <itemgap>16</itemgap><orientation>horizontal</orientation><align>right</align>
         <onup>9001</onup>
 '''

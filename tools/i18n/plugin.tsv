@@ -859,7 +859,7 @@
 33414	Downloads are turned off. Turn on “Offer Download” in Settings › Premium, then long press a movie or episode › Download.	Les téléchargements sont désactivés. Active « Proposer Télécharger » dans Réglages › Premium, puis fais un appui long sur un film ou un épisode › Télécharger.
 33415	No downloads yet. To download a movie or an episode: long press on it (or the Menu key) › Download. It will then be here and plays even without internet.	Aucun téléchargement pour l’instant. Pour télécharger un film ou un épisode : appui long dessus (ou touche Menu) › Télécharger. Il apparaîtra ici et se lira même sans internet.
 33416	Update Raketa Flow automatically (then offer to restart, never during a video)	Mettre à jour Raketa Flow automatiquement (puis proposer de redémarrer, jamais pendant une vidéo)
-33417	Close the settings to see your downloads	Ferme les réglages pour voir tes téléchargements
+33417	Close the settings, then try again	Ferme les réglages puis réessaie
 33418	Kodi is still busy with a source: try again in a moment	Kodi est encore occupé par une source : réessaie dans un instant
 33419	, checked at %s	, vérifiée à %s
 33420	Take GitHub's newer channel list as soon as it is out (no test, even with "Never")	Reprendre la liste de GitHub dès qu'elle est publiée (sans test, même sur « Jamais »)
@@ -984,3 +984,6 @@
 33549	This link does not open: back to the video	Ce lien ne s’ouvre pas : retour à la vidéo
 33550	not a channel list (web page or empty answer)	pas une liste de chaînes (page web ou réponse vide)
 33551	No channel list left: its channels are gone from Live TV	Plus aucune liste choisie : ses chaînes quittent la TV
+33552	The installation did not finish last time: it goes on now.	L'installation ne s'était pas terminée : elle reprend maintenant.
+33553	Update cancelled. Kodi will install it by itself later.	Mise à jour annulée. Kodi l'installera tout seul plus tard.
+33554	Nothing found for « %s ».	Rien trouvé pour « %s ».

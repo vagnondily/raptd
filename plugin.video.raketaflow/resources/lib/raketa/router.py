@@ -806,7 +806,11 @@ def list_list(handle, name, widget):
                  'year': saved.get('year'), 'list_key': saved.get('key'),
                  'mediatype': {'show': 'tvshow', 'episode': 'episode'}.get(saved.get('kind'), 'movie')}
         mark = dict(marks.lookup(known, entry) or {}, saved=False)     # déjà dans cette liste
-        entry['folder'] = bool(saved.get('folder'))
+        # Une série rangée dans « À suivre » porte l'adresse de son épisode à lire : la donner comme un
+        # dossier faisait ouvrir à Kodi une page vide au lieu de la vidéo.
+        starts = lists.is_play(entry['path'])
+        entry['folder'] = bool(saved.get('folder')) and not starts
+        entry['playable'] = starts
         _add_item(handle, entry, _listitem(entry, list_name=name, mark=mark, page=not queue), pages)
     if more:
         tile = kodi.card(T(32344))
@@ -1019,11 +1023,22 @@ def trakt_menu(handle):
 # --- Pendant la lecture (boutons du lecteur) ----------------------------------------------
 
 def set_speed():
+    try:
+        now = float(kodi.label('Player.PlaySpeed') or 1)
+    except ValueError:
+        now = 1.0
+    now = now or 1.0                       # vidéo en pause : Kodi donne 0
     choice = xbmcgui.Dialog().select(T(32366), ['%sx' % ('%g' % s).replace('.', ',') for s in SPEEDS],
-                                     preselect=SPEEDS.index(1.0))
-    if choice >= 0:
-        from . import tracks
-        kodi.jsonrpc('Player.SetTempo', {'playerid': tracks.player_id(), 'tempo': SPEEDS[choice]})
+                                     preselect=min(range(len(SPEEDS)), key=lambda n: abs(SPEEDS[n] - now)))
+    if choice < 0:
+        return
+    from . import tracks
+    if xbmc.getCondVisibility('Player.Paused'):
+        kodi.toggle_pause()                # Kodi refuse de changer la vitesse d'une vidéo en pause
+        end = time.time() + 2
+        while xbmc.getCondVisibility('Player.Paused') and time.time() < end:
+            xbmc.sleep(50)
+    kodi.jsonrpc('Player.SetTempo', {'playerid': tracks.player_id(), 'tempo': SPEEDS[choice]})
 
 
 def skip_forward(seconds=85):
@@ -1085,9 +1100,9 @@ def close_settings(wait=8.0):
 
 # Boutons des réglages qui utilisent les valeurs de la fenêtre (mémoire tampon, listes TV, torrents), qui
 # ouvrent autre chose à l'écran (profil, extensions, essai du son) ou qui rechargent l'apparence (langue,
-# assistant, réparation : Kodi ferme alors la fenêtre sans rien garder) : elle est enregistrée et fermée avant.
+# assistant, réparation, mise à jour : Kodi ferme alors la fenêtre sans rien garder) : elle est enregistrée et fermée avant.
 AFTER_SETTINGS = ('audiocal', 'cache_apply', 'iptv_pick', 'iptv_scan', 'iptv_check', 'elementum_apply', 'profiles',
-                  'addons_open', 'a4k_settings', 'language', 'setup', 'repair')
+                  'profiles_manage', 'addons_open', 'a4k_settings', 'language', 'setup', 'repair', 'update')
 
 
 def _open_downloads(wait=8.0):
@@ -1373,11 +1388,15 @@ def _run(argv, handle, params):
             extensions.add_path(params.get('path', ''), params.get('label', ''))
     elif action == 'partner_install':
         from . import partners
-        ok = partners.install_with_repo(params.get('id', ''))
-        kodi.notify(T(32516 if ok else 32517) % params.get('id', ''))
+        if partners.install_from_tile(params.get('id', '')):
+            from . import extensions
+            extensions.reread()
     elif action == 'setup':
         from . import setup
-        setup.setup(first=params.get('first') == '1')
+        if params.get('resume') == '1':
+            setup.resume()
+        else:
+            setup.setup(first=params.get('first') == '1')
     elif action == 'repair':
         from . import setup
         setup.repair()
@@ -1429,7 +1448,8 @@ def _run(argv, handle, params):
         from . import partners
         kodi.notify(T(32519) % partners.burst_enable_all(kodi.setting_int('burst_sources', 0)))
     elif action == 'estuary':
-        if xbmcgui.Dialog().yesno(kodi.NAME, T(32368)):
+        # (Kodi recharge l'apparence : ce qui vient d'être changé dans les réglages est enregistré avant)
+        if xbmcgui.Dialog().yesno(kodi.NAME, T(32368)) and close_settings():
             kodi.jsonrpc('Settings.SetSettingValue', {'setting': 'lookandfeel.skin', 'value': 'skin.estuary'})
     elif action == 'cache_apply':
         from . import setup

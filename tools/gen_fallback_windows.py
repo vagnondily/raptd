@@ -172,6 +172,8 @@ def dialog(name, controls, title=''):
     width = 1500 if has_list else 1000
     left = (1920 - width) // 2
     first = (lists[0][1] if lists else (next((c[1] for c in others if c[0] not in ('label', 'textbox')), '9001')))
+    if name == 'VideoOSDBookmarks':
+        first = '9001'           # sans aucun signet, la liste ne prend pas la main : les flèches ne faisaient rien
     out = ['''<?xml version="1.0" encoding="UTF-8"?>
 <!-- %s : fenêtre de Kodi peu utilisée dans Raketa Flow, présente pour que Kodi puisse toujours l'ouvrir.
      Écrite par tools/gen_fallback_windows.py (numéros de contrôle de Kodi 21). -->
