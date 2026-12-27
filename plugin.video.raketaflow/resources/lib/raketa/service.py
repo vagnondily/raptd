@@ -1869,6 +1869,7 @@ class Service(object):
         next_trakt = 300.0
         next_debrid = 20.0 + calm
         next_beat = 60.0
+        next_keep = 0.0            # copie des réglages, s'ils ont changé
         tv_work = None             # relance de la TV en cours, dans son fil
         tv_after = 0
         next_sync = 25.0 + calm    # partage entre box : regardé toutes les 10 s (petit fichier)
@@ -1907,8 +1908,9 @@ class Service(object):
                 work_started = True
                 self._guarded(lambda: _spawn(self._housekeeping))
                 self._guarded(lambda: _spawn(downloads.Worker(self.monitor).run))    # un à la fois
-            if waited % 10 == 0:
-                self._guarded(_keep_settings)     # copie des réglages, s'ils ont changé
+            if waited >= next_keep:
+                next_keep = waited + 10
+                self._guarded(_keep_settings)
             if waited >= next_pvr:
                 next_pvr = waited + 300
                 self._guarded(lambda: _spawn(_check_foreign_pvr))

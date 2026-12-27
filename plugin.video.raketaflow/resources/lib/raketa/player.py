@@ -2712,8 +2712,8 @@ def menu_torrent(address, info):
     uri = dict(parse_qsl(urlsplit(address or '').query)).get('uri') or ''
     if '/context/' not in path and uri.startswith(('magnet:', 'http://', 'https://')):
         return {'play': torrents.play_url({'path': address, 'uri': uri}, info), 'uri': uri}
-    # (« /movie/438631/play » : là, c'est Elementum qui avait choisi)
-    play = elementum_url(info) if re.match(r'/(?:movie/\d+|show/\d+/season/\d+/episode/\d+)/play/?$', path) else None
+    # (« /movie/438631/play/Dune%20%282021%29 » : là, c'est Elementum qui avait choisi)
+    play = elementum_url(info) if re.match(r'/(?:movie/\d+|show/\d+/season/\d+/episode/\d+)/play(?:/|$)', path) else None
     return {'play': play} if play else {}
 
 

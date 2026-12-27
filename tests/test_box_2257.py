@@ -183,6 +183,44 @@ def test_the_service_offers_to_close_kodi(tmp_path, monkeypatch, yes, done):
     assert order == done and (tmp_path / keepset.KODI_FILE).read_bytes() == KODI_GOOD
 
 
+class _Clock:
+    """Horloge du service : waitForAbort avance le temps au lieu d'attendre."""
+    def __init__(self, end):
+        self.now, self.end = 0.0, end
+
+    def abortRequested(self):
+        return self.now >= self.end
+
+    def waitForAbort(self, seconds):
+        self.now += seconds
+        return self.abortRequested()
+
+
+@pytest.mark.parametrize('length', [2520, 2521, 2523])
+def test_the_copy_still_follows_the_settings_after_a_video(monkeypatch, length):
+    """La boucle avance de 1 s pendant une vidéo et de 5 s ensuite : le bon moment ne tombait plus jamais juste."""
+    import xbmc
+    svc = service.Service.__new__(service.Service)
+    svc.restarted, svc.session, svc.setup_offered, svc.monitor = False, None, True, _Clock(5400)
+    for name in ('_watch_freeze', '_watch_skin', 'tick', '_usual_voice', '_housekeeping', '_offer_setup', '_sync_if_due',
+                 '_update_waiting'):
+        setattr(svc, name, lambda *a, **k: False)
+    svc.freeze_watching = lambda: 600 <= svc.monitor.now < 600 + length
+    kept = []
+    monkeypatch.setattr(service, '_keep_settings', lambda: kept.append(svc.monitor.now))
+    for name in ('_spawn', '_publish_trakt', '_republish_on_language', '_drop_dead_loading'):
+        monkeypatch.setattr(service, name, lambda *a, **k: '')
+    monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
+    monkeypatch.setattr(kodi, 'apply_pending', lambda *a, **k: False)
+    monkeypatch.setattr(kodi, 'playing', lambda: False)
+    monkeypatch.setattr(xbmc, 'getGlobalIdleTime', lambda: 0, raising=False)
+    monkeypatch.setattr(service, 'threading', types.SimpleNamespace(Thread=lambda *a, **k: types.SimpleNamespace(
+        start=lambda: None, is_alive=lambda: False)))
+    svc._run_loop()
+    after = [moment for moment in kept if moment >= 600 + length]
+    assert len(after) >= (5400 - 600 - length) / 15 and svc.monitor.now >= 5400
+
+
 def test_the_service_repairs_before_reading_anything(tmp_path, monkeypatch):
     tmp_path = _data(tmp_path, monkeypatch, copy=None)
     _files(tmp_path, b'', GOOD)
@@ -406,18 +444,26 @@ BY_LIST = ('plugin://plugin.video.elementum/play?tmdb=438631&type=movie&uri=magn
            + 'a' * 40 + '%26dn%3DDune.2021')
 
 
+class _Text(str):
+    def __mod__(self, values):
+        return '%s %r' % (str(self), values)
+
+
 class _Tag(object):
+    def __init__(self, show=''):
+        self.show = show
+
     def getMediaType(self):
-        return 'movie'
+        return 'episode' if self.show else 'movie'
 
     def getTVShowTitle(self):
-        return ''
+        return self.show
 
     def getTitle(self):
-        return 'Dune'
+        return 'Secrets' if self.show else 'Dune'
 
     def getSeason(self):
-        return -1
+        return 1 if self.show else -1
     getEpisode = getSeason
 
     def getYear(self):
@@ -429,6 +475,8 @@ class _Tag(object):
 
 @pytest.mark.parametrize('address, again', [
     (BY_LIST, MAGNET), ('plugin://plugin.video.elementum/movie/438631/play', ''),
+    ('plugin://plugin.video.elementum/movie/438631/play/Dune%20%282021%29', ''),
+    ('plugin://plugin.video.elementum/show/70523/season/1/episode/1/play/Dark%20S01E01', ''),
     # Un fichier de la box, une reprise ou rien du tout : une autre version partirait.
     ('plugin://plugin.video.elementum/play?tmdb=438631&type=movie&uri=%2Fstorage%2Fdune.torrent', None),
     ('plugin://plugin.video.elementum/play?resume=abcdef&tmdb=438631', None),
@@ -438,8 +486,9 @@ def test_a_film_from_elementum_menus_starts_again_with_the_same_torrent(monkeypa
     monkeypatch.setattr(kodi, 'has_addon', lambda key: True)
     monkeypatch.setattr(kodi, 'label', lambda name: address)
     monkeypatch.setattr('raketa.lgtorrent.torrents_ok', lambda: True)
+    monkeypatch.setattr(player, 'T', lambda number: _Text(number))
     svc.playing_file, svc.media_since = 'http://127.0.0.1:65220/files/Dune.mkv', 1.0
-    svc.player = types.SimpleNamespace(getVideoInfoTag=_Tag)
+    svc.player = types.SimpleNamespace(getVideoInfoTag=lambda: _Tag('Dark' if '/show/' in address else ''))
     svc._leave_queue = svc._begin_session = lambda: None
     svc._adopt_elementum(svc.playing_file, 1.0)
     if not svc.session:
