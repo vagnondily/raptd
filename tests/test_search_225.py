@@ -528,6 +528,39 @@ def test_a_sure_link_is_played_before_any_torrent_as_before(click):
     assert click.steps == ['liens', 'torrents']
 
 
+def test_back_gives_the_remote_back_before_the_trailer_fades_out(click, monkeypatch):
+    # « Retour : Annuler la recherche » : la fenêtre cachée de Kodi gardait la télécommande 1 à 3 s de plus.
+    order = []
+
+    class Dialog(object):
+        def __init__(self, opening=False):
+            self.back, self.left = False, None
+
+        def create(self, *a):
+            click.dialog = self
+
+        def update(self, *a):
+            pass
+
+        def iscanceled(self):
+            return self.back
+
+        def close(self):
+            order.append('télécommande')
+    monkeypatch.setattr(player, '_Progress', Dialog)
+    monkeypatch.setattr(player.kodi, 'setting_int', lambda name, default=0: 1 if name == 'back_search' else default)
+    monkeypatch.setattr(player.trailer, 'Trailer', lambda *a, **k: types.SimpleNamespace(
+        start=lambda: None, stop=lambda wait=True, left=False: order.append('fondu') if wait else None))
+
+    def search(work, key, progress, stopped, **more):
+        click.dialog.back = True                  # la recherche voit Retour avant le fil qui le guette
+        assert stopped()
+        return [], [], 0, False
+    monkeypatch.setattr(player, 'find_ranked', search)
+    click.go()
+    assert order[:2] == ['télécommande', 'fondu'] and 'liens' not in click.steps
+
+
 def test_only_fake_torrents_is_told_apart_from_back(launch, monkeypatch):
     from raketa import perf, setup
     monkeypatch.setattr(perf, 'elementum_wake', lambda **k: True)

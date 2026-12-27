@@ -210,19 +210,24 @@ def check_foreign_pvr(lines=None):
     # une reconnexion, avant que l'utilisateur la rallume) ne l'éteignent pas de nouveau.
     seen = kodi.HOME.getProperty(PVR_SEEN)
     fresh = new_lines(lines, seen)
+    failing = [found for found in sorted(failing_pvr(fresh).items()) if kodi.addon_enabled(found[0])]
+    from . import iptvkodi
+    if failing and iptvkodi.tv_busy():
+        return []                         # Kodi rouvrirait aussi IPTV Simple, qui charge : il s'arrêterait net
     last = next((_stamp(line) for line in reversed(lines) if _stamp(line)), '')
     if last and last > seen:
         kodi.HOME.setProperty(PVR_SEEN, last)
     stopped = []
-    for addon_id, count in sorted(failing_pvr(fresh).items()):
-        if not kodi.addon_enabled(addon_id):
-            continue
+    for addon_id, count in failing:
         name = addon_name(addon_id)       # avant de l'éteindre : Kodi ne donne plus son nom après
+        reloaded = iptvkodi.note_tv_reloaded()
         kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': addon_id, 'enabled': False})
         kodi.log('Extension TV %s désactivée : %d échecs de connexion' % (addon_id, count), xbmc.LOGWARNING)
         note_fix(T(33383) % ('%s (%s)' % (name, addon_id), count))
         kodi.notify(T(33384) % name, ms=10000)
         stopped.append(addon_id)
+        if reloaded:
+            break                         # une seule à la fois : la suivante, une fois IPTV Simple rechargé
     return stopped
 
 

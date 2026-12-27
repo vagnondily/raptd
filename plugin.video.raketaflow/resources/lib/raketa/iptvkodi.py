@@ -1329,10 +1329,11 @@ def _note_checked(report):
     publish_status()
 
 
-def forget_lists():
+def forget_lists(tell=None):
     """Plus aucune liste choisie (liste Raketa Flow sur « Désactivée », cases vides ou éteintes) : ses
     chaînes quittent la TV. Sans ça, elles y restaient pour toujours, de plus en plus mortes.
-    « Désactivée » doit être écrit : des réglages illisibles un instant ne vident jamais la TV."""
+    « Désactivée » doit être écrit : des réglages illisibles un instant ne vident jamais la TV.
+    tell : appelé dès que c'est fait (éteindre la TV peut attendre qu'elle ait fini de charger)."""
     if configured_sources() or kodi.setting_int('iptv_raketa', 0) != RAKETA_OFF or not has_channels():
         return False
     from .store import _write
@@ -1343,8 +1344,11 @@ def forget_lists():
     clear_checkpoint()
     _write(report_path, dict(_read_report(), time=int(time.time()), sources=[], stats={'kept': 0, 'total': 0},
                              groups=[], settings=_tv_settings(), raketa_version='', raketa_date=''))
+    if tell:
+        tell()
     if kodi.has_addon(PVR_ID) and kodi.addon_enabled(PVR_ID) and not pvr_has_own_list():
-        kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR_ID, 'enabled': False})
+        if _wait_tv_loaded() is not None and not _tv_loading():
+            _switch_off_tv()
     publish_status()
     kodi.log('TV : plus aucune liste choisie, ses chaînes sont retirées')
     return True
@@ -1353,8 +1357,7 @@ def forget_lists():
 def check_now():
     """Réglages TV : « Chercher une liste plus récente » (sans analyse). Un réglage changé (tri, qualité,
     guide…) est appliqué en même temps ; des listes ajoutées ou retirées demandent une analyse."""
-    if forget_lists():
-        kodi.notify(T(33551), ms=7000)
+    if forget_lists(lambda: kodi.notify(T(33551), ms=7000)):
         return True
     kodi.notify(T(33222), ms=3000)
     lists = bool(_read_report().get('sources')) and sources_changed()     # (rapport sans listes : on ne sait pas)
@@ -1930,7 +1933,11 @@ def tv_gate():
         return False
     if not kodi.addon_enabled(PVR_ID):
         return False
-    kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR_ID, 'enabled': False})
+    if _wait_tv_loaded(20) is None:      # (aucune liste à charger, mais peut-être un guide)
+        return False
+    if _tv_loading() and _load_limit() > TV_START_WAIT:
+        return False                     # guide complet en ligne : l'éteindre maintenant arrêterait Kodi
+    _switch_off_tv()
     kodi.log('IPTV Simple éteint : pas encore de chaîne prête (la TV démarrera avec les premières)')
     return True
 
@@ -1958,12 +1965,13 @@ def tv_wait(window='TVChannels', wait=20):
         xbmcgui.Dialog().ok(kodi.NAME, T(33180) % (kodi.HOME.getProperty(SCAN_TEXT) or T(32602)))
         return 'scanning'
     if has_channels():
-        tv_gate()                        # liste prête : IPTV Simple est réglé et rallumé
-        kodi.notify(T(33181), ms=4000)
+        # (TV à réparer : une vingtaine de secondes, le message reste pendant ce temps)
+        kodi.notify(T(33181), ms=4000 if _pvr_uses(_paths()[0]) else 20000)
         monitor = kodi.monitor()
         aborted = False
         kodi.HOME.setProperty(TV_WAITING, '%f' % time.time())
         where, busy_screen = _where(), _busy_screen()
+        tv_gate()                        # liste prête : IPTV Simple est réglé et rallumé (ça peut attendre un peu)
 
         def moved_on():
             # Parti ailleurs, vidéo lancée, ou autre appui sur « TV » : la page TV ne s'ouvre plus toute
@@ -2004,8 +2012,9 @@ def _restart_allowed(m3u_ready, now=None):
     """tv_wait : relancer IPTV Simple n'aide que s'il est éteint ou ne lit pas la liste."""
     now = time.time() if now is None else now
     started = kodi.HOME.getProperty(TV_STARTED)
-    if kodi.addon_enabled(PVR_ID) and _pvr_uses(m3u_ready) and (not started or now - float(started) < 60):
-        return False                     # elle charge encore ; vide 1 min après sa relance : relancée
+    if kodi.addon_enabled(PVR_ID) and _pvr_uses(m3u_ready) and (
+            not started or now - float(started) < (_on_limit() or (0, TV_START_WAIT))[1]):
+        return False                     # elle charge encore ; toujours vide bien après sa relance : relancée
     last = kodi.HOME.getProperty(TV_RESTARTED)
     if last and now - float(last) < 300:
         return False
@@ -2073,11 +2082,36 @@ def configure_pvr(m3u_path, epg_url):
     # Redémarrer l'add-on pour qu'il relise ses instances (un seul démarrage s'il était éteint).
     # Une marque sur le disque pendant l'arrêt : si Kodi est coupé à ce moment-là, la TV est
     # rallumée au démarrage suivant (resume_pvr) au lieu de rester éteinte.
-    if kodi.addon_enabled(PVR_ID):
-        _mark_restart(True)
-        had_channels = xbmc.getCondVisibility('PVR.HasTVChannels')
+    if _being_restarted():
+        # Déjà éteinte par un autre appel, qui va la rallumer : elle lira ce qui vient d'être écrit. (Deux
+        # relances mêlées, et Kodi ferme IPTV Simple pendant qu'il démarre : il s'arrête net.)
+        kodi.log('IPTV Simple configuré, sa relance est déjà en cours : %s' % target)
+        return True
+    running = kodi.addon_enabled(PVR_ID)
+    if running:
+        waited = _wait_tv_loaded()
+        if waited is None or _being_restarted():              # (Kodi se ferme ; ou relancée par un autre appel)
+            return True
+        if waited and _tv_watched():
+            # Pendant cette attente, une chaîne, un film ou la page TV a été ouvert : relue plus tard.
+            from . import tvfav
+            tvfav.reload_soon('liste changée pendant que la TV démarrait', 5)
+            kodi.log('IPTV Simple configuré, relu dès que la TV ne sert plus : %s' % target)
+            return True
+    kodi.HOME.setProperty(TV_RESTARTING, '%.3f' % time.monotonic())
+    _mark_restart(True)
+    if running:
+        seen = _tv_seen()
         kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR_ID, 'enabled': False})
-        _wait_tv_stopped(had_channels)
+        gone = _wait_tv_stopped(seen)
+    else:
+        gone = _wait_since_off()
+    if not gone:
+        # Service arrêté (mise à jour) ou Kodi qui se ferme : la rallumer sans savoir si Kodi l'a lâchée pourrait
+        # l'arrêter net. Les deux marques restent : la suite se fait au service suivant (tv_upkeep, resume_pvr).
+        return True
+    _note_tv_on()                                             # (avant l'ordre : elle charge dès qu'il est donné)
+    kodi.HOME.clearProperty(TV_RESTARTING)                    # (avant aussi : ce qui s'écrit après demande sa relance)
     kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR_ID, 'enabled': True})
     _mark_restart(False)
     kodi.HOME.setProperty(TV_STARTED, '%d' % time.time())     # le service vérifie que les chaînes arrivent
@@ -2085,21 +2119,186 @@ def configure_pvr(m3u_path, epg_url):
     return True
 
 
+# (Durées comptées à l'horloge de la box depuis son allumage : l'heure affichée saute quand elle se met à l'heure.)
+TV_RESTARTING = 'raketa.tv.restarting'  # IPTV Simple est éteint, et sera rallumé : depuis quand
 TV_STARTED = 'raketa.tv.started'       # heure de la dernière relance d'IPTV Simple (à vérifier)
 TV_AGAIN = 'raketa.tv.again'           # heure de la seconde relance, quand la TV est restée vide
-TV_STOP_WAIT = 20                      # s laissées à Kodi pour arrêter la TV avant de la rallumer
+TV_ON = 'raketa.tv.on'                 # moment où IPTV Simple a été allumé (il charge sa liste et son guide)
+TV_OFF = 'raketa.tv.off'               # moment où il a été éteint, sans être rallumé
+TV_STOP_WAIT = 90                      # s laissées à Kodi pour commencer à arrêter la TV avant de la rallumer
+TV_STOP_MORE = 4                       # s de plus, chaînes parties : Kodi finit de fermer la TV
+TV_EMPTY_WAIT = 20                     # s quand la TV était vide : rien ne montre que Kodi a traité l'arrêt
 TV_START_WAIT = 90                     # s laissées à la TV pour montrer ses chaînes
+TV_ONLINE_GUIDE = 300                  # s quand elle doit télécharger elle-même un guide complet
 
 
-def _wait_tv_stopped(had_channels):
-    """Kodi arrête la TV en tâche de fond. Rallumée avant la fin de l'arrêt, elle reste vide jusqu'au
-    prochain démarrage : on attend que ses chaînes aient vraiment disparu (1,5 s au moins)."""
+def _restarting_for():
+    """Depuis combien de secondes une relance d'IPTV Simple est en cours. -1 : aucune."""
+    try:
+        return max(0.0, time.monotonic() - float(kodi.HOME.getProperty(TV_RESTARTING)))
+    except (TypeError, ValueError):
+        return -1
+
+
+def _load_limit():
+    """Temps laissé à IPTV Simple pour charger sa liste et son guide."""
+    online = str(current_guide() or '').lower().startswith(('http://', 'https://'))
+    return TV_ONLINE_GUIDE if online or pvr_has_own_list() else TV_START_WAIT     # (sa liste à lui : guide inconnu)
+
+
+def _note_tv_on():
+    """Heure, et temps qu'il lui faut avec le guide lu à ce moment-là (il peut changer pendant qu'elle charge)."""
+    kodi.HOME.setProperty(TV_ON, '%.3f@%d' % (time.monotonic(), _load_limit()))
+
+
+def _has_a_list():
+    """IPTV Simple a une liste à lire (sans liste, il ne charge rien et peut être éteint tout de suite)."""
+    return _pvr_uses(_paths()[0]) or pvr_has_own_list()
+
+
+def note_tv_at_start():
+    """Démarrage de Kodi : il allume IPTV Simple lui-même, qui charge en ce moment."""
+    if not kodi.HOME.getProperty(TV_ON) and kodi.has_addon(PVR_ID) and kodi.addon_enabled(PVR_ID) and _has_a_list():
+        _note_tv_on()
+
+
+def tv_busy():
+    """IPTV Simple charge, ou est en train d'être relancé : rien ne doit toucher aux extensions TV de Kodi."""
+    return _being_restarted() or _tv_loading()
+
+
+def note_tv_reloaded():
+    """Une autre extension TV vient d'être éteinte ou allumée : Kodi referme et rouvre alors toutes celles qui
+    marchent, IPTV Simple compris, qui recharge tout. True s'il est concerné."""
+    if not kodi.has_addon(PVR_ID) or not kodi.addon_enabled(PVR_ID) or not _has_a_list():
+        return False
+    _note_tv_on()
+    return True
+
+
+def _on_limit():
+    """(secondes depuis qu'IPTV Simple a été allumé, temps qu'il lui faut), ou None."""
+    try:
+        since, _, limit = kodi.HOME.getProperty(TV_ON).partition('@')
+        return max(0.0, time.monotonic() - float(since)), int(limit)
+    except (TypeError, ValueError):
+        return None
+
+
+def _tv_loading():
+    """IPTV Simple charge sa liste et son guide. L'éteindre à ce moment-là arrête Kodi net (défaut d'IPTV Simple,
+    vérifié dans Kodi 21) : Kodi ne montre ses chaînes qu'une fois le chargement fini."""
+    if not kodi.addon_enabled(PVR_ID):
+        return False
+    lit = _on_limit()
+    if not lit or lit[0] >= lit[1]:
+        return False
+    if not xbmc.getCondVisibility('PVR.HasTVChannels'):
+        return True
+    # Chaînes d'une autre source (extension TV, liste de l'utilisateur) : elles ne disent pas que la nôtre a fini.
+    return pvr_has_own_list() or any(addon != PVR_ID for addon in _tv_clients())
+
+
+def _wait_tv_loaded(most=TV_ONLINE_GUIDE):
+    """Attend qu'IPTV Simple ait fini de charger, `most` secondes au plus. Renvoie les tours attendus (0 : il ne
+    chargeait pas), ou None si Kodi se ferme."""
     monitor = kodi.monitor()
-    for step in range(TV_STOP_WAIT * 2):
+    for turn in range(most * 2):
+        if not _tv_loading():
+            return turn
         if monitor.waitForAbort(0.5):
-            return
-        if step >= 2 and (not had_channels or not xbmc.getCondVisibility('PVR.HasTVChannels')):
-            return
+            return None
+    return most * 2
+
+
+def _tv_asked():
+    """« TV » vient d'être appuyé : sa page s'ouvre dès que les chaînes arrivent."""
+    try:
+        return abs(time.time() - float(kodi.HOME.getProperty(TV_WAITING))) < TV_START_WAIT
+    except (TypeError, ValueError):
+        return False
+
+
+def _tv_watched():
+    """Une vidéo joue, ou une page TV est ouverte (ou va l'être) sur ses chaînes. Vide, elle peut être relancée."""
+    return bool(xbmc.getCondVisibility('Player.HasMedia')) \
+        or bool(xbmc.getCondVisibility('PVR.HasTVChannels') and (tv_in_use() or _tv_asked()))
+
+
+def _tv_clients():
+    """Extensions TV que Kodi a en main. [] quand il arrête la TV, ou qu'elle est arrêtée."""
+    try:                                  # (en direct : TV arrêtée, Kodi répond une erreur, sans intérêt au journal)
+        found = json.loads(xbmc.executeJSONRPC('{"jsonrpc": "2.0", "id": 1, "method": "PVR.GetClients"}'))
+        return [client.get('addonid') for client in found['result']['clients']]
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return []
+
+
+def _tv_seen():
+    """Kodi a IPTV Simple en main : on verra donc quand il l'aura arrêté. (Pas « a-t-il des chaînes ? » : elles
+    peuvent venir d'une autre extension TV.)"""
+    return PVR_ID in _tv_clients()
+
+
+def _switch_off_tv():
+    kodi.HOME.setProperty(TV_OFF, '%.3f' % time.monotonic())
+    kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR_ID, 'enabled': False})
+
+
+def _wait_since_off():
+    """Avant de rallumer IPTV Simple éteint il y a un instant (premières chaînes d'une analyse) : le temps que Kodi
+    ait traité l'arrêt, sinon il fait les deux à la file. False : service arrêté."""
+    try:
+        rest = TV_EMPTY_WAIT - (time.monotonic() - float(kodi.HOME.getProperty(TV_OFF)))
+    except (TypeError, ValueError):
+        return True
+    return rest <= 0 or not kodi.monitor().waitForAbort(rest)
+
+
+def _being_restarted():
+    return 0 <= _restarting_for() < TV_STOP_WAIT + TV_STOP_MORE + 15
+
+
+def tv_work():
+    """Le service a-t-il quelque chose à faire pour la TV (relecture demandée, relance à vérifier) ?"""
+    from . import tvfav
+    return any(kodi.HOME.getProperty(name)
+               for name in (tvfav.RELOAD_PROPERTY, TV_RELOAD, TV_STARTED, TV_RESTARTING))
+
+
+def tv_upkeep():
+    """Ce travail, dans son propre fil : relancer la TV attend plusieurs secondes, et le service doit suivre
+    tout de suite un film lancé à ce moment-là."""
+    from . import tvfav
+    if _being_restarted():
+        return
+    if _restarting_for() >= 0:
+        kodi.HOME.clearProperty(TV_RESTARTING)       # l'appel qui la relançait a été tué : rallumée
+        resume_pvr()
+    for work in (tvfav.reload_if_due,                # favoris, choix ou analyse : relue hors des pages TV
+                 reload_tv_if_due,                   # nouvelle liste ou guide du jour : TV relue au repos
+                 check_tv_started):                  # relancée mais restée vide : une seconde relance
+        try:
+            work()
+        except Exception as error:
+            kodi.log('TV : %s' % error, xbmc.LOGWARNING)
+
+
+def _wait_tv_stopped(seen):
+    """Kodi arrête la TV en tâche de fond. Rallumée avant la fin de l'arrêt, elle reste vide jusqu'au
+    prochain démarrage. Pire, sur une box occupée, Kodi fait l'arrêt et la relance à la file : IPTV Simple est
+    fermé pendant qu'il démarre, et Kodi s'arrête net. On attend donc que Kodi n'ait plus la TV en main, puis
+    qu'il ait fini de la fermer. seen : il l'avait en main avant l'ordre (sinon, rien à observer).
+    False : service arrêté (ou Kodi qui se ferme) avant d'en être sûr."""
+    monitor = kodi.monitor()
+    if not seen:
+        return not monitor.waitForAbort(TV_EMPTY_WAIT)
+    for _ in range(TV_STOP_WAIT * 2):
+        if monitor.waitForAbort(0.5):
+            return False
+        if not _tv_seen():
+            break
+    return not monitor.waitForAbort(TV_STOP_MORE)
 
 
 def check_tv_started(now=None):
@@ -2113,7 +2312,7 @@ def check_tv_started(now=None):
         from . import tvfav
         tvfav._reload_home_row()         # la rangée TV de l'accueil suit la nouvelle liste
         return False
-    if now - float(started) < TV_START_WAIT or xbmc.getCondVisibility('Player.HasMedia') or _scan_running():
+    if now - float(started) < (_on_limit() or (0, TV_START_WAIT))[1] or xbmc.getCondVisibility('Player.HasMedia') or _scan_running():
         return False
     kodi.HOME.clearProperty(TV_STARTED)
     again = kodi.HOME.getProperty(TV_AGAIN)
@@ -2144,11 +2343,12 @@ def _mark_restart(on):
 def resume_pvr():
     """Démarrage du service : Kodi a été coupé pendant une relance d'IPTV Simple (éteint puis pas
     rallumé). La TV est rallumée. Renvoie True si c'était le cas."""
-    if not os.path.exists(_restart_mark()):
-        return False
+    if not os.path.exists(_restart_mark()) or _being_restarted():
+        return False                     # (relance commencée avant une mise à jour de Raketa Flow : tv_upkeep la finit)
     _mark_restart(False)
     if not kodi.has_addon(PVR_ID) or kodi.addon_enabled(PVR_ID):
         return False
+    _note_tv_on()
     kodi.jsonrpc('Addons.SetAddonEnabled', {'addonid': PVR_ID, 'enabled': True})
     kodi.log('TV rallumée : Kodi avait été coupé pendant sa relance')
     return True

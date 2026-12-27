@@ -1930,7 +1930,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
         with bg_lock:
             if bg['on'] or bg.get('closed'):
                 return
-            preview.stop(wait=False)   # Retour répond tout de suite ; arrêtée avant toute vraie lecture
+            preview.stop(wait=False, left=True)   # Retour répond tout de suite ; arrêtée avant toute vraie lecture
             dialog.close()
             clear_loading()
             if bg['handle'] is not None and bg['handle'] >= 0:
@@ -1956,6 +1956,11 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
             if dialog.iscanceled():
                 if kodi.setting_int('back_search', 0) == 0:
                     to_background()
+                else:
+                    # « Annuler la recherche » : la bande-annonce s'efface, et la télécommande répond, sans
+                    # attendre que la recherche s'en rende compte.
+                    preview.stop(wait=False, left=True)
+                    dialog.close()
                 return
             moved = shown.drift()
             if moved is not None and searching.is_set() and not bg['on']:
@@ -1979,6 +1984,8 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
         if bg.get('closed'):
             return                     # recherche rendue : plus rien à afficher
         stopped()                      # Retour pressé : arrière-plan tout de suite
+        if pct > SEARCH_SHARE:
+            preview.stop(wait=False)   # liens trouvés : la bande-annonce s'efface pendant leur vérification
         pct = shown.told(text, pct)
         set_progress(text, pct, shown.step())
         bar = bg['bar']
@@ -1995,6 +2002,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
     work.last_resort = True            # seulement ici : ni préparation, ni téléchargement avec un titre court
     try:
         ranked, results, dropped, _ = find_ranked(work, key, progress, stopped)
+        preview.stop(wait=False)                   # (liens non vérifiés, ou aucun : elle s'efface dès maintenant)
         ranked = without_bad(ranked, key)          # sources signalées « mauvaises » pour ce titre
         kodi.log('%s : recherche des liens en %.1f s' % (work.title, time.time() - search_began))
         cancelled = stopped()
@@ -2002,6 +2010,8 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
             cancelled = not _wait_for_user(bg['token'])
     finally:
         searching.clear()
+        if getattr(dialog, 'back', False):
+            dialog.close()             # Retour : la télécommande répond avant la fin du fondu de la bande-annonce
         preview.stop()                 # avant la vraie vidéo (jamais les deux à la fois)
         with bg_lock:
             bg['closed'] = True

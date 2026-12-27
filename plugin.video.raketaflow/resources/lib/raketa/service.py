@@ -1660,6 +1660,7 @@ class Service(object):
             self._wait_for_skin(SKIN_WAIT)
         try:
             from . import iptvkodi
+            iptvkodi.note_tv_at_start()
             iptvkodi.resume_pvr()            # Kodi coupé pendant une relance de la TV : rallumée
         except Exception as error:
             kodi.log('TV au démarrage : %s' % error, xbmc.LOGWARNING)
@@ -1863,6 +1864,8 @@ class Service(object):
         next_trakt = 300.0
         next_debrid = 20.0 + calm
         next_beat = 60.0
+        tv_work = None             # relance de la TV en cours, dans son fil
+        tv_after = 0
         next_sync = 25.0 + calm    # partage entre box : regardé toutes les 10 s (petit fichier)
         next_pvr = 45.0 + calm     # extension TV étrangère qui échoue sans fin : vue toutes les 5 min
         try:
@@ -1876,6 +1879,7 @@ class Service(object):
             try:
                 trailer.cleanup_stale()       # bande-annonce laissée par une recherche coupée net
                 trailer.expire_unmuting()     # (barre de volume de Kodi jamais cachée pour de bon)
+                trailer.expire_fade()         # (volume jamais laissé baissé)
             except Exception as error:
                 kodi.log('Bande-annonce : %s' % error, xbmc.LOGWARNING)
             # (une erreur passagère, « can't start new thread » sur une box à court de mémoire,
@@ -1884,6 +1888,8 @@ class Service(object):
             self._guarded(downloads.sweep)        # réponse de vStream arrivée après un Retour
             self._guarded(_drop_dead_loading)
             self._guarded(self._watch_skin)
+            if kodi.playing():
+                tv_after = waited + 45        # Kodi relit l'accueil après une vidéo : la TV n'est pas relancée avec
             if not self.session:
                 self._guarded(homerows.advance)   # rangées vides : la touche Bas ne reste pas bloquée
             self._guarded(self.tick)
@@ -1929,14 +1935,11 @@ class Service(object):
                 except Exception as error:
                     kodi.log('Nouveaux épisodes : %s' % error, xbmc.LOGWARNING)
                 try:
-                    from . import tvfav
-                    tvfav.reload_if_due()      # favoris, choix ou analyse : relue hors des pages TV
-                except Exception as error:
-                    kodi.log('Favoris TV : %s' % error, xbmc.LOGWARNING)
-                try:
                     from . import iptvkodi
-                    iptvkodi.reload_tv_if_due()        # nouvelle liste ou guide du jour : TV relue au repos
-                    iptvkodi.check_tv_started()        # relancée mais restée vide : une seconde relance
+                    if waited >= tv_after and (tv_work is None or not tv_work.is_alive()) and iptvkodi.tv_work():
+                        tv_work = threading.Thread(target=iptvkodi.tv_upkeep, name='raketa-tv')
+                        tv_work.daemon = True
+                        tv_work.start()
                 except Exception as error:
                     kodi.log('TV : %s' % error, xbmc.LOGWARNING)
                 language = _republish_on_language(language)

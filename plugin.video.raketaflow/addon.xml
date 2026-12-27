@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.25.5" provider-name="Raketa Flow">
+<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.25.6" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
     <!-- a4kSubtitles lu sans sa fenêtre (son API) : il a besoin de requests sur le chemin de Raketa Flow -->
@@ -22,7 +22,13 @@
     </menu>
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.25.5 :
+    <news>2.25.6 :
+• Bande-annonce pendant la recherche : le son s'efface en douceur au lieu d'être coupé net (plus de « ploc »).
+• Kodi ne se ferme plus tout seul quand la TV est relancée pendant qu'elle charge encore.
+• Titre dont les liens sont déjà connus : le film n'attend plus une bande-annonce lancée pour rien.
+• « Bande-annonce sans le son », Retour, puis une chaîne : la chaîne a son son.
+• Détail : docs/AUDIT-2.25.6.md.
+2.25.5 :
 • Box plus légère : l'accueil et le guide TV ne se redessinent plus sans arrêt.
 • Date fausse après une coupure de courant : c'est dit, les films se lisent quand même, et tout repart quand l'heure est bonne.
 • Téléchargements : ils attendent le retour d'Internet. Clé USB protégée, abîmée ou trop petite : un seul message, plus d'essais sans fin.

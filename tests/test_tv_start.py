@@ -252,6 +252,8 @@ def _tv_wait_env(monkeypatch, scanning=False, channels=False):
     monkeypatch.setattr(iptvkodi, '_scan_running', lambda: scanning)
     monkeypatch.setattr(iptvkodi, 'has_channels', lambda m3u_path=None: channels)
     monkeypatch.setattr(iptvkodi, 'tv_gate', lambda: seen.__setitem__('gate', seen['gate'] + 1))
+    monkeypatch.setattr(iptvkodi, '_paths', lambda: ('/liste.m3u', '/rapport.json'))
+    monkeypatch.setattr(iptvkodi, '_pvr_uses', lambda m3u_path, guide='': True)
     monkeypatch.setattr(iptvkodi, 'iptv_scan', lambda **kw: seen['scan'].append(kw))
     monkeypatch.setattr(iptvkodi, 'T', lambda number: '<%d>' % number + (' %s' if number == 33180 else ''))
 

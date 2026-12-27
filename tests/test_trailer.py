@@ -103,7 +103,7 @@ def test_a_trailer_whose_search_vanished_is_not_playing(monkeypatch):
 class _Events(object):
     made = []
 
-    def __init__(self, player=None):
+    def __init__(self, player=None, closing=None, owner=None, left=None):
         self.started = threading.Event()
         self.shown = threading.Event()
         self.over = threading.Event()
@@ -351,6 +351,8 @@ def test_trailer_follows_kodi_without_a_player_object(monkeypatch):
         def play(self, url, item, windowed):
             sent.append(('play', url, windowed))
 
+    monkeypatch.setattr(kodi, 'HOME', _Home())
+    monkeypatch.setattr(kodi, 'jsonrpc', lambda *a, **k: {'volume': 100, 'muted': True})
     monkeypatch.setattr(kodi, 'stop_player', lambda: sent.append('stop'))
     events = trailer._Events(Player())
     events.play('plugin://plugin.video.youtube/play/?video_id=AbCdEfGhIjK', None, True)
@@ -479,7 +481,7 @@ def test_sound_comes_back_without_showing_kodis_volume_bar(monkeypatch, tmp_path
     trailer.restore_sound()
     assert len(seen) == 1 and home.getProperty(trailer.MUTED) == '' and home.getProperty(trailer.UNMUTING) == ''
     source = open(trailer.__file__, encoding='utf-8').read()
-    muting = source[source.index('if mode() == SILENT'):source.index('self.events = _Events(self.player)')]
+    muting = source[source.index('if mode() == SILENT'):source.index('self.events = _Events(self.player,')]
     assert muting.index('setProperty(MUTED') < muting.index('_set_mute(True)')
     assert muting.index('_note_muted(True)') < muting.index('_set_mute(True)')     # noté avant de couper
     assert 'clearProperty(UNMUTING)' in muting

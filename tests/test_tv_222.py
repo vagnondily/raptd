@@ -57,21 +57,21 @@ def box(tmp_path, monkeypatch):
 
 
 def test_kodi_gets_the_time_to_stop_the_tv_before_it_starts_again(box, monkeypatch):
-    waits = []
+    waits, seen = [], [True]
 
     class Monitor(object):
         def waitForAbort(self, seconds):
             waits.append(seconds)
             if len(waits) == 14:                    # 7 s : une Mi Box met plusieurs secondes à l'arrêter
-                box.conditions.clear()
+                seen[0] = False
             return False
     monkeypatch.setattr(kodi, 'monitor', Monitor)
-    box.conditions.add('PVR.HasTVChannels')
+    monkeypatch.setattr(iptvkodi, '_tv_seen', lambda: seen[0])
     iptvkodi._wait_tv_stopped(True)
-    assert len(waits) == 14
+    assert sum(waits) == 7 + iptvkodi.TV_STOP_MORE      # Kodi l'a lâchée, il finit de la fermer
     del waits[:]
     iptvkodi._wait_tv_stopped(False)
-    assert len(waits) == 3
+    assert sum(waits) >= 15        # rien à observer. Arrêt et relance faits à la file fermaient Kodi
 
 
 def test_a_tv_left_empty_is_started_once_more(box):
