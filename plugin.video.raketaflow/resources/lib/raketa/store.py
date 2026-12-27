@@ -17,6 +17,7 @@ from . import textmatch
 BROKEN = (errno.EIO, errno.EACCES, errno.EPERM, getattr(errno, 'EBADMSG', errno.EIO), getattr(errno, 'EUCLEAN', errno.EIO))
 BROKEN_AFTER, BROKEN_TIMES = 600, 5         # s, lectures refusées
 _REFUSED = {}                # {fichier : [refusé depuis, combien de fois]}
+REFUSED = '.refused'         # la même note, sur la box : chaque clic est un nouveau Python, qui recomptait depuis 1
 
 
 def _set_aside(path, error):
@@ -24,16 +25,40 @@ def _set_aside(path, error):
     if error.errno not in BROKEN:
         return False
     now = time.monotonic()                       # (l'heure de la box peut sauter de plusieurs années)
-    seen = _REFUSED.setdefault(path, [now, 0])
-    seen[1] += 1
-    if now - seen[0] < BROKEN_AFTER or seen[1] < BROKEN_TIMES:
+    since, count = _refusals(path)
+    if since is None or since > now:             # premier refus, ou box rallumée depuis
+        since, count = now, 0
+    if now - since < BROKEN_AFTER or count + 1 < BROKEN_TIMES:
+        try:
+            with open(path + REFUSED, 'w', encoding='utf-8') as handle:
+                handle.write('%d %d' % (since, count + 1))
+            _REFUSED.pop(path, None)
+        except OSError:
+            _REFUSED[path] = [since, count + 1]      # (rien ne s'écrit : gardé en mémoire)
         return False
     try:
         os.replace(path, path + '.bad')
     except OSError:
         return False
-    _REFUSED.pop(path, None)
+    _forget_refusals(path)
     return True
+
+
+def _refusals(path):
+    try:
+        with open(path + REFUSED, 'r', encoding='utf-8') as handle:
+            since, count = handle.read().split()
+        return int(since), int(count)
+    except (OSError, ValueError):
+        return _REFUSED.get(path) or (None, 0)
+
+
+def _forget_refusals(path):
+    _REFUSED.pop(path, None)
+    try:
+        os.unlink(path + REFUSED)
+    except OSError:
+        pass
 
 
 def _read(path, default, strict=False):
@@ -44,7 +69,7 @@ def _read(path, default, strict=False):
         try:
             with open(path, 'r', encoding='utf-8') as handle:
                 data = json.load(handle)
-            _REFUSED.pop(path, None)
+            _forget_refusals(path)
             return data
         except (FileNotFoundError, NotADirectoryError, ValueError):
             return default

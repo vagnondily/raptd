@@ -975,6 +975,7 @@ class Worker(object):
         self.monitor = monitor
         self.folder_told = False
         self.full_told = ''              # titre arrêté faute de place, sans pouvoir l'écrire dans la liste
+        self.box_told = ''               # titre pour lequel « plus de place sur la box » a été dit
 
     def _folder_ready(self, job):
         """Clé USB débranchée ou pas encore montée : les titres attendent son retour au lieu de passer
@@ -1071,13 +1072,14 @@ class Worker(object):
                 continue
             try:
                 self.download(job)
+                self.box_told = ''
             except Exception as error:     # un titre raté ne doit pas arrêter le service
                 kodi.log('Téléchargement %s : %s' % (job.get('title'), error), xbmc.LOGWARNING)
                 if _no_space(error):
                     # Box pleine (le film, lui, va peut-être sur une clé) : dit une fois. Le titre reste en attente
                     # et repart tout seul quand la place revient.
-                    if self.full_told != job['key']:
-                        self.full_told = job['key']
+                    if self.box_told != job['key']:
+                        self.box_told = job['key']
                         kodi.notify(kodi.T(33537), ms=8000)
                 else:
                     self._note(job['key'], state=FAILED, error=str(error)[:120])

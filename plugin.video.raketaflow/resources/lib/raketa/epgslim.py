@@ -30,6 +30,12 @@ def norm_name(name):
     return _SPACES.sub('', name)
 
 
+def near_name(name):
+    """Comme norm_name, sans confondre deux vraies chaînes : « Sport1 » et « Sport1+ », « 5 » et « 5 канал »."""
+    name = re.sub(r'\b(hd|fhd|uhd|sd|4k|\d{3,4}p)\b', ' ', (name or '').lower())
+    return re.sub(r'[\s.,_:|·()\[\]]+', '', name).strip('-')
+
+
 def parse_time(text):
     """« 20261213094500 +0100 » -> secondes UTC (None si illisible)."""
     match = _TIME.match(text or '')
@@ -123,8 +129,10 @@ def _write_slim(stream, channel_ids, channel_names, temp, days, now, rename, sho
                     # Chaîne de la liste sans tvg-id : IPTV Simple la relie au guide par son nom exact. « TF1 HD » ne
                     # l'était pas à « TF1 » : reconnue ici, elle restait sans programme sur la TV.
                     shown = [d.text for d in elem.findall('display-name')]
+                    near = set(near_name(name) for name in shown)
                     for name in sorted(set(s for n in names for s in spoken.get(n, ())) - set(shown)):
-                        ET.SubElement(elem, 'display-name').text = name
+                        if near_name(name) in near:
+                            ET.SubElement(elem, 'display-name').text = name
                     if not exact and new_id:
                         if new_id.lower() not in claimed | taken:
                             claimed.add(new_id.lower())

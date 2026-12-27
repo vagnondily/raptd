@@ -382,7 +382,7 @@ class InstallJob(object):
             def waiting(seconds, key=key):
                 self._set(key, 'run', T(32856) % seconds)
 
-            if partners.install_addon(key, on_wait=waiting, own_progress=bool(self._background)):
+            if partners.install_addon(key, on_wait=waiting, own_progress='bar' if self._background else False):
                 self.installed_now.append(key)
                 self._set(key, 'ok', T(32857))
                 self.report.append(T(32516) % name)
@@ -432,12 +432,7 @@ def configure(language):
     if kodi.has_addon(ELEMENTUM):
         elementum_apply(quiet=True)
         report.append(T(32519) % partners.burst_enable_all(kodi.setting_int('burst_sources', 0)))
-    try:
-        players = partners.tmdbhelper_players()
-    except (IOError, OSError) as error:      # disque plein… : les réglages d'après sont posés quand même
-        kodi.log('TMDb Helper : %s' % error, xbmc.LOGWARNING)
-        players = False
-    if players:
+    if partners.tmdbhelper_players():
         report.append(T(32520))
     if kodi.has_addon('service.subtitles.a4ksubtitles'):
         _set('subtitles.tv', 'service.subtitles.a4ksubtitles')

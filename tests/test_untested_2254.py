@@ -522,7 +522,7 @@ def test_a_film_of_the_saga_not_released_yet_is_not_proposed(monkeypatch):
 
 # Fenêtres que Kodi garde en mémoire : leur groupe de boutons revenait au dernier bouton pressé.
 FIRST_BUTTON = {'DialogSelect.xml': 5, 'FileBrowser.xml': 413, 'DialogAddonSettings.xml': 28, 'DialogSettings.xml': 28,
-                'DialogAddonInfo.xml': 8, 'DialogMediaSource.xml': 18, 'DialogPVRGuideSearch.xml': 26,
+                'DialogAddonInfo.xml': 12, 'DialogMediaSource.xml': 18, 'DialogPVRGuideSearch.xml': 26,
                 'DialogPVRChannelManager.xml': 4, 'DialogPVRGroupManager.xml': 29}
 
 
@@ -741,6 +741,22 @@ def test_the_guide_reaches_a_channel_without_identifier(tmp_path):
     assert shown == {'C1': ['TF1', 'TF1 HD'], 'M6.fr': ['M6']}
 
 
+@pytest.mark.parametrize('name, twin, own', [('Sport1', 'Sport1+', 'Sport1'), ('5 канал', '5', '5 канал'),
+                                            ('TF1 HD', 'TF1 Series', 'TF1')])
+def test_the_guide_never_mixes_two_real_channels(tmp_path, name, twin, own):
+    import io
+    text = '#EXTM3U\n#EXTINF:-1,%s\nhttp://a/1\n' % name
+    guide = '<tv>%s</tv>' % ''.join('<channel id="C%d"><display-name>%s</display-name></channel>' % (n, shown)
+                                    for n, shown in enumerate((twin, own)))
+    ids, names = epgslim.channel_keys(text)
+    out = str(tmp_path / 'guide.xml')
+    epgslim.slim(io.BytesIO(guide.encode()), ids, names, out, now=1798365600, rename=epgslim.channel_map(text),
+                 spoken=epgslim.exact_names(text))
+    shown = dict((c.get('id'), [d.text for d in c.findall('display-name')])
+                 for c in ElementTree.parse(out).findall('channel'))
+    assert name in shown['C1'] and name not in shown.get('C0', [])
+
+
 class _Dialogs(object):
     def __init__(self, **answers):
         self.answers, self.seen = answers, []
@@ -844,3 +860,27 @@ def test_a_channel_dead_here_does_not_come_back_in_the_search(tv, monkeypatch):
     monkeypatch.setattr(discover, 'channel_paths', lambda: {tvfav.key('Chaine 2'): 'plugin://tv/2'})
     tvtools.list_search(1, 'musique')
     assert shown == [('Chaine 2', 'plugin://tv/2')]                    # la TV est prête : ses chaînes à elle
+
+
+# --- Suite de la relecture : installation ------------------------------------------------------------------
+
+@pytest.mark.parametrize('shown, own, busy', [('progressdialog', 'bar', True), ('extendedprogressdialog', 'bar', False),
+                                              ('progressdialog', True, False), ('extendedprogressdialog', False, True),
+                                              ('yesnodialog', 'bar', True), ('', 'bar', False)])
+def test_kodi_still_unpacking_an_addon_is_busy(monkeypatch, shown, own, busy):
+    monkeypatch.setattr(partners, '_downloading', lambda: False)
+    monkeypatch.setattr(partners.xbmc, 'getCondVisibility',
+                        lambda cond: bool(shown) and 'IsVisible(%s)' % shown in cond, raising=False)
+    assert partners._kodi_busy(own) is busy
+
+
+def test_a_full_disk_never_stops_the_settings(monkeypatch):
+    monkeypatch.setattr(kodi, 'has_addon', lambda key: True)
+    monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
+
+    def full():
+        raise OSError(28, 'No space left on device')
+    monkeypatch.setattr(partners, '_write_players', full)
+    assert partners.tmdbhelper_players() is False
+    monkeypatch.setattr(partners, '_write_players', lambda: True)
+    assert partners.tmdbhelper_players() is True

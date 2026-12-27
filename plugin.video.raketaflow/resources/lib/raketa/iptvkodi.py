@@ -1236,6 +1236,7 @@ def quick_update(force=False, interactive=False):
     if note_mg_list(github):
         raketa, force = raketa_source(), True
         used['raketa'] = raketa[1]
+    kodi.HOME.clearProperty(SCAN_ERRORS)       # GitHub répond de nouveau : « listes illisibles » n'est plus vrai
     if version == report.get('raketa_version') and not force:
         _note_checked(report)        # « vérifiée à 06:10 » : la box a bien regardé, rien de neuf
         return False

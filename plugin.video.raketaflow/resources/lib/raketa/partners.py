@@ -249,10 +249,14 @@ def _kodi_busy(own_progress=False):
     """Kodi télécharge ou installe quelque chose.
 
     own_progress : notre propre barre d'arrière-plan est affichée ; la barre en haut à droite
-    ne dit alors plus rien de Kodi, seul le dossier des téléchargements compte.
+    ne dit alors plus rien de Kodi. 'bar' : la fenêtre de progression, elle, est toujours celle de Kodi, qui
+    décompresse sans rien télécharger (l'extension passait pour refusée au bout de 33 s sur une box lente).
+    True : cette fenêtre peut être la nôtre aussi, seul le dossier des téléchargements compte.
     """
     if _downloading() or xbmc.getCondVisibility('Window.IsVisible(yesnodialog)'):
         return True
+    if own_progress == 'bar':
+        return xbmc.getCondVisibility('Window.IsVisible(progressdialog)')
     if own_progress:
         return False
     return xbmc.getCondVisibility('Window.IsVisible(extendedprogressdialog) | Window.IsVisible(progressdialog)')
@@ -295,7 +299,7 @@ def install_from_tile(addon_id):
         shown[0] = min(95, shown[0] + 1)
         bar.update(shown[0], kodi.NAME, message)
     try:
-        ok = install_with_repo(addon_id, on_wait, own_progress=True, found=found)
+        ok = install_with_repo(addon_id, on_wait, own_progress='bar', found=found)
         if ok:
             from . import setup
             setup.after_install(addon_id)
@@ -398,6 +402,14 @@ def tmdbhelper_players():
     """TMDb Helper : Elementum en lecteur par défaut (mêmes règles), Raketa Flow (vStream) en second."""
     if not kodi.has_addon(TMDBH):
         return False
+    try:
+        return _write_players()
+    except (IOError, OSError) as error:          # disque plein… : les réglages d'après sont posés quand même
+        kodi.log('TMDb Helper : %s' % error, xbmc.LOGWARNING)
+        return False
+
+
+def _write_players():
     folder = xbmcvfs.translatePath('special://profile/addon_data/%s/players/' % TMDBH)
     if not os.path.isdir(folder):
         os.makedirs(folder, exist_ok=True)

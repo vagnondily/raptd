@@ -230,7 +230,7 @@ def _worker(monkeypatch, tmp_path, turns):
     told, turns = [], list(turns)
     worker = downloads.Worker.__new__(downloads.Worker)
     worker.monitor = types.SimpleNamespace(waitForAbort=lambda s: not turns.pop(0), abortRequested=lambda: False)
-    worker.full_told, worker.folder_told = '', False
+    worker.full_told, worker.box_told, worker.folder_told = '', '', False
     monkeypatch.setattr(worker, '_paused', lambda: False)
     monkeypatch.setattr(worker, '_folder_ready', lambda job: True)
     monkeypatch.setattr(downloads, 'folder', lambda: str(tmp_path))
@@ -300,3 +300,68 @@ def test_the_files_stay_readable_by_the_older_versions(tmp_path):
     box = profiles.Profiles(str(tmp_path / 'p.json'))
     box.add('Léa')
     assert [p['name'] for p in json.loads((tmp_path / 'p.json').read_text(encoding='utf-8'))] == ['Moi', 'Léa']
+
+
+# --- Suite de la relecture : fichier abîmé pour de bon, clé USB pleine -------------------------------
+
+def test_a_dead_file_heals_even_when_each_click_is_a_new_python(tmp_path, refuse, monkeypatch):
+    path = str(tmp_path / 'tv_favourites.json')
+    box = tvfav.Favourites(path)
+    box.toggle('TVM')
+    clock = [5000.0]
+    monkeypatch.setattr(store.time, 'monotonic', lambda: clock[0])
+    refuse(path, 10 ** 6, errno.EIO)
+
+    def click(name, wait):
+        clock[0] += wait
+        monkeypatch.setattr(store, '_REFUSED', {})                    # un autre Python : rien en mémoire
+        tvfav.Favourites(path).toggle(name)
+    for _ in range(4):
+        with pytest.raises(OSError):
+            click('RTA', 60)
+    with pytest.raises(OSError):
+        click('RTA', 60)                                              # 5 refus, mais depuis 4 minutes seulement
+    click('RTA', 600)
+    refuse(path, 0)
+    assert tvfav.Favourites(path).names() == ['RTA'] and os.path.exists(path + '.bad')
+    assert not os.path.exists(path + store.REFUSED)
+
+
+def test_a_readable_file_forgets_its_refusals(tmp_path, refuse, monkeypatch):
+    path = str(tmp_path / 'lists.json')
+    store._write(path, {'a': 1})
+    clock = [5000.0]
+    monkeypatch.setattr(store.time, 'monotonic', lambda: clock[0])
+    refuse(path, 12, errno.EIO)                                       # (3 essais par lecture)
+    for _ in range(4):
+        with pytest.raises(OSError):
+            store._read(path, {}, strict=True)
+    assert os.path.exists(path + store.REFUSED)
+    assert store._read(path, {}) == {'a': 1} and not os.path.exists(path + store.REFUSED)
+    refuse(path, 3, errno.EIO)
+    clock[0] += 9000
+    with pytest.raises(OSError):
+        store._read(path, {}, strict=True)
+    refuse(path, 3, errno.EIO)
+    clock[0] = 10.0                                                   # box rallumée : compteur de départ
+    with pytest.raises(OSError):
+        store._read(path, {}, strict=True)
+    assert open(path + store.REFUSED).read() == '10 1'
+
+
+def test_a_full_usb_key_is_said_after_a_full_box(tmp_path, monkeypatch):
+    worker, told = _worker(monkeypatch, tmp_path, [True, True, False])
+    box = downloads.Store(str(tmp_path / 'downloads.json'))
+    box.add(dict(_film(1), state='queued'))
+    monkeypatch.setattr(downloads, 'store', lambda: box)
+    monkeypatch.setattr(downloads, 'free_space', lambda path: 10 ** 9)
+    turns = ['box', 'clé']
+
+    def download(job):
+        if turns.pop(0) == 'box':
+            raise OSError(errno.ENOSPC, 'No space left on device')
+        worker._no_room(job['key'], str(tmp_path), 'film1')
+    monkeypatch.setattr(worker, 'download', download)
+    monkeypatch.setattr(downloads, 'T', lambda key: 'T%d' % key, raising=False)
+    worker.run()
+    assert told == ['T33537', 'T33064'] and box.get('film1')['state'] == downloads.PAUSED
