@@ -432,7 +432,12 @@ def configure(language):
     if kodi.has_addon(ELEMENTUM):
         elementum_apply(quiet=True)
         report.append(T(32519) % partners.burst_enable_all(kodi.setting_int('burst_sources', 0)))
-    if partners.tmdbhelper_players():
+    try:
+        players = partners.tmdbhelper_players()
+    except (IOError, OSError) as error:      # disque plein… : les réglages d'après sont posés quand même
+        kodi.log('TMDb Helper : %s' % error, xbmc.LOGWARNING)
+        players = False
+    if players:
         report.append(T(32520))
     if kodi.has_addon('service.subtitles.a4ksubtitles'):
         _set('subtitles.tv', 'service.subtitles.a4ksubtitles')

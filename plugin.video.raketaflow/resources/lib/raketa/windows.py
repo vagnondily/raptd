@@ -474,8 +474,20 @@ class AudioSyncDialog(_Base):
     EARLIER, LATER = 1, 2            # flèches gauche / droite de la télécommande
 
     def onInit(self):
+        import threading
         self.show_value()
         self.setFocusId(3201)
+        threading.Thread(target=self._close_when_stopped).start()
+
+    def _close_when_stopped(self):
+        """Vidéo finie ou arrêtée : la fenêtre ne reste pas seule sur l'accueil. (La vidéo de test recommence
+        toutes les 10 s : un court instant sans image n'est pas une fin.)"""
+        monitor, without = kodi.monitor(), 0
+        while not self.closed and not monitor.waitForAbort(1):
+            without = 0 if kodi.playing_video() else without + 1
+            if without >= 3:
+                self.finish('cancel')
+                break
 
     def show_value(self):
         from . import audiosync
@@ -486,7 +498,7 @@ class AudioSyncDialog(_Base):
         wanted = audiosync.clamp(self.value + delta)
         if wanted != self.value:
             self.value = wanted
-            audiosync.set_live(wanted)
+            audiosync.trying(wanted)
             self.show_value()
 
     def onAction(self, action):

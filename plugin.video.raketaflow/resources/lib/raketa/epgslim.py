@@ -62,18 +62,20 @@ def open_source(source, timeout=60, opener=None):
     return stream
 
 
-def slim(stream, channel_ids, channel_names, out_path, days=3, now=None, rename=None, should_stop=None):
+def slim(stream, channel_ids, channel_names, out_path, days=3, now=None, rename=None, should_stop=None, spoken=None):
     """Écrit dans out_path les chaînes voulues (par tvg-id, sinon par nom) et leurs programmes
     entre maintenant - 2 h et maintenant + days jours. Renvoie (chaînes, programmes) gardés.
 
     rename : {tvg-id du guide ou nom réduit: tvg-id de la liste} (voir channel_map) ; une chaîne
     trouvée par son nom prend l'identifiant de la liste, sinon la TV ne la relierait pas au guide.
+    spoken : {nom réduit: [noms exacts]} des chaînes sans tvg-id (voir exact_names).
     should_stop : une vidéo démarre ou Kodi s'arrête -> InterruptedError (fichier final intact)."""
     # Fichier temporaire propre à chaque écriture : l'analyse des chaînes et le guide du jour peuvent le
     # refaire en même temps (deux scripts de Kodi), et leurs lignes se mélangeaient dans un guide illisible.
     temp = temp_name(out_path)
     try:
-        channels, programmes = _write_slim(stream, channel_ids, channel_names, temp, days, now, rename, should_stop)
+        channels, programmes = _write_slim(stream, channel_ids, channel_names, temp, days, now, rename, should_stop,
+                                           spoken or {})
         if channels:                     # sinon (source en panne, page d'erreur) : le guide d'avant reste
             os.replace(temp, out_path)
     finally:
@@ -85,7 +87,7 @@ def slim(stream, channel_ids, channel_names, out_path, days=3, now=None, rename=
     return channels, programmes
 
 
-def _write_slim(stream, channel_ids, channel_names, temp, days, now, rename, should_stop):
+def _write_slim(stream, channel_ids, channel_names, temp, days, now, rename, should_stop, spoken):
     now = time.time() if now is None else now
     first, last = now - 2 * 3600, now + days * 86400
     # Identifiants comparés sans la casse, comme IPTV Simple (« m6.fr » de la liste, « M6.fr » du guide).
@@ -118,6 +120,11 @@ def _write_slim(stream, channel_ids, channel_names, temp, days, now, rename, sho
                 if cid not in kept and cid not in by_name and (exact or any(n in wanted_names for n in names)):
                     new_id = rename.get(cid.lower()) if exact else next((rename[n] for n in names if n in rename), '')
                     elem.set('id', new_id or cid)
+                    # Chaîne de la liste sans tvg-id : IPTV Simple la relie au guide par son nom exact. « TF1 HD » ne
+                    # l'était pas à « TF1 » : reconnue ici, elle restait sans programme sur la TV.
+                    shown = [d.text for d in elem.findall('display-name')]
+                    for name in sorted(set(s for n in names for s in spoken.get(n, ())) - set(shown)):
+                        ET.SubElement(elem, 'display-name').text = name
                     if not exact and new_id:
                         if new_id.lower() not in claimed | taken:
                             claimed.add(new_id.lower())
@@ -169,6 +176,18 @@ def _stamp(seconds):
 def _dump(elem):
     elem.tail = None
     return ET.tostring(elem, encoding='unicode').encode('utf-8') + b'\n'
+
+
+def exact_names(m3u_text):
+    """{nom réduit: {noms exacts}} des chaînes de la liste sans tvg-id."""
+    from .iptv import split_extinf
+    found = {}
+    for line in (m3u_text or '').splitlines():
+        if line.startswith('#EXTINF') and not re.search(r'tvg-id="[^"]+"', line, re.I):
+            name = split_extinf(line)[1]
+            if norm_name(name):
+                found.setdefault(norm_name(name), set()).add(name)
+    return found
 
 
 def channel_map(m3u_text):

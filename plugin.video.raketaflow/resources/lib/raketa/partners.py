@@ -25,6 +25,7 @@ from . import kodi
 
 MANIFEST_URL = 'https://raw.githubusercontent.com/vagnondily/raptd/main/partners.json'
 USER_AGENT = 'Mozilla/5.0 (Linux; Android 11) Kodi/21.0 RaketaFlow'
+ELEMENTUM = 'plugin.video.elementum'
 BURST = 'script.elementum.burst'
 TMDBH = 'plugin.video.themoviedb.helper'
 SYSTEM_USE = ('elementum_proxy', 'custom_dns', 'opennic_dns', 'tor_dns', 'custom_user_agent')
@@ -72,14 +73,20 @@ def fits_device(entry, language=None, webos=None):
     return True
 
 
+def _hidden(addon_id):
+    """Déjà là : pas de tuile « Installer ». Une extension installée mais désactivée n'apparaissait nulle part
+    (Elementum et Burst, que Raketa Flow endort lui-même sur une petite box, ne sont pas à réinstaller)."""
+    return kodi.has_addon(addon_id) and (addon_id in (ELEMENTUM, BURST) or kodi.addon_enabled(addon_id))
+
+
 def suggestions():
-    """Add-ons conseillés qui ne sont pas encore là (page « Extensions »)."""
+    """Add-ons conseillés qui ne sont pas encore là, ou désactivés (page « Extensions »)."""
     try:
         entries = manifest().get('addons', [])
     except Exception:
         return []
     return [e for e in entries if e.get('group') in ('plus', 'torrent') and fits_device(e)
-            and not kodi.has_addon(e['id'])]
+            and not _hidden(e['id'])]
 
 
 # --- Dépôts ------------------------------------------------------------------------
@@ -304,10 +311,8 @@ def install_addon(addon_id, timeout=420, on_wait=None, own_progress=False):
     Rend la main dès que Kodi n'installe plus rien (add-on introuvable, dépendance manquante),
     au lieu d'attendre plusieurs minutes : l'écran ne reste jamais bloqué.
     """
-    if kodi.has_addon(addon_id):
-        return True
     if installed(addon_id):
-        enable(addon_id)
+        enable(addon_id)                 # (déjà active : rien ne change ; désactivée : elle le restait)
         return True
     xbmc.executebuiltin('InstallAddon(%s)' % addon_id)
     monitor = kodi.monitor()

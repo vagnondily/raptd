@@ -115,6 +115,17 @@ def channels(query):
     return out
 
 
+def channel_paths():
+    """{nom réduit: adresse} des chaînes que la TV de Kodi montre ({} tant qu'elle n'est pas prête)."""
+    xbmc, catalog, kodi, _ = _kodi()
+    if not xbmc.getCondVisibility('PVR.HasTVChannels'):
+        return {}
+    from . import tvfav
+    result = kodi.jsonrpc('PVR.GetChannels', {'channelgroupid': 'alltv'}) or {}
+    return dict((tvfav.key(c['label']), catalog.plugin_url(a='tv', id=c['channelid'], n=c['label']))
+                for c in result.get('channels') or [])
+
+
 def site_entries(query):
     """Recherche multi-sites de vStream (lente : seulement si on la choisit)."""
     _, catalog, kodi, _ = _kodi()
@@ -198,18 +209,21 @@ def search(query):
     from . import profiles
     if profiles.is_kids():
         plan = [row for row in plan if row[0] != 'sites']      # profil Enfants : pas de sites vStream
-        if not plan:
-            kodi.notify(T(33554).replace('%s', query), ms=4000)       # (« essaie les sites » : aucun ici)
+        if not plan:                                           # (« essaie les sites » : aucun ici)
+            kodi.notify(T(33401) if _lost(query) else T(33554).replace('%s', query), ms=4000)
             return
     elif len(plan) == 1:                                       # seulement « sur les sites »
-        # Rien trouvé, ou rien reçu ? « Aucun résultat » était dit même quand le réseau était lent.
-        from . import listing
-        # Seule la liste des films le dit : elle a toujours sa « page 2 » quand TMDB a répondu, alors
-        # que vStream rend une liste de séries vide dans les deux cas.
-        lost = search_paths(query)['movies'] in listing.failed
-        kodi.notify(T(33401) if lost else T(32371) % query, ms=4000)
+        kodi.notify(T(33401) if _lost(query) else T(32371) % query, ms=4000)
     show_rows(T(32372) % query, 'search', plan,
               lambda cat: catalog.plugin_url(a='found', c=cat, q=query, w=1))
+
+
+def _lost(query):
+    """Rien trouvé, ou rien reçu ? « Aucun résultat » était dit même quand le réseau était lent.
+    Seule la liste des films le dit : elle a toujours sa « page 2 » quand TMDB a répondu, alors que vStream
+    rend une liste de séries vide dans les deux cas."""
+    from . import listing
+    return search_paths(query)['movies'] in listing.failed
 
 
 # --- Sagas ---------------------------------------------------------------------------------

@@ -82,7 +82,7 @@ def filter_m3u(text, hidden=(), countries=(), keep=(), dead=(), home=()):
 
 def country_counts(channels, lang='fr'):
     """[(code, libellé, nombre)] : les pays présents, Madagascar et les plus fournis d'abord."""
-    names = dict(iptvorg.COUNTRY_NAMES)
+    names = iptvorg.places(lang)
     counts = {}
     for channel in channels:
         counts[channel['country']] = counts.get(channel['country'], 0) + 1
@@ -351,12 +351,14 @@ def pick_countries():
     labels = ['%s  [COLOR mute]%d[/COLOR]' % (label, n) for _, label, n in countries]
     preselect = [i for i, (code, _, _) in enumerate(countries) if not chosen or code in chosen]
     picked = xbmcgui.Dialog().multiselect(T(33196), labels, preselect=preselect)
-    if picked is None:
-        return
+    if picked is None or (sorted(picked) == preselect and preselect):
+        return                               # rien changé
     if not picked:
         xbmcgui.Dialog().ok(kodi.NAME, T(33200))
         return
-    data['countries'] = [] if len(picked) == len(countries) else [countries[i][0] for i in picked]
+    # Un pays choisi dont aucune chaîne ne marche aujourd'hui n'est pas dans la fenêtre : il reste choisi.
+    away = [code for code in data['countries'] if code not in [c for c, _, _ in countries]]
+    data['countries'] = [] if len(picked) == len(countries) else [countries[i][0] for i in picked] + away
     store.save(data)
     apply_now()
 
@@ -398,6 +400,17 @@ def pick_main():
             pass
 
 
+def direct_address(block):
+    """Adresse d'une chaîne ouverte hors de la TV, avec les en-têtes que la TV envoie (User-Agent, Referer) : sans
+    eux, son serveur la refusait."""
+    from urllib.parse import urlencode
+    url = block_url(block)
+    if not url.lower().startswith('http'):
+        return url
+    base, headers = iptv.channel_headers({'url': url, 'extras': [line.strip() for line in block[1:-1]]})
+    return '%s|%s' % (base, urlencode(headers)) if headers else base
+
+
 def list_search(handle, query):
     """Résultats de « Rechercher une chaîne » : chaînes de la TV, lues par leur numéro Kodi."""
     import xbmcplugin
@@ -405,15 +418,16 @@ def list_search(handle, query):
     from . import discover
     found = discover.channels(query)
     if not found:
-        # TV pas encore prête : les chaînes de la liste, lues directement (sans celles que tu as
-        # masquées ni les pays décochés, comme sur la TV)
+        # Un mot de rubrique (« musique ») qui n'est dans aucun nom, ou TV pas encore prête : les chaînes de la
+        # liste (sans celles que tu as masquées ni les pays décochés, comme sur la TV).
         data = choices().load()
         text = filter_m3u(_all_text(), data['hidden'], data['countries'], keep=tvfav.favourites().names())
+        on_tv = discover.channel_paths()
         for channel in search(channels_of(text), query)[:200]:
             logo = channel['attrs'].get('tvg-logo', '')
             found.append({'label': channel['name'], 'title': channel['name'], 'kind': 'channel',
                           'art': {'thumb': logo, 'icon': logo, 'landscape': logo},
-                          'path': channel['block'][-1].strip()})
+                          'path': on_tv.get(tvfav.key(channel['name'])) or direct_address(channel['block'])})
     from .router import _listitem, _end
     xbmcplugin.setPluginCategory(handle, '%s : %s' % (kodi.T(33190), query))
     favourites = tvfav.favourites()

@@ -67,6 +67,33 @@ COUNTRY_NAMES = dict(COUNTRIES + [
     ('vi', 'Îles Vierges des États-Unis'), ('vn', 'Viêt Nam'), ('ws', 'Samoa'), ('xk', 'Kosovo'), ('ye', 'Yémen'),
     ('zm', 'Zambie'), ('zw', 'Zimbabwe'),
 ])
+# Les mêmes en anglais (Kodi en anglais) : « Add channel lists » et « Countries shown » les montraient en français.
+COUNTRY_NAMES_EN = dict(entry.strip().split(' ', 1) for entry in """
+mg Madagascar;fr France;re Réunion;mu Mauritius;km Comoros;yt Mayotte;sc Seychelles;be Belgium;ch Switzerland;
+lu Luxembourg;mc Monaco;ca Canada;sn Senegal;ci Ivory Coast;cm Cameroon;cd DR Congo;cg Congo;ga Gabon;bj Benin;tg Togo;
+ml Mali;bf Burkina Faso;ne Niger;gn Guinea;ht Haiti;ma Morocco;dz Algeria;tn Tunisia;za South Africa;ng Nigeria;ke Kenya;
+us United States;uk United Kingdom;es Spain;it Italy;de Germany;pt Portugal;in India;cn China;jp Japan;int International;
+ad Andorra;ae United Arab Emirates;af Afghanistan;ag Antigua and Barbuda;ai Anguilla;al Albania;am Armenia;ao Angola;
+ar Argentina;as American Samoa;at Austria;au Australia;aw Aruba;az Azerbaijan;ba Bosnia and Herzegovina;bb Barbados;
+bd Bangladesh;bg Bulgaria;bh Bahrain;bi Burundi;bm Bermuda;bn Brunei;bo Bolivia;bq Caribbean Netherlands;br Brazil;
+bs Bahamas;bt Bhutan;bw Botswana;by Belarus;bz Belize;cf Central African Republic;cl Chile;co Colombia;cr Costa Rica;
+cu Cuba;cv Cape Verde;cw Curaçao;cy Cyprus;cz Czechia;dj Djibouti;dk Denmark;dm Dominica;do Dominican Republic;
+ec Ecuador;ee Estonia;eg Egypt;eh Western Sahara;er Eritrea;et Ethiopia;fi Finland;fj Fiji;fo Faroe Islands;gd Grenada;
+ge Georgia;gf French Guiana;gh Ghana;gi Gibraltar;gl Greenland;gm Gambia;gp Guadeloupe;gq Equatorial Guinea;gr Greece;
+gt Guatemala;gu Guam;gw Guinea-Bissau;gy Guyana;hk Hong Kong;hn Honduras;hr Croatia;hu Hungary;id Indonesia;ie Ireland;
+il Israel;iq Iraq;ir Iran;is Iceland;jm Jamaica;jo Jordan;kg Kyrgyzstan;kh Cambodia;kn Saint Kitts and Nevis;
+kp North Korea;kr South Korea;kw Kuwait;ky Cayman Islands;kz Kazakhstan;la Laos;lb Lebanon;lc Saint Lucia;
+li Liechtenstein;lk Sri Lanka;lr Liberia;ls Lesotho;lt Lithuania;lv Latvia;ly Libya;md Moldova;me Montenegro;
+mk North Macedonia;mm Myanmar;mn Mongolia;mo Macao;mq Martinique;mr Mauritania;ms Montserrat;mt Malta;mv Maldives;
+mw Malawi;mx Mexico;my Malaysia;mz Mozambique;na Namibia;nc New Caledonia;ni Nicaragua;nl Netherlands;no Norway;np Nepal;
+nz New Zealand;om Oman;pa Panama;pe Peru;pf French Polynesia;pg Papua New Guinea;ph Philippines;pk Pakistan;pl Poland;
+pm Saint Pierre and Miquelon;pr Puerto Rico;ps Palestine;py Paraguay;qa Qatar;ro Romania;rs Serbia;ru Russia;rw Rwanda;
+sa Saudi Arabia;sd Sudan;se Sweden;sg Singapore;si Slovenia;sk Slovakia;sl Sierra Leone;sm San Marino;so Somalia;
+sr Suriname;ss South Sudan;st Sao Tome and Principe;sv El Salvador;sx Sint Maarten;sy Syria;sz Eswatini;td Chad;
+th Thailand;tj Tajikistan;tl East Timor;tm Turkmenistan;to Tonga;tr Turkey;tt Trinidad and Tobago;tw Taiwan;tz Tanzania;
+ua Ukraine;ug Uganda;uy Uruguay;uz Uzbekistan;va Vatican City;vc Saint Vincent and the Grenadines;ve Venezuela;
+vg British Virgin Islands;vi U.S. Virgin Islands;vn Vietnam;ws Samoa;xk Kosovo;ye Yemen;zm Zambia;zw Zimbabwe
+""".split(';'))
 LANGUAGES = [
     ('fra', 'Français'), ('mlg', 'Malgache'), ('eng', 'Anglais'), ('ara', 'Arabe'), ('spa', 'Espagnol'),
     ('por', 'Portugais'), ('deu', 'Allemand'), ('ita', 'Italien'), ('swa', 'Swahili'), ('hin', 'Hindi'),
@@ -76,6 +103,12 @@ REGIONS = [
     ('afr', 'Afrique'), ('ssa', 'Afrique subsaharienne'), ('eur', 'Europe'), ('amer', 'Amériques'),
     ('arab', 'Monde arabe'), ('asia', 'Asie'), ('int', 'International'),
 ]
+OTHER_NAMES_EN = {
+    'fra': 'French', 'mlg': 'Malagasy', 'eng': 'English', 'ara': 'Arabic', 'spa': 'Spanish', 'por': 'Portuguese',
+    'deu': 'German', 'ita': 'Italian', 'swa': 'Swahili', 'hin': 'Hindi', 'zho': 'Chinese', 'jpn': 'Japanese',
+    'afr': 'Africa', 'ssa': 'Sub-Saharan Africa', 'eur': 'Europe', 'amer': 'Americas', 'arab': 'Arab world',
+    'asia': 'Asia', 'int': 'International',
+}
 # Catégories iptv-org -> libellé (français, anglais) et ordre dans le bouquet.
 CATEGORIES = [
     ('general', 'Généralistes', 'General'), ('news', 'Info', 'News'), ('sports', 'Sport', 'Sports'),
@@ -99,19 +132,17 @@ def url(kind, code):
     return '%s%s/%s.m3u' % (BASE, kind, code)
 
 
-def choices(kind):
+def places(lang='fr'):
+    return COUNTRY_NAMES if lang == 'fr' else COUNTRY_NAMES_EN
+
+
+def choices(kind, lang='fr'):
     """(code, libellé) proposés dans le sélecteur des réglages TV."""
-    if kind == 'countries':
-        return COUNTRIES
-    if kind == 'languages':
-        return LANGUAGES
-    if kind == 'regions':
-        return REGIONS
-    return [(code, fr) for code, fr, _ in CATEGORIES if code not in ('undefined', 'interactive')]
-
-
-def label_of(kind, code):
-    return dict(choices(kind)).get(code, code)
+    if kind in ('countries', 'languages', 'regions'):
+        found = {'countries': COUNTRIES, 'languages': LANGUAGES, 'regions': REGIONS}[kind]
+        english = COUNTRY_NAMES_EN if kind == 'countries' else OTHER_NAMES_EN
+        return found if lang == 'fr' else [(code, english.get(code, name)) for code, name in found]
+    return [(code, category_label(code, lang)) for code, _, _ in CATEGORIES if code not in ('undefined', 'interactive')]
 
 
 _TVG_COUNTRY = re.compile(r'\.([a-z]{2})(?:@|$)', re.I)
@@ -290,7 +321,7 @@ def organize(channels, mode='category', favourite_countries=('mg',), lang='fr', 
     favourite_countries : leurs chaînes forment un groupe à part, en tête (ex. Madagascar).
     Renvoie une nouvelle liste ordonnée ; chaque chaîne reçoit 'group' et 'number'.
     """
-    names = dict(COUNTRY_NAMES)
+    names = dict(places(lang))
     names.update(country_names or {})
     from .iptv import country_code
     favourites = [country_code(c) for c in favourite_countries if c and c.strip()]

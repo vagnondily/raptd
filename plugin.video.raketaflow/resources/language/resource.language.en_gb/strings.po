@@ -3955,3 +3955,7 @@ msgstr ""
 msgctxt "#33554"
 msgid "Nothing found for « %s »."
 msgstr ""
+
+msgctxt "#33555"
+msgid "Already in your lists: %s"
+msgstr ""

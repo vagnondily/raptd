@@ -315,6 +315,7 @@ class Service(object):
         note = threading.Thread(target=self._note_host, args=(self.playing_file,))
         note.daemon = True
         note.start()
+        adopt = False
         if not raw and player.elementum_file(self.playing_file):
             # Elementum relance la lecture quand le torrent est prêt, ou la lecture vient de ses menus
             # (Trakt) : même lecteur Raketa Flow (épisode suivant, reprise, « À suivre »).
@@ -322,7 +323,7 @@ class Service(object):
             if raw:
                 kodi.HOME.setProperty(player.PLAYING_PROPERTY, raw)
             else:
-                threading.Thread(target=self._adopt_elementum, args=(self.playing_file,)).start()
+                adopt = True
         with self.lock:
             if self.session:
                 self.session.over = self.session.over or 'stopped'
@@ -337,6 +338,10 @@ class Service(object):
         if not self.session:
             voices.restore()             # une chaîne juste après un titre : pas dans la langue de ce titre
             player.clear_next()
+            if adopt:
+                # Seulement maintenant : lancée plus tôt, la recherche du titre finissait la première, et la
+                # remise à zéro ci-dessus effaçait la lecture qu'elle venait de reconnaître.
+                threading.Thread(target=self._adopt_elementum, args=(self.playing_file,)).start()
             return
         self._begin_session()
 
@@ -395,8 +400,12 @@ class Service(object):
         with self.lock:
             if self.session or self.playing_file != playing_file:
                 return                                   # autre lecture entre-temps
-            self.session = Session(raw)
+            session = self.session = Session(raw)
         kodi.HOME.setProperty(player.PLAYING_PROPERTY, raw)
+        if self.session is not session:                  # arrêtée à cet instant : la vidéo d'après n'est pas ce titre
+            if kodi.HOME.getProperty(player.PLAYING_PROPERTY) == raw:
+                kodi.HOME.clearProperty(player.PLAYING_PROPERTY)
+            return
         kodi.log('Lecture Elementum suivie : %s' % info.get('title'))
         self._leave_queue()
         self._begin_session()
@@ -1247,6 +1256,12 @@ class Service(object):
                 # « Suivant » pressé pendant le compte à rebours : sa jauge suit la suite, la carte part.
                 dialog.close()
                 self.upnext_dialog = None
+                return
+            if session.position < self._credits_start(session) - 5:
+                # Retour en arrière pendant le compte à rebours (touche de recul, téléphone) : l'épisode suivant
+                # partait quand même. La carte reviendra au vrai générique.
+                dialog.close()
+                self.upnext_dialog, session.upnext_done = None, False
                 return
             if xbmc.getCondVisibility('Player.Paused'):
                 # En pause (ou box en veille) : le compte à rebours attend aussi.

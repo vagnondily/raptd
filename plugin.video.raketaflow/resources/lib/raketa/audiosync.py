@@ -71,10 +71,21 @@ def set_live(ms):
     return False
 
 
+# Valeur essayée dans la fenêtre de calage. Sa vidéo de test recommence toutes les 10 s : le service y voit une
+# nouvelle lecture et remettait le calage gardé, alors que l'écran affichait toujours la valeur essayée.
+TRYING = 'raketa.calibrating'
+
+
+def trying(ms):
+    kodi.HOME.setProperty(TRYING, str(clamp(ms)))
+    return set_live(ms)
+
+
 def apply_to_player(attempts=6, wait=None):
     """Début d'une lecture : le calage gardé remplace celui que Kodi a pu mémoriser pour ce fichier.
     Réessaie quelques fois : juste au démarrage, le lecteur peut encore refuser."""
-    ms = offset_ms()
+    tried = kodi.HOME.getProperty(TRYING)
+    ms = clamp(tried) if tried else offset_ms()
     wanted = ms / 1000.0
     for attempt in range(max(1, attempts)):
         current = kodi.jsonrpc('Player.GetAudioDelay', {}) or {}
@@ -231,17 +242,20 @@ def calibrate(test=None):
         kodi.notify(T(33157), ms=4000)
         return None
     before = offset_ms()
-    set_live(before)
-    dialog = windows.AudioSyncDialog.create(value=before)
-    dialog.doModal()
-    value, keep = dialog.value, dialog.result == 'keep'
-    del dialog
-    if keep:
-        save(value)
-        kodi.notify(T(33156) % describe(value), ms=3500)
-        kodi.log('Calage du son gardé : %+d ms' % clamp(value))
-    else:
-        set_live(before)
+    trying(before)
+    try:
+        dialog = windows.AudioSyncDialog.create(value=before)
+        dialog.doModal()
+        value, keep = dialog.value, dialog.result == 'keep'
+        del dialog
+        if keep:
+            save(value)
+            kodi.notify(T(33156) % describe(value), ms=3500)
+            kodi.log('Calage du son gardé : %+d ms' % clamp(value))
+        else:
+            set_live(before)
+    finally:
+        kodi.HOME.clearProperty(TRYING)
     if test:
         player_id = video_player_id()
         if player_id is not None:

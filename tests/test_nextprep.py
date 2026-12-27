@@ -5,6 +5,7 @@ python3 -m pytest tests"""
 import os
 import sys
 import time
+import types
 
 HERE = os.path.dirname(__file__)
 sys.path.insert(0, HERE)
@@ -667,10 +668,12 @@ def test_countdown_card_leaves_when_next_is_pressed(monkeypatch):
     svc.upnext_dialog, svc.auto_chain = card, 0
     started = []
     monkeypatch.setattr(svc, '_play_next', lambda auto: started.append(auto), raising=False)
-    svc._upnext(object())
+    monkeypatch.setattr(svc, '_credits_start', lambda session: 1400, raising=False)
+    session = types.SimpleNamespace(position=1405)
+    svc._upnext(session)
     assert not card.closed                                     # compte à rebours normal
     gauge = player._Gauge('%s@2' % NEXT_KEY, 'Préparation', 'S1E6')   # « Suivant » pressé
-    svc._upnext(object())
+    svc._upnext(session)
     assert card.closed and svc.upnext_dialog is None and started == []
     gauge.close()
 

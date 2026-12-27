@@ -3955,3 +3955,7 @@ msgstr "Mise à jour annulée. Kodi l'installera tout seul plus tard."
 msgctxt "#33554"
 msgid "Nothing found for « %s »."
 msgstr "Rien trouvé pour « %s »."
+
+msgctxt "#33555"
+msgid "Already in your lists: %s"
+msgstr "Déjà dans tes listes : %s"

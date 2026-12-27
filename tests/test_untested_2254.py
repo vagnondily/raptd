@@ -3,6 +3,7 @@
 import os
 import re
 import sys
+import threading
 import types
 import xml.etree.ElementTree as ElementTree
 
@@ -11,8 +12,8 @@ import pytest
 sys.path.insert(0, os.path.dirname(__file__))
 from test_french_and_rows_222 import home, settings        # noqa: E402,F401
 
-from raketa import (debrid, extensions, homerows, kodi, lists, partners, providers, router, setup,     # noqa: E402
-                    store, updater)
+from raketa import (audiosync, debrid, epgslim, extensions, homerows, iptvkodi, iptvorg, kodi, lists,     # noqa: E402
+                    partners, providers, router, setup, store, tvtools, updater)
 
 FIXTURES = (home, settings)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -539,3 +540,255 @@ def test_the_arrow_lands_on_ok_not_on_the_last_button_pressed(name):
 def test_the_bookmarks_window_starts_on_its_buttons():
     window = ElementTree.parse(os.path.join(SKIN, 'VideoOSDBookmarks.xml')).getroot()
     assert window.find('defaultcontrol').text == '9001'
+
+
+# --- Pendant la lecture -------------------------------------------------------------------------------------
+
+def test_going_back_during_the_countdown_removes_the_card(monkeypatch):
+    """Retour en arrière au clavier ou au téléphone : l'épisode suivant partait quand même, au milieu du film."""
+    import test_nextprep as prep
+    from test_playback_225 import _playing, _tracker
+    prep._cards(monkeypatch, None)
+    session = _playing(1440, 1405)
+    svc = _tracker(monkeypatch, session)
+    svc._upnext(session)
+    card = prep._Card.made[-1]
+    assert svc.upnext_dialog is card and session.upnext_done
+    session.position = 300
+    svc._upnext(session)
+    assert svc.upnext_dialog is None and not session.upnext_done and not svc.next_played
+    session.position = 1406
+    svc._upnext(session)
+    assert len(prep._Card.made) == 2                          # au vrai générique, elle revient
+
+
+def test_a_film_started_from_elementum_is_followed(home, monkeypatch):                       # noqa: F811
+    """La recherche du titre partait trop tôt : elle finissait la première et son résultat était effacé."""
+    from raketa import service
+    source = open(service.__file__, encoding='utf-8').read()
+    body = source[source.index('    def started(self):'):source.index('    def _note_host(')]
+    start = body.index('target=self._adopt_elementum')
+    assert start > body.index('self.session = Session(raw) if raw else None') and start > body.index('player.clear_next()')
+
+
+def test_the_title_found_too_late_is_not_given_to_the_next_video(home, monkeypatch):          # noqa: F811
+    from raketa import service
+    svc = service.Service.__new__(service.Service)
+    svc.lock, svc.session, svc.playing_file = threading.RLock(), None, 'http://127.0.0.1:65220/play'
+    svc.player = types.SimpleNamespace(getVideoInfoTag=lambda: _Tag())
+    svc._leave_queue = svc._begin_session = lambda: pytest.fail('suivie alors que la vidéo est finie')
+    raw = {'kind': 'movie', 'title': 'Dune', 'key': 'k'}
+    monkeypatch.setattr(service.player, 'info_from_tag', lambda *a, **k: raw)
+    real = home.setProperty
+
+    def ends(key, value):                                     # la vidéo s'arrête juste à ce moment
+        svc.session = None
+        real(key, value)
+    monkeypatch.setattr(home, 'setProperty', ends, raising=False)
+    svc._adopt_elementum(svc.playing_file)
+    assert not home.getProperty(service.player.PLAYING_PROPERTY)
+
+
+class _Tag(object):
+    def __getattr__(self, _):
+        return lambda *a: ''
+
+
+@pytest.fixture
+def calibrating(home, monkeypatch):                                                          # noqa: F811
+    live = []
+    monkeypatch.setattr(audiosync, 'offset_ms', lambda: 0)
+    monkeypatch.setattr(audiosync, 'video_player_id', lambda: 1)
+
+    def jsonrpc(method, params=None):
+        if method == 'Player.SetAudioDelay':
+            live.append(params['offset'])
+            return {}
+        return {'offset': live[-1] if live else 0.0}
+    monkeypatch.setattr(kodi, 'jsonrpc', jsonrpc)
+    return live
+
+
+def test_the_test_clip_restarting_keeps_the_value_being_tried(calibrating, home):             # noqa: F811
+    """La vidéo de test recommence toutes les 10 s : le calage gardé (0) revenait, l'écran disait 0,25 s."""
+    audiosync.trying(250)
+    calibrating.append(0.0)                                    # Kodi rouvre la vidéo : calage à zéro
+    audiosync.apply_to_player(wait=lambda: None)
+    assert calibrating[-1] == 0.25
+    home.clearProperty(audiosync.TRYING)
+    audiosync.apply_to_player(wait=lambda: None)
+    assert calibrating[-1] == 0.0
+
+
+def test_the_tried_value_is_forgotten_when_the_window_closes(calibrating, home, monkeypatch):  # noqa: F811
+    seen = []
+
+    class Dialog(object):
+        value, result = 250, 'cancel'
+
+        def doModal(self):
+            seen.append(home.getProperty(audiosync.TRYING))
+    fake = types.ModuleType('raketa.windows')                 # (les vraies fenêtres ont besoin de Kodi)
+    fake.AudioSyncDialog = types.SimpleNamespace(create=lambda **k: Dialog())
+    monkeypatch.setitem(sys.modules, 'raketa.windows', fake)
+    monkeypatch.setattr(sys.modules['raketa'], 'windows', fake, raising=False)
+    monkeypatch.setattr(kodi, 'monitor', lambda: None)
+    assert audiosync.calibrate(test=False) is None
+    assert seen == ['0'] and not home.getProperty(audiosync.TRYING) and calibrating[-1] == 0.0
+
+
+# --- Extensions désactivées, disque plein, profil Enfants --------------------------------------------------
+
+def _addons(monkeypatch, here, enabled):
+    monkeypatch.setattr(kodi, 'has_addon', lambda addon_id: addon_id in here)
+    monkeypatch.setattr(kodi, 'addon_enabled', lambda addon_id: addon_id in enabled)
+    monkeypatch.setattr(partners, 'installed', lambda addon_id: addon_id in here)
+    monkeypatch.setattr(partners, 'fits_device', lambda entry, *a: True)
+    monkeypatch.setattr(partners, 'manifest', lambda: {'addons': [
+        {'id': i, 'group': 'plus'} for i in ('plugin.video.youtube', 'plugin.video.elementum', 'autre')]})
+
+
+def test_a_disabled_addon_can_be_turned_on_again(monkeypatch):
+    """Installée mais désactivée, une extension conseillée n'apparaissait nulle part, et l'« installer » ne faisait
+    rien. Elementum, endormi exprès sur une petite box, n'est pas à réinstaller."""
+    _addons(monkeypatch, ('plugin.video.youtube', 'plugin.video.elementum'), ())
+    assert [e['id'] for e in partners.suggestions()] == ['plugin.video.youtube', 'autre']
+    turned_on = []
+    monkeypatch.setattr(partners, 'enable', turned_on.append)
+    assert partners.install_with_repo('plugin.video.youtube') and turned_on == ['plugin.video.youtube']
+    _addons(monkeypatch, ('plugin.video.youtube',), ('plugin.video.youtube',))
+    assert 'plugin.video.youtube' not in [e['id'] for e in partners.suggestions()]
+
+
+@pytest.mark.parametrize('lost', [False, True])
+def test_a_search_without_answer_is_not_a_search_without_result(home, monkeypatch, lost):     # noqa: F811
+    from raketa import discover, listing, profiles
+    said = []
+    monkeypatch.setattr(profiles, 'is_kids', lambda: True)
+    monkeypatch.setattr(discover, 'counts_for', lambda query, tick: {})
+    monkeypatch.setattr(discover, 'row_plan', lambda counts, labels: [('sites', 'x', 0)])
+    monkeypatch.setattr(discover, 'search_paths', lambda query: {'movies': 'chemin'})
+    monkeypatch.setattr(listing, 'failed', {'chemin': 1} if lost else {})
+    monkeypatch.setattr(kodi, 'T', lambda number: '%d %%s' % number)
+    monkeypatch.setattr(kodi, 'Bar', lambda *a: types.SimpleNamespace(update=lambda *a: None, close=lambda: None))
+    monkeypatch.setattr(kodi, 'notify', lambda text, **k: said.append(text[:5]))
+    discover.search('souris')
+    assert said == ['33401' if lost else '33554']
+
+
+# --- TV ------------------------------------------------------------------------------------------------------
+
+def test_every_country_has_an_english_name():
+    assert set(iptvorg.COUNTRY_NAMES_EN) == set(iptvorg.COUNTRY_NAMES)
+    assert all(name.strip() == name and len(name) > 2 for name in iptvorg.COUNTRY_NAMES_EN.values())
+    assert dict(iptvorg.choices('countries', 'en'))['be'] == 'Belgium'
+    assert dict(iptvorg.choices('languages', 'en'))['fra'] == 'French'
+    assert dict(iptvorg.choices('regions', 'en'))['afr'] == 'Africa'
+    assert dict(iptvorg.choices('categories', 'en'))['news'] == 'News'
+    assert dict(iptvorg.choices('countries'))['be'] == 'Belgique' and dict(iptvorg.choices('categories'))['news'] == 'Info'
+    assert [n for _, n, _ in tvtools.country_counts([{'country': 'be'}], 'en')] == ['Belgium']
+
+
+def _countries(monkeypatch, chosen, present, ticked):
+    saved, dialog = [], types.SimpleNamespace()
+    dialog.multiselect = lambda title, labels, preselect: preselect if ticked is None else ticked
+    dialog.ok = lambda *a: None
+    monkeypatch.setattr(tvtools, '_kodi', lambda: (None, types.SimpleNamespace(Dialog=lambda: dialog), None, kodi))
+    monkeypatch.setattr(tvtools, '_lang', lambda: 'fr')
+    monkeypatch.setattr(tvtools, '_channels_or_warn', lambda: [{'country': c} for c in present])
+    monkeypatch.setattr(tvtools, 'choices', lambda: types.SimpleNamespace(
+        load=lambda: {'countries': list(chosen), 'hidden': []}, save=lambda data: saved.append(data['countries'])))
+    monkeypatch.setattr(tvtools, 'apply_now', lambda: None)
+    tvtools.pick_countries()
+    return saved
+
+
+def test_a_chosen_country_without_channel_today_stays_chosen(monkeypatch):
+    present = ['mg', 'fr', 'us']
+    order = [code for code, _, _ in tvtools.country_counts([{'country': c} for c in present])]
+    assert _countries(monkeypatch, ['fr', 'mg', 're'], present, None) == []                 # OK sans rien changer
+    saved = _countries(monkeypatch, ['fr', 'mg', 're'], present, [order.index('mg')])
+    assert saved == [['mg', 're']]
+    assert _countries(monkeypatch, ['fr', 're'], present, [0, 1, 2]) == [[]]               # tous cochés : pas de filtre
+
+
+def test_a_channel_opened_outside_the_tv_keeps_its_headers():
+    block = ['#EXTINF:-1 group-title="Musique",Clubbing', '#EXTVLCOPT:http-user-agent=VLC/3.0 test',
+             '#EXTVLCOPT:http-referrer=https://a.example/', 'https://a.example/x.m3u8']
+    assert tvtools.direct_address(block) == \
+        'https://a.example/x.m3u8|User-Agent=VLC%2F3.0+test&Referer=https%3A%2F%2Fa.example%2F'
+    assert tvtools.direct_address(['#EXTINF:-1,A', 'https://a.example/y.m3u8']) == 'https://a.example/y.m3u8'
+    assert tvtools.direct_address(['#EXTINF:-1,A', 'plugin://x/?a=yt_live&id=1']) == 'plugin://x/?a=yt_live&id=1'
+
+
+def test_the_guide_reaches_a_channel_without_identifier(tmp_path):
+    """« TF1 HD » sans tvg-id : reconnue dans le guide, mais IPTV Simple la cherche sous son nom exact."""
+    import io
+    text = '#EXTM3U\n#EXTINF:-1,TF1 HD\nhttp://a/1\n#EXTINF:-1 tvg-id="M6.fr",M6 FHD\nhttp://a/2\n'
+    guide = ('<tv><channel id="C1"><display-name>TF1</display-name></channel>'
+             '<channel id="M6.fr"><display-name>M6</display-name></channel>'
+             '<programme channel="C1" start="20261227100000 +0000" stop="20261227110000 +0000"><title>A</title></programme>'
+             '</tv>')
+    ids, names = epgslim.channel_keys(text)
+    out = str(tmp_path / 'guide.xml')
+    now = 1798365600                                                                       # 27/12/2026 10:00
+    assert epgslim.slim(io.BytesIO(guide.encode()), ids, names, out, now=now, rename=epgslim.channel_map(text),
+                        spoken=epgslim.exact_names(text)) == (2, 1)
+    tree = ElementTree.parse(out)
+    shown = dict((c.get('id'), [d.text for d in c.findall('display-name')]) for c in tree.findall('channel'))
+    assert shown == {'C1': ['TF1', 'TF1 HD'], 'M6.fr': ['M6']}
+
+
+class _Dialogs(object):
+    def __init__(self, **answers):
+        self.answers, self.seen = answers, []
+
+    def __call__(self):
+        return self
+
+    def __getattr__(self, name):
+        def call(*args, **kwargs):
+            self.seen.append((name, args))
+            answer = self.answers.get(name)
+            return answer.pop(0) if isinstance(answer, list) and name != 'multiselect' else answer
+        return call
+
+
+@pytest.fixture
+def tv(home, settings, monkeypatch, tmp_path):                                              # noqa: F811
+    said = []
+    monkeypatch.setattr(iptvkodi, 'T', lambda number: '%d %%s' % number)
+    monkeypatch.setattr(kodi, 'notify', lambda text, **k: said.append(text))
+    monkeypatch.setattr(kodi, 'set_setting', lambda key, value: settings.__setitem__(key, value))
+    monkeypatch.setattr(kodi, 'setting', lambda key, default='': str(settings.get(key, default)))
+    monkeypatch.setattr(kodi, 'setting_bool', lambda key, default=False: str(settings.get(key, default)).lower() == 'true')
+    monkeypatch.setattr(tvtools, '_lang', lambda: 'fr')
+    return types.SimpleNamespace(said=said, settings=settings)
+
+
+def test_a_list_chosen_from_the_empty_scan_is_scanned(tv, home, monkeypatch):                # noqa: F811
+    """« Analyser les chaînes » sans liste → ajouter → « Analyser maintenant ? » Oui : rien n'était analysé."""
+    found, runs = [], []
+    monkeypatch.setattr(iptvkodi, 'configured_sources', lambda: list(found))
+    monkeypatch.setattr(iptvkodi, '_iptv_scan', lambda *a: runs.append(1) or True)
+    monkeypatch.setattr(iptvkodi.xbmcgui, 'Dialog', _Dialogs(yesno=True), raising=False)
+
+    def pick():
+        found.append(('France', 'http://a/fr.m3u'))
+        iptvkodi.iptv_scan(background=True, interactive=True)
+    monkeypatch.setattr(iptvkodi, 'iptv_pick', pick)
+    iptvkodi.iptv_scan(background=True, interactive=True)
+    assert runs == [1] and not tv.said
+
+
+def test_a_list_already_there_but_off_is_turned_on(tv, monkeypatch):
+    address = iptvorg.url('countries', 'fr')
+    tv.settings.update(iptv_url1=address, iptv_on1='false')
+    index = [code for code, _ in iptvorg.choices('countries')].index('fr')
+    dialog = _Dialogs(select=1, multiselect=[index], yesno=False)
+    monkeypatch.setattr(iptvkodi.xbmcgui, 'Dialog', dialog, raising=False)
+    iptvkodi.iptv_pick()
+    assert tv.settings['iptv_on1'] == 'true' and [a for n, a in dialog.seen if n == 'yesno']
+    dialog.seen[:] = []
+    iptvkodi.iptv_pick()
+    assert tv.said == ['33555 France'] and not [a for n, a in dialog.seen if n == 'yesno']

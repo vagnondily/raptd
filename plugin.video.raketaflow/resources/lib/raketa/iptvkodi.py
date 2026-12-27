@@ -299,6 +299,7 @@ class ScanScreen(object):
 
 
 SCAN_BEAT = 'raketa.tvscan.beat'      # signe de vie de l'analyse en cours (une seule à la fois)
+SCAN_ERRORS = 'raketa.tvscan.errors'  # listes toutes illisibles à la dernière analyse, et pourquoi
 SCAN_TEXT = 'raketa.tvscan.text'      # où en est l'analyse, montré sur la page TV encore vide
 EARLY_MIN = 150                         # premières chaînes publiées après au moins ce nombre de tests
 
@@ -330,6 +331,11 @@ def iptv_scan(background=False, interactive=False):
         if not background or interactive:
             kodi.notify(T(32457))
         return False
+    if not configured_sources():
+        # Avant le signe de vie : la liste choisie ici lance sa propre analyse, qui croyait en voir une en cours.
+        if (not background or interactive) and xbmcgui.Dialog().yesno(kodi.NAME, T(32601)):
+            iptv_pick()
+        return False
     kodi.HOME.setProperty(SCAN_BEAT, str(time.time()))
     done = threading.Event()
 
@@ -355,10 +361,8 @@ def iptv_scan(background=False, interactive=False):
 def _iptv_scan(background=False, interactive=False, screens=None):
     sources = configured_sources()
     if not sources:
-        if (not background or interactive) and xbmcgui.Dialog().yesno(
-                kodi.NAME, T(32601)):
-            iptv_pick()
         return False
+    kodi.HOME.clearProperty(SCAN_ERRORS)
     try:
         tv_gate()                     # pas de TV bloquée « starting up » pendant toute l'analyse
     except Exception as error:
@@ -437,8 +441,11 @@ def _iptv_scan(background=False, interactive=False, screens=None):
                  xbmc.LOGWARNING)
         screen.close()
         tv_gate()
+        kodi.HOME.setProperty(SCAN_ERRORS, '\n'.join(errors))      # (montré par « Voir le dernier rapport »)
         if not background:
             xbmcgui.Dialog().ok(kodi.NAME, T(32607) % '[CR]'.join(errors[:5]))
+        elif interactive:                    # « Analyse lancée en arrière-plan », puis plus rien n'était dit
+            kodi.notify('%s %s' % (T(32619), errors[0]), ms=9000)
         return False
     if failed:
         # Liste injoignable ce jour-là : ses chaînes de la dernière analyse restent (retestées),
@@ -526,7 +533,7 @@ def _iptv_scan(background=False, interactive=False, screens=None):
         if early['done'] or done_count[0] < early['at']:
             return
         early['done'] = True
-        if (_read_text(m3u_path) or '').strip() or _tv_playing():
+        if has_channels(m3u_path) or _tv_playing():
             return
         found = iptv.select([c for c in unique if 'probe' in c], min_height=min_height,
                             keep_unknown=kodi.setting_bool('iptv_keep_unknown', True),
@@ -854,7 +861,8 @@ def prepare_guide(epg, m3u_text, should_stop=None):
         stream = epgslim.open_source(epg, timeout=60)
         try:
             count, programmes = epgslim.slim(stream, ids, names, _guide_path(), days=3,
-                                             rename=epgslim.channel_map(m3u_text), should_stop=should_stop)
+                                             rename=epgslim.channel_map(m3u_text), should_stop=should_stop,
+                                             spoken=epgslim.exact_names(m3u_text))
         finally:
             stream.close()
     except InterruptedError:
@@ -914,11 +922,12 @@ def refresh_guide_if_due(max_age=20 * 3600, should_stop=None):
 
 def iptv_report():
     _, report_path = _paths()
+    unread = [line for line in kodi.HOME.getProperty(SCAN_ERRORS).split('\n') if line]
     try:
         with open(report_path, 'r', encoding='utf-8') as handle:
             report = json.load(handle)
     except (IOError, OSError, ValueError):
-        xbmcgui.Dialog().ok(kodi.NAME, T(32609))
+        xbmcgui.Dialog().ok(kodi.NAME, '[CR]'.join([T(32609)] + ([T(32619)] + unread[:4] if unread else [])))
         return
     stats = dict({'total': 0, 'working': 0, 'kept': 0, 'by_quality': {}}, **report.get('stats') or {})
     lines = [
@@ -929,6 +938,8 @@ def iptv_report():
         T(32614) % ', '.join('%s %d' % (q, n) for q, n in sorted(stats['by_quality'].items())),
         T(32615) % (report.get('epg') or T(32616)),
     ]
+    if unread:                               # analyse d'après : aucune liste lue, la TV d'avant est gardée
+        lines = [T(32619)] + ['  • %s' % e for e in unread] + [''] + lines
     if report.get('groups'):
         lines += ['', T(32617)] + ['  • %s : %d' % (g, n) for g, n in report['groups']]
     lines += ['', T(32618)] + ['  • %s' % s['name'] for s in report.get('sources', [])]
@@ -1424,16 +1435,22 @@ def iptv_pick():
     kind = kinds[kind][0]
     if kind == 'raketa':
         return pick_raketa_list(dialog)
-    options = iptvorg.choices(kind)
+    options = iptvorg.choices(kind, tvtools._lang())
     picked = dialog.multiselect(T(32628), [label for _, label in options])
     if not picked:
         return
     free = [slot for slot in range(1, SLOTS + 1) if not kodi.setting('iptv_url%d' % slot).strip()]
-    added = []
+    added, known = [], []
     for index in picked:
         code, label = options[index]
         address = iptvorg.url(kind, code)
-        if any(kodi.setting('iptv_url%d' % s).strip() == address for s in range(1, SLOTS + 1)):
+        there = [s for s in range(1, SLOTS + 1) if kodi.setting('iptv_url%d' % s).strip() == address]
+        if there:
+            if any(kodi.setting_bool('iptv_on%d' % s, True) for s in there):
+                known.append(label)
+            else:                            # déjà dans une case, mais éteinte : rien ne se passait
+                kodi.set_setting('iptv_on%d' % there[0], 'true')
+                added.append(label)
             continue
         if not free:
             dialog.ok(kodi.NAME, T(32629))
@@ -1443,6 +1460,8 @@ def iptv_pick():
         kodi.set_setting('iptv_url%d' % slot, address)
         kodi.set_setting('iptv_on%d' % slot, 'true')
         added.append(label)
+    if known and not added:
+        kodi.notify(T(33555).replace('%s', ', '.join(known)))
     if added and dialog.yesno(kodi.NAME, T(32630) % ', '.join(added)):
         iptv_scan(background=True, interactive=True)     # la sélection faite, tout se fait en arrière-plan
 
