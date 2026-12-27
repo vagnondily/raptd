@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import test_nextprep as prep  # noqa: E402
 import test_stall as cuts  # noqa: E402
 
-from raketa import downloads, episodes, lists, player, recommend, service, store  # noqa: E402
+from raketa import downloads, episodes, lists, perf, player, recommend, service, store  # noqa: E402
 
 PLAY = 'plugin://plugin.video.raketaflow/?a=play&k=movie&id=%d&t=%s&y=2026'
 
@@ -85,6 +85,25 @@ def _finish(monkeypatch, tmp_path, session, shown='u'):
     monkeypatch.setattr(service.player, 'clear_next', lambda: cleared.append(1))
     svc.ended(True)
     return svc, resume.get('k'), cleared
+
+
+@pytest.mark.parametrize('address, awake', [('http://127.0.0.1:65220/files/a.mkv', True), ('http://h.example/a.mkv', False)])
+def test_elementum_stays_awake_twenty_minutes_after_the_end(monkeypatch, tmp_path, address, awake):
+    """Compté depuis le début du torrent, il était endormi dès la fin de chaque épisode long."""
+    session = _playing(3300, 1200)
+    svc = _tracker(monkeypatch, session)
+    svc.playing_file = address
+    asked = []
+    monkeypatch.setattr(perf.kodi, 'HOME', service.kodi.HOME)
+    service.kodi.HOME.setProperty('raketa.elementum.used', str(int(time.time()) - 3300))
+    for name, value in (('has_addon', True), ('addon_enabled', True), ('playing', False)):
+        monkeypatch.setattr(perf.kodi, name, lambda *a, value=value: value)
+    monkeypatch.setattr(perf, 'elementum_on_demand', lambda: True)
+    monkeypatch.setattr(perf.kodi, 'jsonrpc', lambda method, params=None: asked.append(method))
+    monkeypatch.setattr(service, '_publish_rows', lambda: None)
+    monkeypatch.setattr(service.Service, '_run_job', lambda self, do, info, position=0, launch=None: None)
+    svc.ended(False)
+    assert perf.elementum_sleep_if_idle() is not awake and bool(asked) is not awake
 
 
 @pytest.mark.parametrize('kind', ['episode', 'movie'])

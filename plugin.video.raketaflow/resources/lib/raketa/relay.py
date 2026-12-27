@@ -556,13 +556,16 @@ class Source(object):
     def _keep(self, block, offset, data):
         """Range ces octets dans la réserve. Faux : plus de place (elle s'arrête à ce qu'elle a déjà), ou
         fichier perdu (elle continue en mémoire)."""
+        turn = self.blocks.turn
         try:
             self.blocks.write(block, offset, data)
             return True
         except (OSError, KeyError, ValueError) as error:
             with self.cond:
                 kept = len(self.blocks.where) - 1
-                if getattr(error, 'errno', None) in FULL and kept >= 12:
+                if self.blocks.turn != turn:
+                    pass                         # Kodi, en lisant, l'a vu en premier : déjà repartie de zéro
+                elif getattr(error, 'errno', None) in FULL and kept >= 12:
                     self.blocks.where.pop(block, None)
                     self.blocks.valid.pop(block, None)
                     self.blocks.slots = self.blocks.used = kept

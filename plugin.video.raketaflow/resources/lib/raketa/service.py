@@ -436,6 +436,11 @@ class Service(object):
             return
         past_end, self.past_end = self.past_end, False
         finished = finished or past_end
+        if player.elementum_file(self.playing_file):
+            # Compté depuis la fin de la vidéo : après un torrent de plus de 20 min, Elementum était endormi dans
+            # les secondes suivantes (épisode d'après retardé par son réveil, lecture pas encore notée sur Trakt).
+            from . import perf
+            perf.elementum_used()
         # Dit tout de suite à la préparation de la suite (player._Current) : Retour, ou la vraie fin ?
         kodi.HOME.setProperty(player.OVER, '%s@%.6f' % ('ended' if finished or error else 'stopped', time.time()))
         failed_channel, self.opening_channel = self.opening_channel, None

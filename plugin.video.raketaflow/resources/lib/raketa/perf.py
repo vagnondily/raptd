@@ -202,11 +202,16 @@ def _lg_torrents_ok():
     return lgtorrent.torrents_ok()
 
 
+def elementum_used():
+    """Elementum vient de servir : il reste éveillé 20 min de plus."""
+    kodi.HOME.setProperty('raketa.elementum.used', str(int(time.time())))
+
+
 def elementum_wake(wait=45, should_stop=lambda: False):
     """Réveille Elementum s'il dort et attend qu'il réponde. True s'il est prêt."""
     if not kodi.has_addon(ELEMENTUM) or not _lg_torrents_ok():
         return False
-    kodi.HOME.setProperty('raketa.elementum.used', str(int(time.time())))
+    elementum_used()
     if kodi.addon_enabled(ELEMENTUM) and _daemon_answers(1):
         return True
     kodi.set_activity(T(32940))

@@ -649,6 +649,26 @@ def test_a_lost_reserve_goes_on_in_memory(world, monkeypatch):
     assert source.blocks.file is None and source.blocks.turn == 1 and source.blocks.slots <= relay.IN_MEMORY
 
 
+def test_a_lost_reserve_is_dropped_only_once(world, monkeypatch):
+    """La lecture et le téléchargement voient la panne en même temps : une seule remise à zéro."""
+    gate, host = world()
+    conn, got = ask(gate, 0)
+    got.read(1 * MB)
+    source = gate.current[1]
+    source.stop()
+    blocks = source.blocks
+    blocks.where, blocks.valid, blocks.used = {b: b for b in range(20)}, {b: 10 for b in range(20)}, 20
+
+    def lost(block, offset, data):
+        blocks.forget()                          # (la lecture passe juste avant)
+        blocks.where[90], blocks.valid[90] = 0, 5
+        raise OSError(number, 'panne')
+    monkeypatch.setattr(blocks, 'write', lost)
+    for turn, number in enumerate((5, 28), 1):
+        assert source._keep(3, 0, b'x') is False
+        assert blocks.turn == turn and blocks.where == {90: 0}
+
+
 def test_a_disk_full_from_the_start_goes_on_in_memory(world, monkeypatch):
     gate, host = world()
     write = relay.Blocks.write
