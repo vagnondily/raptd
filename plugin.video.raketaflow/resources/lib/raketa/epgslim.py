@@ -107,7 +107,7 @@ class Mended(object):
         name = found.group(1).decode('ascii') if found else 'utf-8'
         if self.first[:2] in (b'\xff\xfe', b'\xfe\xff'):
             name = 'utf-16'
-        elif name.lower().startswith('utf-16'):
+        elif name.lower().replace('_', '-').startswith('utf-16'):
             name = 'utf-8'                       # (annoncé, mais « <?xml » se lit lettre à lettre)
         try:
             decoder = codecs.getincrementaldecoder(name)

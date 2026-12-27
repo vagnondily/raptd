@@ -354,6 +354,20 @@ def lang(string_id):
     return ADDON.getLocalizedString(string_id)
 
 
+def text_in(language):
+    """Comme T, mais dans cette langue ('fr'), quand Kodi est reparti en anglais."""
+    import re
+    path = os.path.join(ADDON.getAddonInfo('path'), 'resources', 'language', 'resource.language.%s_%s' % (language, language),
+                        'strings.po')
+    found = {}
+    try:
+        with open(path, encoding='utf-8') as handle:
+            found = dict(re.findall(r'msgctxt "#(\d+)"\nmsgid ".*"\nmsgstr "(.*)"', handle.read()))
+    except OSError:
+        pass
+    return lambda number: found.get(str(number), '').replace('\\"', '"') or lang(number)
+
+
 T = lang          # T(32300) : texte traduit dans la langue de Kodi
 
 

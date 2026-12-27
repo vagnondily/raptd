@@ -209,6 +209,7 @@ _ADDED = frozenset((
 _ARTICLES = frozenset('le la les l un une the a an'.split())
 _PARTS = frozenset('livre partie part volume vol chapitre chapter book arc cour mini us uk'.split())
 _BRACKETS = re.compile(r'\[[^\]]*\]|\([^)]*\)')
+_FRAMED = re.compile(r'\[[^\]]*\]')
 # Saison, langue ou qualité : ce qui suit n'est plus le titre (« Dark.S01E05.FRENCH.720p.HDTV.x264-ÉQUIPE »).
 _AFTER = re.compile(
     r"(?<![^\W_])(?:s\d{1,2}(?:[ ._-]?x?ep?\d{1,4}(?:[ ._-]?e\d{1,4})*(?:v\d)?)?|ep?\d{1,4}|\d{1,2}x\d{2,3}|"
@@ -332,9 +333,9 @@ def _which_run(work, season, episode=None):
 def _closer(work, found, season, episode=None):
     """Ce que montre le site doit aussi être plus proche de la série désignée que de l'autre : ces nombres changent
     (une série en cours a des épisodes que TMDB ne comptait pas encore), et chaque site numérote à sa façon."""
-    if not found:
-        return ''
-    sizes = work.facts()['sizes']
+    sizes = (work.facts() or {}).get('sizes')
+    if not found or found == 'other' and episode is not None and sizes[0].get(str(season), 0) < 2:
+        return ''                 # (saison absente ou à peine annoncée quand TMDB a répondu : sortie depuis)
 
     def gap(shown):
         return abs(max(map(int, shown)) - season if episode is None else shown.get(str(season), 0) - episode)
@@ -503,9 +504,16 @@ def tmdb_facts(work, conf):
         return None
     name = 'facts4:%s:%s' % (work.kind, work.tmdb)
     kept = conf.cache.get(name, FACTS_AGE) if conf.cache else None
-    if kept and not 0 < kept.get('again', 0) < time.time():
+    if kept:
+        # (TMDB lent ou en panne : attendre sa nouvelle réponse perdait celle qu'on avait. Refaite à côté, pour la suite.)
+        if 0 < kept.get('again', 0) < time.time():
+            _start(lambda: _ask_facts(work, conf, name))
         return kept
+    return _ask_facts(work, conf, name)
 
+
+def _ask_facts(work, conf, name):
+    """Demande à TMDB ce que rend tmdb_facts, et le garde sous ce nom si la réponse est entière."""
     def ask(path, more=''):
         answer = conf.get('%s%s?language=%s&api_key=%s%s' % (direct.TMDB_API, path, conf.lang, conf.api_key, more))
         return answer[0] if answer and isinstance(answer[0], dict) else None
@@ -531,7 +539,7 @@ def tmdb_facts(work, conf):
     begin = time.time()
     data = ask('%s/%s' % ('tv' if work.is_episode else 'movie', work.tmdb), '&append_to_response=alternative_titles')
     if not data:
-        return kept
+        return None
     more = data.get('alternative_titles') or {}
     more = more.get('titles') or more.get('results') or []
     facts = {'titles': names(data) + [title for item in more for title in names(item)],
@@ -624,9 +632,11 @@ def pick_results(work, items, prefs=None, near=None, aside=None):
         params = item.get('params') or {}
         theirs = str(params.get('sTmdbId') or '')
         same = theirs.isdigit() and int(theirs) and theirs == str(work.tmdb or '')
-        # (« Dune [WEBRIP MD] (TrueFrench) » : une qualité entre crochets n'est pas un mot du titre)
-        sim = max(textmatch.title_similarity(work.title, one, numbers=not work.is_episode) for one in {
-            label, _BRACKETS.sub(lambda found: ' ' if _AFTER.search(found.group()) else found.group(), label)})
+        sim = textmatch.title_similarity(work.title, label, numbers=not work.is_episode)
+        if sim < 1 and '[' in label and not work.is_episode:
+            # (« Dune [WEBRIP MD] (TrueFrench) » : une qualité entre crochets n'est pas un mot du titre)
+            bare = _FRAMED.sub(lambda found: ' ' if _AFTER.search(found.group()) else found.group(), label)
+            sim = max(sim, textmatch.title_similarity(work.title, bare, numbers=True)) if bare != label else sim
         if sim < MIN_SIMILARITY:
             continue
         if sim < 0.9 and vstream.is_navigation(label):

@@ -3,6 +3,7 @@
 import gzip
 import hashlib
 import io
+import random
 import re
 import threading
 import time
@@ -775,7 +776,8 @@ ALONE_PAUSE = 3                # s : le serveur compte encore la connexion d'ava
 SURE_REFUSALS = 3              # chaînes refusées même seules : ce serveur refuse pour une autre raison
 OFTEN = 0.2                    # part des tests à plusieurs refusés : le serveur compte vraiment ses connexions
 APART, JUST_AFTER, CROWD = 0, 1, 2     # chaîne testée seule, juste après une autre du même serveur, ou avec
-LATER = 2                              # à refaire seule, tout à la fin (voir OneAtATime.again)
+PATIENCE = 6                           # longues attentes pour rien avant de n'attendre que 6 s
+LATER = 2                              # à refaire seule, à la fin (voir OneAtATime.again)
 FOR_NOTHING = 20                       # chaînes ainsi refaites sans qu'une seule réponde : plus la peine d'attendre
 
 
@@ -795,6 +797,8 @@ class OneAtATime(object):
         self.sure = {}                 # serveur -> refus confirmés seuls
         self.cleared = set()           # serveurs qui refusent pour une autre raison (pays, abonnement fini…)
         self.answered = set()          # serveurs qui ont donné au moins une chaîne
+        self.keeps = set()             # serveurs qui gardent vraiment la place plus de 6 s
+        self.waits = {}                # serveur -> longues attentes pour rien
         self.vain = {}                 # serveur -> chaînes refaites tout à la fin, et encore refusées
         self.after = {}                # serveur -> pas de test avant
         self.last = {}                 # serveur -> fin du dernier test
@@ -846,8 +850,12 @@ class OneAtATime(object):
                 self.answered.add(host)
                 if channel.get('_last'):
                     self.vain[host] = 0
+            elif channel.get('_last'):                     # (serveur devenu muet : 45 minutes d'attente, une par une)
+                self.vain[host] = self.vain.get(host, 0) + 1
             if tries is not None and result.get('ok'):
                 self.rescued[host] = self.rescued.get(host, 0) + 1
+                if tries >= 2:
+                    self.keeps.add(host)
                 if self.rescued[host] < 2 or crowd[1] < crowd[0] * OFTEN:
                     self.alone.discard(host)
             return False
@@ -867,11 +875,13 @@ class OneAtATime(object):
             tries = 0
         # (abonnement à une connexion, qui la garde plus de 3 s : un seul essai de plus ne suffisait pas)
         limited = self.rescued.get(host, 0) >= 2
-        if tries < (5 if limited else 2 if self.sure.get(host, 0) < SURE_REFUSALS else 1):
+        patient = limited and (host in self.keeps or self.waits.get(host, 0) < PATIENCE)
+        if tries < (5 if patient else 2 if limited or self.sure.get(host, 0) < SURE_REFUSALS else 1):
             channel['_alone'] = tries + 1
             self.alone.add(host)
             self.after[host] = now + ALONE_PAUSE
             return True
+        self.waits[host] = self.waits.get(host, 0) + patient
         self.sure[host] = self.sure.get(host, 0) + 1
         if not limited or crowd[1] < crowd[0] * OFTEN:     # (sinon une vraie interdiction le laissait seul pour de bon)
             self.alone.discard(host)
@@ -972,7 +982,15 @@ def probe_all(channels, timeout=8, workers=6, progress=lambda done, total: None,
                     continue
                 again = turns.again(channel, result, together, end)
                 if again:
-                    queue.insert(len(queue) if again == LATER else 0, channel)
+                    place = 0
+                    if again == LATER:
+                        # Avec celles du même genre, au hasard : un bouquet interdit se suit dans la liste, et ses refus
+                        # d'affilée faisaient croire que le serveur ne donnerait plus rien.
+                        place = len(queue)
+                        while place and queue[place - 1].get('_last'):
+                            place -= 1
+                        place = random.randint(place, len(queue))
+                    queue.insert(place, channel)
                     continue
                 channel.pop('_retried', None)
                 channel.pop('_last', None)

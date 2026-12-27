@@ -138,6 +138,7 @@ class Service(object):
     past_end = False            # avance au-delà de la fin : arrêtée par Raketa Flow, c'est la vraie fin
     net_check = {'at': 0.0, 'online': False, 'busy': False}      # dernière réponse à « internet marche ? »
     playing_file = ''
+    kodi_lost = False           # Kodi est reparti de zéro : fermeture à proposer dès que l'écran est libre
     relay = None                # relais vidéo (relay.py)
     relayed = False             # la vidéo qui joue passe par lui
     cuts = stall.Cuts()         # coupures du titre en cours (relances comptées d'une lecture à l'autre)
@@ -1911,6 +1912,9 @@ class Service(object):
             if waited >= next_keep:
                 next_keep = waited + 10
                 self._guarded(_keep_settings)
+            if self.kodi_lost and xbmc.getCondVisibility(HOME_FREE):
+                self.kodi_lost = False
+                self._guarded(_offer_to_close)
             if waited >= next_pvr:
                 next_pvr = waited + 300
                 self._guarded(lambda: _spawn(_check_foreign_pvr))
@@ -2463,37 +2467,54 @@ def _kodi_was_reset():
     sans l'apparence Raketa Flow. Tout est gardé, mais il ne relit ses réglages qu'au démarrage. True : il se ferme."""
     from . import keepset, problems
     skin, head = xbmc.getSkinDir(), ''
-    if skin != 'skin.raketaflow':
-        with open(problems.kodi_log_path(), encoding='utf-8', errors='replace') as handle:
-            head = handle.read(200000)
+    # (kodi.old.log : Kodi relancé une fois avant que ce service ait pu voir la perte)
+    for old in (False, True) if skin != 'skin.raketaflow' else ():
+        try:
+            with open(problems.kodi_log_path(old), encoding='utf-8', errors='replace') as handle:
+                head += handle.read(200000) + '\n'
+        except OSError:
+            pass
     if not keepset.kodi_reset(kodi.PROFILE, _profile_folder(), head, skin):
         return False
-    import xbmcgui
     kodi.log('Réglages de Kodi perdus (coupés en pleine écriture) : copie gardée, fermeture proposée', xbmc.LOGWARNING)
     problems.note_fix(T(33569))
-    monitor = kodi.monitor()
-    for _ in range(40):                              # (Kodi ouvre son accueil : sans lui, la question serait perdue)
-        if xbmc.getCondVisibility('Window.IsVisible(home) + !System.HasActiveModalDialog'):
-            break
-        if monitor.waitForAbort(0.5):
-            break
-    if monitor.abortRequested() or not xbmcgui.Dialog().yesno(
-            kodi.NAME, T(33570), nolabel=T(32985), yeslabel=T(33571),
-            defaultbutton=getattr(xbmcgui, 'DLG_YESNO_YES_BTN', 11)):
-        return monitor.abortRequested()
+    return True
+
+
+HOME_FREE = 'Window.IsVisible(home) + !System.HasActiveModalDialog + !Player.HasMedia'
+
+
+def _offer_to_close():
+    """(Kodi est reparti en anglais : la question se lit dans la langue qu'il avait.) True : Kodi se ferme."""
+    import xbmcgui
+    from . import keepset
+    text = kodi.text_in('fr') if keepset.was_french(kodi.PROFILE) else T
+    if not xbmcgui.Dialog().yesno(kodi.NAME, text(33570), nolabel=text(32985), yeslabel=text(33571),
+                                  defaultbutton=getattr(xbmcgui, 'DLG_YESNO_YES_BTN', 11)):
+        return False
     xbmc.executebuiltin('Quit')
-    return monitor.waitForAbort(30)
+    return True
 
 
 def run():
     _repair_settings()
+    closing = lost = False
     try:
-        closing = _kodi_was_reset()
+        lost = _kodi_was_reset()
+        monitor = kodi.monitor()
+        for _ in range(40 if lost else 0):           # (Kodi ouvre son accueil : sans lui, la question serait perdue)
+            if xbmc.getCondVisibility(HOME_FREE):
+                lost, closing = False, _offer_to_close() and monitor.waitForAbort(30)
+                break
+            if monitor.waitForAbort(0.5):
+                closing = True
+                break
     except Exception as error:
         kodi.log('Réglages de Kodi : %s' % error, xbmc.LOGWARNING)
-        closing = False
     if not closing:
-        Service().run()
+        service = Service()
+        service.kodi_lost = lost                     # (une vidéo joue déjà : demandé après)
+        service.run()
     try:
         _give_kodi_back()
     except Exception as error:

@@ -1454,6 +1454,8 @@ def _run(argv, handle, params):
     elif action == 'estuary':
         # (Kodi recharge l'apparence : ce qui vient d'être changé dans les réglages est enregistré avant)
         if xbmcgui.Dialog().yesno(kodi.NAME, T(32368)) and close_settings():
+            from . import keepset
+            keepset.forget_kodi(kodi.PROFILE)
             kodi.jsonrpc('Settings.SetSettingValue', {'setting': 'lookandfeel.skin', 'value': 'skin.estuary'})
     elif action == 'cache_apply':
         from . import setup

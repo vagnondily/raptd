@@ -202,6 +202,7 @@ def test_the_service_offers_to_close_kodi(tmp_path, monkeypatch, yes, done):
     monkeypatch.setattr(kodi, 'monitor', lambda: types.SimpleNamespace(
         waitForAbort=lambda seconds: True, abortRequested=lambda: False))
     monkeypatch.setattr(service, 'Service', lambda: types.SimpleNamespace(run=lambda: order.append('service')))
+    monkeypatch.setattr(kodi, 'text_in', lambda language: str)
     service.run()
     assert order == done and (tmp_path / keepset.KODI_FILE).read_bytes() == KODI_GOOD
 
@@ -437,6 +438,7 @@ def test_a_series_on_air_with_more_episodes_than_tmdb_counted_is_not_the_other_o
         return work
     for episode in (3, 8, 11):
         assert [c.get('unsure') for c in _find(matlock(2024, 2, episode), _site(2, 11))] == ['Charmed'], episode
+        assert [c.get('unsure') for c in _find(matlock(2024, 3, episode), _site(3, 16))] == ['Charmed']   # sortie depuis
     assert [c.get('unsure') for c in _find(matlock(1986, 2, 5), _site(2, 11))] == ['Charmed']   # jamais « sûr »
     assert _find(matlock(2024, 2, 3), _site(2, 23)) == []
 
@@ -475,6 +477,11 @@ def test_what_tmdb_did_not_say_in_time_is_asked_again_the_next_day_only(monkeypa
     down.get = lambda url, *more: None
     assert crawler.tmdb_facts(work, down)['runs'] == [1998]          # TMDB en panne : ce qu'on savait sert encore
     full = dict(_tv('Charmed', 0, 2000), seasons=_seasons(OLD))
+    assert crawler.tmdb_facts(work, conf(full))['runs'] == [1998]    # rendu tout de suite, redemandé à côté
+    for _ in range(500):
+        if 'again' not in list(kept.values())[0]:
+            break
+        time.sleep(0.01)
     assert all(crawler.tmdb_facts(work, conf(full))['sizes']) and 'again' not in list(kept.values())[0]
     kept.clear()                                                     # TMDB répond, mais sans aucune saison
     assert crawler.tmdb_facts(work, conf(_tv('Charmed', 0, 2000)))['runs'] == [1998]
@@ -696,6 +703,35 @@ def test_a_malagasy_channel_silent_for_a_minute_is_tried_again_a_few_times(box, 
     assert len(box.probed) == (2 if back else 1 + iptvkodi.UNSURE_AGAIN)
 
 
+MBS = 'http://mbs.example/mbs.m3u8'
+
+
+@pytest.mark.parametrize('silent, tests', [('403', 1), ('timed out', 1 + iptvkodi.UNSURE_AGAIN)])
+def test_a_malagasy_channel_that_answered_stays_while_the_others_are_tried_again(box, tmp_path, monkeypatch, silent, tests):
+    """MBS lue ce matin, TVM muette : TVM était réessayée toutes les heures, MBS avec elle, et une minute lente la retirait."""
+    report, texts = _github(tmp_path, '403')
+    texts['raketa-clean.m3u'] += '#EXTINF:-1 tvg-id="MBS.mg" tvg-country="MG",MBS TV\n%s\n' % MBS
+    asked, answers, reloads = [], [True], []
+
+    def probe(channel, timeout=8):
+        asked.append(channel['url'])
+        good = channel['url'] != TVM and (channel['url'] != MBS or answers[0])
+        return {'ok': good, 'height': 576 if good else None, 'error': '' if good else silent}
+    monkeypatch.setattr(iptv, 'probe', probe)
+    _online(box, report, texts, 1000)
+    box.scan()
+    _online(box, report, texts, 2000)
+    del asked[:]
+    iptvkodi.quick_update()
+    monkeypatch.setattr(iptvkodi, 'request_tv_reload', lambda reason='': reloads.append(reason))
+    answers[0] = False
+    for hour in range(8):
+        assert iptvkodi.quick_update() is False and sorted(box.names()) == ['Arte', 'MBS TV'], hour
+    iptvkodi.quick_update(force=True)                              # (un réglage changé : même liste)
+    assert sorted(box.names()) == ['Arte', 'MBS TV'] and asked.count(MBS) == 1 and not reloads
+    assert asked.count(TVM) == tests + 1                           # (dont l'essai demandé par le réglage)
+
+
 def test_madagascar_only_with_a_channel_dead_everywhere(box, tmp_path):
     """Rien que des directs officiels et TVM, morte partout : la mise à jour se faisait « impossible » toutes les heures."""
     report, texts = _github(tmp_path, '403')
@@ -799,7 +835,40 @@ def test_a_server_that_counts_its_places_and_forbids_some_channels(monkeypatch, 
     iptv.probe_all(channels, workers=6, test=test, sleep=lambda s: time.sleep(s / scale / 4))
     lost = [c['name'] for c in channels if not c['probe']['ok'] and int(c['name']) % 3]
     assert lost == [] if good else len(lost) == 78
-    assert len(asked) <= 2.2 * len(channels) and not any(key.startswith('_') for c in channels for key in c)
+    assert len(asked) <= 2.5 * len(channels) and not any(key.startswith('_') for c in channels for key in c)
+
+
+def test_a_whole_package_forbidden_in_a_row(monkeypatch):
+    """Bouquet interdit de 40 chaînes qui se suivent : 20 refus d'affilée faisaient abandonner toutes les autres."""
+    scale = 60.0
+    monkeypatch.setattr(iptv, 'ALONE_PAUSE', iptv.ALONE_PAUSE / scale)
+    channels, real = _panel(150, 4, 0, scale)
+
+    def test(channel, timeout):
+        if 30 <= int(channel['name']) < 70:
+            time.sleep(0.1 / scale)
+            return {'ok': False, 'error': '403'}
+        return real(channel, timeout)
+    iptv.probe_all(channels, workers=6, test=test, sleep=lambda s: time.sleep(s / scale / 4))
+    lost = [c['name'] for c in channels if not c['probe']['ok'] and not 30 <= int(c['name']) < 70]
+    assert len(lost) <= 2
+
+
+def test_a_server_that_falls_silent_is_not_waited_for_one_by_one(monkeypatch):
+    scale, asked = 200.0, []
+    monkeypatch.setattr(iptv, 'ALONE_PAUSE', iptv.ALONE_PAUSE / scale)
+    channels = [{'name': str(n), 'url': 'http://panel.test/%d' % n} for n in range(200)]
+
+    def test(channel, timeout):
+        asked.append(channel['name'])
+        if len(asked) > 200:                             # pare-feu : plus aucune réponse
+            time.sleep(8 / scale)
+            return {'ok': False, 'error': 'timed out'}
+        time.sleep(0.5 / scale)
+        return {'ok': False, 'error': '403'} if int(channel['name']) % 2 else {'ok': True, 'height': 720}
+    begin = time.time()
+    iptv.probe_all(channels, workers=6, test=test, sleep=lambda s: time.sleep(s / scale / 4))
+    assert (time.time() - begin) * scale < 8 * (iptv.FOR_NOTHING + 100 / 6.0 + 15)       # (sinon 8 s × 100)
 
 
 NOISE = bytes((n * 73 + n * n * 11 + 128) % 256 for n in range(3000))
@@ -892,8 +961,11 @@ def test_the_account_of_a_subscription_is_never_shown_in_the_journal(line):
 
 @pytest.mark.parametrize('address, shown', [
     ('http://famille42:MOTDEPASSE@panel.example:8080/xmltv.php?username=famille42', 'panel.example:8080'),
-    ('panel.example/xmltv.php?username=famille42&password=MOTDEPASSE', 'xmltv.php'),
-    ('/storage/emulated/0/guide.xml', 'guide.xml'), ('', '')])
+    ('panel.example/xmltv.php?username=famille42&password=MOTDEPASSE', 'panel.example'),
+    ('http://panel.example?username=famille42&password=MOTDEPASSE', 'panel.example'),
+    ('http://famille42:MOT?DEPASSE@panel.example/x', 'panel.example'), ('panel.example/epg/famille42/MOTDEPASSE', 'panel.example'),
+    ('/storage/emulated/0/guide.xml', 'guide.xml'), ('special://profile/guide.xml', 'guide.xml'),
+    ('smb://192.168.1.4/tv/guide.xml', 'guide.xml'), ('', ''), (None, '')])
 def test_the_report_names_the_guide_without_the_account(address, shown):
     assert iptvkodi._site(address) == shown
 

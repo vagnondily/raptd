@@ -848,9 +848,12 @@ class GuideFailed(Exception):
 
 def _site(address):
     """« Guide de tel site » : jamais l'adresse entière, elle porte souvent le compte de l'abonnement."""
-    address = (address or '').partition('|')[0].partition('?')[0]
-    server = address.partition('://')[2].partition('/')[0].rpartition('@')[2]
-    return server if address.lower().startswith('http') else os.path.basename(address)
+    address = (address or '').strip().partition('|')[0]
+    scheme, web, rest = address.partition('://')
+    if address.startswith('/') or web and not scheme.lower().startswith('http'):
+        return os.path.basename(address.partition('?')[0])            # fichier de la box ou du réseau
+    # (tapée sans « http:// » : le nom du compte s'affichait)
+    return (rest if web else address).partition('/')[0].rpartition('@')[2].partition('?')[0]
 
 
 def _guide_or(epg):
@@ -1313,13 +1316,18 @@ def quick_update(force=False, interactive=False, should_stop=lambda: False):
     local = local_filter(favourites, starred)
     unsure = [c for c in found if not (c.get('attrs') or {}).get('raketa-checked') and not iptv.official(c)
               and local(c)][:UNSURE_MAX]
+    # (Déjà lues avec cette même liste : pas réessayées avec celles qui se taisent. Une minute lente les retirait.)
+    known = (report.get('unsure_ok') if version == report.get('raketa_version') else None) or {}
+    for channel in unsure:
+        if iptv.url_key(channel['url']) in known and iptv.url_key(channel['url']) not in dead:
+            channel['probe'] = known[iptv.url_key(channel['url'])]
     if unsure:
         iptv.probe_all(unsure, timeout=UNSURE_WAIT, workers=4, should_stop=should_stop)
         if should_stop():
             return None               # une vidéo démarre : reprise plus tard, en entier
         ready += [c for c in unsure if (c.get('probe') or {}).get('ok')]
-    if all((c.get('probe') or {}).get('ok') or sure_dead(c.get('probe')) for c in unsure):
-        left = 0                      # (toutes lues, ou vraiment mortes : plus rien à réessayer aujourd'hui)
+    if not any(iptv.network_failure(c.get('probe') or {}) for c in unsure):
+        left = 0                      # (toutes lues, ou refusées pour de bon : plus rien à réessayer aujourd'hui)
     ready, _ = iptvorg.test_order(ready, favourites, lang, ready_cap(), favourite_names=starred)
     seen, combined = set(), []
     for channel in ready + own:
@@ -1338,6 +1346,8 @@ def quick_update(force=False, interactive=False, should_stop=lambda: False):
     tvtools.publish()
     changed = _read_text(m3u_path) != before
     report.update({'raketa_version': version, 'raketa_date': github.get('date', ''), 'unsure_left': max(0, left - 1),
+                   'unsure_ok': dict((iptv.url_key(c['url']), c['probe']) for c in unsure
+                                     if (c.get('probe') or {}).get('ok')),
                    'quick_time': int(time.time()), 'github_checked': int(time.time()),
                    'groups': _group_counts(kept), 'settings': used})
     report.setdefault('stats', {})['kept'] = len(kept)
