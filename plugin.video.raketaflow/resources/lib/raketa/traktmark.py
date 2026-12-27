@@ -69,9 +69,11 @@ def _official(info):
         return False
 
 
-def _wanted(addon, info):
-    """Compte relié dans vStream, et envoi permis par ses réglages pour ce genre de titre."""
-    if not addon.getSetting('bstoken') or addon.getSetting('use_trakt_addon') == 'true' or _official(info):
+def _wanted(addon, info, replaced=False):
+    """Compte relié dans vStream, et envoi permis par ses réglages pour ce genre de titre. replaced : une chaîne s'est
+    ouverte par-dessus, l'extension officielle ne saura jamais que ce titre est arrêté."""
+    if not addon.getSetting('bstoken') or addon.getSetting('use_trakt_addon') == 'true' \
+            or not replaced and _official(info):
         return False                      # (« true » : l'extension Trakt officielle s'en charge)
     name = 'trakt_tvshows_activate_scrobbling' if info.get('kind') == 'episode' \
         else 'trakt_movies_activate_scrobbling'
@@ -132,11 +134,16 @@ def announce(info):
         kodi.HOME.clearProperty(IDS)      # (celui du titre d'avant marquerait celui-ci)
 
 
-def send(info, position, total, finished=False):
+def forget():
+    """Une chaîne s'ouvre : l'extension officielle prendrait son programme pour le film d'avant, et le noterait vu."""
+    kodi.HOME.clearProperty(IDS)
+
+
+def send(info, position, total, finished=False, replaced=False):
     """Fin d'une vidéo. Bloquant (réseau) : dans un fil du service."""
     asked = request_for(info, position, total, finished)
     addon = asked and _vstream()
-    if not addon or not _wanted(addon, info):
+    if not addon or not _wanted(addon, info, replaced):
         return False
     from .providers import _vstream_trakt_key
     key = _vstream_trakt_key()

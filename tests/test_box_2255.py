@@ -16,7 +16,7 @@ from test_french_and_rows_222 import home, settings  # noqa: E402,F401
 import test_lists_downloads_224 as base  # noqa: E402
 from test_lists_downloads_224 import box  # noqa: E402,F401
 from raketa import (audiosync, direct, downloads, episodes, iptv, iptvkodi, kodi, network, newepisodes, partners,  # noqa: E402
-                    perf, player, recover, setup, stall, store, sync, torrents, traktmark)
+                    perf, player, recover, service, setup, stall, store, sync, torrents, traktmark)
 
 FIXTURES = (home, settings, box)
 DAY = datetime.date
@@ -299,7 +299,26 @@ def test_a_film_is_marked_once_on_trakt(monkeypatch, account, scrobble, http, se
     monkeypatch.setitem(sys.modules, 'xbmcaddon', types.SimpleNamespace(
         Addon=lambda name: types.SimpleNamespace(getSetting=lambda key: values.get(key, ''))))
     vstream = types.SimpleNamespace(getSetting=lambda key: {'bstoken': 'B'}.get(key, ''))
-    assert traktmark._wanted(vstream, {'kind': 'movie', 'tmdb': 603}) is sent
+    film = {'kind': 'movie', 'tmdb': 603}
+    assert traktmark._wanted(vstream, film) is sent
+    assert traktmark._wanted(vstream, film, replaced=True)      # chaîne ouverte par-dessus : elle n'en saura rien
+
+
+def test_a_channel_opened_over_a_film_is_not_that_film_on_trakt(monkeypatch, home):
+    """L'extension officielle notait le film « vu » avec l'avancement du programme de la chaîne."""
+    svc = service.Service.__new__(service.Service)
+    svc.guard, svc.dropped, seen = types.SimpleNamespace(), [], []
+    svc._drop_replaced = lambda: seen.append(home.get(traktmark.IDS))
+    svc._watch_channel_open = lambda *a: None
+    monkeypatch.setattr(service.trailer, 'playing', lambda: False)
+    channel = [None]
+    monkeypatch.setattr(service, '_current_channel', lambda: channel[0])
+    traktmark.announce({'kind': 'movie', 'tmdb': 603})
+    svc.opening()                                               # le film lui-même s'ouvre : son identifiant reste
+    assert json.loads(home[traktmark.IDS]) == {'tmdb': 603} and not seen
+    channel[0] = ('1', 'TF1')
+    svc.opening()
+    assert not home.get(traktmark.IDS) and len(seen) == 1
 
 
 def test_without_the_official_addon_raketa_marks(monkeypatch):

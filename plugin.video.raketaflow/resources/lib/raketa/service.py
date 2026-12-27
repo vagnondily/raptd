@@ -204,6 +204,8 @@ class Service(object):
         self.open_token += 1
         self.guard.opened, self.guard.playing, self.guard.stoppable = self.open_token, True, True
         if self.opening_channel:
+            from . import traktmark
+            traktmark.forget()
             self._drop_replaced()
             watcher = threading.Thread(target=self._watch_channel_open,
                                        args=(self.opening_channel, self.open_token))
@@ -220,7 +222,7 @@ class Service(object):
         old.over = old.over or 'stopped'
         old.stop.set()
         self._close_dialogs()
-        self._save(old, False)
+        self._save(old, False, replaced=True)
         player.clear_next()
         for name in (player.SOURCE_LABEL, player.SOURCE_CHECK):
             kodi.HOME.clearProperty(name)
@@ -942,7 +944,7 @@ class Service(object):
         except Exception as error:          # jamais gênant pour la lecture
             kodi.log('Position (en cours) : %s' % error, xbmc.LOGDEBUG)
 
-    def _save(self, session, finished):
+    def _save(self, session, finished, replaced=False):
         info = session.info
         if not info.get('key') or not session.total:
             return
@@ -964,13 +966,13 @@ class Service(object):
             return                                 # rouvert dans une autre langue : Trakt le notait vu deux fois
         if not self.monitor.abortRequested():      # (Kodi se ferme : pas de nouvelle requête)
             threading.Thread(target=_publish_rows).start()
-            threading.Thread(target=self._mark_on_trakt, args=(info, position, session.total)).start()
+            threading.Thread(target=self._mark_on_trakt, args=(info, position, session.total, replaced)).start()
 
     @staticmethod
-    def _mark_on_trakt(info, position, total):
+    def _mark_on_trakt(info, position, total, replaced=False):
         from . import traktmark
         try:
-            traktmark.send(info, position, total)
+            traktmark.send(info, position, total, replaced=replaced)
         except Exception as error:
             kodi.log('Trakt : %s' % error, xbmc.LOGWARNING)
 

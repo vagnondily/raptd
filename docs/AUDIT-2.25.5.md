@@ -24,7 +24,9 @@ Kodi bridé à la vitesse d'une Mi Box 2. Chaque défaut a été vérifié par q
 - **Internet coupé une minute : tous les téléchargements passaient en échec** et ne repartaient jamais. Ils attendent et
   reprennent tout seuls.
 - **Clé USB abîmée ou protégée** : le même film était retéléchargé sans fin, ou toute la liste tombait en échec avec un
-  message technique. C'est dit une fois, les autres titres attendent, et les liens trouvés sont gardés.
+  message technique. C'est dit une fois (et redit si tu appuies sur « Réessayer »), la raison est écrite à côté du titre, et
+  les liens trouvés sont gardés. **Clé arrachée en plein téléchargement** : le titre attend qu'on la rebranche.
+- Un titre qui n'arrive pas à se télécharger ne bloque plus ceux d'après.
 - **Film de plus de 4 Go sur une clé FAT32** : 4 Go étaient reçus pour rien, puis encore à chaque essai. C'est vu avant.
 - Film supprimé de la liste pendant que sa clé était débranchée : son fichier restait dessus pour toujours. Il est effacé
   quand la clé revient (pas si un autre fichier a pris son nom).
@@ -39,7 +41,9 @@ Kodi bridé à la vitesse d'une Mi Box 2. Chaque défaut a été vérifié par q
 - L'écran de chargement ne peut plus disparaître pendant une recherche où un site reste muet.
 - **Elementum** : ses réglages (dossier, mémoire, aucune question à l'écran) sont remis dès son réveil. Dossier effacé, protégé
   ou sur le réseau : il garde la vidéo en mémoire au lieu d'échouer.
-- **Trakt** : avec l'extension officielle Trakt allumée, chaque titre vu était noté deux fois.
+- **Trakt** : avec l'extension officielle Trakt allumée, chaque titre vu était noté deux fois ; et une chaîne ouverte
+  par-dessus un film pouvait faire noter ce film « vu ».
+- Internet revenu pendant qu'un téléchargement attendait : les rangées vides de l'accueil se relisent toujours.
 - Titre retiré de TMDB : la rangée où il se trouvait ne se mettait plus jamais à jour.
 
 ## Box installées avec une vieille version
@@ -49,7 +53,8 @@ Kodi bridé à la vitesse d'une Mi Box 2. Chaque défaut a été vérifié par q
 
 ## Textes et fenêtres
 
-- Clavier : le nom de la disposition (« French AZERTY ») était coupé et les touches de droite touchaient le bord.
+- Clavier : le nom de la disposition (« French AZERTY ») était coupé et les touches de droite touchaient le bord ;
+  le logo de l'accueil se devinait derrière les propositions.
 - Changer la langue de Kodi : les titres des rangées se remettent bien en page.
 - Dates et nombres écrits comme dans le pays choisi dans Kodi ; plus de phrases du genre « 1 titres ».
 - Une liste TV illisible dit si le serveur est lent ou si la connexion a été coupée.
@@ -60,6 +65,7 @@ Kodi bridé à la vitesse d'une Mi Box 2. Chaque défaut a été vérifié par q
 - Kodi 21 sur PC, avec des sites, des torrents et des chaînes simulés : démarrage avec une date vieille d'un an puis remise à
   l'heure, tous les écrans en anglais et en français, et plusieurs minutes de touches au hasard avec le processeur bridé
   comme sur une Mi Box 2.
+- Un vrai disque virtuel retiré en pleine écriture, à trois moments différents : le titre attend, avec un seul message.
 
 ## Ce qui n'a pas pu être essayé
 
