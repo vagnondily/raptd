@@ -1138,6 +1138,7 @@ class Service(object):
         if session.switching or not kodi.setting_bool('adaptive_quality', True):
             return
         if player.launching():
+            session.watch.caching = False        # (le temps de cette recherche ne compte pas comme une attente)
             return      # un autre titre se cherche par-dessus cette vidéo : sa recherche était perdue
         if session.info.get('torrent') or player.elementum_file(session.info.get('source')):
             return      # torrent : Elementum met en mémoire à son rythme, pas d'autre qualité à prendre

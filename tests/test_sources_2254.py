@@ -102,8 +102,44 @@ def test_a_torrent_that_just_failed_is_not_tried_again(monkeypatch):
     assert player._untried(TORRENTS) == TORRENTS[1:]
     monkeypatch.setattr(kodi, 'HOME', types.SimpleNamespace(getProperty=lambda k: '', setProperty=lambda k, v: None,
                                                             clearProperty=lambda k: None), raising=False)
-    player.new_launch()                                       # un autre lancement : tout peut être réessayé
-    assert player._untried(TORRENTS) == TORRENTS
+    player.new_launch()                           # même demande (épisode suivant, recherche finie en arrière-plan)
+    assert player._untried(TORRENTS) == TORRENTS[1:]
+
+
+@pytest.mark.parametrize('back, mine, told', [(False, True, False), (True, True, True), (False, False, True)])
+def test_only_dead_torrents_found_says_nothing_over_another_title(monkeypatch, back, mine, told):
+    monkeypatch.setattr(player, '_LAUNCH', {'id': 'x', 'held': 0.0, 'dead': set(map(player.source_id, TORRENTS))})
+    monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
+    monkeypatch.setattr(player, 'back_pressed', lambda: back)
+    monkeypatch.setattr(player, '_still_mine', lambda: mine)
+    monkeypatch.setattr(player, 'clear_loading', lambda: None)
+    monkeypatch.setattr(player.torrents, 'rank', lambda *a: (TORRENTS, 0, 0))
+    monkeypatch.setattr(player, 'torrent_entry', lambda cand, info: cand)
+    monkeypatch.setattr(player, 'prefs_from_settings', lambda *a: None)
+    monkeypatch.setattr(player, 'show_pref', lambda info: {})
+    monkeypatch.setattr(player, '_torrent_judge', lambda info: None)
+    monkeypatch.setattr(player, 'without_bad', lambda found, key: found)
+    monkeypatch.setattr(player.linkpref, 'same_kind_first', lambda found, pref, torrent: found)
+    source = open(player.__file__, encoding='utf-8').read()
+    start = source.index("    pref = show_pref(work_info)\n    ranked, rejected, fakes = torrents.rank(found")
+    body = source[start:source.index("    if work_info.get('key'):", start)]
+    state, space = {}, dict(vars(player))
+    exec('def rest(found, work_info, title, state):\n' + body, space)
+    assert space['rest'](TORRENTS, {}, 'Dune', state) is False and bool(state.get('told')) is told
+
+
+def test_a_search_does_not_count_as_waiting(monkeypatch):
+    from raketa import adaptive, service
+    svc, clock = service.Service.__new__(service.Service), [1000.0]
+    svc.freeze = types.SimpleNamespace(jumping=lambda now: None)
+    session = types.SimpleNamespace(switching=False, info={}, declined_up=False, watch=adaptive.StallWatch(0))
+    monkeypatch.setattr(service.kodi, 'setting_bool', lambda key, default=False: True)
+    monkeypatch.setattr(service.xbmc, 'getCondVisibility', lambda what: True, raising=False)
+    monkeypatch.setattr(service, 'time', types.SimpleNamespace(time=lambda: clock[0]))
+    monkeypatch.setattr(service.player, 'launching', lambda: clock[0] in (1002.0, 1030.0))
+    for clock[0] in (1001.0, 1002.0, 1030.0, 1041.0):
+        svc._adaptive(session)
+    assert len(session.watch.events) == 2 and session.switching is False
 
 
 @pytest.mark.parametrize('props, result', [
@@ -149,3 +185,13 @@ def test_a_refused_second_connection_is_recognised_with_its_html_page(status, he
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_a_search_asked_again_tries_everything(monkeypatch):
+    monkeypatch.setattr(player, '_LAUNCH', {'id': 'x', 'held': 0.0, 'dead': set(map(player.source_id, TORRENTS))})
+    monkeypatch.setattr(player, 'T', lambda n: 'T%d %%s' % n)
+    monkeypatch.setattr(player.xbmcgui, 'Dialog', lambda: types.SimpleNamespace(select=lambda *a, **k: 0), raising=False)
+    seen = []
+    monkeypatch.setattr(player, 'play_url', lambda url: seen.append((url, player._untried(TORRENTS) == TORRENTS)))
+    player.offer_manual(types.SimpleNamespace(title='Dune'), [], {'play_url': 'plugin://x/?a=play', 'title': 'Dune'})
+    assert seen == [('plugin://x/?a=play', True)]

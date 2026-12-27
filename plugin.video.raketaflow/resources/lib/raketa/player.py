@@ -332,7 +332,9 @@ def new_launch(clicked=False):
     if cancelled:
         clear_loading()                          # sans clic : ce Retour-là était pour le lancement d'avant
     _LAUNCH['id'] = '%.3f' % time.time()
-    _LAUNCH['dead'] = set()                      # torrents qui n'ont pas démarré pendant ce lancement
+    # Torrents qui n'ont pas démarré : gardés jusqu'au bout de la demande (épisode suivant, recherche finie en
+    # arrière-plan…), qui passe parfois ici deux fois. Un nouveau clic est un autre script : il repart de zéro.
+    _LAUNCH.setdefault('dead', set())
     kodi.HOME.setProperty(LOADING_LAUNCH, _LAUNCH['id'])
     return not (pending and cancelled)
 
@@ -2343,7 +2345,10 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_s
     slim = _untried(slim)
     if not slim:
         kodi.log('%s : ces torrents viennent d\'être essayés, rien d\'autre' % title)
+        moved = back_pressed() or not _still_mine()
         clear_loading()
+        if moved:
+            _told(state)                         # Retour, ou un autre titre lancé : pas de fenêtre par-dessus
         return False
     if work_info.get('key'):
         # Pour « Changer de source » pendant la lecture (et « Mauvaise source » : le suivant).
@@ -2861,6 +2866,7 @@ def offer_manual(work, ranked, work_info, resume_at=0):
     choice = xbmcgui.Dialog().select(T(32464) % work_info.get('title', work.title),
                                      [T(32465), T(32313)])
     if choice == 0 and work_info.get('play_url'):
+        _LAUNCH.pop('dead', None)                # demandé exprès : tout peut être réessayé
         play_url(work_info['play_url'])
     elif choice == 1:
         _open_vstream_search(work)
