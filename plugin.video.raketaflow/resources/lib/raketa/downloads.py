@@ -1082,11 +1082,11 @@ class Worker(object):
     def _net_gone(self, key):
         """Un essai vient de rater : si c'est la box qui n'a plus Internet (coupure de courant, box internet qui
         redémarre), le titre attend au lieu de passer en « échec », lui puis toute la file. Vrai si c'est ça."""
-        from . import kodi, player
-        if not player._offline():
+        from . import kodi, network, player
+        if not player._offline() and not network.wrong_date():
             return False
         if not self.net_lost:
-            kodi.log('Téléchargements : pas d\'Internet, ils reprendront tout seuls')
+            kodi.log('Téléchargements : pas d\'Internet (ou pas encore l\'heure), ils reprendront tout seuls')
         self.net_lost = self.net_at = time.monotonic()
         self._note(key, state=QUEUED, error='')
         return True

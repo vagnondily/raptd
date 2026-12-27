@@ -1110,6 +1110,8 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
             return None
         if found in (links.DEAD, links.SILENT):
             return missed(cand, began, found == links.SILENT) or None
+        if relay.NO_CHECK[1:] in final and relay.NO_CHECK[1:] not in path.lower():
+            path = final                       # (date de la box fausse : le relais ne vérifie pas non plus)
         # Avance rapide : la vidéo passe par le relais de la box si l'hébergeur n'accepte qu'une connexion.
         return relay.through(cand, path, mime) or final, mime
 
@@ -1322,15 +1324,21 @@ def _show_picture(patience=4):
 def _offline():
     """La box n'a plus internet : ni oubli d'un lien, ni mauvaise note d'un hébergeur."""
     from . import network
-    return not network.check()
+    return not network.check() and network.problem() != 'date'
 
 
 def _tell_offline(work_info):
+    kodi.log('%s : la box n\'a pas internet, liens gardés' % work_info.get('title', ''), xbmc.LOGWARNING)
+    kodi.notify(T(33479), ms=7000)
+
+
+def _tell_wrong_date(work_info):
+    """Rien n'a joué, et la date de la box est fausse : c'est elle qu'il faut corriger. (On cherche et on essaie
+    quand même : vStream se passe des certificats, et une date peut rester fausse des mois.)"""
     from . import network
-    late = network.problem() == 'date'
-    kodi.log('%s : la box n\'a pas %s, liens gardés' % (work_info.get('title', ''), 'l\'heure' if late else 'internet'),
-             xbmc.LOGWARNING)
-    kodi.notify(T(33556 if late else 33479), ms=7000)
+    if network.wrong_date():
+        kodi.log('%s : la date de la box est fausse' % work_info.get('title', ''), xbmc.LOGWARNING)
+        kodi.notify(T(33556), ms=7000)
 
 
 def _entry_fields(work_info):
@@ -1999,6 +2007,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
         _tell_offline(work_info)
         return
     if not candidates and not manual:
+        _tell_wrong_date(work_info)
         clear_loading()
         state = {}
         if try_elementum(handle, work_info, resume_at, state=state):
@@ -2060,6 +2069,7 @@ def _after_all_tried(work, ranked, work_info, resume_at, outcome):
         clear_loading()
         _tell_offline(work_info)
         return
+    _tell_wrong_date(work_info)
     _all_failed(work, ranked, work_info, resume_at, outcome.get('torrents'))
 
 

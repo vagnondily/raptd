@@ -308,15 +308,17 @@ def test_a_sleep_is_not_a_black_screen(monkeypatch, tmp_path):
     import test_update_crash as crash
     svc, home_, seen = crash._skin_service(monkeypatch)
     noted = []
-    monkeypatch.setattr(recover, 'note_black', lambda *a, **k: noted.append(1))
+    monkeypatch.setattr(recover, 'note_black', lambda seconds: noted.append(seconds))
     monkeypatch.setattr(recover, 'note_away', lambda *a, **k: None)
     monkeypatch.setattr(kodi, 'profile_path', lambda *p: str(tmp_path.joinpath(*p)), raising=False)
     now = 1798000000.0
-    for step in range(6):                                          # écran éteint, la box s'endort 25 s après
-        svc._watch_skin(now + step * 5)
+    for step in range(12):                                         # écran éteint, la box s'endort 30 s après
+        if step < 6:
+            home_.setProperty(recover.SKIN_BEAT, '1')
+        svc._watch_skin(now - 60 + step * 5)
     svc._watch_skin(now + 1800)                                    # réveil pour une alarme, écran toujours éteint
     svc._watch_skin(now + 1805)
-    assert not noted and not seen['builtin']
+    assert not seen['builtin'] and max(noted) < 60                 # ni accueil rechargé, ni « 30 min d'écran noir »
 
 
 # --- Clés USB : protégée, FAT32, débranchée -----------------------------------------------------------------------
@@ -435,3 +437,79 @@ def test_the_short_title_is_asked_even_when_the_sites_are_slow(monkeypatch, seco
     crawler.find_sources(work, lister, sources.Preferences() if hasattr(sources, 'Preferences') else None,
                          clock=lambda: clock[0], sleep=lambda s: None)
     assert ('Demon Slayer' in asked) is bool(found) and clock[0] <= 100
+
+
+# --- Lire quand même avec une date fausse ----------------------------------------------------------------------------
+
+def _certificate(code):
+    import ssl
+    error = ssl.SSLCertVerificationError('certificate verify failed')
+    error.verify_code = code
+    return error
+
+
+@pytest.mark.parametrize('code, options, plays', [(9, '', True), (9, '|Referer=http://a/', True), (10, '', False), (18, '', False)])
+def test_a_link_plays_although_the_box_has_an_old_date(monkeypatch, code, options, plays):
+    """9 : « pas encore valable » (la box est en retard). Périmé (10) ou inventé (18) : toujours refusé."""
+    from raketa import links, relay
+    asked = []
+
+    class Conn(object):
+        def __init__(self, *args):
+            pass
+
+        def request(self, method, path, headers=None):
+            pass
+
+        def getresponse(self):
+            return types.SimpleNamespace(status=206, read=lambda n: b'\0\0\0\x20ftypisom' + b'\0' * 64,
+                                         getheader=lambda name: 'video/mp4' if name == 'Content-Type' else None)
+
+        def close(self):
+            pass
+
+    def plug(parts, check):
+        asked.append(check)
+        if check:
+            raise _certificate(code)
+    monkeypatch.setattr(links, '_plug', plug)
+    monkeypatch.setattr(links.http.client, 'HTTPConnection', Conn)
+    state, final, mime = links.look('https://cdn.example.org/film.mp4' + options)
+    assert (state == links.OK) is plays and asked == ([True, False] if plays else [True])
+    assert (relay.NO_CHECK[1:] in final) is plays and final.count('|') == (1 if plays or options else 0)
+
+
+def test_a_wrong_date_does_not_stop_the_search(world, monkeypatch):
+    said = []
+    monkeypatch.setattr(kodi, 'notify', lambda text, **k: said.append(text))
+    monkeypatch.setattr(player, 'T', lambda n: 'T%d' % n)
+    world.late = True
+    assert not network.check() and not player._offline()           # une date peut rester fausse des mois
+    player._tell_wrong_date({'title': 'Dune'})
+    assert said == ['T33556']
+    world.late = False
+    player._tell_wrong_date({'title': 'Dune'})
+    assert len(said) == 1
+    world.net = False
+    assert player._offline()
+
+
+def test_after_a_sleep_the_return_of_the_home_is_still_noted(monkeypatch, tmp_path):
+    """« Partie derrière une autre application » restait noté après le retour : un vrai plantage plus tard ne
+    comptait plus."""
+    import test_update_crash as crash
+    svc, home_, seen = crash._skin_service(monkeypatch)
+    away = []
+    monkeypatch.setattr(recover, 'note_black', lambda *a, **k: None)
+    monkeypatch.setattr(recover, 'note_away', lambda gone: away.append(gone))
+    now = 1798000000.0
+    monkeypatch.setattr(kodi.xbmc, 'getGlobalIdleTime', lambda: 3600, raising=False)
+    for step in range(12):
+        if step < 3:
+            home_.setProperty(recover.SKIN_BEAT, '1')              # l'accueil est là, puis l'écran s'éteint
+        svc._watch_skin(now - 120 + step * 10)
+    assert away and away[-1] is True
+    svc._watch_skin(now + 3600)
+    home_.setProperty(recover.SKIN_BEAT, '1')
+    svc._watch_skin(now + 3610)
+    assert away[-1] is False

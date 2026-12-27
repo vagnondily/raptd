@@ -12,7 +12,7 @@ import pytest
 sys.path.insert(0, os.path.dirname(__file__))
 from test_french_and_rows_222 import home, settings        # noqa: E402,F401
 
-from raketa import episodes, gate, newepisodes, player, profiles, recover, service, store   # noqa: E402
+from raketa import episodes, gate, network, newepisodes, player, profiles, recover, service, store  # noqa: E402
 
 FIXTURES = (home, settings)
 
@@ -50,6 +50,7 @@ def test_the_real_time_is_used_when_it_is_right(clock, history):
 def test_released_episodes_stay_released_with_a_wrong_clock(monkeypatch):
     monkeypatch.setattr(newepisodes, 'today', lambda: datetime.date(2026, 11, 10))
     monkeypatch.setitem(episodes._TODAY, 'day', None)
+    monkeypatch.setattr(network, 'SINCE', datetime.date(2026, 11, 1))
     assert episodes.coming_day('2026-10-15') is None
     assert episodes.coming_day('2026-12-15') == datetime.date(2026, 12, 15)
     monkeypatch.setattr(newepisodes, 'today', lambda: 1 / 0)      # (gardée une minute : pas redemandée)

@@ -2039,8 +2039,8 @@ class Service(object):
         now = now or time.time()
         if now - self.skin_checked < recover.SKIN_CHECK:
             return
-        if now - self.skin_checked > recover.SKIN_ASLEEP:
-            self.skin_lost = 0.0        # la box dormait (ou l'heure vient d'arriver) : ces heures ne comptent pas
+        if self.skin_lost and now - self.skin_checked > recover.SKIN_ASLEEP:
+            self.skin_lost = now        # la box dormait (ou l'heure vient d'arriver) : ces heures ne comptent pas
         self.skin_checked = now
         try:
             beat = kodi.HOME.getProperty(recover.SKIN_BEAT)

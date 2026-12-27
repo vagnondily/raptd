@@ -35,6 +35,7 @@ PAGE = 'text/html'           # une page (« fichier supprimé »), pas une vidé
 _BY_NAME = {'mkv': 'video/x-matroska', 'webm': 'video/webm', 'mp4': 'video/mp4', 'm4v': 'video/mp4',
             'mov': 'video/mp4', 'avi': 'video/x-msvideo', 'ts': 'video/mp2t', 'flv': 'video/x-flv',
             'mpg': 'video/mpeg', 'wmv': 'video/x-ms-wmv', 'm3u8': HLS, 'mpd': DASH}
+NOT_YET = 9                          # OpenSSL : « certificate is not yet valid »
 # Options de Kodi derrière « | », qui ne sont pas des en-têtes pour le serveur.
 _KODI_OPTIONS = ('verifypeer', 'seekable', 'connection-timeout', 'failonerror', 'redirect-limit', 'auth',
                  'sslcipherlist', 'noshout', 'acceptencoding', 'active-remote', 'customrequest', 'postdata')
@@ -248,7 +249,11 @@ def look(url, agent=''):
                     mime, MASTERS[base + bar + options] = VOICES, text
             return (DEAD if mime == PAGE else OK), base + bar + options, mime
         return DEAD, url, ''                     # il tourne en rond
-    except ssl.SSLError:
+    except ssl.SSLError as error:
+        if check and getattr(error, 'verify_code', 0) == NOT_YET:
+            # Box revenue à une vieille date (coupure de courant) : aucun certificat ne lui paraît encore valable.
+            # Comme vStream pour ses pages : la vidéo est lue sans cette vérification, le lien n'est pas en cause.
+            return look(url.rstrip('|') + ('&' if options else '|') + relay.NO_CHECK[1:], agent)
         return UNSURE, url, ''
     except socket.timeout:
         return SILENT, url, ''

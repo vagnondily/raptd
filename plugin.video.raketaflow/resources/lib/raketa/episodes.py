@@ -29,9 +29,10 @@ def current_day():
     demandée pour chaque épisode d'une rangée."""
     now = time.monotonic()
     if _TODAY['day'] is None or now > _TODAY['until']:
-        from . import newepisodes
+        from . import network, newepisodes
         try:
-            _TODAY['day'] = newepisodes.today()
+            # (jamais avant le jour de cette version : sans série suivie, aucune date de TMDB n'est retenue)
+            _TODAY['day'] = max(newepisodes.today(), network.SINCE)
         except Exception:
             _TODAY['day'] = datetime.date.today()
         _TODAY['until'] = now + 60
