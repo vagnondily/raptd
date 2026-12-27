@@ -12,12 +12,15 @@ from . import kodi
 
 NONET = 'raketa.nonet'            # non vide : pas d'Internet (texte des rangées vides du skin) ; 'date' : date fausse
 SINCE = datetime.date(2026, 12, 27)     # jour de cette version : aucune box à l'heure n'est avant
+BACK = 'raketa.nonet.back'        # la connexion est revenue, les rangées vides ne sont pas encore relues
 CHECKED = 'raketa.nonet.at'       # dernière vérification : 16 rangées vides n'en font qu'une
 EVERY = 20                        # s
 
 
 def _publish(problem):
     if not problem:
+        if kodi.HOME.getProperty(NONET):
+            kodi.HOME.setProperty(BACK, '1')       # vu par un film ou un téléchargement : came_back le saura aussi
         kodi.HOME.clearProperty(NONET)
     elif kodi.HOME.getProperty(NONET) != problem:
         kodi.log('La date de la box est fausse (%s) : les sites la refusent' % datetime.date.today()
@@ -70,10 +73,11 @@ def row_was_empty(now=None):
 
 def came_back(should_stop=lambda: False):
     """Service : vrai une seule fois, quand Internet répond de nouveau."""
-    if not kodi.HOME.getProperty(NONET):
+    if not kodi.HOME.getProperty(NONET) and not kodi.HOME.getProperty(BACK):
         return False
     if not check(should_stop=should_stop):
         return False
+    kodi.HOME.clearProperty(BACK)
     kodi.log('Connexion Internet revenue, box à l\'heure')
     from . import homerows
     homerows.reread_empty()           # plateformes, listes Trakt, suggestions (le catalogue : service)

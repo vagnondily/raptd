@@ -354,11 +354,13 @@ class Store(object):
             self._save([e for e in items if e.get('key') != key])
             return gone[0] if gone else None
 
-    def next_job(self):
-        """Prochain titre à télécharger : celui en cours d'abord, puis le plus ancien en attente."""
+    def next_job(self, last=()):
+        """Prochain titre à télécharger : celui en cours d'abord, puis le plus ancien en attente. last : titres qui
+        laissent passer les autres."""
         items = self._load()
         for state in (RUNNING, QUEUED):
-            waiting = sorted((e for e in items if e.get('state') == state), key=lambda e: e.get('added', 0))
+            waiting = sorted((e for e in items if e.get('state') == state),
+                             key=lambda e: (e.get('key') in last, e.get('added', 0)))
             if waiting:
                 return waiting[0]
         return None
@@ -800,7 +802,7 @@ def state_label(entry):
     if state == FAILED:
         return T(33075) % (entry.get('error') or '?')
     if state == QUEUED:
-        return T(33072)
+        return T(33072) + (' · ' + entry['error'] if entry.get('error') else '')
     return ''
 
 
@@ -1033,6 +1035,9 @@ def sweep():
 class Worker(object):
     """Fil du service : un téléchargement à la fois, en pause pendant les vidéos."""
     net_lost = net_at = 0.0              # depuis quand la connexion manque, dernière vérification
+    net_forced = False                   # essai fait quand même, au bout de NET_ANYWAY
+    turned = frozenset()                 # titres déjà essayés ainsi : au suivant
+    bad_told = None                      # clé qui refuse l'écriture : dit quand (redit si on a touché à la liste depuis)
 
     def __init__(self, monitor):
         self.monitor = monitor
@@ -1052,8 +1057,9 @@ class Worker(object):
             place = folder()
             self.folder_told = False
             if self.bad_folder == place and not writable(place):
-                return False                 # (dit une fois : les titres attendent une clé en bon état)
-            self.bad_folder = ''
+                self._tell_refused(job)      # les titres attendent une clé en bon état
+                return False
+            self.bad_folder, self.bad_told = '', None
             return True
         except OSError as error:
             if not self.folder_told:
@@ -1066,14 +1072,27 @@ class Worker(object):
             return False
 
     def _refused(self, key, target):
-        """La clé refuse l'écriture. Avant, chaque lien était essayé, tous passaient pour morts, et le titre
-        repartait sans fin. Il s'arrête en le disant, ses liens sont gardés, et les suivants attendent."""
+        """Une écriture a été refusée : est-ce la clé ? Avant, chaque lien était essayé, tous passaient pour morts, et
+        le titre repartait sans fin. Il attend, ses liens et son morceau sont gardés ; _folder_ready dit pourquoi : clé
+        débranchée (son dossier met quelques secondes à disparaître), ou clé qui refuse. Faux : la clé va bien."""
+        from .store import writable
+        if not self.monitor.waitForAbort(5) and os.path.isdir(target) and writable(target):
+            return False
+        self.bad_folder = target
+        self._note(key, state=QUEUED, error='')
+        return True
+
+    def _tell_refused(self, job):
+        """La clé est là, mais refuse l'écriture : dit une fois, et de nouveau après « Réessayer » ou un ajout."""
         from . import kodi
         from .kodi import T
-        self._note(key, state=FAILED, error=T(33564))
-        if self.bad_folder != target:
-            self.bad_folder = target
+        touched = kodi.HOME.getProperty('raketa.dl.wake')
+        if self.bad_told != touched:
+            self.bad_told = touched
             kodi.notify(T(33565), ms=8000)
+        if job.get('error') != T(33564):
+            self._note(job['key'], error=T(33564))
+            publish()
 
     @staticmethod
     def _drive(target):
@@ -1088,11 +1107,15 @@ class Worker(object):
         """Un essai vient de rater : si c'est la box qui n'a plus Internet (coupure de courant, box internet qui
         redémarre), le titre attend au lieu de passer en « échec », lui puis toute la file. Vrai si c'est ça."""
         from . import kodi, network, player
-        if not player._offline() and not network.wrong_date():
-            return False
+        if player._offline():
+            if self.net_forced:                      # (la vérification se trompe peut-être : au titre suivant)
+                self.turned = self.turned | {key}
+        elif self.net_forced or not network.wrong_date():
+            return False                             # Internet répond ; l'heure, elle, n'est pas venue en 10 min
         if not self.net_lost:
             kodi.log('Téléchargements : pas d\'Internet (ou pas encore l\'heure), ils reprendront tout seuls')
-        self.net_lost = self.net_at = time.monotonic()
+        self.net_lost, self.net_forced = time.monotonic(), False
+        self.net_at = self.net_lost
         self._note(key, state=QUEUED, error='')
         return True
 
@@ -1105,10 +1128,20 @@ class Worker(object):
         if now - self.net_at < NET_EVERY:
             return False
         self.net_at = now
-        if network.check(should_stop=self.monitor.abortRequested) or now - self.net_lost >= NET_ANYWAY:
-            self.net_lost = 0.0
+        if network.check(should_stop=self.monitor.abortRequested):
+            self.net_lost, self.net_forced, self.turned = 0.0, False, frozenset()
+            return True
+        if now - self.net_lost >= NET_ANYWAY:
+            self.net_lost, self.net_forced = 0.0, True
             return True
         return False
+
+    @staticmethod
+    def _reason(text):
+        """Pourquoi un titre passe en échec : la date de la box, si c'est elle."""
+        from . import network
+        from .kodi import T
+        return T(33566) if network.wrong_date() else text
 
     @staticmethod
     def _note(key, **fields):
@@ -1185,7 +1218,7 @@ class Worker(object):
                 erase_later()
             except Exception:                # (liste illisible à cet instant : au prochain tour)
                 pass
-            job = store().next_job()
+            job = store().next_job(self.turned)
             if not job or not self._folder_ready(job) or not self._net_ready():
                 continue
             try:
@@ -1200,7 +1233,7 @@ class Worker(object):
                         self.box_told = job['key']
                         kodi.notify(kodi.T(33537), ms=8000)
                 elif not self._net_gone(job['key']):
-                    self._note(job['key'], state=FAILED, error=kodi.T(33559))
+                    self._note(job['key'], state=FAILED, error=self._reason(kodi.T(33559)))
             kodi.HOME.clearProperty('raketa.dl.now')
             changed = publish() or changed
             if changed and self._refresh_open_list():
@@ -1263,7 +1296,7 @@ class Worker(object):
             return
         if not ranked:
             if not self._net_gone(key):
-                store().carry_on(key, state=FAILED, error=T(33065))
+                store().carry_on(key, state=FAILED, error=self._reason(T(33065)))
             return
         max_height = HEIGHTS.get(kodi.setting_int('dl_quality', 1), 720)
         # Sources sous la qualité choisie d'abord (fichier plus léger), les autres en secours.
@@ -1362,13 +1395,14 @@ class Worker(object):
                     self._no_room(key, target, name)
                     return
                 if _broken_disk(error, target):
-                    self._refused(key, target)
-                    return
+                    if self._refused(key, target) or keep_part(cand):
+                        return                          # (clé usée qui écrit encore un peu : 3 essais, pas sans fin)
+                    continue
                 if not os.path.isdir(target):               # clé débranchée : le titre attend son retour
                     store().carry_on(key, state=QUEUED)
                     return
-                if self._net_gone(key):
-                    return
+                if not isinstance(error, HTTPError) and self._net_gone(key):
+                    return                              # (HTTPError : un serveur a répondu)
                 if fetcher.received >= 1024 * 1024 and not getattr(fetcher, 'restarted', False):
                     # Coupure après un vrai progrès : on garde le morceau et on reprendra avec
                     # cette même source au prochain tour (compteur remis à zéro : ça avance).
@@ -1398,4 +1432,4 @@ class Worker(object):
             return
         if dead:                            # liens morts : « Réessayer » en cherchera d'autres
             player.source_cache().put(key, {'ranked': []})
-        store().carry_on(key, state=FAILED, error=last_error[:120] or T(33065))
+        store().carry_on(key, state=FAILED, error=self._reason(last_error[:120] or T(33065)))

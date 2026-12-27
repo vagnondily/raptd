@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.25.4" provider-name="Raketa Flow">
+<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.25.5" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
     <!-- a4kSubtitles lu sans sa fenêtre (son API) : il a besoin de requests sur le chemin de Raketa Flow -->
@@ -22,7 +22,14 @@
     </menu>
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.25.4 :
+    <news>2.25.5 :
+• Box plus légère : l'accueil et le guide TV ne se redessinent plus sans arrêt.
+• Date fausse après une coupure de courant : c'est dit, les films se lisent quand même, et tout repart quand l'heure est bonne.
+• Téléchargements : ils attendent le retour d'Internet. Clé USB protégée, abîmée ou trop petite : un seul message, plus d'essais sans fin.
+• Recherche : titres courts trouvés même quand les sites sont lents ; un clic ne se perd plus quand une recherche en arrière-plan se termine.
+• Elementum : bons réglages dès son réveil, dossier absent ou sur le réseau sans panne. Trakt : chaque titre noté une seule fois.
+• Détail : docs/AUDIT-2.25.5.md.
+2.25.4 :
 • Box pleine ou stockage qui cale : ajouter un titre, une ★ ou un profil n'efface plus jamais le reste de la liste.
 • Installation coupée (box éteinte) : elle reprend toute seule au démarrage suivant.
 • « Mauvaise source » et « Changer de source » : liens et torrents sont essayés, un torrent mort une seule fois, et c'est dit si rien ne part.

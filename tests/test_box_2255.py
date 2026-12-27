@@ -108,6 +108,50 @@ def test_a_queue_waits_for_internet_instead_of_failing(box, monkeypatch, tmp_pat
     assert len(tried) >= 4 and {e['state'] for e in downloads.store().all()} == {downloads.FAILED}
 
 
+def _rounds(monkeypatch, tmp_path, net, late, rounds):
+    """La file de quatre titres, sans aucune source, pendant tant de tours de 10 s : [(heure, titre cherché)]."""
+    _queue(monkeypatch, tmp_path)
+    clock, tried = [1000.0], []
+    monkeypatch.setattr(stall, 'online', lambda *a, **k: net)
+    monkeypatch.setattr(network, 'wrong_date', lambda today=None: late)
+    monkeypatch.setattr(downloads.time, 'monotonic', lambda: clock[0])
+    monkeypatch.setattr(player, 'find_ranked', lambda work, key, **k: (tried.append((int(clock[0]), key[-1])), ([], ''))[1])
+
+    class Monitor(base._Monitor):
+        def waitForAbort(self, seconds=0):
+            clock[0] += 10
+            return base._Monitor.waitForAbort(self, seconds)
+    downloads.Worker(Monitor(rounds=rounds)).run()
+    return tried
+
+
+def test_a_date_that_stays_wrong_does_not_block_the_queue(box, monkeypatch, tmp_path):
+    """Heure automatique coupée sur la box : après une attente, chaque titre est essayé et la raison est dite."""
+    monkeypatch.setattr(kodi, 'T', lambda n: 'T%d' % n)
+    tried = _rounds(monkeypatch, tmp_path, net=True, late=True, rounds=90)
+    assert [title for _, title in tried] == ['1', '1', '2', '3', '4']
+    assert {(e['state'], e['error']) for e in downloads.store().all()} == {(downloads.FAILED, 'T33566')}
+
+
+def test_without_internet_each_title_has_its_turn(box, monkeypatch, tmp_path):
+    """Nos adresses de vérification sont peut-être refusées par ce réseau : le premier titre ne bloque pas les autres."""
+    tried = _rounds(monkeypatch, tmp_path, net=False, late=False, rounds=260)
+    assert [title for _, title in tried][:5] == ['1', '1', '2', '3', '4']
+    assert {e['state'] for e in downloads.store().all()} == {downloads.QUEUED}
+
+
+def test_a_download_does_not_swallow_the_return_of_internet(world):
+    """Le téléchargement en attente voyait le premier la connexion revenue, et les rangées vides le restaient."""
+    world.net = False
+    network.check()
+    world.net = True
+    assert network.check()                                         # un film, un téléchargement, une chaîne
+    assert not world.home.getProperty(network.NONET)               # plus de « pas d'Internet » à l'écran
+    assert network.came_back() and world.reread == [1]
+    assert not network.came_back() and world.reread == [1]         # une seule fois
+    assert network.check() and not network.came_back()
+
+
 def test_the_worker_tries_again_by_itself_when_the_check_is_wrong(monkeypatch):
     """Un réseau peut laisser passer les sites et refuser nos adresses de vérification : 10 min, pas pour toujours."""
     clock = [1000.0]
@@ -371,12 +415,60 @@ def test_a_stick_that_refuses_writing_stops_the_queue_once(box, monkeypatch, tmp
     monkeypatch.setattr(downloads.Fetcher, 'fetch', fetch)
     downloads.Worker(base._Monitor(rounds=12)).run()
     states = dict((e['key'], e['state']) for e in downloads.store().all())
-    assert states == {'m1': downloads.FAILED, 'm2': downloads.QUEUED, 'm3': downloads.QUEUED}
+    assert set(states.values()) == {downloads.QUEUED}                    # aucun titre en échec : ils attendent
     assert asked == ['m1'] and not cache and len(box.notes) == 1       # liens gardés, rien dit deux fois
-    good[0] = True                                                       # clé changée ou réparée : la suite repart
-    monkeypatch.setattr(downloads.Fetcher, 'fetch', lambda self, url, folder, name, source=None: 1 // 0)
+    waiting = downloads.store().get('m1')
+    assert str(waiting['error']) and downloads.state_label(waiting).endswith(str(waiting['error']))
+    good[0] = True                                                       # clé changée ou réparée : tout repart
+    tried = []
+    monkeypatch.setattr(downloads.Fetcher, 'fetch',
+                        lambda self, url, folder, name, source=None: tried.append(name) or 1 // 0)
     downloads.Worker(base._Monitor(rounds=4)).run()
-    assert 'm2' in asked
+    assert tried and len(box.notes) == 1
+
+
+def test_try_again_on_a_refusing_stick_gets_an_answer(box, monkeypatch, tmp_path):
+    key = tmp_path / 'usb'
+    key.mkdir()
+    box.settings['dl_folder'] = str(key)
+    _titles(monkeypatch, 'm1')
+    monkeypatch.setattr(store, 'writable', lambda place: False)
+    worker = downloads.Worker(base._Monitor(rounds=100))
+    worker.bad_folder = str(key)
+    for wake, said in (('', 1), ('', 1), ('5', 2), ('5', 2)):            # « Réessayer », ou un titre ajouté
+        kodi.HOME.setProperty('raketa.dl.wake', wake)
+        monkeypatch.setattr(kodi.HOME, 'getProperty', lambda name, wake=wake: wake if name == 'raketa.dl.wake' else '')
+        assert not worker._folder_ready(downloads.store().get('m1')) and len(box.notes) == said
+
+
+@pytest.mark.parametrize('gone', [True, False])
+def test_a_stick_pulled_out_while_writing_is_not_a_failure(box, monkeypatch, tmp_path, gone):
+    """L'erreur d'écriture arrive quelques secondes avant que le dossier de la clé ne disparaisse."""
+    key = tmp_path / 'usb'
+    key.mkdir()
+    box.settings['dl_folder'] = str(key)
+    asked, _ = _titles(monkeypatch, 'm1')
+
+    def fetch(self, url, folder, name, source=None):
+        raise OSError(errno.EIO, 'E/S')
+    monkeypatch.setattr(downloads.Fetcher, 'fetch', fetch)
+
+    class Monitor(base._Monitor):
+        def waitForAbort(self, seconds=0):
+            if seconds == 5 and gone:                                    # Android vient de retirer la clé
+                key.rename(tmp_path / 'ailleurs')
+            return base._Monitor.waitForAbort(self, seconds)
+    downloads.Worker(Monitor(rounds=6)).run()
+    assert downloads.store().get('m1')['state'] == (downloads.QUEUED if gone else downloads.FAILED)
+    assert len(box.notes) == (1 if gone else 0) and asked == ['m1']      # « rebranche la clé », une seule fois
+
+
+def test_the_write_test_reaches_the_stick(monkeypatch, tmp_path):
+    assert store.writable(str(tmp_path)) and not os.listdir(str(tmp_path))
+    monkeypatch.setattr(store.os, 'fsync', lambda handle: (_ for _ in ()).throw(OSError(errno.EIO, 'E/S')))
+    assert not store.writable(str(tmp_path))
+    monkeypatch.setattr(store.os, 'fsync', lambda handle: (_ for _ in ()).throw(OSError(errno.EINVAL, 'pas ici')))
+    assert store.writable(str(tmp_path))
 
 
 def test_a_network_error_is_not_a_broken_stick(tmp_path):

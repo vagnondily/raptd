@@ -470,6 +470,12 @@ def writable(folder):
     try:
         with open(test, 'w') as handle:
             handle.write('1')
+            handle.flush()
+            try:
+                os.fsync(handle.fileno())           # clé arrachée : sans cela, la mémoire de la box répond « oui »
+            except OSError as error:
+                if error.errno not in (errno.EINVAL, errno.ENOSYS, errno.ENOTSUP):
+                    raise
         os.remove(test)
         return True
     except (IOError, OSError):

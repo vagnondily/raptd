@@ -34,6 +34,8 @@ Kodi bridé à la vitesse d'une Mi Box 2. Chaque défaut a été vérifié par q
 
 - **Sites lents** : « Demon Slayer » ou « Monstre » répondaient « aucune source », car le titre court, celui que les sites
   écrivent, n'était jamais demandé. Il l'est maintenant.
+- **Clic perdu** : si une recherche en arrière-plan se terminait dans la même demi-seconde que ton clic sur un autre titre, elle
+  prenait l'écran et ton clic s'arrêtait sans un mot. Le dernier titre cliqué passe devant.
 - L'écran de chargement ne peut plus disparaître pendant une recherche où un site reste muet.
 - **Elementum** : ses réglages (dossier, mémoire, aucune question à l'écran) sont remis dès son réveil. Dossier effacé, protégé
   ou sur le réseau : il garde la vidéo en mémoire au lieu d'échouer.
