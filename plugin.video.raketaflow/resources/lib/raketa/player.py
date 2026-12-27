@@ -1912,7 +1912,11 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
 
     def watch_back():
         # Un site lent peut bloquer la recherche 10 s : Retour doit répondre tout de suite.
+        turn = 0
         while searching.is_set() and not bg['on']:
+            turn += 1
+            if turn % 20 == 0:
+                loading_beat()         # (vStream peut attendre un site muet 40 s : l'écran de chargement reste)
             if dialog.iscanceled():
                 if kodi.setting_int('back_search', 0) == 0:
                     to_background()

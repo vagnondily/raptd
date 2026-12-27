@@ -107,9 +107,10 @@ _BROKEN = (errno.EROFS, errno.EIO, errno.EACCES, errno.EPERM, errno.ENODEV, errn
 
 
 def _broken_disk(error, target):
-    """L'erreur vient de la clé (protégée d'elle-même après une erreur, usée), pas d'Internet, qui ne donne jamais ces
-    numéros en pleine lecture. Clé débranchée : non, le titre attend simplement son retour."""
-    return isinstance(error, OSError) and getattr(error, 'errno', None) in _BROKEN and os.path.isdir(target)
+    """L'erreur vient de la clé (protégée d'elle-même après une erreur, usée), pas d'Internet : une connexion https
+    coupée porte les mêmes numéros (1, 5, 6), mais c'est une ssl.SSLError. Clé débranchée : non, le titre attend
+    simplement son retour."""
+    return type(error) in (OSError, PermissionError) and error.errno in _BROKEN and os.path.isdir(target)
 
 
 FAT_MAX = 4 * 1024 ** 3 - 1        # plus gros fichier d'une clé FAT32
@@ -723,8 +724,8 @@ def remove(key, ask=True):
         return
     # Les fichiers d'abord : box pleine, la liste ne s'enregistre pas tant que la place n'est pas rendue.
     if entry.get('file'):
-        if not _erase(entry['file']):
-            _erase_list().set(entry['file'], int(time.time()))     # clé débranchée : effacé à son retour
+        if not _erase(entry['file']) and entry.get('size'):
+            _erase_list().set(entry['file'], entry['size'])        # clé débranchée : effacé à son retour
         _erase(entry['file'] + '.part')
     places = [os.path.dirname(entry.get('file') or '')] + (entry.get('left') or [])
     for find in (_inside, folder):
@@ -761,8 +762,12 @@ def erase_later():
     if not waiting:
         return
     kept = {entry.get('file') for entry in store().all()}
-    for path in waiting:
-        if path in kept or _erase(path):
+    for path, size in waiting.items():
+        try:
+            other = os.path.getsize(path) != size          # un autre fichier du même nom, posé depuis : pas le nôtre
+        except OSError:
+            other = False
+        if path in kept or other or _erase(path):
             _erase_list().pop(path)
 
 

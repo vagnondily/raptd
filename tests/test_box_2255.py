@@ -363,7 +363,11 @@ def test_a_stick_that_refuses_writing_stops_the_queue_once(box, monkeypatch, tmp
 def test_a_network_error_is_not_a_broken_stick(tmp_path):
     for error in (OSError(errno.ECONNRESET, 'reset'), TimeoutError('timed out'), OSError('sans numéro')):
         assert not downloads._broken_disk(error, str(tmp_path))
+    import ssl                                      # une coupure https porte les numéros EPERM (1), EIO (5), ENXIO (6)
+    for error in (ssl.SSLError(1, 'bad record mac'), ssl.SSLSyscallError(5, 'EOF'), ssl.SSLZeroReturnError(6, 'closed')):
+        assert error.errno in downloads._BROKEN and not downloads._broken_disk(error, str(tmp_path))
     assert downloads._broken_disk(OSError(errno.EIO, 'E/S'), str(tmp_path))
+    assert downloads._broken_disk(PermissionError(errno.EACCES, 'refus'), str(tmp_path))
     assert not downloads._broken_disk(OSError(errno.EIO, 'E/S'), str(tmp_path / 'débranchée'))
 
 
@@ -403,7 +407,7 @@ def test_a_film_deleted_while_its_stick_is_away_is_erased_later(box, monkeypatch
     box.settings['dl_folder'] = str(key)
     monkeypatch.setattr(downloads, 'publish', lambda: False)
     monkeypatch.setattr(downloads, '_refresh', lambda: None)
-    downloads.store().add({'key': 'dune', 'title': 'Dune', 'state': 'done', 'file': str(film)})
+    downloads.store().add({'key': 'dune', 'title': 'Dune', 'state': 'done', 'file': str(film), 'size': 1})
     key.rename(away)
     downloads.remove('dune', ask=False)
     assert not downloads.store().all()
@@ -415,6 +419,10 @@ def test_a_film_deleted_while_its_stick_is_away_is_erased_later(box, monkeypatch
     downloads._erase_list().set(str(film), 1)                          # retéléchargé au même endroit : gardé
     film.write_bytes(b'x')
     downloads.store().add({'key': 'dune', 'title': 'Dune', 'state': 'done', 'file': str(film)})
+    downloads.erase_later()
+    assert film.exists() and not downloads._erase_list().all()
+    downloads.store().remove('dune')
+    downloads._erase_list().set(str(film), 700)                        # autre fichier du même nom, posé à la main
     downloads.erase_later()
     assert film.exists() and not downloads._erase_list().all()
 
