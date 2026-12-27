@@ -2626,10 +2626,36 @@ def elementum_playing(playing_file, now=None):
     return json.dumps(dict(pending['info'], source='elementum'))
 
 
-def info_from_tag(media_type, show, title, season, episode, year, tmdb, find_show=None):
+def elementum_ids(address):
+    """('movie', id) ou ('episode', id de la série, saison, épisode) d'après l'adresse de l'élément d'Elementum, None
+    si elle ne le dit pas. L'identifiant TMDB d'un film n'arrive pas jusqu'au lecteur : Elementum l'enlève en
+    lançant la vidéo, et aucun film lancé de ses menus n'était suivi (ni reprise, ni « vu »)."""
+    from urllib.parse import parse_qsl, urlsplit
+    if 'plugin.video.elementum' not in (address or ''):
+        return None
+    parts = urlsplit(address)
+    query = dict(parse_qsl(parts.query))
+    found = re.search(r'/show/(?:play/)?(\d+)/(?:season/)?(\d+)/(?:episode/)?(\d+)(?:/|$)', parts.path)
+    if found:
+        return ('episode',) + found.groups()
+    if all(query.get(k, '').isdigit() for k in ('show', 'season', 'episode')):
+        return ('episode', query['show'], query['season'], query['episode'])
+    found = re.search(r'/movie/(?:play/)?(\d+)(?:/|$)', parts.path)
+    if found:
+        return ('movie', found.group(1))
+    return ('movie', query['tmdb']) if query.get('type') == 'movie' and query.get('tmdb', '').isdigit() else None
+
+
+def info_from_tag(media_type, show, title, season, episode, year, tmdb, find_show=None, ids=None):
     """Infos d'une lecture lancée depuis les menus d'Elementum (Trakt…), d'après ce que le lecteur en
-    sait. Les épisodes portent l'identifiant TMDB de l'épisode : celui de la série est cherché par
-    son nom (find_show). None si on ne sait pas de quoi il s'agit."""
+    sait, et l'adresse de l'élément (ids, voir elementum_ids). Les épisodes portent l'identifiant TMDB de
+    l'épisode : celui de la série est sinon cherché par son nom (find_show). None si on ne sait pas de quoi il
+    s'agit."""
+    if ids and ids[0] == 'episode' and show and int(ids[3]) > 0:
+        media_type, season, episode = 'episode', int(ids[2]), int(ids[3])
+        find_show = lambda _name, _year: ids[1]                       # noqa: E731
+    elif ids and ids[0] == 'movie' and title:
+        media_type, tmdb = 'movie', ids[1]
     if media_type == 'episode' and show and season is not None and episode is not None and episode > 0:
         show_id = find_show(show, year) if find_show else None
         if not show_id:

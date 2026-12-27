@@ -390,7 +390,8 @@ class Service(object):
             from . import suggest
             info = player.info_from_tag(tag.getMediaType(), tag.getTVShowTitle(), tag.getTitle(),
                                         tag.getSeason(), tag.getEpisode(), tag.getYear(),
-                                        tag.getUniqueID('tmdb'), find_show=suggest.find_show_id)
+                                        tag.getUniqueID('tmdb'), find_show=suggest.find_show_id,
+                                        ids=player.elementum_ids(kodi.label('Player.Filenameandpath')))
         except Exception as error:
             kodi.log('Lecture Elementum non reconnue : %s' % error, xbmc.LOGWARNING)
             return
@@ -398,14 +399,11 @@ class Service(object):
             return
         raw = json.dumps(info)
         with self.lock:
-            if self.session or self.playing_file != playing_file:
-                return                                   # autre lecture entre-temps
-            session = self.session = Session(raw)
-        kodi.HOME.setProperty(player.PLAYING_PROPERTY, raw)
-        if self.session is not session:                  # arrêtée à cet instant : la vidéo d'après n'est pas ce titre
-            if kodi.HOME.getProperty(player.PLAYING_PROPERTY) == raw:
-                kodi.HOME.clearProperty(player.PLAYING_PROPERTY)
-            return
+            if self.session or self.playing_file != playing_file or not self.media_since:
+                return                                   # autre lecture entre-temps, ou déjà arrêtée
+            self.session = Session(raw)
+            # (ensemble : une vidéo arrêtée entre les deux laissait ce titre à la suivante)
+            kodi.HOME.setProperty(player.PLAYING_PROPERTY, raw)
         kodi.log('Lecture Elementum suivie : %s' % info.get('title'))
         self._leave_queue()
         self._begin_session()

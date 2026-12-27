@@ -84,10 +84,10 @@ def trying(ms):
 def apply_to_player(attempts=6, wait=None):
     """Début d'une lecture : le calage gardé remplace celui que Kodi a pu mémoriser pour ce fichier.
     Réessaie quelques fois : juste au démarrage, le lecteur peut encore refuser."""
-    tried = kodi.HOME.getProperty(TRYING)
-    ms = clamp(tried) if tried else offset_ms()
-    wanted = ms / 1000.0
     for attempt in range(max(1, attempts)):
+        tried = kodi.HOME.getProperty(TRYING)             # (relu à chaque essai : une flèche a pu le changer)
+        ms = clamp(tried) if tried else offset_ms()
+        wanted = ms / 1000.0
         current = kodi.jsonrpc('Player.GetAudioDelay', {}) or {}
         if abs(float(current.get('offset', 0.0) or 0.0) - wanted) < 0.001:
             return attempt > 0

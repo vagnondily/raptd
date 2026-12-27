@@ -421,9 +421,13 @@ def list_search(handle, query):
         # Un mot de rubrique (« musique ») qui n'est dans aucun nom, ou TV pas encore prête : les chaînes de la
         # liste (sans celles que tu as masquées ni les pays décochés, comme sur la TV).
         data = choices().load()
-        text = filter_m3u(_all_text(), data['hidden'], data['countries'], keep=tvfav.favourites().names())
+        from . import iptvkodi
+        text = filter_m3u(_all_text(), data['hidden'], data['countries'], keep=tvfav.favourites().names(),
+                          dead=iptvkodi.dead_here_keys(), home=iptvkodi.favourite_countries())
         on_tv = discover.channel_paths()
         for channel in search(channels_of(text), query)[:200]:
+            if on_tv and tvfav.key(channel['name']) not in on_tv:
+                continue                     # la TV est prête et ne la montre pas : pas de chaîne morte ici
             logo = channel['attrs'].get('tvg-logo', '')
             found.append({'label': channel['name'], 'title': channel['name'], 'kind': 'channel',
                           'art': {'thumb': logo, 'icon': logo, 'landscape': logo},

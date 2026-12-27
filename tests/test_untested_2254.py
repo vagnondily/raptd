@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from test_french_and_rows_222 import home, settings        # noqa: E402,F401
 
 from raketa import (audiosync, debrid, epgslim, extensions, homerows, iptvkodi, iptvorg, kodi, lists,     # noqa: E402
-                    partners, providers, router, setup, store, tvtools, updater)
+                    partners, player, providers, router, setup, store, tvtools, updater)
 
 FIXTURES = (home, settings)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -575,18 +575,20 @@ def test_the_title_found_too_late_is_not_given_to_the_next_video(home, monkeypat
     from raketa import service
     svc = service.Service.__new__(service.Service)
     svc.lock, svc.session, svc.playing_file = threading.RLock(), None, 'http://127.0.0.1:65220/play'
-    svc.player = types.SimpleNamespace(getVideoInfoTag=lambda: _Tag())
-    svc._leave_queue = svc._begin_session = lambda: pytest.fail('suivie alors que la vidéo est finie')
-    raw = {'kind': 'movie', 'title': 'Dune', 'key': 'k'}
-    monkeypatch.setattr(service.player, 'info_from_tag', lambda *a, **k: raw)
-    real = home.setProperty
+    svc.player, svc.media_since = types.SimpleNamespace(getVideoInfoTag=lambda: _Tag()), 1.0
+    svc._leave_queue = svc._begin_session = lambda: None
+    monkeypatch.setattr(kodi, 'label', lambda name: '')
 
-    def ends(key, value):                                     # la vidéo s'arrête juste à ce moment
-        svc.session = None
-        real(key, value)
-    monkeypatch.setattr(home, 'setProperty', ends, raising=False)
+    def slow(*a, **k):                                        # vidéo arrêtée pendant la recherche du titre
+        svc.media_since = stopped[0]
+        return {'kind': 'movie', 'title': 'Dune', 'key': 'k'}
+    monkeypatch.setattr(service.player, 'info_from_tag', slow)
+    stopped = [0.0]
     svc._adopt_elementum(svc.playing_file)
-    assert not home.getProperty(service.player.PLAYING_PROPERTY)
+    assert svc.session is None and not home.getProperty(service.player.PLAYING_PROPERTY)
+    stopped = [1.0]
+    svc._adopt_elementum(svc.playing_file)
+    assert svc.session.info['title'] == 'Dune' and home.getProperty(service.player.PLAYING_PROPERTY) == svc.session.raw
 
 
 class _Tag(object):
@@ -792,3 +794,53 @@ def test_a_list_already_there_but_off_is_turned_on(tv, monkeypatch):
     dialog.seen[:] = []
     iptvkodi.iptv_pick()
     assert tv.said == ['33555 France'] and not [a for n, a in dialog.seen if n == 'yesno']
+
+
+ELEM = 'plugin://plugin.video.elementum'
+
+
+@pytest.mark.parametrize('address, ids', [
+    (ELEM + '/movie/438631/links/Dune', ('movie', '438631')),
+    (ELEM + '/movie/438631/forceplay/Dune%20(2021)', ('movie', '438631')),
+    (ELEM + '/library/movie/play/438631', ('movie', '438631')),
+    (ELEM + '/library/play/movie/438631', ('movie', '438631')),
+    (ELEM + '/show/70523/season/1/episode/2/play/Dark', ('episode', '70523', '1', '2')),
+    (ELEM + '/library/show/play/70523/1/2', ('episode', '70523', '1', '2')),
+    (ELEM + '/library/play/show/70523/season/1/episode/2', ('episode', '70523', '1', '2')),
+    (ELEM + '/play?doresume=&tmdb=438631&type=movie&uri=x', ('movie', '438631')),
+    (ELEM + '/play?episode=2&season=1&show=70523&tmdb=1330000&type=episode&uri=x', ('episode', '70523', '1', '2')),
+    (ELEM + '/play?uri=magnet%3A', None), (ELEM + '/show/70523/season/1/play/Dark', None),
+    ('http://127.0.0.1:65220/files/a.mkv', None), ('', None), (None, None)])
+def test_what_elementum_plays_is_read_in_its_address(address, ids):
+    assert player.elementum_ids(address) == ids
+
+
+def test_a_film_of_elementum_is_recognised_without_its_identifier(monkeypatch):
+    monkeypatch.setattr(player, 'T', lambda key: 'S%d · É%d')
+    film = player.info_from_tag('movie', '', 'Dune', -1, -1, 2021, '', ids=('movie', '438631'))
+    assert film['tmdb'] == '438631' and film['kind'] == 'movie' and film['source'] == 'elementum'
+    show = player.info_from_tag('episode', 'Dark', 'Secrets', 1, 2, 2017, '', ids=('episode', '70523', '1', '2'),
+                                find_show=lambda *a: pytest.fail('cherchée par son nom'))
+    assert show['tmdb'] == '70523' and (show['season'], show['episode']) == (1, 2)
+
+
+def test_a_channel_dead_here_does_not_come_back_in_the_search(tv, monkeypatch):
+    text = '#EXTM3U\n' + ''.join('#EXTINF:-1 group-title="Musique",Chaine %d\nhttp://a/%d\n' % (n, n) for n in range(3))
+    shown = []
+    monkeypatch.setattr(tvtools, '_all_text', lambda: text)
+    monkeypatch.setattr(tvtools, 'choices', lambda: types.SimpleNamespace(load=lambda: {'hidden': [], 'countries': []}))
+    monkeypatch.setattr(iptvkodi, 'dead_here_keys', lambda: set([iptvkodi.iptv.url_key('http://a/0')]))
+    monkeypatch.setattr(iptvkodi, 'favourite_countries', lambda: [])
+    from raketa import discover, tvfav
+    monkeypatch.setattr(discover, 'channels', lambda query: [])
+    monkeypatch.setattr(discover, 'channel_paths', lambda: {})
+    monkeypatch.setattr(tvfav, 'favourites', lambda: types.SimpleNamespace(names=lambda: [], has=lambda n: False))
+    monkeypatch.setattr(tvfav, 'dress', lambda item, name, path, *a: shown.append((name, path)))
+    monkeypatch.setattr(router, '_listitem', lambda entry: None)
+    monkeypatch.setattr(router, '_end', lambda *a, **k: None, raising=False)
+    tvtools.list_search(1, 'musique')
+    assert shown == [('Chaine 1', 'http://a/1'), ('Chaine 2', 'http://a/2')]
+    shown[:] = []
+    monkeypatch.setattr(discover, 'channel_paths', lambda: {tvfav.key('Chaine 2'): 'plugin://tv/2'})
+    tvtools.list_search(1, 'musique')
+    assert shown == [('Chaine 2', 'plugin://tv/2')]                    # la TV est prête : ses chaînes à elle
