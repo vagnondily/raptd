@@ -237,6 +237,8 @@ def apply_now():
     count = publish()
     tvfav.reload_soon('chaînes choisies', 2)
     on_tv_page = iptvkodi.tv_in_use()
+    if not count:
+        return 0                     # liste illisible à cet instant (ou pas encore faite) : la TV n'a pas changé
     kodi.notify(kodi.T(33199) % count, heading=kodi.T(33241) if on_tv_page else kodi.NAME,
                 ms=4000 if on_tv_page else 3000)
     return count
@@ -372,8 +374,7 @@ def pick_main():
     favourites = tvfav.favourites()
     changed = False
     while True:
-        current = favourites.items()
-        keys = set(tvfav.key(e['name']) for e in current)
+        keys = set(tvfav.key(name) for name in favourites.names())
         group = _pick_group(channels, T(33191), lambda g, n: '%s  [COLOR mute]%d[/COLOR]' % (g, n))
         if group is None:
             break
@@ -382,13 +383,7 @@ def pick_main():
         picked = xbmcgui.Dialog().multiselect(T(33191), labels, preselect=preselect)
         if picked is None:
             continue
-        wanted = set(group[i]['key'] for i in picked)
-        in_group = set(c['key'] for c in group)
-        items = [e for e in current if tvfav.key(e['name']) not in in_group or tvfav.key(e['name']) in wanted]
-        have = set(tvfav.key(e['name']) for e in items)
-        items += [{'name': group[i]['name'], 'logo': group[i]['attrs'].get('tvg-logo', '')}
-                  for i in picked if group[i]['key'] not in have]
-        favourites._save(items)
+        favourites.choose([(c['name'], c['attrs'].get('tvg-logo', '')) for c in group], picked)
         changed = True
     if changed:
         apply_now()

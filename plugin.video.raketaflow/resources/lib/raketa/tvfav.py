@@ -51,6 +51,17 @@ class Favourites(object):
         return any(key(e['name']) == wanted for e in self._load())
 
     @files.changing
+    def choose(self, group, wanted):
+        """Choix fait dans un groupe : group = [(nom, logo)], wanted = numéros cochés. Les favorites des autres
+        groupes ne changent pas."""
+        ticked = set(key(group[i][0]) for i in wanted)
+        in_group = set(key(name) for name, _logo in group)
+        items = [e for e in self._load() if key(e['name']) not in in_group or key(e['name']) in ticked]
+        have = set(key(e['name']) for e in items)
+        items += [{'name': group[i][0], 'logo': group[i][1]} for i in wanted if key(group[i][0]) not in have]
+        self._save(items)
+
+    @files.changing
     def toggle(self, name, logo=''):
         """Ajoute la chaîne (à la fin) ou la retire. Renvoie True si elle est maintenant favorite."""
         items = self._load()

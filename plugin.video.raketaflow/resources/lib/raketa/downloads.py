@@ -277,8 +277,9 @@ class Store(object):
     def all(self):
         return self._load()
 
-    def get(self, key):
-        return next((e for e in self._load() if e.get('key') == key), None)
+    def get(self, key, strict=False):
+        """strict : lève l'erreur si la liste ne s'ouvre pas (sinon « absent », comme un titre supprimé)."""
+        return next((e for e in self._load(strict) if e.get('key') == key), None)
 
     def _guard(self):
         from .store import locked
@@ -390,7 +391,7 @@ class Fetcher(object):
     def claim(self, folder, name, source):
         """Un morceau déjà téléchargé ne reprend qu'avec la même source : sinon le fichier
         mélangerait deux vidéos différentes."""
-        entry = self.store.get(self.key) or {}
+        entry = self.store.get(self.key, strict=True) or {}
         if entry.get('part_source') != source:
             drop_parts(folder, name)
             self.store.update(self.key, part_source=source, segment=0, bytes=0, got=0, total=0, mode='',
@@ -1072,8 +1073,12 @@ class Worker(object):
                 self.download(job)
             except Exception as error:     # un titre raté ne doit pas arrêter le service
                 kodi.log('Téléchargement %s : %s' % (job.get('title'), error), xbmc.LOGWARNING)
-                if _no_space(error):       # la box est pleine (le film, lui, va sur une clé) : le dire, une fois
-                    self._no_room(job['key'], folder(), safe_name(job))
+                if _no_space(error):
+                    # Box pleine (le film, lui, va peut-être sur une clé) : dit une fois. Le titre reste en attente
+                    # et repart tout seul quand la place revient.
+                    if self.full_told != job['key']:
+                        self.full_told = job['key']
+                        kodi.notify(kodi.T(33537), ms=8000)
                 else:
                     self._note(job['key'], state=FAILED, error=str(error)[:120])
             kodi.HOME.clearProperty('raketa.dl.now')
@@ -1122,7 +1127,10 @@ class Worker(object):
             now = time.time()
             if now - checked['at'] >= 2:
                 checked['at'] = now
-                current = store().get(key)
+                try:
+                    current = store().get(key, strict=True)
+                except (IOError, OSError):
+                    return checked['stop']       # liste illisible à cet instant : ni supprimé, ni en pause
                 checked['stop'] = current is None or current.get('state') == PAUSED
             return checked['stop']
         work, info = player.work_from_params(job.get('params') or {})
@@ -1192,7 +1200,10 @@ class Worker(object):
             try:
                 path = fetcher.fetch(url, target, name, source_id(cand))
             except InterruptedError:
-                current = store().get(key)
+                try:
+                    current = store().get(key, strict=True)
+                except (IOError, OSError):
+                    return                              # on ne sait pas : le morceau reste, il reprendra
                 if current is None:                     # supprimé pendant le téléchargement
                     drop_parts(target, name)
                 else:

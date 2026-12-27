@@ -3,6 +3,7 @@
 rien de ce que l'utilisateur a rangé ne doit disparaître (analyse de la 2.25.3)."""
 import builtins
 import errno
+import importlib
 import json
 import os
 import sys
@@ -12,7 +13,7 @@ import zipfile
 import pytest
 
 sys.path.insert(0, os.path.dirname(__file__))
-from test_french_and_rows_222 import home, settings        # noqa: E402,F401  (faux modules Kodi)
+importlib.import_module('test_french_and_rows_222')        # (faux modules Kodi)
 
 from raketa import downloads, iptv, lists, profiles, recover, store, sync, tvfav, tvtools, updater  # noqa: E402
 
@@ -53,7 +54,8 @@ def _favourites(path):
     box = tvfav.Favourites(path)
     for n in range(3):
         box.toggle('Chaine %d' % n)
-    return box, box.names, [lambda: box.toggle('Autre'), lambda: box.toggle('Chaine 0')]
+    return box, box.names, [lambda: box.toggle('Autre'), lambda: box.toggle('Chaine 0'),
+                            lambda: box.choose([('Autre', '')], [0])]
 
 
 def _lists(path):
@@ -222,29 +224,76 @@ def test_a_github_hiccup_does_not_cancel_the_code(monkeypatch, status, answer, r
         assert sync.poll_login({'device': 'd'}) == result
 
 
-def test_a_full_box_says_so_when_the_download_goes_to_a_key(tmp_path, monkeypatch):
+def _worker(monkeypatch, tmp_path, turns):
     import types
     from raketa import kodi
-    turns, told = [True, True, False], []
+    told, turns = [], list(turns)
     worker = downloads.Worker.__new__(downloads.Worker)
     worker.monitor = types.SimpleNamespace(waitForAbort=lambda s: not turns.pop(0), abortRequested=lambda: False)
     worker.full_told, worker.folder_told = '', False
-    box = types.SimpleNamespace(next_job=lambda: {'key': 'k', 'title': 'Film', 'kind': 'movie'})
-
-    def full(*_a, **_k):
-        raise OSError(errno.ENOSPC, 'No space left on device')
     monkeypatch.setattr(worker, '_paused', lambda: False)
     monkeypatch.setattr(worker, '_folder_ready', lambda job: True)
-    monkeypatch.setattr(worker, 'download', full)
-    monkeypatch.setattr(worker, '_no_room', lambda key, target, name: told.append((key, target)))
-    monkeypatch.setattr(worker, '_note', lambda key, **f: told.append('échec'))
-    monkeypatch.setattr(downloads, 'store', lambda: box)
     monkeypatch.setattr(downloads, 'folder', lambda: str(tmp_path))
     monkeypatch.setattr(downloads, 'publish', lambda: False)
     monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
-    monkeypatch.setattr(kodi, 'HOME', types.SimpleNamespace(clearProperty=lambda k: None), raising=False)
+    monkeypatch.setattr(kodi, 'T', lambda key: 'T%d' % key)
+    monkeypatch.setattr(kodi, 'notify', lambda text, **k: told.append(text))
+    monkeypatch.setattr(kodi, 'HOME', types.SimpleNamespace(clearProperty=lambda k: None, setProperty=lambda k, v: None),
+                        raising=False)
+    return worker, told
+
+
+def test_a_full_box_says_so_once_and_the_title_waits(tmp_path, monkeypatch):
+    worker, told = _worker(monkeypatch, tmp_path, [True, True, True, False])
+    box = downloads.Store(str(tmp_path / 'downloads.json'))
+    box.add(dict(_film(1), state='queued'))
+    monkeypatch.setattr(downloads, 'store', lambda: box)
+
+    def full(*_a, **_k):
+        raise OSError(errno.ENOSPC, 'No space left on device')
+    monkeypatch.setattr(worker, 'download', full)
     worker.run()
-    assert told == [('k', str(tmp_path))] * 2
+    assert told == ['T33537'] and box.get('film1')['state'] == 'queued'
+
+
+@pytest.mark.parametrize('refused, removed, kept', [(3, False, True), (0, False, True), (0, True, False)])
+def test_a_running_download_is_not_taken_for_a_removed_one(tmp_path, monkeypatch, refuse, refused, removed, kept):
+    """Liste refusée pendant le téléchargement : le film passait pour supprimé, et son morceau était effacé."""
+    from raketa import kodi, player, relay, voices
+    worker, _told = _worker(monkeypatch, tmp_path, [])
+    box = downloads.Store(str(tmp_path / 'downloads.json'))
+    box.add(dict(_film(1), state='queued'))
+    monkeypatch.setattr(downloads, 'store', lambda: box)
+    monkeypatch.setattr(relay, 'make_room', lambda: None, raising=False)
+    monkeypatch.setattr(downloads, 'free_space', lambda path: 10 ** 12)
+    monkeypatch.setattr(player, 'work_from_params', lambda params: ({}, {}))
+    monkeypatch.setattr(player, 'find_ranked', lambda *a, **k: ([{'url': 'http://a/1', 'path': 'http://a/1'}], ''))
+    monkeypatch.setattr(kodi, 'setting_int', lambda k, d=0: d)
+    monkeypatch.setattr(kodi, 'setting_bool', lambda k, d=False: False)
+    monkeypatch.setattr(voices, 'wanted_language', lambda *a, **k: '', raising=False)
+    monkeypatch.setattr(downloads, 'order', lambda ranked, *a, **k: list(ranked))
+    monkeypatch.setattr(downloads, 'needs_vstream', lambda cand: False)
+    monkeypatch.setattr(downloads, 'resolve', lambda cand: cand['url'])
+    dropped = []
+
+    def fetch(self, *a, **k):
+        if removed:
+            box.remove('film1')
+        refuse(box.path, refused)
+        raise InterruptedError()
+    monkeypatch.setattr(downloads.Fetcher, 'fetch', fetch)
+    monkeypatch.setattr(downloads, 'drop_parts', lambda *a: dropped.append(a))
+    worker.download(dict(_film(1), params={}))
+    refuse(box.path, 0)
+    assert bool(dropped) is not kept and (box.get('film1') is not None) is kept
+
+
+def test_main_channels_of_other_groups_do_not_change(tmp_path):
+    box = tvfav.Favourites(str(tmp_path / 'f.json'))
+    for name in ('TF1', 'M6', 'W9'):
+        box.toggle(name)
+    box.choose([('TF1', 'a.png'), ('M6', ''), ('Arte', 'b.png')], [1, 2])
+    assert box.items() == [{'name': 'M6', 'logo': ''}, {'name': 'W9', 'logo': ''}, {'name': 'Arte', 'logo': 'b.png'}]
 
 
 def test_the_files_stay_readable_by_the_older_versions(tmp_path):

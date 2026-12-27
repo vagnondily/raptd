@@ -699,7 +699,7 @@ def _countries(monkeypatch, chosen, present, ticked):
     monkeypatch.setattr(tvtools, '_lang', lambda: 'fr')
     monkeypatch.setattr(tvtools, '_channels_or_warn', lambda: [{'country': c} for c in present])
     monkeypatch.setattr(tvtools, 'choices', lambda: types.SimpleNamespace(
-        load=lambda: {'countries': list(chosen), 'hidden': []}, save=lambda data: saved.append(data['countries'])))
+        load=lambda strict=False: {'countries': list(chosen), 'hidden': []}, save=lambda data: saved.append(data['countries'])))
     monkeypatch.setattr(tvtools, 'apply_now', lambda: None)
     tvtools.pick_countries()
     return saved
