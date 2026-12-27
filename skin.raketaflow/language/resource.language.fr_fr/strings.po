@@ -85,8 +85,8 @@ msgid "Channels"
 msgstr "Chaînes"
 
 msgctxt "#31020"
-msgid "No channels yet. Add the Raketa Flow list (checked every day) or up to 6 IPTV playlists in Settings → TV, then start the scan: Raketa Flow keeps only channels that work well, sorted like a TV package."
-msgstr "Aucune chaîne pour l’instant. Ajoute la liste Raketa Flow (vérifiée chaque jour) ou jusqu’à 6 listes IPTV dans Réglages → TV, puis lance l’analyse : Raketa Flow ne garde que les chaînes qui marchent, en bonne qualité, rangées comme un bouquet."
+msgid "No channels yet. Add the Raketa Flow list (checked every day) or up to 6 IPTV playlists in Settings › Playback and sources › Live TV, then start the scan: Raketa Flow keeps only channels that work well, sorted like a TV package."
+msgstr "Aucune chaîne pour l’instant. Ajoute la liste Raketa Flow (vérifiée chaque jour) ou jusqu’à 6 listes IPTV dans Réglages › Lecture et sources › TV en direct, puis lance l’analyse : Raketa Flow ne garde que les chaînes qui marchent, en bonne qualité, rangées comme un bouquet."
 
 msgctxt "#31021"
 msgid "Add channel lists"
@@ -361,8 +361,8 @@ msgid "Ready: starts right away"
 msgstr "Prêt : démarre tout de suite"
 
 msgctxt "#31089"
-msgid "Interface, keyboard and subtitle language: Français or English."
-msgstr "Langue de l’interface, du clavier et des sous-titres : français ou anglais."
+msgid "Interface and keyboard language: Français or English."
+msgstr "Langue de l’interface et du clavier : français ou anglais."
 
 msgctxt "#31090"
 msgid "Installed video add-ons and suggested ones (YouTube, Catch-up TV & More, Trakt…). Open one, then use the context menu “Add to Raketa home” on any folder."
@@ -689,8 +689,8 @@ msgid "Event log"
 msgstr "Journal des événements"
 
 msgctxt "#31186"
-msgid "Power (quit, restart…)"
-msgstr "Alimentation (quitter, redémarrer…)"
+msgid "Quit Kodi"
+msgstr "Quitter Kodi"
 
 msgctxt "#31187"
 msgid "Opens Kodi's own settings, styled like Raketa Flow: player, media, live TV, services, interface and system. Everything stays reachable."
@@ -713,8 +713,8 @@ msgid "What Kodi did recently (updates, errors, installations), to understand a 
 msgstr "Ce que Kodi a fait récemment (mises à jour, erreurs, installations), pour comprendre un problème."
 
 msgctxt "#31192"
-msgid "Quit Kodi, restart the box or set a sleep timer."
-msgstr "Quitter Kodi, redémarrer la box ou programmer une mise en veille."
+msgid "Close Kodi (and restart the box or put it to sleep, when it allows it)."
+msgstr "Fermer Kodi (et redémarrer la box ou la mettre en veille, quand elle le permet)."
 
 msgctxt "#31193"
 msgid "OK opens a section  ·  Back returns to the previous screen"
@@ -1391,3 +1391,7 @@ msgstr "Écran, sortie du son, accès à Internet, mise en veille et mises à jo
 msgctxt "#31381"
 msgid "The box's date is wrong: this fills in by itself once the box has the time."
 msgstr "La date de la box est fausse : ça se remplira tout seul quand elle sera à l’heure."
+
+msgctxt "#31382"
+msgid "Raketa log"
+msgstr "Journal Raketa"

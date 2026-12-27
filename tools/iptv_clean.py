@@ -77,16 +77,34 @@ def load_reference(path):
     return rows
 
 
+PAUSE = 20                            # s entre deux essais
+TRIES = 3
+
+
+def again(read):
+    """Relit ce qui n'a pas répondu (une panne d'une minute faisait perdre toute une source jusqu'au lendemain).
+    « Cette page n'existe pas » est une vraie réponse."""
+    for turn in range(TRIES):
+        try:
+            return read()
+        except Exception as error:
+            if turn == TRIES - 1 or getattr(error, 'code', 0) == 404:
+                raise
+            time.sleep(PAUSE)
+
+
 def read_source(source, root=ROOT, load=iptv.load_playlist):
     """Texte M3U d'une source : son adresse, sinon sa copie locale (« file »)."""
     error = ''
     if source.get('url'):
-        try:
+        def once():
             text = load(source['url'], timeout=30)
             # Une page web qui parle de M3U contient aussi « #EXTINF » : on veut de vraies chaînes.
-            if iptv.parse_m3u(text, source.get('name', '')):
-                return text, 'url', ''
-            error = 'pas une liste M3U'
+            if not iptv.parse_m3u(text, source.get('name', '')):
+                raise ValueError('pas une liste M3U')
+            return text
+        try:
+            return again(once), 'url', ''
         except Exception as exc:          # une source en panne ne bloque pas les autres
             error = str(exc)[:120]
     if source.get('file'):
@@ -330,6 +348,13 @@ def build(config, patterns, reference, out, workers=48, timeout=10, limit=None, 
     step = max(1, len(ordered) // 20)
     iptv.probe_all(ordered, timeout=timeout, workers=workers, test=test,
                    progress=lambda done, total: log('  %d/%d testées' % (done, total)) if done % step == 0 else None)
+    home = [c for c in ordered if iptvorg.country_of(c) in favourites and not iptv.official(c)]
+    unlucky = [c for c in home if not (c.get('probe') or {}).get('ok')]
+    if unlucky:
+        # Les chaînes du pays favori sont peu nombreuses et loin d'ici : une mauvaise minute ne les retire pas.
+        for channel in unlucky:
+            channel.pop('probe', None)
+        iptv.probe_all(unlucky, timeout=timeout * 2, workers=4, test=test)
     kept = iptv.select(ordered, min_height=0, keep_unknown=True, dedupe=True)
     kept = iptvorg.organize(kept, 'category', favourites, lang)
     for channel in kept:
@@ -339,9 +364,15 @@ def build(config, patterns, reference, out, workers=48, timeout=10, limit=None, 
     # autre pays (guide américain de 100 Mo) : trop lourd et inutile sur une petite box.
     epg = config.get('epg', '')
     os.makedirs(out, exist_ok=True)
-    iptv.write_m3u(kept, os.path.join(out, 'raketa-clean.m3u'), epg)
     mg = [c for c in kept if iptvorg.country_of(c) == 'mg']
-    iptv.write_m3u(mg, os.path.join(out, 'raketa-mg.m3u'), epg)
+    # Chaîne du pays favori muette pour GitHub : réservée à son pays, peut-être. Écrite sans « raketa-checked » : la
+    # box la teste elle-même, et ne la montre que si elle marche chez elle. (Pas une adresse qui n'existe plus.)
+    names = set(iptv.channel_key(c['name']) for c in kept if iptvorg.country_of(c) in favourites)
+    unsure = [c for c in home if iptv.channel_key(c['name']) not in names
+              and (iptv.refused(c.get('probe') or {}) or iptv.network_failure(c.get('probe') or {'ok': True})
+                   or str((c.get('probe') or {}).get('error')) == '451')]
+    iptv.write_m3u(kept + unsure, os.path.join(out, 'raketa-clean.m3u'), epg)
+    iptv.write_m3u(mg + [c for c in unsure if iptvorg.country_of(c) == 'mg'], os.path.join(out, 'raketa-mg.m3u'), epg)
     tested = iptv.tested_index([c for c in ordered if not iptv.official(c)], today)
     with io.open(os.path.join(out, 'raketa-tested.json'), 'w', encoding='utf-8') as handle:
         json.dump(tested, handle, separators=(',', ':'))
@@ -375,11 +406,11 @@ MIN_SHARE_DAYS = 3                    # … sauf si la liste publiée a déjà p
 
 
 def previous_report(url=RAW + 'report.json'):
-    """Rapport de la liste publiée ({} si aucune)."""
+    """Rapport de la liste publiée ({} si aucune, None s'il est illisible aujourd'hui)."""
     try:
-        return json.loads(iptv.load_playlist(url, timeout=30))
-    except Exception:
-        return {}
+        return again(lambda: json.loads(iptv.load_playlist(url, timeout=30)))
+    except Exception as error:
+        return {} if getattr(error, 'code', 0) == 404 else None
 
 
 def too_small(report, before, today=None):
@@ -410,6 +441,10 @@ def main(argv=None):
     report = build(config, load_blocklist(args.blocklist), load_reference(args.reference), args.out,
                    workers=args.workers, timeout=args.timeout, limit=args.max)
     before = previous_report()
+    if before is None:
+        # Sans lui, une nuit ratée passerait pour une bonne liste.
+        print('Rapport publié illisible : la liste publiée reste, prochain passage.')
+        return 1
     if too_small(report, before):
         print('Seulement %d chaînes (%d dans la liste publiée) : la liste publiée reste.'
               % (report['stats']['kept'], before['stats']['kept']))

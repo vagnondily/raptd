@@ -9,7 +9,7 @@ import time
 
 try:
     from urllib.parse import quote, urljoin, unquote_plus
-    from urllib.request import Request, urlopen
+    from .later import Request, urlopen
 except ImportError:  # pragma: no cover
     from urlparse import urljoin
     from urllib import quote, unquote_plus
@@ -291,7 +291,15 @@ def _hls_segments(text, base_url):
     return segments
 
 
-def _looks_like_media(data):
+def _is_text(data):
+    try:
+        data.decode('utf-8')
+        return True
+    except UnicodeDecodeError as error:
+        return error.start > len(data) - 4          # (lettre coupée à la fin du morceau)
+
+
+def _looks_like_media(data, ctype=''):
     if len(data) >= 189 and data[0] == 0x47 and data[188] == 0x47:
         return 'ts'
     if data[4:8] in (b'ftyp', b'moof', b'styp', b'sidx') or data[:4] == b'\x1aE\xdf\xa3':
@@ -300,6 +308,12 @@ def _looks_like_media(data):
         return 'audio' if data[:3] != b'FLV' else 'flv'
     if len(data) > 2 and data[0] == 0x47:
         return 'ts'
+    # Radio en MP3 sans étiquette (le cas courant), ou en Ogg.
+    if data[:4] == b'OggS' or len(data) > 2 and data[0] == 0xff and data[1] & 0xe6 in (0xe2, 0xe4) and data[2] >> 4 < 15:
+        return 'audio'
+    # Prise en route, elle ne commence pas toujours au début d'un morceau de son : le serveur, lui, dit ce que c'est.
+    if ctype.startswith(('audio/', 'application/ogg')) and len(data) > 1000 and not _is_text(data[:2000]):
+        return 'audio'
     return None
 
 
@@ -351,7 +365,7 @@ def probe(channel, timeout=8):
             result['height'] = max(heights) if heights else None
             result['kind'] = 'dash'
         else:
-            kind = _looks_like_media(data)
+            kind = _looks_like_media(data, ctype)
             if not kind:
                 result['error'] = 'pas une vidéo'
                 return result
@@ -365,6 +379,9 @@ def probe(channel, timeout=8):
     except Halted:
         raise                      # Kodi se ferme : ne dit rien de la chaîne
     except Exception as error:  # délai dépassé, 403 géobloqué, 404, DNS…
+        if str(error).startswith('ICY 200'):
+            result.update(ok=True, kind='audio', height=name_height)      # vieux serveur de radio : Kodi le lit
+            return result
         # Code HTTP d'abord (« 403 ») : c'est la chaîne qui refuse, pas la connexion (network_failure).
         result['error'] = str(getattr(error, 'code', None) or getattr(error, 'reason', None) or error)[:80]
     return result
@@ -837,7 +854,7 @@ class OneAtATime(object):
             tries = 0
         # (abonnement à une connexion, qui la garde plus de 3 s : un seul essai de plus ne suffisait pas)
         limited = self.rescued.get(host, 0) >= 2
-        if tries < (2 if self.sure.get(host, 0) < SURE_REFUSALS or limited else 1):
+        if tries < (5 if limited else 2 if self.sure.get(host, 0) < SURE_REFUSALS else 1):
             channel['_alone'] = tries + 1
             self.alone.add(host)
             self.after[host] = now + ALONE_PAUSE

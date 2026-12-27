@@ -12,6 +12,8 @@ sys.path.insert(0, os.path.join(HERE, '..', 'plugin.video.raketaflow', 'resource
 import iptv_clean  # noqa: E402
 from raketa import iptv  # noqa: E402
 
+iptv_clean.PAUSE = 0              # (pas d'attente entre deux essais dans les tests)
+
 ROOT = os.path.join(HERE, '..')
 
 LIST_MG = '''#EXTM3U x-tvg-url="https://example.org/guide.xml.gz"

@@ -85,7 +85,7 @@ msgid "Channels"
 msgstr ""
 
 msgctxt "#31020"
-msgid "No channels yet. Add the Raketa Flow list (checked every day) or up to 6 IPTV playlists in Settings → TV, then start the scan: Raketa Flow keeps only channels that work well, sorted like a TV package."
+msgid "No channels yet. Add the Raketa Flow list (checked every day) or up to 6 IPTV playlists in Settings › Playback and sources › Live TV, then start the scan: Raketa Flow keeps only channels that work well, sorted like a TV package."
 msgstr ""
 
 msgctxt "#31021"
@@ -361,7 +361,7 @@ msgid "Ready: starts right away"
 msgstr ""
 
 msgctxt "#31089"
-msgid "Interface, keyboard and subtitle language: Français or English."
+msgid "Interface and keyboard language: Français or English."
 msgstr ""
 
 msgctxt "#31090"
@@ -689,7 +689,7 @@ msgid "Event log"
 msgstr ""
 
 msgctxt "#31186"
-msgid "Power (quit, restart…)"
+msgid "Quit Kodi"
 msgstr ""
 
 msgctxt "#31187"
@@ -713,7 +713,7 @@ msgid "What Kodi did recently (updates, errors, installations), to understand a 
 msgstr ""
 
 msgctxt "#31192"
-msgid "Quit Kodi, restart the box or set a sleep timer."
+msgid "Close Kodi (and restart the box or put it to sleep, when it allows it)."
 msgstr ""
 
 msgctxt "#31193"
@@ -1390,4 +1390,8 @@ msgstr ""
 
 msgctxt "#31381"
 msgid "The box's date is wrong: this fills in by itself once the box has the time."
+msgstr ""
+
+msgctxt "#31382"
+msgid "Raketa log"
 msgstr ""

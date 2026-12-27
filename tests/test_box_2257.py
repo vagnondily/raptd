@@ -1,0 +1,636 @@
+# -*- coding: utf-8 -*-
+"""Tests 2.25.7 (sans Kodi) : réglages coupés en pleine écriture, liste de la nuit, chaînes de Madagascar que GitHub
+ne lit pas, guide mal écrit, comptes d'abonnement, radios, qualité entre crochets, séries du même nom…"""
+import importlib
+import io
+import json
+import os
+import re
+import sys
+import threading
+import time
+import types
+import xml.etree.ElementTree as ET
+from urllib.error import HTTPError
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'tools'))
+import test_tv_225 as tv  # noqa: E402
+from test_nextprep import _Home  # noqa: E402
+from test_french_and_rows_222 import home, settings  # noqa: E402
+from test_search_225 import FILM, launch  # noqa: E402
+from test_stall import _Session, _service  # noqa: E402
+from test_titles_2253 import EPISODE, _Conf, _item, _kept, _tv  # noqa: E402
+
+import iptv_clean  # noqa: E402
+from raketa import (crawler, epgslim, iptv, iptvkodi, keepset, kodi, later, player, problems, service,  # noqa: E402
+                    sources, store, textmatch, updater)
+
+iptv_clean.PAUSE = 0              # (pas d'attente entre deux essais dans les tests)
+
+box = tv.box
+FIXTURES = (home, settings, launch, box)
+ROOT = os.path.join(os.path.dirname(__file__), '..')
+GOOD = b'<settings version="2">\n    <setting id="langs">0</setting>\n</settings>\n'
+BETTER = GOOD.replace(b'>0<', b'>1<')
+
+
+# --- Réglages abîmés -------------------------------------------------------------------------------
+
+def _files(tmp_path, data=None, copy=None):
+    for name, content in ((keepset.FILE, data), (keepset.COPY, copy)):
+        if content is not None:
+            (tmp_path / name).write_bytes(content)
+    keepset._SEEN.clear()
+    return str(tmp_path)
+
+
+@pytest.mark.parametrize('data', [b'', b'  \n', b'<settings version="2">\n    <setting id="la', GOOD[:-3], b'\0' * 400])
+def test_settings_cut_while_being_written_come_back(tmp_path, data):
+    folder = _files(tmp_path, data, GOOD)
+    assert keepset.repair(folder, wait=lambda s: None) == 'restored'
+    assert (tmp_path / keepset.FILE).read_bytes() == GOOD and (tmp_path / keepset.COPY).read_bytes() == GOOD
+    # Sans copie saine : le fichier est retiré (Kodi en refait un ; abîmé, il n'enregistrait plus jamais rien).
+    (tmp_path / keepset.FILE).write_bytes(data)
+    (tmp_path / keepset.COPY).write_bytes(data)
+    assert keepset.repair(folder, wait=lambda s: None) == 'cleared' and not (tmp_path / keepset.FILE).exists()
+
+
+@pytest.mark.parametrize('data', [GOOD, b'<settings version="2" />', b'<?xml version="1.0"?>\n<settings/>\n', None])
+def test_good_settings_are_never_touched(tmp_path, data):
+    folder = _files(tmp_path, data, BETTER)
+    assert keepset.repair(folder, wait=lambda s: pytest.fail('fichier sain')) == ''
+    assert data is None or (tmp_path / keepset.FILE).read_bytes() == data
+
+
+def test_settings_being_written_right_now_are_left_alone(tmp_path):
+    folder = _files(tmp_path, b'', GOOD)
+    assert keepset.repair(folder, wait=lambda s: (tmp_path / keepset.FILE).write_bytes(BETTER)) == ''
+    assert (tmp_path / keepset.FILE).read_bytes() == BETTER
+
+
+def test_the_copy_follows_the_settings_but_never_a_damaged_file(tmp_path):
+    folder = _files(tmp_path, GOOD)
+    path = tmp_path / keepset.FILE
+    now = os.stat(str(path)).st_mtime
+    assert not keepset.keep(folder, now=now + 1)                    # Kodi en écrit peut-être d'autres
+    assert keepset.keep(folder, now=now + 9) and not keepset.keep(folder, now=now + 20)
+    path.write_bytes(GOOD[:20])
+    os.utime(str(path), (now + 30, now + 30))
+    assert not keepset.keep(folder, now=now + 60) and (tmp_path / keepset.COPY).read_bytes() == GOOD
+    path.write_bytes(BETTER)
+    os.utime(str(path), (now + 90, now + 90))
+    assert keepset.keep(folder, now=now + 120) and (tmp_path / keepset.COPY).read_bytes() == BETTER
+    assert sorted(os.listdir(folder)) == sorted([keepset.FILE, keepset.COPY])
+
+
+def test_the_service_repairs_before_reading_anything(tmp_path, monkeypatch):
+    _files(tmp_path, b'', GOOD)
+    order = []
+    monkeypatch.setattr(kodi, 'PROFILE', str(tmp_path))
+    monkeypatch.setattr(kodi, 'reload_settings', lambda: order.append('relus'))
+    monkeypatch.setattr(problems, 'note_fix', order.append)
+    monkeypatch.setattr(service, 'T', lambda number: 'T%d' % number)
+    monkeypatch.setattr(keepset.time, 'sleep', lambda seconds: None)
+    monkeypatch.setattr(keepset.repair, '__defaults__', (lambda seconds: None,))
+    monkeypatch.setattr(service, 'Service', lambda: order.append('service') or types.SimpleNamespace(run=lambda: None))
+    service.run()
+    assert order == ['relus', 'T33567', 'service'] and (tmp_path / keepset.FILE).read_bytes() == GOOD
+    del order[:]
+    service.run()                                                 # rien d'abîmé : rien de dit
+    assert order == ['service']
+
+
+def test_the_default_button_of_a_page_cannot_erase_an_account():
+    """Kodi remet à zéro tous les réglages de la page, même cachés : ceux-là ont leur propre page, jamais montrée."""
+    tree = ET.parse(os.path.join(ROOT, 'plugin.video.raketaflow', 'resources', 'settings.xml'))
+    precious = re.compile(r'(?:rd|ad|pm|tb|dl)_(?:token|refresh|user|pushed|client_id|client_secret|expires)$|setup_|'
+                          r'ui_language$|profile_id$|sync_(?:token|gist|code|key|salt|user|box_name|client_id)$')
+    found = 0
+    for category in tree.getroot().iter('category'):
+        rows = [row for row in category.iter('setting') if row.get('id')]
+        kept = [row.get('id') for row in rows if precious.match(row.get('id'))]
+        found += len(kept)
+        if kept:
+            assert all(row.get('visible') == 'false' for row in category.iter('setting')), kept
+    assert found >= 28
+
+
+# --- Textes : les chemins annoncés existent -----------------------------------------------------------
+
+def test_the_paths_named_in_the_messages_exist():
+    texts = {}
+    for name in ('plugin', 'skin'):
+        for line in io.open(os.path.join(ROOT, 'tools', 'i18n', name + '.tsv'), encoding='utf-8'):
+            parts = line.rstrip('\n').split('\t')
+            if parts[0].isdigit():
+                texts[int(parts[0])] = parts[1:]
+    skin = lambda name: io.open(os.path.join(ROOT, 'skin.raketaflow', '1080i', name), encoding='utf-8').read()  # noqa: E731
+    settings = io.open(os.path.join(ROOT, 'plugin.video.raketaflow', 'resources', 'settings.xml'), encoding='utf-8').read()
+    tiles = [int(n) for n in re.findall(r'<label>\$LOCALIZE\[(31\d+)\]</label>', skin('Settings.xml'))]
+    inside = [int(n) for n in re.findall(r'LOCALIZE\[(31\d+)\]', skin('SkinSettings.xml'))]
+    pages = [int(n) for n in re.findall(r'<category label="(\d+)"', settings)]
+    for lang, word in ((0, 'Settings'), (1, 'Réglages')):
+        first = [texts[n][lang] for n in tiles if n in texts]
+        second = [texts[n][lang] for n in inside + pages if n in texts]
+        checked = 0
+        for number, both in texts.items():
+            for path in re.findall(r'%s ›((?: [^›.:()]+ ›)* [^›.:()]+)' % word, both[lang]):
+                steps = [step.strip(' “”«»…') for step in path.split('›')]
+                assert any(steps[0].startswith(name) for name in first), (number, steps)
+                assert len(steps) < 2 or any(steps[1].startswith(name.strip(' …')) for name in second), (number, steps)
+                checked += 1
+            assert '%s →' % word not in both[lang], number
+        assert checked > 12
+
+
+# --- Recherche des liens ---------------------------------------------------------------------------------
+
+def _cand(name, **more):
+    return dict({'label': name, 'lang': 'vf', 'host': 'uqload', 'height': 1080, 'order': 0}, **more)
+
+
+@pytest.mark.parametrize('quality', [False, True])
+def test_a_film_filmed_in_a_cinema_comes_after_a_clean_copy(quality):
+    prefs = sources.Prefs(quality_first=quality)
+    prefs.block_cam = False
+    ranked, dropped = sources.rank([_cand('CAM', cam=True), _cand('propre', height=480, order=5)], prefs)
+    assert [c['label'] for c in ranked] == ['propre', 'CAM'] and not dropped
+
+
+def test_one_fake_among_refused_torrents_is_not_all_fakes(launch, monkeypatch):
+    from raketa import perf, setup
+    monkeypatch.setattr(perf, 'elementum_wake', lambda **k: True)
+    monkeypatch.setattr(perf, 'elementum_settle', lambda **k: None)
+    monkeypatch.setattr(setup, 'apply_elementum_rules', lambda: False)
+    found = [{'name': 'Film.2020.1080p.exe', 'seeds': 90, 'size': 9e8},
+             {'name': 'Film.2020.HDCAM.1080p.mkv', 'seeds': 90, 'size': 2e9}]
+    for name, value in (
+            ('elementum_url', lambda info: 'plugin://torrent/'), ('_known_torrent', lambda *a, **k: None),
+            ('_prepared_torrents', lambda info: None), ('_torrent_search', lambda *a: found),
+            ('prefs_from_settings', lambda *a: sources.Prefs())):
+        monkeypatch.setattr(player, name, value)
+    said = []
+    monkeypatch.setattr(kodi, 'notify', lambda text, **k: said.append(text))
+    monkeypatch.setattr(player, 'T', lambda number: 'T%d %%s' % number)
+    state = {}
+    assert not player.try_elementum(-1, FILM, state=state)
+    assert not state.get('fakes') and not any(text.startswith('T33314') for text in said)
+
+
+@pytest.mark.parametrize('label, height, lang', [
+    ('Dune [BDRip 1080p] [VF]', 1080, 'vf'), ('Dune [Integrale 720p][VOSTFR]', 720, 'vostfr'),
+    ('[COLOR coral]Dune[/COLOR] [B]1080p[/B] [MULTI]', 1080, 'multi'), ('[I]Dune[/I] [Bluray 2160p]', 2160, None)])
+def test_quality_written_in_square_brackets_is_read(label, height, lang):
+    flat = sources._without_title(label, 'Dune')
+    assert textmatch.detect_quality(flat)[0] == height
+    assert 'color' not in flat and 'coral' not in flat
+    assert lang is None or textmatch.detect_lang(flat) == lang
+
+
+def test_words_of_a_copy_are_not_words_of_the_title():
+    for words in ('BDRip', 'x265', 'HEVC', 'h264', 'BRRip', 'HDRip'):
+        assert textmatch.core_title('Dune %s' % words) == 'dune', words
+    assert textmatch.core_title('X-Men') == 'x men' and textmatch.core_title('H2O') == 'h2o'
+
+
+# --- Séries du même nom : le nombre de saisons tranche ------------------------------------------------------
+
+OLD, NEW = (22, 22, 22, 22, 23, 23, 22, 22), (22, 19, 18, 13)
+
+
+def _seasons(counts):
+    return [{'season_number': 0, 'episode_count': 9}] + [
+        {'season_number': i + 1, 'episode_count': n, 'air_date': '2000-01-01'} for i, n in enumerate(counts)]
+
+
+def _charmed(year, season=1, episode=5, silent=False, anime=False):
+    work = crawler.Work(EPISODE, 'Charmed', None, season, episode, '7', anime=anime)
+    mine, twin = (OLD, NEW) if year == 1998 else (NEW, OLD)
+    conf = _Conf(tv_7=dict(_tv('Charmed', year, 2000, ident=7), seasons=_seasons(mine)),
+                 tv_99=None if silent else dict(_tv('Charmed', 0, 2000), seasons=_seasons(twin)),
+                 search_tv={'results': [_tv('Charmed', year, 2000, ident=7), _tv('Charmed', 2016 - year + 2000, 2000)]})
+    work.about = lambda: crawler.tmdb_facts(work, conf)
+    return work
+
+
+def _pages(count, site='wiflix', **more):
+    return [_item('[COLOR coral]S%02d[/COLOR] Charmed' % n, site, sSeason=str(n), **more) for n in range(1, count + 1)]
+
+
+def test_as_many_seasons_as_only_one_of_the_two_series():
+    assert _kept(_charmed(2018), *_pages(8)) == []                       # celle de 1998
+    assert [doubt for _, doubt in _kept(_charmed(1998), *_pages(8))] == [False]
+    assert [doubt for _, doubt in _kept(_charmed(2018), *_pages(4))] == [True]        # l'une ou l'autre
+    assert [doubt for _, doubt in _kept(_charmed(1998), *_pages(4))] == [True]
+    assert [doubt for _, doubt in _kept(_charmed(1998, 6), _item('Charmed', 's'))] == [False]   # que 1998 a une saison 6
+    both = _pages(8) + [dict(item, path=item['path'] + '-b') for item in _pages(4)]
+    assert set(doubt for _, doubt in _kept(_charmed(2018), *both)) == {True}
+    assert set(doubt for _, doubt in _kept(_charmed(2018, silent=True), *_pages(8))) == {True}
+
+
+def test_a_brand_new_season_is_not_the_other_series():
+    # Saison 5 de celle de 2018, chez un site qui l'a avant TMDB : la série voulue n'est pas écartée.
+    assert [doubt for _, doubt in _kept(_charmed(2018, 1), *_pages(5))] == [True]
+
+
+def _find(work, tree):
+    def lister(path):
+        for start, children in tree.items():
+            if path.startswith(start):
+                return [dict(c) for c in children]
+        return []
+    work.last_resort = True
+    return crawler.find_sources(work, lister, sources.Prefs(), parallel=1, sleep=lambda s: None)[0]
+
+
+def _site(seasons, episodes):
+    link = {'label': 'uqload [VF]', 'path': 'plugin://x/link', 'folder': True,
+            'params': {'site': 'cHosterGui', 'function': 'play', 'sHosterIdentifier': 'uqload',
+                       'sMediaUrl': 'https://uqload.io/e', 'sourceName': 's'}}
+    return {'plugin://plugin.video.vstream': [_item('Charmed', 's')], 'plugin://x/s/Charmed': [
+                {'label': 'Charmed S%d' % n, 'path': 'plugin://x/season%d' % n, 'folder': True,
+                 'params': {'sSeason': str(n), 'site': 's'}} for n in range(1, seasons + 1)],
+            'plugin://x/season': [{'label': 'Charmed E%d' % n, 'path': 'plugin://x/episode%d' % n, 'folder': True,
+                                   'params': {'sEpisode': str(n), 'site': 's'}} for n in range(1, episodes + 1)],
+            'plugin://x/episode': [link]}
+
+
+def test_the_pages_of_the_site_decide_too():
+    assert _find(_charmed(2018), _site(8, 22)) == []
+    assert [c.get('unsure') for c in _find(_charmed(1998), _site(8, 22))] == [None]
+    assert [c.get('unsure') for c in _find(_charmed(2018), _site(4, 22))] == ['Charmed']
+    assert _find(_charmed(2018, 3), _site(4, 22)) == []                  # sa saison 3 n'a que 18 épisodes
+    assert [c.get('unsure') for c in _find(_charmed(1998, 3), _site(4, 22))] == [None]
+
+
+def test_a_slow_tmdb_does_not_make_the_search_wait_for_the_seasons(monkeypatch):
+    monkeypatch.setattr(crawler, 'FACTS_WAIT', 0.7)
+    work = _charmed(2018)
+    conf = _Conf(tv_7=dict(_tv('Charmed', 2018, 2000, ident=7), seasons=_seasons(NEW)),
+                 search_tv={'results': [_tv('Charmed', 1998, 2000)]})
+    real = conf.get
+
+    def slow(url, *more):
+        if '/tv/99' in url:
+            time.sleep(3)
+        return real(url, *more)
+    conf.get = slow
+    begin = time.time()
+    facts = crawler.tmdb_facts(work, conf)
+    assert time.time() - begin < 0.7 and facts['runs'] == [1998]
+
+
+# --- Fin d'un épisode dont la suite n'a encore aucun lien ------------------------------------------------------
+
+@pytest.mark.parametrize('state, shown', [('none', True), ('', False)])
+def test_the_end_screen_comes_when_the_next_episode_has_no_link(monkeypatch, state, shown):
+    svc = _service(monkeypatch, _Session(2995, 3000))
+    screens = []
+    svc._end_screen = screens.append
+    svc.session.upcoming, svc.session.upnext_done = {'title': 'Suite', 'season': 1, 'episode': 4}, True
+    monkeypatch.setattr(kodi, 'HOME', _Home())
+    monkeypatch.setattr(player, 'preparing_next', lambda: False)
+    kodi.HOME.setProperty(player.NEXT_PREFIX + 'state', state)
+    svc.ended(True)
+    for _ in range(25):
+        if screens:
+            break
+        threading.Event().wait(0.02)
+    assert bool(screens) == shown
+
+
+# --- Film lancé depuis les menus d'Elementum ---------------------------------------------------------------------
+
+MAGNET = 'magnet:?xt=urn:btih:' + 'a' * 40 + '&dn=Dune.2021'
+BY_LIST = ('plugin://plugin.video.elementum/play?tmdb=438631&type=movie&uri=magnet%3A%3Fxt%3Durn%3Abtih%3A'
+           + 'a' * 40 + '%26dn%3DDune.2021')
+
+
+class _Tag(object):
+    def getMediaType(self):
+        return 'movie'
+
+    def getTVShowTitle(self):
+        return ''
+
+    def getTitle(self):
+        return 'Dune'
+
+    def getSeason(self):
+        return -1
+    getEpisode = getSeason
+
+    def getYear(self):
+        return 2021
+
+    def getUniqueID(self, kind):
+        return ''
+
+
+@pytest.mark.parametrize('address, again', [
+    (BY_LIST, MAGNET), ('plugin://plugin.video.elementum/movie/438631/play', ''),
+    # Un fichier de la box, une reprise ou rien du tout : une autre version partirait.
+    ('plugin://plugin.video.elementum/play?tmdb=438631&type=movie&uri=%2Fstorage%2Fdune.torrent', None),
+    ('plugin://plugin.video.elementum/play?resume=abcdef&tmdb=438631', None),
+    ('plugin://plugin.video.elementum/context/media/movie/438631/play', None), ('', None)])
+def test_a_film_from_elementum_menus_starts_again_with_the_same_torrent(monkeypatch, address, again):
+    svc = _service(monkeypatch, None, stalled_ago=5)
+    monkeypatch.setattr(kodi, 'has_addon', lambda key: True)
+    monkeypatch.setattr(kodi, 'label', lambda name: address)
+    monkeypatch.setattr('raketa.lgtorrent.torrents_ok', lambda: True)
+    svc.playing_file, svc.media_since = 'http://127.0.0.1:65220/files/Dune.mkv', 1.0
+    svc.player = types.SimpleNamespace(getVideoInfoTag=_Tag)
+    svc._leave_queue = svc._begin_session = lambda: None
+    svc._adopt_elementum(svc.playing_file, 1.0)
+    if not svc.session:
+        assert again is None                          # rien ne dit quel film c'est : pas suivi du tout
+        return
+    svc.session.position, svc.session.total = 1800, 9000
+    jobs = []
+    svc._run_job = lambda do, info, position=0: jobs.append((do, info, position))
+    svc.ended(True)                                   # le torrent s'arrête à 30 min sur 2 h 30
+    for later_job, _ in svc.reconnects[:1]:
+        later_job()
+    if again is None:
+        assert not jobs
+        return
+    (do, info, position), = jobs
+    play = info['torrent']['play']
+    assert do == 'reconnect' and position == 1800
+    assert parse_qs(urlsplit(play).query).get('uri', ['']) == [again] and 'doresume=never' in play
+
+
+# --- TV : la liste de la nuit -----------------------------------------------------------------------------------------
+
+SRC = '''#EXTM3U
+#EXTINF:-1 tvg-id="TVM.mg" tvg-country="MG" group-title="Madagascar",TVM
+http://tvm.example/live.m3u8
+#EXTINF:-1 tvg-id="KoloTV.mg" tvg-country="MG",Kolo TV
+http://gone.example/kolo.m3u8
+#EXTINF:-1 tvg-country="FR",Arte
+http://fr.example/arte.m3u8
+#EXTINF:-1 tvg-country="FR",Refusee
+http://be.example/refusee.m3u8
+'''
+TVM = 'http://tvm.example/live.m3u8'
+
+
+def _github(tmp_path, error, second=None):
+    asked = []
+
+    def test(channel, timeout=8):
+        asked.append(channel['url'])
+        if 'arte' in channel['url'] or second and channel['url'] == TVM and asked.count(TVM) == 2:
+            return {'ok': True, 'height': 720, 'bandwidth': 0, 'speed': None, 'latency': .1, 'error': ''}
+        return {'ok': False, 'height': None, 'error': '404' if 'kolo' in channel['url'] else error}
+    config = {'favourite_countries': ['mg'], 'lang': 'fr', 'sources': [{'name': 'x', 'url': 'u'}]}
+    out = str(tmp_path / 'out')
+    report = iptv_clean.build(config, [], [{'name': 'TVM', 'category': '', 'network': ''}], out, workers=1, today=tv.TODAY,
+                              read=lambda source: (SRC, 'url', ''), test=test, log=lambda *a: None, homonyms=set(),
+                              live=lambda i: 'no', worked=set())
+    texts = dict((n, io.open(os.path.join(out, n), encoding='utf-8').read())
+                 for n in ('raketa-clean.m3u', 'raketa-mg.m3u', 'raketa-tested.json'))
+    return report, texts
+
+
+def _online(box, report, texts, version):
+    box.online[tv.CLEAN] = texts['raketa-clean.m3u']
+    box.online[iptvkodi.RAKETA_REPORT] = json.dumps(dict(report, time=version))
+    box.online[iptvkodi.RAKETA_TESTED] = texts['raketa-tested.json']
+
+
+def test_a_malagasy_channel_has_a_second_chance_the_same_night(tmp_path):
+    report, texts = _github(tmp_path, 'timed out', second=True)
+    channels = dict((c['name'], c) for c in iptv.parse_m3u(texts['raketa-clean.m3u'], 'x'))
+    assert sorted(channels) == ['Arte', 'TVM'] and channels['TVM']['attrs'].get('raketa-checked')
+    assert report['stats']['kept'] == 2
+
+
+@pytest.mark.parametrize('error', ['403', '451', 'timed out'])
+def test_a_channel_refused_to_github_is_tried_by_the_box(box, tmp_path, error):
+    report, texts = _github(tmp_path, error)
+    assert 'TVM' in texts['raketa-mg.m3u'] and 'Kolo' not in texts['raketa-clean.m3u'] + texts['raketa-mg.m3u']
+    assert 'Refusee' not in texts['raketa-clean.m3u'] and report['stats']['kept'] == 1
+    _online(box, report, texts, 1000)
+    assert box.scan() is True and sorted(box.names()) == ['Arte', 'TVM'] and box.probed == [TVM]
+    _online(box, report, texts, 2000)
+    iptvkodi.quick_update()
+    assert sorted(box.names()) == ['Arte', 'TVM']              # la mise à jour rapide du lendemain la garde
+    box.dead.add(TVM)                                          # muette ici aussi : jamais montrée
+    _online(box, report, texts, 3000)
+    iptvkodi.quick_update()
+    assert box.names() == ['Arte']
+
+
+def test_the_quick_update_gives_way_to_a_video(box, tmp_path):
+    report, texts = _github(tmp_path, '403')
+    _online(box, report, texts, 1000)
+    box.scan()
+    before = box.names()
+    _online(box, report, texts, 2000)
+    assert iptvkodi.quick_update(should_stop=lambda: True) is None and box.names() == before
+
+
+def _http(code):
+    return HTTPError('http://x', code, 'x', {}, None)
+
+
+def test_a_source_down_for_a_minute_is_read_again(monkeypatch):
+    waits = []
+    monkeypatch.setattr(iptv_clean.time, 'sleep', waits.append)
+    answers = [_http(503), '<html>maintenance #EXTINF</html>', SRC]
+
+    def load(url, timeout=30):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+    assert iptv_clean.read_source({'name': 'fr', 'url': 'http://x'}, load=load) == (SRC, 'url', '') and len(waits) == 2
+    answers[:] = [_http(404)]
+    text, how, error = iptv_clean.read_source({'name': 'fr', 'url': 'http://x'}, load=load)
+    assert (text, how) == ('', '') and '404' in error and len(waits) == 2           # une vraie réponse : pas redemandée
+
+
+def test_an_unreadable_published_report_publishes_nothing(monkeypatch, capsys):
+    monkeypatch.setattr(iptv_clean.time, 'sleep', lambda s: None)
+
+    def load(url, timeout=30):
+        raise _http(code)
+    monkeypatch.setattr(iptv, 'load_playlist', load)
+    code = 404
+    assert iptv_clean.previous_report() == {}                   # la toute première liste
+    code = 429
+    assert iptv_clean.previous_report() is None
+    monkeypatch.setattr(iptv_clean, 'build', lambda *a, **k: {'stats': {'kept': 9, 'total': 9, 'working': 9}, 'date': tv.TODAY})
+    assert iptv_clean.main([]) == 1 and 'illisible' in capsys.readouterr().out
+
+
+# --- TV : abonnement à une connexion, radios, guide, comptes ----------------------------------------------------------
+
+def _panel(count, allowed, hold, scale):
+    busy, lock = [], threading.Lock()
+
+    def test(channel, timeout):
+        with lock:
+            now = time.time()
+            busy[:] = [end for end in busy if end > now]
+            no = len(busy) >= allowed
+            if not no:
+                busy.append(float('inf'))
+        time.sleep((0.1 if no else 0.5) / scale)
+        if no:
+            return {'ok': False, 'error': '403'}
+        with lock:
+            busy.remove(float('inf'))
+            busy.append(time.time() + hold / scale)
+        return {'ok': True, 'height': 720}
+    return [{'name': str(n), 'url': 'http://panel.test/%d' % n} for n in range(count)], test
+
+
+def test_a_subscription_that_keeps_its_only_place_for_eight_seconds(monkeypatch):
+    scale = 60.0
+    monkeypatch.setattr(iptv, 'ALONE_PAUSE', iptv.ALONE_PAUSE / scale)
+    channels, test = _panel(20, 1, 8, scale)
+    iptv.probe_all(channels, workers=6, test=test, sleep=lambda s: time.sleep(s / scale / 4))
+    assert [c['name'] for c in channels if not c['probe']['ok']] == []
+
+
+NOISE = bytes((n * 73 + n * n * 11 + 128) % 256 for n in range(3000))
+
+
+@pytest.mark.parametrize('data, ctype, kind', [
+    (b'\xff\xfb\x90\x64' + NOISE, 'audio/mpeg', 'audio'), (NOISE, 'audio/mpeg', 'audio'), (NOISE, 'audio/aacp', 'audio'),
+    (b'OggS\0\2' + NOISE, 'application/ogg', 'audio'), (NOISE, 'application/ogg', 'audio'), (NOISE, 'text/plain', None),
+    (b'Stream offline. ' * 200, 'audio/mpeg', None), (b'<html>' + b'x' * 2000, 'audio/mpeg', None),
+    ('<html>été</html>'.encode('utf-16') + b'\0' * 900, 'text/html', None), (b'\xff\xd8\xff\xe0' + NOISE, 'image/jpeg', None),
+    (b'court', 'audio/mpeg', None)])
+def test_web_radios_are_sound(data, ctype, kind):
+    assert iptv._looks_like_media(data, ctype) == kind
+
+
+def test_an_old_radio_server_is_kept(monkeypatch):
+    def fetch(*args, **kwargs):
+        raise ValueError('ICY 200 OK\r\n')
+    monkeypatch.setattr(iptv, 'fetch', fetch)
+    result = iptv.probe({'name': 'Radio', 'url': 'http://radio.example:8000/'})
+    assert result['ok'] and result['kind'] == 'audio'
+
+
+def _guide(body, declared='UTF-8'):
+    stamp = time.strftime('%Y%m%d%H%M%S', time.gmtime(time.time() + 3600))
+    end = time.strftime('%Y%m%d%H%M%S', time.gmtime(time.time() + 7200))
+    return ('<?xml version="1.0" encoding="%s"?>\n<tv><channel id="TF1.fr"><display-name>TF1</display-name></channel>'
+            '<programme start="%s +0000" stop="%s +0000" channel="TF1.fr"><title>%s</title></programme></tv>'
+            % (declared, stamp, end, body))
+
+
+@pytest.fixture
+def guide(tmp_path, monkeypatch):
+    path, logs = str(tmp_path / 'guide.xml'), []
+    monkeypatch.setattr(iptvkodi, '_guide_path', lambda: path)
+    monkeypatch.setattr(iptvkodi, 'T', lambda number: '%s')
+    monkeypatch.setattr(kodi, 'set_activity', lambda text: None)
+    monkeypatch.setattr(kodi, 'log', lambda text, *more: logs.append(text))
+    opened = []
+
+    def run(data):
+        monkeypatch.setattr(epgslim, 'open_source', lambda epg, timeout=60: opened.append(epg) or io.BufferedReader(io.BytesIO(data)))
+        del opened[:]
+        iptvkodi.prepare_guide('http://panel.example:8080/xmltv.php?username=famille&password=MOTDEPASSE',
+                               '#EXTM3U\n#EXTINF:-1 tvg-id="TF1.fr",TF1\nhttp://x/tf1.m3u8\n')
+        return ET.parse(path).getroot().find('programme/title').text
+    run.opened, run.logs, run.path = opened, logs, path
+    return run
+
+
+@pytest.mark.parametrize('data, title', [
+    (_guide('Tom & Jerry').encode('utf-8'), 'Tom & Jerry'), (_guide('A&nbsp;B &eacute;t&eacute;').encode('utf-8'), 'A\xa0B été'),
+    (_guide('A\x0bB').encode('utf-8'), 'AB'), (_guide('A&#31;B').encode('utf-8'), 'AB'),
+    (_guide('été & hiver', 'ISO-8859-1').encode('iso-8859-1'), 'été & hiver'), (_guide('A&machin;B').encode('utf-8'), 'A&machin;B'),
+    (_guide('XX').encode('utf-8').replace(b'XX', b'\xe9t\xe9'), '�t�')])
+def test_a_badly_written_guide_is_mended(guide, data, title):
+    assert guide(data) == title and len(guide.opened) == 2
+
+
+def test_a_good_guide_is_read_once_and_a_cut_one_is_not_asked_twice(guide):
+    assert guide(_guide('Tom &amp; Jerry').encode('utf-8')) == 'Tom & Jerry' and len(guide.opened) == 1
+    kept = io.open(guide.path, 'rb').read()
+    for data in (b'', _guide('Long')[:-40].encode('utf-8')):
+        with pytest.raises(iptvkodi.GuideFailed):
+            guide(data)
+        assert len(guide.opened) == 1 and io.open(guide.path, 'rb').read() == kept
+    assert not any('famille' in line or 'MOTDEPASSE' in line for line in guide.logs)
+    assert any('panel.example:8080' in line for line in guide.logs)
+
+
+def test_a_reference_cut_between_two_pieces_is_whole():
+    text = 'x' * 65534 + '&amp;' + 'y' * 65531 + '& z'
+    mended = epgslim.Mended(io.BytesIO(text.encode('utf-8')))
+    out = b''.join(iter(mended.read, b''))
+    assert out.decode('utf-8') == 'x' * 65534 + '&amp;' + 'y' * 65531 + '&amp; z'
+
+
+@pytest.mark.parametrize('line', [
+    'error <general>: CCurlFile::Open - <http://panel.example:8080/live/famille42/MOTDEPASSE/123.ts> Failed',
+    'error <general>: open http://panel.example/famille42/MOTDEPASSE/123',
+    "error <general>: Unable to load EPG file 'http://panel.example/xmltv.php?username=famille42&password=MOTDEPASSE'"])
+def test_the_account_of_a_subscription_is_never_shown_in_the_journal(line):
+    shown = problems.raw_lines([line])[0]
+    assert 'famille42' not in shown and 'MOTDEPASSE' not in shown and 'panel.example' in shown
+
+
+def test_ordinary_addresses_stay_readable_in_the_journal():
+    for line in ('error <general>: http://127.0.0.1:65220/torrents/add/3', 'error <general>: https://api.themoviedb.org/3/movie/12',
+                 'error <general>: https://image.tmdb.org/t/p/w342/abc.jpg'):
+        assert problems.raw_lines([line]) == [line]
+
+
+# --- Mise à jour que Kodi n'arrive pas à installer --------------------------------------------------------------------------
+
+def test_a_waiting_update_is_announced_even_on_a_box_closed_every_night(monkeypatch, tmp_path):
+    monkeypatch.setattr(kodi, 'profile_path', lambda *names: str(tmp_path / names[-1]))
+    monkeypatch.setattr(kodi, 'HOME', _Home())
+    assert updater._waiting_since('2.26.0', 1000.0) == 0.0 and updater._waiting_since('2.26.0', 4600.0) == 3600.0
+    monkeypatch.setattr(kodi, 'HOME', _Home())                     # le lendemain
+    day = 1000.0 + 86400
+    assert updater._waiting_since('2.26.0', day) == 0.0            # Kodi va peut-être l'installer tout seul
+    assert updater._waiting_since('2.26.0', day + 1800) > updater.TELL_AFTER
+    assert updater._waiting_since('2.27.0', day + 3600) == 0.0     # une autre version : le compte repart
+
+
+# --- Historique : anciennes clés ------------------------------------------------------------------------------------------------
+
+def test_old_keys_of_the_history_are_read_with_today_s_names(tmp_path):
+    path = str(tmp_path / 'resume.json')
+    now = store.work_key('movie', 'Le Cœur des hommes', 2003, None)
+    old = 'movie:le-cur-des-hommes:2003'
+    assert now != old
+    rest = {'movie:tmdb5:2003': {'title': 'Cœur', 'tmdb': '5', 'updated': 1}, 'movie:dune:2021': {'title': 'Dune', 'updated': 3},
+            'bizarre': {'title': 'z'}, 'movie::': {'title': '日本', 'updated': 4}}
+    with io.open(path, 'w', encoding='utf-8') as handle:
+        json.dump(dict(rest, **{old: {'key': old, 'title': 'Le Cœur des hommes', 'position': 1200, 'total': 6000, 'updated': 2,
+                                      'kind': 'movie'}}), handle)
+    entries = store.ResumeStore(path).all()
+    assert old not in entries and entries[now]['position'] == 1200 and entries[now]['key'] == now
+    assert dict((key, entries[key]) for key in rest) == rest
+
+
+# --- Vitesse : ce qui est chargé plus tard se comporte comme avant ------------------------------------------------------------------
+
+def test_every_late_module_answers_like_the_real_one():
+    for name in player.LATE + ('trailer', 'debrid'):
+        real = importlib.import_module('raketa.' + name)
+        stand_in = later.modules(name)[0]
+        for attribute in dir(real):
+            if not attribute.startswith('__'):
+                assert getattr(stand_in, attribute) is getattr(real, attribute), (name, attribute)
+
+
+def test_the_connection_context_is_made_once_and_checks_certificates():
+    import ssl
+    context = later.tls()
+    assert context is later.tls() and context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname

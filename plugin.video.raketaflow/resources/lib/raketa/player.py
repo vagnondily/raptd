@@ -21,9 +21,12 @@ import xbmcgui
 import xbmcplugin
 import xbmcaddon
 
-from . import (catalog, crawler, debrid, details, hoststats, kodi, letgo, linkcheck, linkpref, netspeed, nextup, relay,
-               sources, store, sync, textmatch, torrents, trailer, vstream, voices)
+from . import catalog, details, hoststats, kodi, later, linkpref, sources, store, textmatch, vstream
 from .kodi import T
+
+# Une rangée de l'accueil n'en a pas besoin : chargés au premier usage (ou d'un coup quand une lecture commence).
+LATE = ('crawler', 'debrid', 'letgo', 'linkcheck', 'netspeed', 'nextup', 'relay', 'sync', 'torrents', 'trailer', 'voices')
+crawler, debrid, letgo, linkcheck, netspeed, nextup, relay, sync, torrents, trailer, voices = later.modules(*LATE)
 
 PLAYING_PROPERTY = 'raketa.playing'
 NEXT_PREFIX = 'raketa.next.'
@@ -1721,6 +1724,8 @@ def play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=No
         return
     _LAUNCH['deciding'] = '%.3f' % time.time()
     kodi.HOME.setProperty(DECIDING, _LAUNCH['deciding'])
+    # (Kodi peut remplacer les fichiers de Raketa Flow en pleine recherche : rien à charger à ce moment-là)
+    later.load(*LATE + ('links', 'downloads', 'details', 'store'))
     try:
         if params.get('a') == 'page_play':
             params = _page_target(params)
@@ -2396,10 +2401,11 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_s
              % (title, len(found), len(ranked), rejected, fakes))
     if not ranked:
         clear_loading()
-        kodi.notify((T(33314) if fakes else T(33315)) % title, ms=7000)
+        only_fakes = 0 < fakes == len(found)
+        kodi.notify((T(33314) if only_fakes else T(33315)) % title, ms=7000)
         if state is not None:
             # que des faux : rien d'autre à proposer
-            state['told'] = state['nothing'] = state['fakes'] = fakes > 0
+            state['told'] = state['nothing'] = state['fakes'] = only_fakes
         return False
     slim = [torrent_entry(cand, work_info) for cand in ranked[:20]]
     # Épisode d'une série déjà lue en torrent : la même équipe (et la même langue) d'abord.
@@ -2696,6 +2702,19 @@ def elementum_file(path):
 def adopted(info):
     """Titre lancé depuis les menus d'Elementum : Raketa Flow le suit, sans adresse pour le relancer."""
     return elementum_file(info.get('source')) and not (info.get('torrent') or {}).get('play')
+
+
+def menu_torrent(address, info):
+    """Titre lancé depuis les menus d'Elementum : de quoi relancer le même torrent après une coupure, {} si on ne
+    peut pas. Kodi garde l'adresse de l'élément (« …/play?uri=magnet:… »). Un fichier .torrent de la box, effacé par
+    Elementum à l'arrêt, ne se relance pas : une autre version partirait, peut-être dans une autre langue."""
+    path = urlsplit(address or '').path
+    uri = dict(parse_qsl(urlsplit(address or '').query)).get('uri') or ''
+    if '/context/' not in path and uri.startswith(('magnet:', 'http://', 'https://')):
+        return {'play': torrents.play_url({'path': address, 'uri': uri}, info), 'uri': uri}
+    # (« /movie/438631/play » : là, c'est Elementum qui avait choisi)
+    play = elementum_url(info) if re.match(r'/(?:movie/\d+|show/\d+/season/\d+/episode/\d+)/play/?$', path) else None
+    return {'play': play} if play else {}
 
 
 def remember_elementum(work_info, now=None):

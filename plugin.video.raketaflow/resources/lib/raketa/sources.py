@@ -2,7 +2,9 @@
 """Classement des sources : langue, qualité, hébergeur. Sans dépendance à Kodi."""
 import re
 
-from . import debrid, hoststats, textmatch
+from . import hoststats, later, textmatch
+
+debrid, = later.modules('debrid')
 
 # Ordres de langue proposés dans les réglages (même ordre que settings.xml).
 LANG_ORDERS = (
@@ -127,7 +129,7 @@ def duration_verdict(total, runtime_minutes, kind=''):
 def _without_title(text, title):
     """Le titre de l'œuvre ne dit rien de la source : « The French Dispatch » n'est pas en VF,
     « Dual » n'est pas MULTI, « Charlotte's Web » n'est pas du 720p."""
-    flat = textmatch.fold(text)
+    flat = textmatch.fold(textmatch.unframe(text))
     wanted = textmatch.fold(title)
     if wanted:
         flat = re.sub(r'\b%s\b' % re.escape(wanted), ' ', flat)
@@ -224,12 +226,13 @@ def rank(candidates, prefs):
             prefs.host_stats, hoststats.host_key(cand)) else 0
         # Titre que rien ne confirme (« Le Roi lion » sans année) : après les sûrs, quelle que soit sa langue.
         unsure = 1 if cand.get('unsure') else 0
+        cam = 1 if cand.get('cam') else 0        # filmée en salle (si c'est permis) : après une copie propre
         # Toujours d'abord « respecte la qualité minimale », puis langue/qualité selon le réglage.
         if prefs.quality_first:
-            key = (unsure, 0, below, -height, shaky, -extra, place, host_rank, cand.get('order', 0))
+            key = (unsure, cam, below, -height, shaky, -extra, place, host_rank, cand.get('order', 0))
         else:
             # « Français d'abord » : une VF en 480p passe avant une version sous-titrée en 1080p.
-            key = (unsure, int(foreign), below, place, shaky, -height, -extra, host_rank, cand.get('order', 0))
+            key = (unsure, int(foreign), cam, below, place, shaky, -height, -extra, host_rank, cand.get('order', 0))
         cand = dict(cand)
         cand['score_key'] = key
         cand['below_min'] = below

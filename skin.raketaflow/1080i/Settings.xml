@@ -106,6 +106,10 @@
           <label>$LOCALIZE[14111]</label><icon>icons/docs.png</icon>
           <onclick>ActivateWindow(EventLog)</onclick>
         </item>
+        <item>
+          <label>$LOCALIZE[31382]</label><icon>icons/article.png</icon>
+          <onclick>RunPlugin(plugin://plugin.video.raketaflow/?a=devlog)</onclick>
+        </item>
       </content>
     </control>
     <include content="HintBar"><param name="label" value="$LOCALIZE[31193]" /><param name="touch" value="$LOCALIZE[31333]" /></include>

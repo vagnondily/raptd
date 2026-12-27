@@ -389,12 +389,14 @@ class Service(object):
         """Lecture lancée depuis les menus d'Elementum : suivie comme les autres si on sait ce que
         c'est (film TMDB, ou épisode dont la série est retrouvée par son nom)."""
         try:
-            tag = self.player.getVideoInfoTag()
+            tag, address = self.player.getVideoInfoTag(), kodi.label('Player.Filenameandpath')
             from . import suggest
             info = player.info_from_tag(tag.getMediaType(), tag.getTVShowTitle(), tag.getTitle(),
                                         tag.getSeason(), tag.getEpisode(), tag.getYear(),
                                         tag.getUniqueID('tmdb'), find_show=suggest.find_show_id,
-                                        ids=player.elementum_ids(kodi.label('Player.Filenameandpath')))
+                                        ids=player.elementum_ids(address))
+            if info:
+                info['menu_torrent'] = player.menu_torrent(address, info)
         except Exception as error:
             kodi.log('Lecture Elementum non reconnue : %s' % error, xbmc.LOGWARNING)
             return
@@ -517,7 +519,9 @@ class Service(object):
             self._save(session, False)
             player.clear_next()
             if player.adopted(session.info):
-                return                           # lancé depuis les menus d'Elementum : rien pour le relancer
+                if not session.info.get('menu_torrent'):
+                    return                       # lancé depuis les menus d'Elementum, adresse inconnue
+                session.info = dict(session.info, torrent=session.info['menu_torrent'])
             # (le relais ne sait lire que les fichiers : un flux en morceaux n'y gagnerait rien)
             suspect = '' if self.relayed or session.info.get('torrent') or not relay.fits(self.playing_file) \
                 else session.info.get('source_host') or ''
@@ -546,8 +550,8 @@ class Service(object):
             # rebours : on enchaîne (épisode suivant, ou titre suivant de la file « À suivre »).
             self._play_next(auto=True)
             return
-        if not session.upcoming:
-            player.clear_next()
+        if not session.upcoming or kodi.HOME.getProperty(player.NEXT_PREFIX + 'state') == 'none':
+            player.clear_next()            # (« none » : la suite est sortie, mais n'a encore aucun lien)
             threading.Thread(target=self._end_screen, args=(session,)).start()
 
     def sought(self, target):
@@ -767,7 +771,8 @@ class Service(object):
         if state == 'lost' and self._online_now(now):
             state = 'slow'                 # internet marche : c'est ce lien qui ne répond plus
         self._show_freeze(state)
-        if state and self.session and not self.stuck_stop and not player.adopted(self.session.info) \
+        if state and self.session and not self.stuck_stop \
+                and (not player.adopted(self.session.info) or self.session.info.get('menu_torrent')) \
                 and kodi.setting_bool('auto_reconnect', True):
             limit = stall.STUCK_FOR if stall.hosts_of([self.playing_file]) or '://' not in self.playing_file \
                 else stall.STUCK_TORRENT
@@ -1902,6 +1907,8 @@ class Service(object):
                 work_started = True
                 self._guarded(lambda: _spawn(self._housekeeping))
                 self._guarded(lambda: _spawn(downloads.Worker(self.monitor).run))    # un à la fois
+            if waited % 10 == 0:
+                self._guarded(_keep_settings)     # copie des réglages, s'ils ont changé
             if waited >= next_pvr:
                 next_pvr = waited + 300
                 self._guarded(lambda: _spawn(_check_foreign_pvr))
@@ -2409,7 +2416,29 @@ def _publish_rows():
         kodi.log('Pour toi : %s' % error, xbmc.LOGWARNING)
 
 
+def _repair_settings():
+    """Avant que rien ne lise un réglage : fichier abîmé par une coupure de courant ou une box pleine."""
+    try:
+        from . import keepset
+        done = keepset.repair(kodi.PROFILE)
+        if not done:
+            return
+        kodi.reload_settings()
+        kodi.log('Réglages illisibles (coupés en pleine écriture) : %s'
+                 % ('copie remise' if done == 'restored' else 'pas de copie, repartis de zéro'), xbmc.LOGWARNING)
+        from . import problems
+        problems.note_fix(T(33567) if done == 'restored' else T(33568))
+    except Exception as error:
+        kodi.log('Réglages, réparation : %s' % error, xbmc.LOGWARNING)
+
+
+def _keep_settings():
+    from . import keepset
+    keepset.keep(kodi.PROFILE)
+
+
 def run():
+    _repair_settings()
     Service().run()
 
 
@@ -2570,6 +2599,6 @@ def _maybe_scan_tv():
     if not kodi.setting_bool('iptv_github_sync', True) and not rebuild:
         return
     try:
-        iptvkodi.quick_update(force=rebuild)
+        iptvkodi.quick_update(force=rebuild, should_stop=lambda: kodi.playing() or kodi.monitor().abortRequested())
     except Exception as error:
         kodi.log('Mise à jour rapide des chaînes : %s' % error, xbmc.LOGWARNING)

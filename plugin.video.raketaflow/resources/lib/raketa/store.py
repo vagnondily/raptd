@@ -161,6 +161,25 @@ def _stamp(path):
     return info.st_mtime_ns, info.st_size, info.st_ino
 
 
+def _same_names(data):
+    """Titres sans numéro TMDB, notés avant la 2.24 : « Le Cœur des hommes » y était « le-cur-des-hommes ». Relancé,
+    il avait une deuxième entrée, et la première restait dans « Continuer ». Chacun reprend sa clé d'aujourd'hui."""
+    for key, entry in list(data.items()):
+        kind = 'episode' if key.startswith('ep:') else 'movie'
+        name = entry.get('show' if kind == 'episode' else 'title')
+        if entry.get('tmdb') or not name or not key.startswith(('ep:', 'movie:')) or key.split(':')[1].startswith('tmdb'):
+            continue
+        now = work_key(kind, name, key.split(':')[2] if kind == 'movie' and key.count(':') == 2 else None, None,
+                       entry.get('season'), entry.get('episode'))
+        if now != key and key.split(':')[2:] == now.split(':')[2:]:
+            entry = dict(data.pop(key), key=now)
+            if entry.get('show_key'):
+                entry['show_key'] = work_key('movie', name)
+            if (entry.get('updated') or 0) >= ((data.get(now) or {}).get('updated') or 0):
+                data[now] = entry
+    return data
+
+
 def _read_entries(path, strict=False):
     """{clé: entrée}, relu seulement si le fichier a changé : après des années, l'historique pèse plusieurs Mo,
     et il était lu huit fois avant l'ouverture de l'accueil. Chaque appel reçoit ses propres entrées."""
@@ -169,7 +188,7 @@ def _read_entries(path, strict=False):
     if stamp is None or not kept or kept[0] != stamp:
         found = _read(path, None, strict)
         data = found if isinstance(found, dict) else {}
-        kept = stamp, dict((k, v) for k, v in data.items() if isinstance(v, dict))
+        kept = stamp, _same_names(dict((k, v) for k, v in data.items() if isinstance(v, dict)))
         if stamp and stamp[1] <= KEEP_DECODED and found is not None:      # (lecture ratée : jamais retenue)
             _DECODED[path] = kept
     return dict((key, dict(entry)) for key, entry in kept[1].items())

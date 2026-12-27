@@ -5,7 +5,7 @@ import re
 import time
 
 from . import catalog, kodi, listing, nextup, vstream
-from .torrents import parse_day
+from .days import parse_day
 
 _PREFIX = re.compile(r'^\s*S\s*\d+\s*E\s*\d+\s*[-:·]?\s*', re.I)
 

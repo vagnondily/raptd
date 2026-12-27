@@ -11,10 +11,10 @@ import threading
 import time
 
 try:
-    from urllib.error import HTTPError
-    from urllib.request import Request, urlopen
+    from . import later
+    from .later import Request, urlopen
 except ImportError:  # pragma: no cover
-    from urllib2 import HTTPError, Request, urlopen
+    from urllib2 import Request, urlopen
 
 ALIVE, DEAD, UNKNOWN = 'ok', 'dead', '?'
 USER_AGENT = ('Mozilla/5.0 (Linux; Android 11; MIBOX4) AppleWebKit/537.36 (KHTML, like Gecko) '
@@ -67,7 +67,7 @@ def check(url, timeout=4.0, opener=urlopen, online=None):
             return classify(getattr(response, 'status', None) or response.getcode(), response.read(SAMPLE))
         finally:
             response.close()
-    except HTTPError as error:
+    except later.HTTPError as error:
         try:
             body = error.read(SAMPLE)
         except Exception:

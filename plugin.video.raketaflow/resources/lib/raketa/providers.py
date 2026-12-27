@@ -494,7 +494,7 @@ def is_gone(path):
 def _api(path, timeout=10):
     """Réponse JSON de l'API Trakt (clé de vStream, sans compte), ou None."""
     try:
-        from urllib.request import Request, urlopen
+        from .later import Request, urlopen
     except ImportError:              # pragma: no cover (Kodi 18)
         from urllib2 import Request, urlopen
     key = _vstream_trakt_key()

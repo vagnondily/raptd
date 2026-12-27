@@ -6,6 +6,7 @@ S'il y a plus récent : une notification, une pastille sur Réglages et un bouto
 L'installation passe d'abord par Kodi (dépôt Raketa Flow, installé s'il manque) ; si Kodi ne
 l'a pas fait au bout d'un moment, Raketa Flow pose lui-même les nouveaux fichiers.
 """
+import json
 import os
 import re
 import shutil
@@ -156,6 +157,7 @@ AUTO_UPDATES_ON = 0                   # general.addonupdates : 0 auto, 1 préven
 NUDGE_EVERY = 3600                    # dépôt relu au plus une fois par heure
 TELL_AFTER = 6 * 3600                 # toujours pas installée : « disponible » comme avant
 SINCE = 'raketa.update.since'
+SINCE_FILE = 'update_since.json'
 
 
 def auto_enabled():
@@ -164,15 +166,34 @@ def auto_enabled():
 
 def _waiting_since(version, now):
     """Depuis quand cette version attend d'être installée (noté à la première vue)."""
-    value = kodi.HOME.getProperty(SINCE)
-    seen, _, when = value.partition('|')
+    here = kodi.HOME.getProperty(SINCE)
+    for value in (here, _kept_since()):
+        seen, _, when = value.partition('|')
+        try:
+            if seen == version and float(when) <= now:
+                kodi.HOME.setProperty(SINCE, value)
+                # (Kodi vient de démarrer : il va peut-être l'installer tout seul dans l'heure)
+                return now - float(when) if here else 0.0
+        except ValueError:
+            pass
+    value = '%s|%s' % (version, now)
+    kodi.HOME.setProperty(SINCE, value)
     try:
-        if seen == version:
-            return max(0.0, now - float(when))
-    except ValueError:
-        pass
-    kodi.HOME.setProperty(SINCE, '%s|%s' % (version, now))
+        from .store import _write
+        _write(kodi.profile_path(SINCE_FILE), value)
+    except Exception as error:                      # box pleine : la date ne vaut que pour cette séance
+        kodi.log('Mise à jour, date non notée : %s' % error)
     return 0.0
+
+
+def _kept_since():
+    """Sur une box éteinte tous les soirs, le compte repartait de zéro à chaque démarrage : une mise à jour que Kodi
+    n'arrive pas à installer n'était jamais annoncée."""
+    try:
+        with open(kodi.profile_path(SINCE_FILE), 'r', encoding='utf-8') as handle:
+            return str(json.load(handle))
+    except (IOError, OSError, ValueError):
+        return ''
 
 
 def addons_db(folder=None):

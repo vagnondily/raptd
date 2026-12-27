@@ -14,7 +14,7 @@ souvent aucun lien. Les dates sont gardées, jamais les textes (« Sorti hier »
 import datetime
 import time
 
-from .torrents import parse_day
+from .days import parse_day
 
 WINDOW = 14                 # jours : au-delà, un épisode n'est plus « nouveau »
 NEAR = 3                    # retard d'au plus 3 épisodes : la carte reste, même après 15 jours d'absence

@@ -6,9 +6,19 @@ import unicodedata
 _TAGS = re.compile(r'\[/?(?:COLOR|B|I|UPPERCASE|LOWERCASE|CAPITALIZE|LIGHT|CR)[^\]]*\]', re.I)
 
 
+_REAL_TAGS = re.compile(r'\[/?(?:COLOR(?:[ =][^\]]*)?|B|I|UPPERCASE|LOWERCASE|CAPITALIZE|LIGHT|CR)\]', re.I)
+
+
+def unframe(text):
+    """« [BDRip 1080p] », « [Integrale] » : ce qu'un site écrit entre crochets, sans le prendre pour une balise de
+    Kodi ([B], [I]…)."""
+    return re.sub(r'[\[\]]', ' ', _REAL_TAGS.sub('', text or ''))
+
+
 def strip_tags(text):
     """Retire les balises Kodi ([COLOR], [B]…) d'un libellé."""
-    return _TAGS.sub('', text or '').replace('[CR]', ' ').strip()
+    text = text or ''
+    return (_TAGS.sub('', text).replace('[CR]', ' ') if '[' in text else text).strip()
 
 
 _CURLY = re.compile(u'[\u2018\u2019\u02bc\xb4`\xb7\u2010-\u2015\u2026]')
@@ -22,6 +32,9 @@ _DIGITS = re.compile(r'(?<![\w-])(\d)-(\d)-(\d)(?![\w-])')
 _COUNTED = re.compile(r'(?:saisons?|seasons?|[e\xe9]pisodes?|\bs|\bep?)\W*$', re.I)
 
 
+_LETTERS = re.compile('[a-z0-9]+')
+
+
 def _one_word(match):
     if _COUNTED.search(match.string[:match.start()]):
         return match.group()              # « Saisons 1-2-3 »
@@ -33,22 +46,23 @@ def fold(text):
 
     L'apostrophe courbe (« L’Odyssée »), les tirets longs et « ³ » (« Alien³ ») deviennent des espaces ou
     des chiffres à part : retirés, ils collaient les mots et le bon titre n'était pas reconnu."""
-    text = _INITIALS.sub(lambda match: match.group().replace('.', ''), strip_tags(text))
-    text = _CURLY.sub(' ', _DIGITS.sub(_one_word, text))
-    text = _POWERS.sub(r' \1', text)
-    for letter, plain in ((u'\u0153', 'oe'), (u'\u0152', 'oe'), (u'\xe6', 'ae'), (u'\xc6', 'ae')):
-        text = text.replace(letter, plain)
-    text = unicodedata.normalize('NFKD', text).encode('ascii', 'ignore').decode('ascii')
-    text = text.lower().replace('&', ' et ')
-    text = re.sub(r"[^a-z0-9]+", ' ', text)
-    return re.sub(r'\s+', ' ', text).strip()
+    text = strip_tags(text)
+    if '.' in text or '-' in text:
+        text = _INITIALS.sub(lambda match: match.group().replace('.', ''), text)
+        text = _DIGITS.sub(_one_word, text)
+    if not text.isascii():
+        text = _POWERS.sub(r' \1', _CURLY.sub(' ', text))
+        for letter, plain in ((u'\u0153', 'oe'), (u'\u0152', 'oe'), (u'\xe6', 'ae'), (u'\xc6', 'ae')):
+            text = text.replace(letter, plain)
+        text = unicodedata.normalize('NFKD', text).encode('ascii', 'ignore').decode('ascii')
+    return ' '.join(_LETTERS.findall(text.lower().replace('&', ' et ')))
 
 
 _NOISE = re.compile(
     r'\b(?:saison(?: \d{1,2})?|season(?: \d{1,2})?|s\d{1,2}(?:e\d{1,3})?|episode(?: \d{1,4})?|ep|e\d{1,3}|'
     r'vf|vff|vfq|vostfr|vost|vo|multi|'
     r'truefrench|french|fr|1080p|720p|480p|2160p|4k|uhd|hd|sd|hdlight|webrip|web|dl|bluray|cam|ts|'
-    r'hdcam|dvdrip|integrale|complete|streaming|film|serie|anime)\b')
+    r'hdcam|dvdrip|bdrip|brrip|hdrip|x26[45]|h26[45]|hevc|integrale|complete|streaming|film|serie|anime)\b')
 _YEAR = re.compile(r'\b(19[2-9]\d|20[0-4]\d)\b')
 
 

@@ -70,6 +70,61 @@ def open_source(source, timeout=60, opener=None):
     return stream
 
 
+CUT_SHORT = (3, 5)               # expat : rien à lire, ou fichier coupé avant la fin
+_DECLARED = re.compile(br'^\s*<\?xml[^>]*encoding=["\']([A-Za-z0-9._-]+)["\']')
+_ENTITY = re.compile(r'&(?:#(\d+);|#[xX]([0-9a-fA-F]+);|([A-Za-z][A-Za-z0-9]*);)?')
+_CONTROL = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]')
+
+
+def _entity(match):
+    """« & » seul, « &nbsp; », « &#31; » : ce que la norme refuse, et que les guides contiennent quand même."""
+    decimal, hexa, name = match.groups()
+    if name:
+        if name in ('amp', 'lt', 'gt', 'quot', 'apos'):
+            return match.group()
+        import html
+        text = html.unescape(match.group())
+        return '&amp;%s;' % name if text.startswith('&') else text
+    if decimal or hexa:
+        code = int(decimal) if decimal else int(hexa, 16)
+        good = code in (9, 10, 13) or 32 <= code < 0xd800 or 0xe000 <= code < 0xfffe or 0x10000 <= code < 0x110000
+        return match.group() if good else ''
+    return '&amp;'
+
+
+class Mended(object):
+    """Un guide que son lecteur refuse, relu en réparant ce qui est mal écrit (caractères interdits, « & » seuls,
+    lettres dans un autre codage que celui annoncé). Rend toujours de l'UTF-8."""
+    encoding = 'utf-8'
+
+    def __init__(self, stream):
+        import codecs
+        self.stream, self.left = stream, ''
+        self.first = stream.read(65536)
+        found = _DECLARED.match(self.first.lstrip(b'\xef\xbb\xbf'))
+        name = found.group(1).decode('ascii') if found else 'utf-8'
+        if self.first[:2] in (b'\xff\xfe', b'\xfe\xff'):
+            name = 'utf-16'
+        try:
+            decoder = codecs.getincrementaldecoder(name)
+        except LookupError:
+            decoder = codecs.getincrementaldecoder('utf-8')
+        self.decode = decoder('replace').decode
+
+    def read(self, size=-1):
+        while True:
+            got, self.first = self.first or self.stream.read(65536), b''
+            text = self.left + self.decode(got, not got)
+            self.left = ''
+            if got:
+                cut = text.rfind('&', max(0, len(text) - 40))      # (« &am » … « p; » : coupé entre deux morceaux)
+                if cut >= 0 and ';' not in text[cut:]:
+                    text, self.left = text[:cut], text[cut:]
+            out = _CONTROL.sub('', _ENTITY.sub(_entity, text)).encode('utf-8', 'ignore')
+            if out or not got:
+                return out
+
+
 def slim(stream, channel_ids, channel_names, out_path, days=3, now=None, rename=None, should_stop=None, spoken=None):
     """Écrit dans out_path les chaînes voulues (par tvg-id, sinon par nom) et leurs programmes
     entre maintenant - 2 h et maintenant + days jours. Renvoie (chaînes, programmes) gardés.
@@ -113,7 +168,8 @@ def _write_slim(stream, channel_ids, channel_names, temp, days, now, rename, sho
     with open(temp, 'wb') as out, open(temp + ASIDE, 'w+b') as aside:
         out.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<tv generator-info-name="Raketa Flow">\n')
         root = None
-        for event, elem in ET.iterparse(stream, events=('start', 'end')):
+        reader = ET.XMLParser(encoding=stream.encoding) if isinstance(stream, Mended) else None
+        for event, elem in ET.iterparse(stream, events=('start', 'end'), parser=reader):
             if event == 'start':
                 if root is None:
                     root = elem

@@ -5,6 +5,7 @@ python3 -m pytest tests"""
 import os
 import sqlite3
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(__file__))
 from test_updates import PLUGIN, SKIN, _Home  # noqa: E402
@@ -13,6 +14,7 @@ from raketa import kodi, updater  # noqa: E402
 
 class _Kodi(object):
     def __init__(self, monkeypatch, mode=1, auto=True):
+        monkeypatch.setattr(kodi, 'profile_path', lambda *names: os.path.join(tempfile.mkdtemp(), names[-1]))
         self.mode = mode
         self.builtins = []
         self.notified = []

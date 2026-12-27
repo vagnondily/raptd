@@ -155,15 +155,16 @@ def analyse(lines, flag):
         # (un arrêt juste après une mise à jour se voit tout de suite)
         report.append(T(33452) % flag['version'])
     end = _stamp(tail[-1]) if tail else None
+    from . import problems
     errors = [line for line in tail if ERROR_LINE.search(line)
               and (end is None or (_stamp(line) or end) >= end - RECENT_ERRORS)][-12:]
     if errors:
         report.append(T(33175))
-        report.extend('  ' + line[:220] for line in errors)
+        report.extend('  ' + problems.hide_account(line)[:220] for line in errors)
     else:
         report.append(T(33174))
     report.append(T(33176))
-    report.extend('  ' + line[:220] for line in tail[-8:])
+    report.extend('  ' + problems.hide_account(line)[:220] for line in tail[-8:])
     return report
 
 

@@ -10,7 +10,6 @@ sans le connaître.
 """
 import os
 import re
-import shutil
 import time
 import unicodedata
 
@@ -482,6 +481,7 @@ def _manage(owner_ok):
             if main_ok and xbmcgui.Dialog().yesno(kodi.NAME, T(33127) % profile['name']):
                 if store().remove(profile['id']):
                     folder = os.path.dirname(kodi.profile_path('profiles', profile['id'], 'x'))
+                    import shutil                 # (long à charger : une rangée n'en a pas besoin)
                     shutil.rmtree(folder, ignore_errors=True)
                     _publish_ask_safely()   # un seul profil : plus de question au démarrage
                     if current:

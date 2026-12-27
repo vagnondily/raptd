@@ -18,7 +18,7 @@ import time
 import zlib
 
 try:
-    from urllib.request import Request, urlopen
+    from .later import Request, urlopen
 except ImportError:  # pragma: no cover
     from urllib2 import Request, urlopen
 

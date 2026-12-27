@@ -18,7 +18,7 @@ import zlib
 from . import vstream
 
 try:
-    from urllib.request import Request, urlopen
+    from .later import Request, urlopen_again as urlopen     # connexion gardée d'une fiche à l'autre
 except ImportError:              # pragma: no cover (Kodi 18)
     from urllib2 import Request, urlopen
 

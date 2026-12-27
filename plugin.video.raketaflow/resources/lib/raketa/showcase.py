@@ -13,7 +13,7 @@ import time
 
 try:
     from urllib.parse import urlencode
-    from urllib.request import Request, urlopen
+    from .later import Request, urlopen
 except ImportError:  # pragma: no cover
     from urllib import urlencode
     from urllib2 import Request, urlopen

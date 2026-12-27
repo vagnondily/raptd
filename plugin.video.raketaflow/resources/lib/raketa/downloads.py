@@ -19,17 +19,13 @@ import time
 import zlib
 
 try:
-    from http.client import HTTPException     # IncompleteRead : coupure au milieu d'une lecture
-except ImportError:  # pragma: no cover
-    from httplib import HTTPException
-try:
     from urllib.parse import parse_qsl, unquote, urljoin
-    from urllib.request import Request, urlopen
-    from urllib.error import HTTPError
+    from . import later
+    from .later import Request, urlopen
 except ImportError:  # pragma: no cover
     from urllib import unquote
     from urlparse import parse_qsl, urljoin
-    from urllib2 import HTTPError, Request, urlopen
+    from urllib2 import Request, urlopen
 
 QUEUED, RUNNING, PAUSED, DONE, FAILED = 'queued', 'running', 'paused', 'done', 'failed'
 CHUNK = 256 * 1024
@@ -585,7 +581,7 @@ class Fetcher(object):
                     response.close()
             except InterruptedError:
                 raise                          # (sous-classe d'OSError : jamais réessayée)
-            except (IOError, OSError, HTTPError, HTTPException):
+            except (IOError, OSError, later.HTTPError, later.HTTPException):
                 if attempt == tries - 1:
                     raise
                 for _ in range(4 * (attempt + 1)):     # 2 s, puis 4 s, sans manquer une pause
@@ -1425,9 +1421,9 @@ class Worker(object):
                     if keep_part(cand):
                         return                          # (page d'attente de l'hébergeur : le morceau reste)
                 continue
-            except (IOError, OSError, HTTPError, HTTPException) as error:
-                last_error, dead = T(33543 if isinstance(error, HTTPError) else 33559), True
-                silent = silent or not isinstance(error, HTTPError)
+            except (IOError, OSError, later.HTTPError, later.HTTPException) as error:
+                last_error, dead = T(33543 if isinstance(error, later.HTTPError) else 33559), True
+                silent = silent or not isinstance(error, later.HTTPError)
                 kodi.log('Téléchargement %s : %s' % (job.get('title'), error), xbmc.LOGWARNING)
                 if _no_space(error):                    # (en écrivant la liste, pas le film)
                     self._no_room(key, target, name)
@@ -1446,7 +1442,7 @@ class Worker(object):
                 if not os.path.isdir(target):               # clé débranchée : le titre attend son retour
                     store().carry_on(key, state=QUEUED)
                     return
-                if not isinstance(error, HTTPError) and self._net_gone(key):
+                if not isinstance(error, later.HTTPError) and self._net_gone(key):
                     return                              # (HTTPError : un serveur a répondu)
                 if fetcher.received >= 1024 * 1024 and not getattr(fetcher, 'restarted', False):
                     # Coupure après un vrai progrès : on garde le morceau et on reprendra avec

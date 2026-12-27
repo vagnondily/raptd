@@ -24,6 +24,7 @@ DUB_WAIT = 10            # s au plus pour la recherche en plus de la version fra
 NEAR_WAIT = 10           # s laissées au site de l'épisode précédent avant de lancer avec un autre
 FACTS_WAIT = 4           # s laissées à TMDB, depuis le début de la recherche, pour dire si un titre proche
                          # est un autre film
+TWIN_WAIT = 1.5          # … dont au plus, pour les saisons d'une série du même nom
 FACTS_AGE = 30 * 24 * 3600
 _ANIMATION = 16          # genre « Animation » de TMDB
 TWIN_SHARE = 5           # même titre : compte s'il a au moins un cinquième des votes du film voulu
@@ -312,6 +313,37 @@ def _another_run(work, year):
     return min(abs(year - run) for run in facts['runs']) < min(abs(year - own) for own in mine if own)
 
 
+def _which_run(work, season, episode=None):
+    """Séries du même nom : un site montre cette saison (et cet épisode) : 'mine' si seule la série voulue va
+    jusque-là, 'other' si seule une autre y va (« Charmed » : 8 saisons depuis 1998, 4 depuis 2018), '' sinon."""
+    sizes = (work.facts() or {}).get('sizes') or []
+    if not season or len(sizes) < 2 or not all(sizes):
+        return ''
+
+    def reaches(shown):
+        # (un épisode double compté pour deux par le site : un ou deux numéros de plus ne prouvent rien)
+        return season <= max(map(int, shown)) if episode is None else episode <= shown.get(str(season), -2) + 2
+    # (une saison toute neuve : le site l'a parfois avant TMDB)
+    mine = reaches(sizes[0]) or episode is None and season == max(map(int, sizes[0])) + 1
+    theirs = any(reaches(shown) for shown in sizes[1:])
+    return 'mine' if mine and not theirs else 'other' if theirs and not mine else ''
+
+
+def _run_of(work, folders):
+    """La même chose d'après ce qu'un site montre d'une série : ses saisons, ou les épisodes de la saison voulue.
+    (Animés : chaque site a ses propres saisons et numéros, ils ne prouvent rien.)"""
+    if work.anime:
+        return ''
+    numbers = [_season_episode(item) for item in folders if not textmatch.title_words(item.get('label', ''))
+               or textmatch.title_similarity(work.title, item.get('label', '')) >= 0.9]
+    seasons = [season for season, episode in numbers if season and episode is None]
+    if seasons:
+        # Deux fois la même saison : les deux séries y sont peut-être, mélangées.
+        return _which_run(work, max(seasons)) if len(set(seasons)) == len(seasons) else ''
+    episodes = [episode for season, episode in numbers if episode and season in (None, work.season)]
+    return _which_run(work, work.season, max(episodes)) if episodes else ''
+
+
 # Noms de torrents : l'adresse du site ou l'équipe devant le titre, et les mots d'un lot de saisons.
 _FIRST = re.compile(r'^\W*(?:www[ ._][\w-]+[ ._][a-z]{2,6}|[\w-]+\.[a-z]{2,6}(?=[\])\s]*\s[-–|]\s)|'
                     r'[\w.]+-(?:raws?|(?:fan)?subs?|team|rips?))(?![^\W_])[\W_]*', re.I)
@@ -364,7 +396,10 @@ def _twin(work, label, year=None, near=False, from_animes=False):
     if work.is_episode:
         # (« One Piece » chez un site d'animés n'est pas la série avec acteurs de 2023)
         others = 'drawn' if from_animes else 'runs'
-        return 'same' if not year and not near and (work.facts() or {}).get(others) else ''
+        if year or near or not (work.facts() or {}).get(others):
+            return ''
+        # (« Charmed », saison 6 : celle de 2018 s'est arrêtée à la quatrième)
+        return '' if 'mine' in (_which_run(work, work.season), _which_run(work, work.season, work.episode)) else 'same'
     facts = work.facts()
     theirs = _fit(work, label, facts['twins']) if facts and facts.get('twins') else 0
     mine = _fit(work, label, [work.title] + facts['titles']) if theirs else 0
@@ -453,7 +488,7 @@ def tmdb_facts(work, conf):
     conf : direct.Config."""
     if conf is None or not str(work.tmdb or '').isdigit():
         return None
-    name = 'facts3:%s:%s' % (work.kind, work.tmdb)
+    name = 'facts4:%s:%s' % (work.kind, work.tmdb)
     kept = conf.cache.get(name, FACTS_AGE) if conf.cache else None
     if kept:
         return kept
@@ -480,6 +515,7 @@ def tmdb_facts(work, conf):
     def names(film):
         return [film[key] for key in ('title', 'original_title', 'name', 'original_name') if film.get(key)]
 
+    begin = time.time()
     data = ask('%s/%s' % ('tv' if work.is_episode else 'movie', work.tmdb), '&append_to_response=alternative_titles')
     if not data:
         return None
@@ -487,7 +523,7 @@ def tmdb_facts(work, conf):
     more = more.get('titles') or more.get('results') or []
     facts = {'titles': names(data) + [title for item in more for title in names(item)],
              'parts': [part['name'] for part in data.get('seasons') or [] if part.get('name')],
-             'saga': [], 'when': {}, 'older': [], 'twins': [], 'near': [], 'runs': [], 'drawn': []}
+             'saga': [], 'when': {}, 'older': [], 'twins': [], 'near': [], 'runs': [], 'drawn': [], 'sizes': []}
     whole = True
     # Une de ces listes manque : on ne peut rien affirmer. (Demandées ensemble.)
     group = (data.get('belongs_to_collection') or {}).get('id')
@@ -496,6 +532,7 @@ def tmdb_facts(work, conf):
         facts['year'] = released(data)
         facts['season_years'] = dict((str(part.get('season_number')), released(part))
                                      for part in data.get('seasons') or [] if released(part))
+        waiting = []
         shows = ask('search/tv', '&query=' + quote_plus(work.title.encode('utf-8')))
         whole = bool(shows)               # (sans cette réponse, le reste sert quand même, mais n'est pas gardé)
         own = [same_name(title) for title in [work.title] + facts['titles']]
@@ -507,8 +544,18 @@ def tmdb_facts(work, conf):
             if same and released(show) and facts['year'] and abs(released(show) - facts['year']) > 1 \
                     and count * TWIN_SHARE >= (data.get('vote_count') or 0):
                 facts['runs'].append(released(show))
+                waiting.append(_start(lambda ident=show.get('id'): ask('tv/%s' % ident)))
                 if _ANIMATION in (show.get('genre_ids') or [_ANIMATION]):
                     facts['drawn'].append(released(show))
+        if waiting:
+            # Combien d'épisodes par saison : la série voulue, puis chacune des autres ({} : TMDB ne l'a pas dit).
+            # (jamais plus que ce que la recherche des liens attend : elle repartirait sans rien savoir)
+            answers = [data] + [wait(max(0, min(TWIN_WAIT, begin + FACTS_WAIT - 0.4 - time.time()))) or {}
+                                for wait in waiting]
+            facts['sizes'] = [dict((str(part.get('season_number')), part.get('episode_count') or 0)
+                                   for part in answer.get('seasons') or [] if part.get('season_number'))
+                              for answer in answers]
+            whole = whole and all(facts['sizes'])
     if not work.is_episode:
         short = short_title(work.title)
         films = ask('search/movie', '&query=' + quote_plus(short.encode('utf-8')))
@@ -539,6 +586,14 @@ def tmdb_facts(work, conf):
     if conf.cache and whole:
         conf.cache.put(name, facts)
     return facts
+
+
+def _same_page(item, items):
+    """Résultats du même site qui portent le même titre, sans année non plus (une fiche par saison)."""
+    def page(one):
+        params = one.get('params') or {}
+        return params.get('site'), bool(params.get('sYear') or textmatch.find_year(one.get('label', ''))), sorted(textmatch.title_words(textmatch.strip_tags(one.get('label', ''))))
+    return [one for one in items if one.get('folder') and page(one) == page(item)]
 
 
 def pick_results(work, items, prefs=None, near=None, aside=None):
@@ -623,6 +678,9 @@ def pick_results(work, items, prefs=None, near=None, aside=None):
             twin = _twin(work, item.get('label', ''), _int(params.get('sYear'))
                          or textmatch.find_year(item.get('label', ''), work.title), _near(item, near),
                          item.get('from_animes'))
+            if twin and work.is_episode:
+                shown = _run_of(work, _same_page(item, items))     # (« Charmed S1 » … « Charmed S8 » chez ce site)
+                twin = 'other' if shown == 'other' else '' if shown == 'mine' else twin
             if twin == 'other':
                 continue
             if item.get('contrary') and (twin or entry[1] > -0.95 or not work.facts()):
@@ -632,6 +690,7 @@ def pick_results(work, items, prefs=None, near=None, aside=None):
             if twin:
                 # « Le Roi lion » sans année : 1994 ou 2019 ? Après ceux dont le site donne l'année.
                 item['unsure'] = textmatch.strip_tags(item.get('label', ''))
+                item['twin'] = work.is_episode     # (les saisons et épisodes de sa page peuvent trancher)
         sure.append(entry)
     picked = sure
     # Le site de l'épisode précédent d'abord, même s'il n'écrit pas la saison dans ses titres (une
@@ -754,9 +813,17 @@ class Explorer(object):
                 children = self.lister(folder['path'])
             except Exception:   # un site en panne ne doit pas tout arrêter
                 continue
+            for child in children:
+                child['params'] = child.get('params') or vstream.params_of(child.get('path'))
+            if result.get('twin'):
+                shown = _run_of(self.work, [child for child in children if child.get('folder')])
+                if shown == 'other':
+                    return                # l'autre série du même nom : rien n'en est gardé
+                if shown == 'mine':
+                    result.pop('twin')
+                    result.pop('unsure', None)
             for order, child in enumerate(children):
-                params = child.get('params') or vstream.params_of(child.get('path'))
-                child['params'] = params
+                params = child['params']
                 label = child.get('label', '')
                 if vstream.is_hoster(params):
                     if self.work.anime and not self.work.is_episode and _season_episode(child)[1] is not None:

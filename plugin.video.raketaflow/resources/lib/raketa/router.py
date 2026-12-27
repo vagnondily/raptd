@@ -12,9 +12,11 @@ import xbmc
 import xbmcgui
 import xbmcplugin
 
-from . import cardmenu, catalog, ctxmenu, kodi, listing, player, titlepage, trailer, vstream
+from . import cardmenu, catalog, ctxmenu, kodi, later, listing, player, titlepage, vstream
 from .catalog import plugin_url
 from .kodi import T
+
+trailer, = later.modules('trailer')
 
 ELEMENTUM = 'plugin://plugin.video.elementum/'
 

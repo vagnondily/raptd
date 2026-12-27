@@ -78,8 +78,13 @@ class Favourites(object):
 def favourites_first(channels, names, label=lambda c: c.get('label', '')):
     """Les chaînes favorites d'abord (dans l'ordre des favoris), puis les autres dans leur ordre."""
     rank = dict((key(n), i) for i, n in enumerate(names))
-    first = sorted((c for c in channels if key(label(c)) in rank), key=lambda c: rank[key(label(c))])
-    return first + [c for c in channels if key(label(c)) not in rank]
+    if not rank:
+        return list(channels)
+    first, others = [], []
+    for channel in channels:                     # (6 500 chaînes : chaque nom n'est réduit qu'une fois)
+        place = rank.get(key(label(channel)))
+        others.append(channel) if place is None else first.append((place, channel))
+    return [c for _place, c in sorted(first, key=lambda pair: pair[0])] + others
 
 
 # Ancien nom du groupe (l'emoji ⭐ n'existe pas dans la police du skin : carré vide à l'écran).

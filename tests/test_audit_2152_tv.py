@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+import types
 
 sys.path.insert(0, os.path.dirname(__file__))
 from test_tv_update import _Box, CLEAN, TODAY  # noqa: E402
@@ -126,11 +127,29 @@ def test_guide_interrupted_by_a_video_is_redone_later(tmp_path, monkeypatch):
     assert report['guide_local'] == guide and not report['guide_retry']
 
 
-def test_channel_search_without_tv_hides_what_the_user_hid():
-    source = open(os.path.join(ROOT, 'plugin.video.raketaflow', 'resources', 'lib', 'raketa', 'tvtools.py'),
-                  encoding='utf-8').read()
-    block = source[source.index('def list_search'):]
-    assert "filter_m3u(_all_text(), data['hidden'], data['countries']" in block
+def test_channel_search_without_tv_hides_what_the_user_hid(monkeypatch):
+    from raketa import discover, iptvkodi, kodi, router, tvfav, tvtools
+    text = '#EXTM3U\n' + ''.join('#EXTINF:-1 tvg-country="%s",%s\nhttp://tv.example/%d.m3u8\n' % (land, name, n)
+                                 for n, (name, land) in enumerate((
+                                     ('Info Un', 'FR'), ('Info Deux', 'FR'), ('Info Trois', 'BE'), ('Sport', 'FR'))))
+    monkeypatch.setattr(tvtools, '_all_text', lambda: text)
+    monkeypatch.setattr(tvtools, 'choices', lambda: types.SimpleNamespace(
+        load=lambda: {'hidden': [tvfav.key('Info Deux')], 'countries': ['fr']}))
+    monkeypatch.setattr(discover, 'channels', lambda query: [])
+    monkeypatch.setattr(discover, 'channel_paths', lambda: {})
+    monkeypatch.setattr(iptvkodi, 'dead_here_keys', lambda: set())
+    monkeypatch.setattr(iptvkodi, 'favourite_countries', lambda: ['mg'])
+    monkeypatch.setattr(kodi, 'T', lambda number: '%s')
+    monkeypatch.setattr(kodi, 'notify', lambda *a, **k: None)
+    monkeypatch.setattr(tvfav, 'favourites', lambda: types.SimpleNamespace(names=lambda: [], has=lambda name: False))
+    monkeypatch.setattr(tvfav, 'dress', lambda *a, **k: None)
+    monkeypatch.setattr(router, '_end', lambda *a, **k: None)
+    shown = []
+    monkeypatch.setattr(router, '_listitem', lambda entry: shown.append(entry['label']))
+    monkeypatch.setitem(sys.modules, 'xbmcplugin', types.SimpleNamespace(
+        setPluginCategory=lambda *a: None, addDirectoryItem=lambda *a: None))
+    tvtools.list_search(1, 'info')
+    assert shown == ['Info Un']                 # (« Info Deux » masquée, « Info Trois » : pays décoché, « Sport »…)
 
 
 def test_opening_the_guide_from_a_channel_does_not_stop_it():

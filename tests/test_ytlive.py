@@ -24,6 +24,8 @@ import iptv_clean  # noqa: E402
 from raketa import iptv, iptvkodi, iptvorg, kodi, router, service, tvtools, ytlive  # noqa: E402
 from test_tv_update import TODAY, _Box  # noqa: E402
 
+iptv_clean.PAUSE = 0              # (pas d'attente entre deux essais dans les tests)
+
 VIVA = 'UCxjA5_vnrzATgAuy5yv749A'
 MBS = 'UCj8IDT_XOQBje1L5SmAn1Zw'
 VIVA_URL = 'plugin://plugin.video.raketaflow/?a=yt_live&id=' + VIVA
@@ -245,7 +247,8 @@ def test_official_lives_are_always_published(tmp_path, state):
             raise IOError('YouTube refuse')
         return state
     report, out, tested = _night(tmp_path, live)
-    assert tested == ['https://uvotv-aniview.global.ssl.fastly.net/hls/live/2120686/tvmmadagascar/playlist.m3u8']
+    # (deux fois : une chaîne de Madagascar muette a droit à un deuxième essai)
+    assert tested == ['https://uvotv-aniview.global.ssl.fastly.net/hls/live/2120686/tvmmadagascar/playlist.m3u8'] * 2
     for channels in _lists(out):                       # TVM ne répond pas : retirée ; les directs restent
         assert sorted(c['name'] for c in channels) == sorted(OFFICIAL)
         assert all(iptv.official(c) and c['attrs']['group-title'] == 'Madagascar' for c in channels)

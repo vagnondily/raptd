@@ -321,7 +321,18 @@ def summary(lines, errors=None, done=None, now=None, enabled=None, recent=None):
     return out
 
 
+_SECRET = re.compile(r'(?i)([?&](?:user(?:name)?|pass(?:word)?|token|key|api_?key)=)[^&\s<>()"\']+')
+_PANEL = re.compile(r'(?i)(https?://(?!api\.themoviedb\.org/|127\.0\.0\.1|localhost)[^/\s<>"\']+/(?:(?:live|movie|series|timeshift)/)?)'
+                    r'[^/\s<>"\']+/[^/\s<>"\']+(/\d+(?:\.\w+)?(?=[\s<>"\'|?)]|$))')
+
+
+def hide_account(text):
+    """Nom et mot de passe d'un abonnement (« …?username=… », « /live/NOM/MOTDEPASSE/123.ts ») : Kodi écrit les
+    adresses entières dans son journal, et cette page est faite pour être photographiée."""
+    return _PANEL.sub(r'\1***/***\2', _SECRET.sub(r'\1***', text or ''))
+
+
 def raw_lines(lines, limit=RAW_LINES):
     """Lignes utiles du journal de Kodi, les plus récentes en haut (pour les développeurs)."""
     keep = [line for line in lines if kodi.ADDON_ID in line or RAW_LINE.search(line)]
-    return list(reversed(keep[-limit:]))
+    return [hide_account(line) for line in reversed(keep[-limit:])]

@@ -17,6 +17,8 @@ from test_tv_update import CLEAN, TODAY, _Box  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'tools'))
 import iptv_clean  # noqa: E402
 
+iptv_clean.PAUSE = 0              # (pas d'attente entre deux essais dans les tests)
+
 NOW = 1800000000
 
 

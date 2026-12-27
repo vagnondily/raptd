@@ -56,9 +56,9 @@ def match_channels(channels, query, limit=TV_LIMIT):
     wanted = textmatch.fold(query)
     if not wanted:
         return []
-    found = [c for c in channels if wanted in textmatch.fold(c.get('label', ''))]
-    found.sort(key=lambda c: (not textmatch.fold(c.get('label', '')).startswith(wanted), c.get('label', '')))
-    return found[:limit]
+    found = [(name, c) for name, c in ((textmatch.fold(c.get('label', '')), c) for c in channels) if wanted in name]
+    found.sort(key=lambda pair: (not pair[0].startswith(wanted), pair[1].get('label', '')))
+    return [c for _name, c in found[:limit]]
 
 
 def saga_path(saga_id):

@@ -22,7 +22,7 @@ début du téléchargement, toujours plus lent : le chiffre est celui d'un flux 
 import os
 import threading
 import time
-from urllib.request import Request, urlopen
+from .later import Request, urlopen
 
 import xbmc
 

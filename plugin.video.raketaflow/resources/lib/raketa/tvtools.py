@@ -415,10 +415,11 @@ def list_search(handle, query):
         # liste (sans celles que tu as masquées ni les pays décochés, comme sur la TV).
         data = choices().load()
         from . import iptvkodi
-        text = filter_m3u(_all_text(), data['hidden'], data['countries'], keep=tvfav.favourites().names(),
+        named = search(channels_of(_all_text()), query)      # (d'abord le mot cherché : le tri coûte autant que lire)
+        text = filter_m3u('\n'.join(line for channel in named for line in channel['block']), data['hidden'], data['countries'], keep=tvfav.favourites().names(),
                           dead=iptvkodi.dead_here_keys(), home=iptvkodi.favourite_countries())
         on_tv = discover.channel_paths()
-        for channel in search(channels_of(text), query)[:200]:
+        for channel in channels_of(text)[:200]:
             if on_tv and tvfav.key(channel['name']) not in on_tv:
                 continue                     # la TV est prête et ne la montre pas : pas de chaîne morte ici
             logo = channel['attrs'].get('tvg-logo', '')

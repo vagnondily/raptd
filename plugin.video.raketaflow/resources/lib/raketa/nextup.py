@@ -7,7 +7,7 @@ import json
 
 try:
     from urllib.parse import quote
-    from urllib.request import Request, urlopen
+    from .later import Request, urlopen
 except ImportError:  # pragma: no cover
     from urllib import quote
     from urllib2 import Request, urlopen

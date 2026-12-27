@@ -48,6 +48,8 @@ ICONS = {
     'menu': 'menu', 'close': 'close', 'up': 'keyboard_arrow_up', 'down': 'keyboard_arrow_down',
     # Pastille « un épisode vient de sortir »
     'bell': 'notifications',
+    # Réglages : tuile « Journal de Raketa Flow »
+    'article': 'article',
 }
 
 

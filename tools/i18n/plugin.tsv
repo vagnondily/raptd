@@ -238,7 +238,7 @@
 32521	Subtitles: a4kSubtitles downloads them automatically	Sous-titres : a4kSubtitles les télécharge automatiquement
 32522	Playback buffer: %d MB, filled 10× faster than playback	Mémoire de lecture : %d Mo, remplie 10× plus vite que la lecture
 32523	Startup screen: Raketa Flow (from the next start)	Écran de démarrage : Raketa Flow (dès le prochain démarrage)
-32524	TV: add your playlists in Settings → TV, or pick iptv-org lists	TV : ajoute tes listes dans Réglages → TV, ou choisis des listes iptv-org
+32524	TV: add your playlists in Settings › Playback and sources › Live TV, or pick iptv-org lists	TV : ajoute tes listes dans Réglages › Lecture et sources › TV en direct, ou choisis des listes iptv-org
 32525	The interface language could not be installed for now.	La langue de l’interface n’a pas pu être installée pour l’instant.
 32526	vStream is not installed.	vStream n’est pas installé.
 32527	vStream now follows the Raketa Flow views.	vStream suit maintenant les vues Raketa Flow.
@@ -260,7 +260,7 @@
 32613	Channels kept (no duplicates): %d	Chaînes gardées (sans doublons) : %d
 32614	By quality: %s	Par qualité : %s
 32615	TV guide: %s	Guide TV : %s
-32616	none (add an XMLTV address in Settings → TV)	aucun (ajoute une adresse XMLTV dans Réglages → TV)
+32616	none (add an XMLTV address in Settings › Playback and sources › Live TV)	aucun (ajoute une adresse XMLTV dans Réglages › Lecture et sources › TV en direct)
 32617	Groups:	Groupes :
 32618	Playlists:	Listes :
 32619	Unreadable playlists:	Listes illisibles :
@@ -273,7 +273,7 @@
 32626	By region (Africa, Europe…)	Par région (Afrique, Europe…)
 32627	Add channel lists	Ajouter des listes de chaînes
 32628	Choose the playlists	Choisis les listes
-32629	All 6 slots are used. Empty one in Settings → TV first.	Les 6 cases sont prises. Vide-en une dans Réglages → TV d’abord.
+32629	All 6 slots are used. Empty one first: Settings › Playback and sources › Live TV.	Les 6 cases sont prises. Vide-en une d’abord : Réglages › Lecture et sources › TV en direct.
 32630	Added: %s.[CR]Scan the channels now?	Ajouté : %s.[CR]Analyser les chaînes maintenant ?
 32631	IPTV Simple uses the filtered playlist.	IPTV Simple utilise la liste filtrée.
 32632	Install “PVR IPTV Simple Client” to watch the channels.	Installe « PVR IPTV Simple Client » pour voir les chaînes.
@@ -308,7 +308,7 @@
 32736	Subtitles added: %s · %s	Sous-titres ajoutés : %s · %s
 32737	No subtitles found online (%s)	Aucun sous-titre trouvé en ligne (%s)
 32738	Looking for subtitles…	Recherche des sous-titres…
-32739	To search subtitles online, install a4kSubtitles: Settings › Install or repair modules.	Pour chercher des sous-titres en ligne, installe a4kSubtitles : Réglages › Installer ou réparer les modules.
+32739	To search subtitles online, install a4kSubtitles: Settings › Raketa look › Install or repair the modules.	Pour chercher des sous-titres en ligne, installe a4kSubtitles : Réglages › Apparence Raketa › Installer ou réparer les modules.
 32740	Channel organisation	Organisation des chaînes
 32741	Group the channels	Ranger les chaînes
 32742	By category (news, sport, kids…)	Par catégorie (info, sport, jeunesse…)
@@ -495,7 +495,7 @@
 32974	In the background	En arrière-plan
 32975	Back: continue in the background	Retour : continuer en arrière-plan
 32976	Preparing the TV guide…	Préparation du guide TV…
-32977	Raketa Flow %s is available: Settings › Install the update	Raketa Flow %s est disponible : Réglages › Installer la mise à jour
+32977	Raketa Flow %s is available: Settings › Raketa look › Install the Raketa Flow update	Raketa Flow %s est disponible : Réglages › Apparence Raketa › Installer la mise à jour de Raketa Flow
 32978	Looking for the update…	Recherche de la mise à jour…
 32979	Kodi is installing the update…	Kodi installe la mise à jour…
 32980	Raketa Flow is up to date (%s)	Raketa Flow est à jour (%s)
@@ -548,7 +548,7 @@
 33061	“%s” added to downloads	« %s » ajouté aux téléchargements
 33062	“%s” is already in your downloads	« %s » est déjà dans les téléchargements
 33063	Delete the download of “%s”?	Supprimer le téléchargement de « %s » ?
-33064	Not enough space to download. Pick a USB drive in Settings → Premium.	Plus assez de place pour télécharger. Choisis une clé USB dans Réglages → Premium.
+33064	Not enough space to download. Pick a USB drive: Settings › Playback and sources › Premium.	Plus assez de place pour télécharger. Choisis une clé USB : Réglages › Lecture et sources › Premium.
 33065	No downloadable source	Aucune source téléchargeable
 33066	“%s” is downloaded: watch it even without internet	« %s » est téléchargé : il se regarde même sans internet
 33067	Playing the downloaded file…	Lecture du fichier téléchargé…
@@ -642,7 +642,7 @@
 33166	Still no connection: find the video in “Continue watching”.	Toujours pas de connexion : retrouve la vidéo dans « Continuer ».
 33167	Connection is back: resuming at %s	Connexion revenue : reprise à %s
 33168	Start again by itself after a network cut (same place)	Reprendre tout seul après une coupure du réseau (au même endroit)
-33170	Kodi stopped without going through “Quit” last time. Details: Settings → Raketa Flow log	Kodi s’était arrêté sans passer par « Quitter ». Détails : Réglages → Journal de Raketa Flow
+33170	Kodi stopped without going through “Quit” last time. Details: Settings › Raketa log	Kodi s’était arrêté sans passer par « Quitter ». Détails : Réglages › Journal Raketa
 33171	Kodi stopped suddenly (last sign of life: %s)	Arrêt brusque de Kodi (dernier signe de vie : %s)
 33172	What was running: %s	Ce qui tournait : %s
 33173	Free memory just before: %s MB	Mémoire libre juste avant : %s Mo
@@ -666,11 +666,11 @@
 33195	%d hidden	%d masquées
 33196	Countries shown	Pays affichés
 33197	My channels	Mes chaînes
-33198	No channels yet: scan the channels first (Settings → TV).	Pas encore de chaînes : lance d’abord l’analyse des chaînes (Réglages → TV).
+33198	No channels yet: scan the channels first (Settings › Playback and sources › Live TV).	Pas encore de chaînes : lance d’abord l’analyse des chaînes (Réglages › Lecture et sources › TV en direct).
 33199	Live TV now has %d channels.	La TV a maintenant %d chaînes.
 33200	Tick at least one country.	Coche au moins un pays.
 33201	No channel found for “%s”.	Aucune chaîne trouvée pour « %s ».
-33210	Touch mode on: navigation bar on the left, tap a poster to play it. You can change it in Settings.	Mode tactile activé : barre de navigation à gauche, touchez une affiche pour la lancer. Modifiable dans Réglages.
+33210	Touch mode on: navigation bar on the left, tap a poster to open its page, then Play. You can change it in Settings.	Mode tactile activé : barre de navigation à gauche, touche une affiche pour ouvrir sa page, puis Lecture. Modifiable dans Réglages.
 33212	Off	Désactivée
 33213	Trailer while the links are searched	Bande-annonce pendant la recherche des liens
 33214	With sound	Avec le son
@@ -786,7 +786,7 @@
 33337	Unlink this box	Délier cette box
 33338	This box will stop sharing links. Your other boxes keep sharing. Continue?	Cette box n'échangera plus de liens. Tes autres box continuent. Continuer ?
 33339	GitHub app ID (Client ID)	Identifiant de l'appli GitHub (Client ID)
-33340	Sharing stopped by GitHub. Settings → « Link or manage my boxes… » (code kept)	Partage coupé par GitHub. Réglages → « Relier ou gérer mes box… » (code gardé)
+33340	Sharing stopped by GitHub. Settings › Playback and sources › Resume and memory › “Link or manage my boxes…” (code kept)	Partage coupé par GitHub. Réglages › Lecture et sources › Reprise et mémoire › « Relier ou gérer mes box… » (code gardé)
 33341	This box is no longer linked	Cette box n'est plus reliée
 33342	First time: create the Raketa Flow GitHub app (see the README, 2 minutes), then enter its ID (Client ID).	Première fois : crée l'appli GitHub de Raketa Flow (voir le README, 2 minutes), puis entre son identifiant (Client ID).
 33343	GitHub did not answer or the code expired. Please try again.	GitHub n'a pas répondu ou le code a expiré. Réessaie.
@@ -818,13 +818,13 @@
 33372	Kodi stopped twice in a row: careful mode for 30 min (home opens without preparing its rows, no trailer, TV scan postponed)	Kodi s’est arrêté deux fois de suite : mode prudent pendant 30 min (accueil ouvert sans préparation, pas de bande-annonce, analyse TV reportée)
 33373	Kodi was not responding (frozen screen) for %d s	Kodi ne répondait plus (écran figé) depuis %d s
 33374	Kodi had been frozen for %d s (black or still screen): Raketa Flow closed it	Kodi était figé depuis %d s (écran noir ou immobile) : Raketa Flow l’a fermé
-33375	Kodi was frozen: Raketa Flow closed it and cleared the cache. Details: Settings → Raketa Flow log	Kodi était figé : Raketa Flow l’a fermé et a vidé le cache. Détails : Réglages → Journal de Raketa Flow
-33376	Kodi stopped suddenly last time: cache cleared, all is ready. Details: Settings → Raketa Flow log	Kodi s’était arrêté brusquement : cache vidé, tout est prêt. Détails : Réglages → Journal de Raketa Flow
+33375	Kodi was frozen: Raketa Flow closed it and cleared the cache. Details: Settings › Raketa log	Kodi était figé : Raketa Flow l’a fermé et a vidé le cache. Détails : Réglages › Journal Raketa
+33376	Kodi stopped suddenly last time: cache cleared, all is ready. Details: Settings › Raketa log	Kodi s’était arrêté brusquement : cache vidé, tout est prêt. Détails : Réglages › Journal Raketa
 33377	Clear the cache after a crash	Vider le cache après un plantage
 33378	Close Kodi if it stays frozen for 3 min (black screen)	Fermer Kodi s’il reste figé 3 min (écran noir)
 33380	%s, line %d	%s, ligne %d
 33381	the home screen	l'accueil
-33382	Problem with "%s". Details: Settings › Box and performance › Raketa Flow log	Souci avec « %s ». Détails : Réglages › Box et performances › Journal de Raketa Flow
+33382	Problem with "%s". Details: Settings › Raketa log	Souci avec « %s ». Détails : Réglages › Journal Raketa
 33383	TV add-on %s could not reach its server (%d tries) and kept Kodi's TV stuck: turned off. Raketa Flow's channels are not affected (Add-ons › My add-ons › PVR clients to turn it back on)	L'extension TV %s ne trouvait pas son serveur (%d essais) et bloquait la TV de Kodi : désactivée. Les chaînes de Raketa Flow ne sont pas touchées (Extensions › Mes extensions › Clients PVR pour la rallumer)
 33384	TV add-on "%s" could not reach its server: turned off	L'extension TV « %s » ne trouvait pas son serveur : désactivée
 33385	%s · "%s": %s (%s · version %s)	%s · « %s » : %s (%s · version %s)
@@ -836,7 +836,7 @@
 33391	Nothing unusual found.	Rien d'anormal repéré.
 33392	DETAILS FOR DEVELOPERS (latest first)	DÉTAILS POUR LES DÉVELOPPEURS (les plus récents en haut)
 33393	Turn off a TV add-on that keeps failing (not Raketa Flow's)	Désactiver une extension TV qui échoue sans cesse (autre que celle de Raketa Flow)
-33394	Something went wrong. Details: Settings › Box and performance › Raketa Flow log	Un souci est survenu. Détails : Réglages › Box et performances › Journal de Raketa Flow
+33394	Something went wrong. Details: Settings › Raketa log	Un souci est survenu. Détails : Réglages › Journal Raketa
 33395	Stop following %s	Ne plus suivre %s
 33396	Profile %s no longer followed (%d lists removed)	Profil %s plus suivi (%d listes retirées)
 33397	Looking for other sources	Recherche d’autres sources
@@ -856,9 +856,9 @@
 33411	A Live TV module was turned off: it is back on. Try the channel again.	Un module de la TV était éteint : il est rallumé. Relance la chaîne.
 33412	Several channels showed no picture: Live TV has been restarted. Try again in a few seconds.	Plusieurs chaînes restaient sans image : la TV a été relancée. Réessaie dans quelques secondes.
 33413	This channel is not responding (stream down at the source). Try another one.	Cette chaîne ne répond pas (flux en panne à la source). Essaie-en une autre.
-33414	Downloads are turned off. Turn on “Offer Download” in Settings › Premium, then long press a movie or episode › Download.	Les téléchargements sont désactivés. Active « Proposer Télécharger » dans Réglages › Premium, puis fais un appui long sur un film ou un épisode › Télécharger.
+33414	Downloads are turned off. Turn on “Offer Download” in Settings › Playback and sources › Premium, then long press a movie or episode › Download.	Les téléchargements sont désactivés. Active « Proposer Télécharger » dans Réglages › Lecture et sources › Premium, puis fais un appui long sur un film ou un épisode › Télécharger.
 33415	No downloads yet. To download a movie or an episode: long press on it (or the Menu key) › Download. It will then be here and plays even without internet.	Aucun téléchargement pour l’instant. Pour télécharger un film ou un épisode : appui long dessus (ou touche Menu) › Télécharger. Il apparaîtra ici et se lira même sans internet.
-33416	Update Raketa Flow automatically (then offer to restart, never during a video)	Mettre à jour Raketa Flow automatiquement (puis proposer de redémarrer, jamais pendant une vidéo)
+33416	Update Raketa Flow automatically (announced when no video is playing)	Mettre à jour Raketa Flow automatiquement (annoncé quand aucune vidéo ne joue)
 33417	Close the settings, then try again	Ferme les réglages puis réessaie
 33418	Kodi is still busy with a source: try again in a moment	Kodi est encore occupé par une source : réessaie dans un instant
 33419	, checked at %s	, vérifiée à %s
@@ -999,3 +999,5 @@
 33564	the USB drive or folder refuses to be written	la clé USB ou le dossier refuse l'écriture
 33565	Downloads stopped: the USB drive or folder refuses to be written. Change the drive, or pick another folder in Settings.	Téléchargements arrêtés : la clé USB ou le dossier refuse l'écriture. Change de clé, ou choisis un autre dossier dans Réglages.
 33566	the box's date is wrong	la date de la box est fausse
+33567	Settings damaged by a sudden stop: put back as they were	Réglages abîmés par un arrêt brusque : remis comme avant
+33568	Settings damaged by a sudden stop, with no copy: they start from zero	Réglages abîmés par un arrêt brusque, sans copie : ils repartent de zéro

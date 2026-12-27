@@ -15,6 +15,8 @@ del test_sound_and_startup
 
 from raketa import epgslim, iptvkodi, iptvorg, kodi, router, tvfav  # noqa: E402
 
+iptv_clean.PAUSE = 0              # (pas d'attente entre deux essais dans les tests)
+
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 
 

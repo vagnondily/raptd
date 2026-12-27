@@ -19,7 +19,7 @@
 31017	Resume the last channel	Reprendre la dernière chaîne
 31018	LIVE	EN DIRECT
 31019	Channels	Chaînes
-31020	No channels yet. Add the Raketa Flow list (checked every day) or up to 6 IPTV playlists in Settings → TV, then start the scan: Raketa Flow keeps only channels that work well, sorted like a TV package.	Aucune chaîne pour l’instant. Ajoute la liste Raketa Flow (vérifiée chaque jour) ou jusqu’à 6 listes IPTV dans Réglages → TV, puis lance l’analyse : Raketa Flow ne garde que les chaînes qui marchent, en bonne qualité, rangées comme un bouquet.
+31020	No channels yet. Add the Raketa Flow list (checked every day) or up to 6 IPTV playlists in Settings › Playback and sources › Live TV, then start the scan: Raketa Flow keeps only channels that work well, sorted like a TV package.	Aucune chaîne pour l’instant. Ajoute la liste Raketa Flow (vérifiée chaque jour) ou jusqu’à 6 listes IPTV dans Réglages › Lecture et sources › TV en direct, puis lance l’analyse : Raketa Flow ne garde que les chaînes qui marchent, en bonne qualité, rangées comme un bouquet.
 31021	Add channel lists	Ajouter des listes de chaînes
 31022	Scan the channels	Analyser les chaînes
 31023	List	Liste
@@ -88,7 +88,7 @@
 31086	Next	Ensuite
 31087	Next	Suivant
 31088	Ready: starts right away	Prêt : démarre tout de suite
-31089	Interface, keyboard and subtitle language: Français or English.	Langue de l’interface, du clavier et des sous-titres : français ou anglais.
+31089	Interface and keyboard language: Français or English.	Langue de l’interface et du clavier : français ou anglais.
 31090	Installed video add-ons and suggested ones (YouTube, Catch-up TV & More, Trakt…). Open one, then use the context menu “Add to Raketa home” on any folder.	Extensions vidéo installées et suggérées (YouTube, Catch-up TV & More, Trakt…). Ouvre-en une, puis choisis « Ajouter à l’accueil Raketa » dans le menu contextuel d’un dossier.
 31091	Order or remove the rows you added to “My add-ons”.	Range ou retire les rangées ajoutées à « Mes extensions ».
 31092	The Raketa Flow list (checked every day) or public iptv-org lists by country, language, category or region.	La liste Raketa Flow (vérifiée chaque jour) ou les listes publiques iptv-org par pays, langue, catégorie ou région.
@@ -170,13 +170,13 @@
 31183	File manager	Gestionnaire de fichiers
 31184	System information	Informations système
 31185	Event log	Journal des événements
-31186	Power (quit, restart…)	Alimentation (quitter, redémarrer…)
+31186	Quit Kodi	Quitter Kodi
 31187	Opens Kodi's own settings, styled like Raketa Flow: player, media, live TV, services, interface and system. Everything stays reachable.	Ouvre les réglages de Kodi lui-même, à l’apparence de Raketa Flow : lecteur, médias, TV en direct, services, interface et système. Tout reste accessible.
 31188	Every installed add-on, the ones waiting for an update, and installing from a repository or a zip file. Raketa Flow and vStream update by themselves.	Toutes les extensions installées, celles qui attendent une mise à jour, et l’installation depuis un dépôt ou un fichier zip. Raketa Flow et vStream se mettent à jour tout seuls.
 31189	Copy files between the box, a USB key and the network: handy for a playlist, a TV guide or a backup.	Copier des fichiers entre la box, une clé USB et le réseau : pratique pour une liste de chaînes, un guide TV ou une sauvegarde.
 31190	Free memory, storage, network address, Kodi version and processor load.	Mémoire libre, stockage, adresse réseau, version de Kodi et charge du processeur.
 31191	What Kodi did recently (updates, errors, installations), to understand a problem.	Ce que Kodi a fait récemment (mises à jour, erreurs, installations), pour comprendre un problème.
-31192	Quit Kodi, restart the box or set a sleep timer.	Quitter Kodi, redémarrer la box ou programmer une mise en veille.
+31192	Close Kodi (and restart the box or put it to sleep, when it allows it).	Fermer Kodi (et redémarrer la box ou la mettre en veille, quand elle le permet).
 31193	OK opens a section  ·  Back returns to the previous screen	OK ouvre une rubrique  ·  Retour revient à l’écran précédent
 31194	Raketa look	Apparence Raketa
 31195	Select a file then open the menu (Menu key or long press on OK) to copy, move or delete	Choisis un fichier puis ouvre le menu (touche Menu ou appui long sur OK) pour copier, déplacer ou supprimer
@@ -346,3 +346,4 @@
 31379	Kodi's language, region, time and date, skin, font and screensaver.	Langue de Kodi, région, heure et date, apparence, police et écran de veille.
 31380	Screen, sound output, Internet access, power saving and add-on updates.	Écran, sortie du son, accès à Internet, mise en veille et mises à jour des extensions.
 31381	The box's date is wrong: this fills in by itself once the box has the time.	La date de la box est fausse : ça se remplira tout seul quand elle sera à l’heure.
+31382	Raketa log	Journal Raketa

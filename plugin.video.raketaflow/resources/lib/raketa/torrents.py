@@ -6,7 +6,6 @@ Elementum (depuis 0.1.115) renvoie ses résultats en liste quand on l'interroge 
 (« /movie/<id>/links?list=1 ») : Raketa Flow les classe, écarte les faux fichiers (« .exe »,
 archives, autre épisode, autre année) et lance le meilleur par « /play?uri=… ».
 Sans dépendance à Kodi (testable seul)."""
-import datetime
 import json
 import os
 import re
@@ -14,13 +13,14 @@ import threading
 
 try:
     from urllib.parse import parse_qsl, urlencode, urlsplit
-    from urllib.request import Request, urlopen
+    from .later import Request, urlopen
 except ImportError:  # pragma: no cover - Python 2
     from urllib import urlencode
     from urllib2 import Request, urlopen
     from urlparse import parse_qsl, urlsplit
 
 from . import sources, textmatch
+from .days import parse_day
 
 ELEMENTUM_ID = 'plugin.video.elementum'
 PORT = 65220
@@ -42,7 +42,7 @@ BURST_BLOCK = ('exe', 'msi', 'lnk', 'apk', 'zip', 'rar', 'pif', 'vbs')
 _YEAR = re.compile(r'\b(19[2-9]\d|20[0-4]\d)\b')
 _SXE = re.compile(r'\bs(\d{1,2}) ?e(\d{1,4})\b|\b(\d{1,2})x(\d{2,3})\b')
 _SEASON = re.compile(r'\bs(\d{1,2})\b|\b(?:saison|season) (\d{1,2})\b')
-_TAG = re.compile(r'\[/?(?:COLOR|B|I)[^\]]*\]', re.I)
+_TAG = re.compile(r'\[/?(?:COLOR(?:[ =][^\]]*)?|B|I)\]', re.I)
 
 
 # --- Le titre est-il sorti ? -----------------------------------------------------------------
@@ -55,22 +55,6 @@ def not_released(work_info, today=None):
     from . import episodes                  # (sa date tient compte d'une box rallumée sans l'heure)
     released = parse_day(work_info.get('released'))
     return bool(released) and released > (today or episodes.current_day())
-
-
-def parse_day(value):
-    """« 2026-07-17 » -> date, sinon None.
-
-    Jamais datetime.strptime : dans Kodi (Python 3.11 sur Android), il garde le module _strptime du
-    premier script qui l'a appelé ; une fois ce script fini, tout appel suivant lève « TypeError:
-    'NoneType' object is not callable » (la recherche des liens s'arrêtait net, seule la
-    bande-annonce restait)."""
-    parts = str(value or '')[:10].split('-')
-    if len(parts) != 3 or not all(part.isdigit() for part in parts):
-        return None
-    try:
-        return datetime.date(int(parts[0]), int(parts[1]), int(parts[2]))
-    except ValueError:
-        return None
 
 
 # --- Adresses d'Elementum -------------------------------------------------------------------

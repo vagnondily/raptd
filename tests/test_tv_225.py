@@ -18,6 +18,8 @@ import iptv_clean  # noqa: E402
 from test_tv_update import _Box, CLEAN, TEXTS, TODAY  # noqa: E402
 from raketa import epgslim, iptv, iptvkodi, iptvorg, kodi, service, store, tvfav, tvtools  # noqa: E402
 
+iptv_clean.PAUSE = 0              # (pas d'attente entre deux essais dans les tests)
+
 PUBLISH = tvtools.publish                 # la vraie : _Box en met une fausse
 MG = iptvkodi.RAKETA_LIST_BASE + 'raketa-mg.m3u'
 OWN = 'http://perso/liste.m3u'

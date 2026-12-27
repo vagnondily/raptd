@@ -846,6 +846,13 @@ class GuideFailed(Exception):
         self.retry = retry
 
 
+def _site(address):
+    """« Guide de tel site » : jamais l'adresse entière, elle porte souvent le compte de l'abonnement."""
+    address = (address or '').partition('|')[0]
+    server = address.partition('://')[2].partition('/')[0].rpartition('@')[2]
+    return server if address.lower().startswith('http') else os.path.basename(address)
+
+
 def _guide_or(epg):
     """Le guide allégé d'avant s'il existe (jamais le gros guide complet en ligne sur une petite
     box quand on en a un), sinon l'adresse d'origine."""
@@ -863,18 +870,26 @@ def prepare_guide(epg, m3u_text, should_stop=None):
     kodi.set_activity(T(32976))
     started = time.time()
     try:
-        stream = epgslim.open_source(epg, timeout=60)
-        try:
-            count, programmes = epgslim.slim(stream, ids, names, _guide_path(), days=3,
-                                             rename=epgslim.channel_map(m3u_text), should_stop=should_stop,
-                                             spoken=epgslim.exact_names(m3u_text))
-        finally:
-            stream.close()
+        for mend in (False, True):
+            stream = epgslim.open_source(epg, timeout=60)
+            try:
+                count, programmes = epgslim.slim(epgslim.Mended(stream) if mend else stream, ids, names,
+                                                 _guide_path(), days=3, rename=epgslim.channel_map(m3u_text),
+                                                 should_stop=should_stop, spoken=epgslim.exact_names(m3u_text))
+                break
+            except epgslim.ET.ParseError as error:
+                # Un seul « & » mal écrit fait refuser tout le guide (la TV, elle, le lit) : relu en le réparant.
+                # (Vide ou coupé en route : il n'y a rien à réparer.)
+                if mend or error.code in epgslim.CUT_SHORT:
+                    raise
+                kodi.log('Guide TV mal écrit (%s) : relu en le réparant' % error, xbmc.LOGWARNING)
+            finally:
+                stream.close()
     except InterruptedError:
         kodi.log('Guide TV allégé : interrompu (vidéo ou arrêt), nouvel essai plus tard')
         raise
     except Exception as error:
-        kodi.log('Guide TV allégé impossible (%s) : %s' % (epg, error), xbmc.LOGWARNING)
+        kodi.log('Guide TV allégé impossible (%s) : %s' % (_site(epg), error), xbmc.LOGWARNING)
         raise GuideFailed(str(error), retry=True)
     finally:
         kodi.set_activity('')
@@ -948,7 +963,7 @@ def iptv_report():
         T(32612) % stats['working'],
         T(32613) % stats['kept'],
         T(32614) % ', '.join('%s %d' % (q, n) for q, n in sorted(stats['by_quality'].items())),
-        T(32615) % (report.get('epg') or T(32616)),
+        T(32615) % (_site(report.get('epg')) or T(32616)),
     ]
     if unread:                               # analyse d'après : aucune liste lue, la TV d'avant est gardée
         lines = [T(32619)] + ['  • %s' % e for e in unread] + [''] + lines
@@ -1232,7 +1247,11 @@ def _raketa_list_answers():
         kodi.HOME.clearProperty(SCAN_ERRORS)
 
 
-def quick_update(force=False, interactive=False):
+UNSURE_MAX = 12                   # chaînes de Madagascar que GitHub n'a pas pu lire, essayées par la box
+UNSURE_WAIT = 4
+
+
+def quick_update(force=False, interactive=False, should_stop=lambda: False):
     """Reprend la dernière liste Raketa Flow de GitHub, sans rien retester.
     True : chaînes mises à jour ; False : déjà à jour (ou mêmes chaînes) ; None : impossible
     (pas encore d'analyse complète, GitHub injoignable, liste trop ancienne…).
@@ -1277,6 +1296,16 @@ def quick_update(force=False, interactive=False):
             continue
         channel['probe'] = checked
         ready.append(channel)
+    # Chaînes de Madagascar que GitHub n'a pas pu lire (réservées au pays, ou une mauvaise minute) : essayées ici,
+    # vite (quelqu'un attend peut-être la réponse).
+    local = local_filter(favourites, starred)
+    unsure = [c for c in found if not (c.get('attrs') or {}).get('raketa-checked') and not iptv.official(c)
+              and local(c)][:UNSURE_MAX]
+    if unsure:
+        iptv.probe_all(unsure, timeout=UNSURE_WAIT, workers=4, should_stop=should_stop)
+        if should_stop():
+            return None               # une vidéo démarre : reprise plus tard, en entier
+        ready += [c for c in unsure if (c.get('probe') or {}).get('ok')]
     own = [c for c in still_mine(own, report) if iptv.url_key(c['url']) not in dead
            or protected_channel(c, favourites, starred)]     # morte ici : l'adresse de GitHub la remplace
     if gone_here:

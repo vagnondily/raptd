@@ -12,7 +12,7 @@ import zipfile
 
 try:
     from urllib.parse import urljoin
-    from urllib.request import Request, urlopen
+    from .later import Request, urlopen
 except ImportError:  # pragma: no cover
     from urlparse import urljoin
     from urllib2 import Request, urlopen

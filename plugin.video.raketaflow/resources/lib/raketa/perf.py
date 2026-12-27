@@ -14,7 +14,7 @@ import time
 
 try:
     from urllib.parse import unquote
-    from urllib.request import urlopen
+    from .later import urlopen
 except ImportError:  # pragma: no cover
     from urllib import unquote
     from urllib2 import urlopen

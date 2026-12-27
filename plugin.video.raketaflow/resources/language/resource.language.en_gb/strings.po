@@ -961,7 +961,7 @@ msgid "Startup screen: Raketa Flow (from the next start)"
 msgstr ""
 
 msgctxt "#32524"
-msgid "TV: add your playlists in Settings → TV, or pick iptv-org lists"
+msgid "TV: add your playlists in Settings › Playback and sources › Live TV, or pick iptv-org lists"
 msgstr ""
 
 msgctxt "#32525"
@@ -1049,7 +1049,7 @@ msgid "TV guide: %s"
 msgstr ""
 
 msgctxt "#32616"
-msgid "none (add an XMLTV address in Settings → TV)"
+msgid "none (add an XMLTV address in Settings › Playback and sources › Live TV)"
 msgstr ""
 
 msgctxt "#32617"
@@ -1101,7 +1101,7 @@ msgid "Choose the playlists"
 msgstr ""
 
 msgctxt "#32629"
-msgid "All 6 slots are used. Empty one in Settings → TV first."
+msgid "All 6 slots are used. Empty one first: Settings › Playback and sources › Live TV."
 msgstr ""
 
 msgctxt "#32630"
@@ -1241,7 +1241,7 @@ msgid "Looking for subtitles…"
 msgstr ""
 
 msgctxt "#32739"
-msgid "To search subtitles online, install a4kSubtitles: Settings › Install or repair modules."
+msgid "To search subtitles online, install a4kSubtitles: Settings › Raketa look › Install or repair the modules."
 msgstr ""
 
 msgctxt "#32740"
@@ -1989,7 +1989,7 @@ msgid "Preparing the TV guide…"
 msgstr ""
 
 msgctxt "#32977"
-msgid "Raketa Flow %s is available: Settings › Install the update"
+msgid "Raketa Flow %s is available: Settings › Raketa look › Install the Raketa Flow update"
 msgstr ""
 
 msgctxt "#32978"
@@ -2201,7 +2201,7 @@ msgid "Delete the download of “%s”?"
 msgstr ""
 
 msgctxt "#33064"
-msgid "Not enough space to download. Pick a USB drive in Settings → Premium."
+msgid "Not enough space to download. Pick a USB drive: Settings › Playback and sources › Premium."
 msgstr ""
 
 msgctxt "#33065"
@@ -2577,7 +2577,7 @@ msgid "Start again by itself after a network cut (same place)"
 msgstr ""
 
 msgctxt "#33170"
-msgid "Kodi stopped without going through “Quit” last time. Details: Settings → Raketa Flow log"
+msgid "Kodi stopped without going through “Quit” last time. Details: Settings › Raketa log"
 msgstr ""
 
 msgctxt "#33171"
@@ -2673,7 +2673,7 @@ msgid "My channels"
 msgstr ""
 
 msgctxt "#33198"
-msgid "No channels yet: scan the channels first (Settings → TV)."
+msgid "No channels yet: scan the channels first (Settings › Playback and sources › Live TV)."
 msgstr ""
 
 msgctxt "#33199"
@@ -2689,7 +2689,7 @@ msgid "No channel found for “%s”."
 msgstr ""
 
 msgctxt "#33210"
-msgid "Touch mode on: navigation bar on the left, tap a poster to play it. You can change it in Settings."
+msgid "Touch mode on: navigation bar on the left, tap a poster to open its page, then Play. You can change it in Settings."
 msgstr ""
 
 msgctxt "#33212"
@@ -3153,7 +3153,7 @@ msgid "GitHub app ID (Client ID)"
 msgstr ""
 
 msgctxt "#33340"
-msgid "Sharing stopped by GitHub. Settings → « Link or manage my boxes… » (code kept)"
+msgid "Sharing stopped by GitHub. Settings › Playback and sources › Resume and memory › “Link or manage my boxes…” (code kept)"
 msgstr ""
 
 msgctxt "#33341"
@@ -3281,11 +3281,11 @@ msgid "Kodi had been frozen for %d s (black or still screen): Raketa Flow closed
 msgstr ""
 
 msgctxt "#33375"
-msgid "Kodi was frozen: Raketa Flow closed it and cleared the cache. Details: Settings → Raketa Flow log"
+msgid "Kodi was frozen: Raketa Flow closed it and cleared the cache. Details: Settings › Raketa log"
 msgstr ""
 
 msgctxt "#33376"
-msgid "Kodi stopped suddenly last time: cache cleared, all is ready. Details: Settings → Raketa Flow log"
+msgid "Kodi stopped suddenly last time: cache cleared, all is ready. Details: Settings › Raketa log"
 msgstr ""
 
 msgctxt "#33377"
@@ -3305,7 +3305,7 @@ msgid "the home screen"
 msgstr ""
 
 msgctxt "#33382"
-msgid "Problem with \"%s\". Details: Settings › Box and performance › Raketa Flow log"
+msgid "Problem with \"%s\". Details: Settings › Raketa log"
 msgstr ""
 
 msgctxt "#33383"
@@ -3353,7 +3353,7 @@ msgid "Turn off a TV add-on that keeps failing (not Raketa Flow's)"
 msgstr ""
 
 msgctxt "#33394"
-msgid "Something went wrong. Details: Settings › Box and performance › Raketa Flow log"
+msgid "Something went wrong. Details: Settings › Raketa log"
 msgstr ""
 
 msgctxt "#33395"
@@ -3433,7 +3433,7 @@ msgid "This channel is not responding (stream down at the source). Try another o
 msgstr ""
 
 msgctxt "#33414"
-msgid "Downloads are turned off. Turn on “Offer Download” in Settings › Premium, then long press a movie or episode › Download."
+msgid "Downloads are turned off. Turn on “Offer Download” in Settings › Playback and sources › Premium, then long press a movie or episode › Download."
 msgstr ""
 
 msgctxt "#33415"
@@ -3441,7 +3441,7 @@ msgid "No downloads yet. To download a movie or an episode: long press on it (or
 msgstr ""
 
 msgctxt "#33416"
-msgid "Update Raketa Flow automatically (then offer to restart, never during a video)"
+msgid "Update Raketa Flow automatically (announced when no video is playing)"
 msgstr ""
 
 msgctxt "#33417"
@@ -4002,4 +4002,12 @@ msgstr ""
 
 msgctxt "#33566"
 msgid "the box's date is wrong"
+msgstr ""
+
+msgctxt "#33567"
+msgid "Settings damaged by a sudden stop: put back as they were"
+msgstr ""
+
+msgctxt "#33568"
+msgid "Settings damaged by a sudden stop, with no copy: they start from zero"
 msgstr ""

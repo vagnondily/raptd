@@ -79,15 +79,7 @@
     <setting type="lsep" label="33331" />
     <setting id="sync_state" type="text" label="33355" default="" enable="false" />
     <setting type="action" label="33346" action="RunPlugin(plugin://plugin.video.raketaflow/?a=sync)" />
-    <setting id="sync_box_name" type="text" label="33367" default="" visible="false" />
     <setting id="sync_links" type="bool" label="33344" default="true" />
-    <setting id="sync_token" type="text" label="33331" default="" visible="false" />
-    <setting id="sync_gist" type="text" label="33331" default="" visible="false" />
-    <setting id="sync_user" type="text" label="33331" default="" visible="false" />
-    <setting id="sync_client_id" type="text" label="33339" default="" visible="false" />
-    <setting id="sync_code" type="text" label="33331" default="" visible="false" />
-    <setting id="sync_key" type="text" label="33331" default="" visible="false" />
-    <setting id="sync_salt" type="text" label="33331" default="" visible="false" />
   </category>
   <category label="32049">
     <setting id="iptv_raketa" type="enum" label="33182" lvalues="33183|33184|33212" default="0" />
@@ -147,30 +139,12 @@
     <setting type="action" label="32919" action="RunPlugin(plugin://plugin.video.raketaflow/?a=debrid)" />
     <setting id="debrid_first" type="bool" label="32917" default="true" />
     <setting id="debrid_vstream" type="bool" label="32918" default="true" />
-    <setting id="rd_token" type="text" label="32900" default="" visible="false" />
-    <setting id="rd_refresh" type="text" label="32900" default="" visible="false" />
-    <setting id="rd_expires" type="text" label="32900" default="" visible="false" />
-    <setting id="rd_client_id" type="text" label="32900" default="" visible="false" />
-    <setting id="rd_client_secret" type="text" label="32900" default="" visible="false" />
-    <setting id="rd_user" type="text" label="32900" default="" visible="false" />
-    <setting id="rd_pushed" type="text" label="32900" default="" visible="false" />
-    <setting id="ad_token" type="text" label="32900" default="" visible="false" />
-    <setting id="ad_user" type="text" label="32900" default="" visible="false" />
-    <setting id="ad_pushed" type="text" label="32900" default="" visible="false" />
-    <setting id="pm_token" type="text" label="32900" default="" visible="false" />
-    <setting id="pm_user" type="text" label="32900" default="" visible="false" />
-    <setting id="tb_token" type="text" label="32900" default="" visible="false" />
-    <setting id="tb_user" type="text" label="32900" default="" visible="false" />
-    <setting id="dl_token" type="text" label="32900" default="" visible="false" />
-    <setting id="dl_user" type="text" label="32900" default="" visible="false" />
-    <setting id="dl_pushed" type="text" label="32900" default="" visible="false" />
   </category>
   <category label="33050">
     <setting type="lsep" label="33131" />
     <setting label="33118" type="action" action="RunPlugin(plugin://plugin.video.raketaflow/?a=profiles_manage)" />
     <setting label="33133" type="action" action="RunPlugin(plugin://plugin.video.raketaflow/?a=profiles)" />
     <setting id="profile_ask" type="bool" label="33132" default="true" />
-    <setting id="profile_id" type="text" label="33131" default="main" visible="false" />
     <setting type="lsep" label="33041" />
     <setting id="instant_play" type="bool" label="33042" default="true" />
     <setting id="instant_count" type="slider" label="33043" default="3" range="1,1,6" option="int" visible="eq(-1,true)" />
@@ -219,6 +193,36 @@
     <setting type="action" label="32407" action="RunPlugin(plugin://plugin.video.raketaflow/?a=custom_rows)" />
     <setting type="action" label="32102" action="RunPlugin(plugin://plugin.video.raketaflow/?a=vstream_views)" />
     <setting type="action" label="32762" action="RunPlugin(plugin://plugin.video.raketaflow/?a=estuary)" />
+  </category>
+  <!-- Valeurs jamais montrées, à part : le bouton « Par défaut » de Kodi efface aussi les réglages cachés de sa page
+       (comptes premium oubliés, assistant qui revient). Kodi ne montre pas une page sans réglage visible. -->
+  <category label="32100">
+    <setting id="sync_box_name" type="text" label="33367" default="" visible="false" />
+    <setting id="sync_token" type="text" label="33331" default="" visible="false" />
+    <setting id="sync_gist" type="text" label="33331" default="" visible="false" />
+    <setting id="sync_user" type="text" label="33331" default="" visible="false" />
+    <setting id="sync_client_id" type="text" label="33339" default="" visible="false" />
+    <setting id="sync_code" type="text" label="33331" default="" visible="false" />
+    <setting id="sync_key" type="text" label="33331" default="" visible="false" />
+    <setting id="sync_salt" type="text" label="33331" default="" visible="false" />
+    <setting id="rd_token" type="text" label="32900" default="" visible="false" />
+    <setting id="rd_refresh" type="text" label="32900" default="" visible="false" />
+    <setting id="rd_expires" type="text" label="32900" default="" visible="false" />
+    <setting id="rd_client_id" type="text" label="32900" default="" visible="false" />
+    <setting id="rd_client_secret" type="text" label="32900" default="" visible="false" />
+    <setting id="rd_user" type="text" label="32900" default="" visible="false" />
+    <setting id="rd_pushed" type="text" label="32900" default="" visible="false" />
+    <setting id="ad_token" type="text" label="32900" default="" visible="false" />
+    <setting id="ad_user" type="text" label="32900" default="" visible="false" />
+    <setting id="ad_pushed" type="text" label="32900" default="" visible="false" />
+    <setting id="pm_token" type="text" label="32900" default="" visible="false" />
+    <setting id="pm_user" type="text" label="32900" default="" visible="false" />
+    <setting id="tb_token" type="text" label="32900" default="" visible="false" />
+    <setting id="tb_user" type="text" label="32900" default="" visible="false" />
+    <setting id="dl_token" type="text" label="32900" default="" visible="false" />
+    <setting id="dl_user" type="text" label="32900" default="" visible="false" />
+    <setting id="dl_pushed" type="text" label="32900" default="" visible="false" />
+    <setting id="profile_id" type="text" label="33131" default="main" visible="false" />
     <setting id="ui_language" type="text" label="32503" default="" visible="false" />
     <setting id="setup_done" type="bool" label="32103" default="false" visible="false" />
     <setting id="setup_groups" type="text" label="32103" default="core,plus,torrent" visible="false" />

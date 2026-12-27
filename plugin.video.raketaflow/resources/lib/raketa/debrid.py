@@ -14,12 +14,12 @@ import json
 import time
 
 try:
-    from urllib.error import HTTPError
+    from . import later
     from urllib.parse import urlencode, urlsplit
-    from urllib.request import Request, urlopen
+    from .later import Request, urlopen
 except ImportError:  # pragma: no cover
     from urllib import urlencode
-    from urllib2 import HTTPError, Request, urlopen
+    from urllib2 import Request, urlopen
     from urlparse import urlsplit
 
 USER_AGENT = 'RaketaFlow/2.2 (Kodi)'
@@ -52,7 +52,7 @@ def _request(method, url, data=None, headers=None, timeout=12):
     try:
         response = urlopen(request, timeout=timeout)
         status = response.getcode()
-    except HTTPError as error:
+    except later.HTTPError as error:
         response, status = error, error.code
     try:
         raw = response.read(4 * 1024 * 1024)

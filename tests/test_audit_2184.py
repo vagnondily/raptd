@@ -20,6 +20,8 @@ LIB = os.path.join(ROOT, 'plugin.video.raketaflow', 'resources', 'lib', 'raketa'
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import iptv_clean  # noqa: E402
 
+iptv_clean.PAUSE = 0              # (pas d'attente entre deux essais dans les tests)
+
 
 def _source(*parts):
     with open(os.path.join(*parts), encoding='utf-8') as handle:
