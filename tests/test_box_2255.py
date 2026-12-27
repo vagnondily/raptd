@@ -136,8 +136,26 @@ def test_a_date_that_stays_wrong_does_not_block_the_queue(box, monkeypatch, tmp_
 def test_without_internet_each_title_has_its_turn(box, monkeypatch, tmp_path):
     """Nos adresses de vérification sont peut-être refusées par ce réseau : le premier titre ne bloque pas les autres."""
     tried = _rounds(monkeypatch, tmp_path, net=False, late=False, rounds=260)
-    assert [title for _, title in tried][:5] == ['1', '1', '2', '3', '4']
+    assert [title for _, title in tried] == ['1', '1', '2', '3', '4'] and tried[1][0] >= 1000 + downloads.NET_ANYWAY
     assert {e['state'] for e in downloads.store().all()} == {downloads.QUEUED}
+
+
+def test_without_internet_the_turns_go_on(box, monkeypatch, tmp_path):
+    tried = _rounds(monkeypatch, tmp_path, net=False, late=False, rounds=620)
+    assert [title for _, title in tried][:9] == ['1', '1', '2', '3', '4', '1', '2', '3', '4']
+
+
+def test_links_that_all_answer_404_are_a_real_failure(box, monkeypatch, tmp_path):
+    """Même si nos adresses de vérification sont refusées par ce réseau : les sites, eux, ont répondu."""
+    from urllib.error import HTTPError
+    _titles(monkeypatch, 'm1', 'm2')
+    monkeypatch.setattr(stall, 'online', lambda *a, **k: False)
+
+    def fetch(self, url, folder, name, source=None):
+        raise HTTPError(url, 404, 'Not Found', {}, None)
+    monkeypatch.setattr(downloads.Fetcher, 'fetch', fetch)
+    downloads.Worker(base._Monitor(rounds=4)).run()
+    assert {e['state'] for e in downloads.store().all()} == {downloads.FAILED}
 
 
 def test_a_download_does_not_swallow_the_return_of_internet(world):
@@ -427,6 +445,7 @@ def test_a_stick_that_refuses_writing_stops_the_queue_once(box, monkeypatch, tmp
     asked, cache = _titles(monkeypatch, 'm1', 'm2', 'm3')
     good = [False]
     monkeypatch.setattr(store, 'writable', lambda place: good[0])
+    monkeypatch.setattr(downloads, 'REFUSING', 0)
 
     def fetch(self, url, folder, name, source=None):
         self.received = 5 * 1024 * 1024
@@ -477,9 +496,67 @@ def test_a_stick_pulled_out_while_writing_is_not_a_failure(box, monkeypatch, tmp
             if seconds == 5 and gone:                                    # Android vient de retirer la clé
                 key.rename(tmp_path / 'ailleurs')
             return base._Monitor.waitForAbort(self, seconds)
-    downloads.Worker(Monitor(rounds=6)).run()
+    downloads.Worker(Monitor(rounds=14)).run()
     assert downloads.store().get('m1')['state'] == (downloads.QUEUED if gone else downloads.FAILED)
-    assert len(box.notes) == (1 if gone else 0) and asked == ['m1']      # « rebranche la clé », une seule fois
+    assert len(box.notes) == 1 and len(asked) == (1 if gone else 4)      # « rebranche la clé », ou « change de clé »
+
+
+def test_a_refusing_stick_is_not_blamed_at_once(box, monkeypatch, tmp_path):
+    """Android met une quinzaine de secondes à retirer le dossier d'une clé arrachée."""
+    key = tmp_path / 'usb'
+    key.mkdir()
+    box.settings['dl_folder'] = str(key)
+    _titles(monkeypatch, 'm1')
+    clock = [1000.0]
+    monkeypatch.setattr(downloads.time, 'monotonic', lambda: clock[0])
+    monkeypatch.setattr(store, 'writable', lambda place: False)
+    worker, job = downloads.Worker(base._Monitor(rounds=100)), downloads.store().get('m1')
+    assert worker._refused('m1', str(key)) and not worker._folder_ready(job) and not box.notes
+    clock[0] += 13
+    assert not worker._folder_ready(job) and not box.notes and not downloads.store().get('m1')['error']
+    clock[0] += 10
+    assert not worker._folder_ready(job) and len(box.notes) == 1 and downloads.store().get('m1')['error']
+
+
+@pytest.mark.parametrize('written, states', [
+    (5, [downloads.QUEUED] * 6),                                         # chaque essai écrit 5 Mo de plus
+    (0, [downloads.QUEUED] * 3 + [downloads.FAILED])])                   # octets reçus, jamais écrits : pas sans fin
+def test_a_loose_stick_keeps_the_part_and_the_link(box, monkeypatch, tmp_path, written, states):
+    """Elle refuse, puis réécrit 5 s après : même lien, même morceau. Avant, il était jeté pour un autre lien."""
+    key = tmp_path / 'usb'
+    key.mkdir()
+    box.settings['dl_folder'] = str(key)
+    _titles(monkeypatch, 'm1')
+    urls, seen = [], []
+
+    def fetch(self, url, folder, name, source=None):
+        urls.append(url)
+        self.received = 9 << 20
+        with open(os.path.join(folder, name + '.mp4.part'), 'ab') as handle:
+            handle.truncate(handle.tell() + (written << 20))
+        raise OSError(errno.EIO, 'E/S')
+    monkeypatch.setattr(downloads.Fetcher, 'fetch', fetch)
+    worker = downloads.Worker(base._Monitor(rounds=100))
+    for _ in states:
+        worker.download(downloads.store().get('m1'))
+        seen.append(downloads.store().get('m1')['state'])
+    assert seen == states and set(urls) == {'http://h/a.mp4'}
+
+
+def test_no_title_says_the_stick_refuses_once_it_is_fine(box, monkeypatch, tmp_path):
+    key = tmp_path / 'usb'
+    key.mkdir()
+    box.settings['dl_folder'] = str(key)
+    _titles(monkeypatch, 'm1', 'm2')
+    downloads.store().update('m2', error='T33564')                       # (gardé d'avant un redémarrage)
+    good = [True]
+    monkeypatch.setattr(store, 'writable', lambda place: good[0])
+    worker = downloads.Worker(base._Monitor(rounds=100))
+    assert worker._folder_ready(downloads.store().get('m1')) and not downloads.store().get('m2')['error']
+    good[0], worker.bad_folder = False, str(key)
+    assert not worker._folder_ready(downloads.store().get('m2')) and downloads.store().get('m2')['error']
+    good[0] = True
+    assert worker._folder_ready(downloads.store().get('m1')) and not downloads.store().get('m2')['error']
 
 
 def test_the_write_test_reaches_the_stick(monkeypatch, tmp_path):

@@ -476,7 +476,11 @@ def writable(folder):
             except OSError as error:
                 if error.errno not in (errno.EINVAL, errno.ENOSYS, errno.ENOTSUP):
                     raise
-        os.remove(test)
+        try:
+            os.remove(test)
+        except OSError as error:
+            if error.errno != errno.ENOENT:         # (essayé au même instant ailleurs : déjà effacé)
+                raise
         return True
     except (IOError, OSError):
         return False
