@@ -61,7 +61,20 @@ _MOVIE_DEFAULT = 'with_original_language=en|fr'
 _SERIES_DEFAULT = '&without_genres=10767|10763|10764&with_status=0|2|3'
 
 
-_GONE = set()                # adresses qui ont répondu 404 : la fiche n'existe plus, ce n'est pas une panne
+_GONE = set()                # fiches que TMDB n'a plus (ce n'est pas une panne)
+
+
+def _gone(error):
+    """TMDB dit lui-même que la fiche n'existe pas (code 34). La page 404 d'un réseau d'hôtel ou d'opérateur : non."""
+    if getattr(error, 'code', 0) != 404:
+        return False
+    try:
+        body = error.read(4096)
+        if body[:2] == b'\x1f\x8b':
+            body = zlib.decompress(body, 16 + zlib.MAX_WBITS)
+        return json.loads(body.decode('utf-8')).get('status_code') == 34
+    except Exception:
+        return False
 
 
 def _http_json(url, headers=None, timeout=TIMEOUT):
@@ -79,7 +92,7 @@ def _http_json(url, headers=None, timeout=TIMEOUT):
             body = zlib.decompress(body, 16 + zlib.MAX_WBITS)
         return json.loads(body.decode('utf-8')), sent
     except Exception as error:
-        if getattr(error, 'code', 0) == 404 and len(_GONE) < 500:
+        if _gone(error) and len(_GONE) < 500:
             _GONE.add(url)
         return None
 

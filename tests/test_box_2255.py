@@ -6,6 +6,7 @@ import errno
 import json
 import os
 import sys
+import time
 import types
 
 import pytest
@@ -224,6 +225,24 @@ def test_a_removed_title_is_asked_again_after_three_days(tmp_path, monkeypatch):
     store._write(conf.cache._path('d:movie:2:fr-FR'), dict(entry, time=entry['time'] - direct.GONE_MAX_AGE - 60))
     conf.get = lambda url, headers=None: ({'id': 2, 'title': 'Revenu'}, {})
     assert direct.details(conf, 'movie', '2')['title'] == 'Revenu'
+
+
+def test_only_tmdb_itself_says_that_a_title_is_gone(monkeypatch):
+    """La page 404 d'une box Internet ou d'un opérateur ne fait pas disparaître un titre pendant trois jours."""
+    import io
+    import urllib.error
+    import zlib
+    squeeze = zlib.compressobj(9, zlib.DEFLATED, 16 + zlib.MAX_WBITS)
+    said = b'{"success":false,"status_code":34,"status_message":"not found"}'
+    for body, code, gone in ((said, 404, True), (squeeze.compress(said) + squeeze.flush(), 404, True), (b'[]', 404, False),
+                             (b'<html>Bienvenue sur le Wi-Fi</html>', 404, False), (b'', 404, False), (said, 503, False)):
+        monkeypatch.setattr(direct, '_GONE', set())
+
+        def answer(*args, **kwargs):
+            raise urllib.error.HTTPError('u', code, 'x', {}, io.BytesIO(body))
+        monkeypatch.setattr(direct, 'urlopen', answer)
+        assert direct._http_json('https://api.themoviedb.org/3/movie/2') is None
+        assert bool(direct._GONE) is gone, body
 
 
 # --- Extension Trakt officielle ------------------------------------------------------------------------------
@@ -521,3 +540,48 @@ def test_after_a_sleep_the_return_of_the_home_is_still_noted(monkeypatch, tmp_pa
     home_.setProperty(recover.SKIN_BEAT, '1')
     svc._watch_skin(now + 3610)
     assert away[-1] is False
+
+
+# --- Un clic à l'instant où une recherche en arrière-plan se termine ---------------------------------------------------
+
+def test_a_click_is_not_lost_when_a_background_search_ends(monkeypatch):
+    """Vu sur une box ralentie : la recherche finie prenait l'écran entre le clic et sa demande de lecture, et le
+    titre cliqué s'arrêtait sans un mot."""
+    from test_nextprep import _Home
+    monkeypatch.setattr(player.kodi, 'HOME', _Home())
+    monkeypatch.setitem(player._LAUNCH, 'deciding', None)
+    clicked = '%.3f' % time.time()
+    player.kodi.HOME.setProperty(player.DECIDING, clicked)
+    waits = []
+
+    def sleep(seconds):                                            # le clic décide pendant qu'on attend
+        waits.append(seconds)
+        if len(waits) == 3:
+            player.kodi.HOME.setProperty(player.LAST_REQUEST, '%.3f' % (time.time() + 1))
+            player._LAUNCH['deciding'] = clicked
+            player._decided()
+        return False
+    assert player._asked_since(time.time(), sleep=sleep) and len(waits) == 3
+    player.kodi.HOME.setProperty(player.LAST_REQUEST, '')                 # « Lire après » : la recherche garde l'écran
+    assert not player._asked_since(time.time(), sleep=lambda s: 1 / 0)
+    player.kodi.HOME.setProperty(player.DECIDING, '%.3f' % (time.time() - player.DECIDE_MAX - 1))         # clic tué par Kodi
+    assert not player._asked_since(time.time(), sleep=lambda s: 1 / 0)
+
+
+def test_an_old_launch_does_not_clear_the_mark_of_a_newer_click(monkeypatch):
+    from test_nextprep import _Home
+    monkeypatch.setattr(player.kodi, 'HOME', _Home())
+    monkeypatch.setitem(player._LAUNCH, 'deciding', '%.3f' % (time.time() - 5))
+    newer = '%.3f' % time.time()
+    player.kodi.HOME.setProperty(player.DECIDING, newer)
+    player._decided()
+    assert player.kodi.HOME.getProperty(player.DECIDING) == newer
+    steps = []
+
+    def sleep(seconds):
+        steps.append(seconds)
+        if len(steps) == 2:
+            player.kodi.HOME.setProperty(player.BG_TOKEN, 'stop')         # « Lire maintenant » le nouveau titre
+        return False
+    player.kodi.HOME.setProperty(player.BG_TOKEN, 'a@1')
+    assert player._wait_for_user('a@1', sleep=sleep) is False and len(steps) == 2

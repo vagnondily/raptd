@@ -1023,12 +1023,14 @@ def trakt_menu(handle):
 # --- Pendant la lecture (boutons du lecteur) ----------------------------------------------
 
 def set_speed():
+    from . import netspeed
+    mark = netspeed.decimal_mark()
     try:
         now = float(kodi.label('Player.PlaySpeed') or 1)
     except ValueError:
         now = 1.0
     now = now or 1.0                       # vidéo en pause : Kodi donne 0
-    choice = xbmcgui.Dialog().select(T(32366), ['%sx' % ('%g' % s).replace('.', ',') for s in SPEEDS],
+    choice = xbmcgui.Dialog().select(T(32366), ['%sx' % ('%g' % s).replace('.', mark) for s in SPEEDS],
                                      preselect=min(range(len(SPEEDS)), key=lambda n: abs(SPEEDS[n] - now)))
     if choice < 0:
         return

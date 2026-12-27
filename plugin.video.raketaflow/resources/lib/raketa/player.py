@@ -1087,7 +1087,9 @@ def play_candidates(handle, candidates, work_info, resume_at=0, stop_first=False
         if not cand.get('offline') and _offline():
             state['offline'] = True            # plus d'internet : aucun lien n'est en cause
             return False
-        hoststats.record(cand, False)
+        from . import network
+        if not network.wrong_date():           # (date fausse : Kodi refuse tous les certificats, bons ou mauvais)
+            hoststats.record(cand, False)
         return False
 
     def address(cand, began):
@@ -1589,6 +1591,8 @@ def find_ranked(work, key, progress=lambda text, pct: None, should_stop=lambda: 
 BG_TITLE, BG_TOKEN, BG_BEAT = 'raketa.bg.title', 'raketa.bg.token', 'raketa.bg.beat'
 LAST_REQUEST = 'raketa.play.request'      # heure de la dernière demande de lecture
 ASKING = 'raketa.play.asking'             # la question « Lire après / maintenant » est ouverte
+DECIDING = 'raketa.play.deciding'         # heure d'un clic dont on ne sait pas encore ce qu'il devient
+DECIDE_MAX = 10                           # s : au-delà, ce lancement-là a été tué
 BG_ALIVE = 60          # sans signe de vie depuis 60 s, la recherche est considérée terminée
 USER_WAIT = 120        # temps maximum laissé à l'utilisateur pour finir ce qu'il fait à l'écran
 
@@ -1601,6 +1605,33 @@ def background_search():
     except ValueError:
         beat = 0
     return title if title and time.time() - beat < BG_ALIVE else ''
+
+
+def _deciding():
+    """Un autre titre vient d'être cliqué : son lancement n'a pas encore dit s'il part, attend son tour ou non."""
+    try:
+        return abs(time.time() - float(kodi.HOME.getProperty(DECIDING) or 0)) < DECIDE_MAX
+    except ValueError:
+        return False
+
+
+def _decided():
+    """Ce clic-ci sait ce qu'il devient. (Un clic plus récent, encore indécis, garde sa marque.)"""
+    if kodi.HOME.getProperty(DECIDING) == _LAUNCH.get('deciding'):
+        kodi.HOME.clearProperty(DECIDING)
+
+
+def _asked_since(since, sleep=None):
+    """Un autre titre a été demandé depuis (heure du passage en arrière-plan). Un clic à la même demi-seconde que
+    la fin de la recherche : on attend d'en savoir plus, sinon elle lui prenait l'écran et il était perdu."""
+    sleep = sleep or kodi.monitor().waitForAbort
+    for _ in range(DECIDE_MAX * 10):
+        if not _deciding() or sleep(0.1):
+            break
+    try:
+        return float(kodi.HOME.getProperty(LAST_REQUEST) or 0) > since
+    except ValueError:
+        return False
 
 
 def stop_background_search():
@@ -1624,7 +1655,8 @@ def _wait_for_user(token, wait=USER_WAIT, sleep=None):
     while time.time() < end:
         if kodi.HOME.getProperty(BG_TOKEN) != token:
             return False
-        if not kodi.HOME.getProperty(ASKING) and not xbmc.getCondVisibility('System.HasActiveModalDialog'):
+        if not kodi.HOME.getProperty(ASKING) and not _deciding() \
+                and not xbmc.getCondVisibility('System.HasActiveModalDialog'):
             return True
         kodi.HOME.setProperty(BG_BEAT, str(time.time()))
         if sleep(0.3):
@@ -1687,6 +1719,8 @@ def play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=No
         _fail(handle, None)
         _LAUNCH['id'] = ''
         return
+    _LAUNCH['deciding'] = '%.3f' % time.time()
+    kodi.HOME.setProperty(DECIDING, _LAUNCH['deciding'])
     try:
         if params.get('a') == 'page_play':
             params = _page_target(params)
@@ -1695,6 +1729,7 @@ def play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=No
         else:
             _fail(handle, T(32307))
     finally:
+        _decided()
         release_click()
         while _PREVIEWS:
             preview = _PREVIEWS.pop()
@@ -1746,6 +1781,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
     if not manual and not _while_searching(handle, work_info):
         return
     kodi.HOME.setProperty(LAST_REQUEST, '%.3f' % time.time())
+    _decided()
     if resume_at is None:
         resume_at = start_position(params, key, work_info, kodi_resume_flag)
     if resume_at is None:
@@ -1981,11 +2017,7 @@ def _play_work(handle, params, kodi_resume_flag=False, manual=False, resume_at=N
     candidates += [c for c in ranked if c['path'] != tried]
     kodi.log('%s : %d résultats, %d sources, %d écartées' % (work.title, len(results), len(ranked), dropped))
     if bg['on']:
-        try:
-            asked_since = float(kodi.HOME.getProperty(LAST_REQUEST) or 0) > bg['since']
-        except ValueError:
-            asked_since = False
-        if asked_since or xbmc.Player().isPlayingVideo():
+        if _asked_since(bg['since']) or xbmc.Player().isPlayingVideo():
             # Un autre titre a été demandé (ou une vidéo, une chaîne joue) entre-temps : pas deux
             # lectures à la fois, ni Elementum par-dessus. Celui-ci passe en tête de la file « À suivre ».
             _queue_work(work_info, front=True)

@@ -135,8 +135,9 @@ def parse_delay(text):
 
 
 def format_delay(seconds):
+    from . import netspeed
     seconds = float(seconds or 0)
-    text = ('%+.3f' % seconds).replace('.', ',').rstrip('0').rstrip(',')
+    text = ('%+.3f' % seconds).rstrip('0').rstrip('.').replace('.', netspeed.decimal_mark())
     return T(32809) if abs(seconds) < 0.0005 else text + ' s'
 
 
