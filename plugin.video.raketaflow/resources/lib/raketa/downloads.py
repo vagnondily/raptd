@@ -1078,7 +1078,7 @@ class Worker(object):
                 if _no_space(error):
                     # Box pleine (le film, lui, va peut-être sur une clé) : dit une fois. Le titre reste en attente
                     # et repart tout seul quand la place revient.
-                    if self.box_told != job['key']:
+                    if job['key'] not in (self.full_told, self.box_told):
                         self.box_told = job['key']
                         kodi.notify(kodi.T(33537), ms=8000)
                 else:

@@ -14,6 +14,7 @@ import io
 import os
 import re
 import time
+import unicodedata
 import xml.etree.ElementTree as ET
 
 from .store import temp_name
@@ -32,8 +33,9 @@ def norm_name(name):
 
 def near_name(name):
     """Comme norm_name, sans confondre deux vraies chaînes : « Sport1 » et « Sport1+ », « 5 » et « 5 канал »."""
-    name = re.sub(r'\b(hd|fhd|uhd|sd|4k|\d{3,4}p)\b', ' ', (name or '').lower())
-    return re.sub(r'[\s.,_:|·()\[\]]+', '', name).strip('-')
+    name = unicodedata.normalize('NFKC', name or '').lower()             # (« TF1 ᴴᴰ » : « tf1 hd »)
+    name = re.sub(r'\b(hd|fhd|uhd|sd|4k|\d{3,4}p)\b\+?', ' ', name)
+    return re.sub(r'[^\w+]|_', '', name)
 
 
 def parse_time(text):

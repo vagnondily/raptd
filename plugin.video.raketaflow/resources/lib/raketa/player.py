@@ -2627,6 +2627,11 @@ def elementum_file(path):
         ':65220/' in path and ('127.0.0.1' in path or 'localhost' in path))
 
 
+def adopted(info):
+    """Titre lancé depuis les menus d'Elementum : Raketa Flow le suit, sans adresse pour le relancer."""
+    return elementum_file(info.get('source')) and not (info.get('torrent') or {}).get('play')
+
+
 def remember_elementum(work_info, now=None):
     """Elementum arrête puis relance la lecture quand le torrent est prêt : le titre est retenu
     pour que le lecteur de Raketa Flow (épisode suivant, reprise) le reconnaisse au redémarrage."""
@@ -2656,6 +2661,8 @@ def elementum_ids(address):
     if 'plugin.video.elementum' not in (address or ''):
         return None
     parts = urlsplit(address)
+    if '/context/' in parts.path:
+        return None                              # (numéro de la médiathèque de Kodi, pas de TMDB)
     query = dict(parse_qsl(parts.query))
     found = re.search(r'/show/(?:play/)?(\d+)/(?:season/)?(\d+)/(?:episode/)?(\d+)(?:/|$)', parts.path)
     if found:
@@ -3860,7 +3867,7 @@ def switch_quality(info, direction):
     from . import adaptive
     if not _still_playing(info):
         return False        # quittée entre-temps : elle repartait toute seule, depuis le début
-    if info.get('torrent') or str(info.get('source') or '').startswith('plugin://' + ELEMENTUM_ID):
+    if info.get('torrent') or elementum_file(info.get('source')):
         return False        # torrent : sa qualité ne change pas en cours de route (la liste est vStream)
     key = info.get('key')
     ranked = (source_cache().get(key, 24 * 3600) or {}).get('ranked') or [] if key else []

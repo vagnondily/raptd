@@ -385,6 +385,7 @@ class Service(object):
     def _adopt_elementum(self, playing_file):
         """Lecture lancée depuis les menus d'Elementum : suivie comme les autres si on sait ce que
         c'est (film TMDB, ou épisode dont la série est retrouvée par son nom)."""
+        since = self.media_since
         try:
             tag = self.player.getVideoInfoTag()
             from . import suggest
@@ -399,7 +400,7 @@ class Service(object):
             return
         raw = json.dumps(info)
         with self.lock:
-            if self.session or self.playing_file != playing_file or not self.media_since:
+            if self.session or self.playing_file != playing_file or not self.media_since or self.media_since != since:
                 return                                   # autre lecture entre-temps, ou déjà arrêtée
             self.session = Session(raw)
             # (ensemble : une vidéo arrêtée entre les deux laissait ce titre à la suivante)
@@ -508,6 +509,8 @@ class Service(object):
                                                      ' (après une avance ou une reprise)' if jump is not None else ''))
             self._save(session, False)
             player.clear_next()
+            if player.adopted(session.info):
+                return                           # lancé depuis les menus d'Elementum : rien pour le relancer
             # (le relais ne sait lire que les fichiers : un flux en morceaux n'y gagnerait rien)
             suspect = '' if self.relayed or session.info.get('torrent') or not relay.fits(self.playing_file) \
                 else session.info.get('source_host') or ''
@@ -753,7 +756,8 @@ class Service(object):
         if state == 'lost' and self._online_now(now):
             state = 'slow'                 # internet marche : c'est ce lien qui ne répond plus
         self._show_freeze(state)
-        if state and self.session and not self.stuck_stop and kodi.setting_bool('auto_reconnect', True):
+        if state and self.session and not self.stuck_stop and not player.adopted(self.session.info) \
+                and kodi.setting_bool('auto_reconnect', True):
             limit = stall.STUCK_FOR if stall.hosts_of([self.playing_file]) or '://' not in self.playing_file \
                 else stall.STUCK_TORRENT
             if self.freeze.stuck(now, limit) and self._online_now(now):
@@ -1135,8 +1139,7 @@ class Service(object):
             return
         if player.launching():
             return      # un autre titre se cherche par-dessus cette vidéo : sa recherche était perdue
-        if session.info.get('torrent') or str(session.info.get('source') or '').startswith(
-                'plugin://plugin.video.elementum'):
+        if session.info.get('torrent') or player.elementum_file(session.info.get('source')):
             return      # torrent : Elementum met en mémoire à son rythme, pas d'autre qualité à prendre
         state = session.watch.update(xbmc.getCondVisibility('Player.Caching'), time.time(),
                                      self.freeze.jumping(time.time()) is not None)

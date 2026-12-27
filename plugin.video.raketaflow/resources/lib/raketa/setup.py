@@ -382,7 +382,7 @@ class InstallJob(object):
             def waiting(seconds, key=key):
                 self._set(key, 'run', T(32856) % seconds)
 
-            if partners.install_addon(key, on_wait=waiting, own_progress='bar' if self._background else False):
+            if partners.install_addon(key, on_wait=waiting, own_progress=bool(self._background)):
                 self.installed_now.append(key)
                 self._set(key, 'ok', T(32857))
                 self.report.append(T(32516) % name)

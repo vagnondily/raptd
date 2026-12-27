@@ -1214,6 +1214,16 @@ def current_guide():
     return report.get('epg') or kodi.setting('iptv_epg').strip() or ''
 
 
+def _raketa_list_answers():
+    """GitHub répond de nouveau : sa liste n'est plus « illisible » dans le rapport (les autres listes, si)."""
+    left = [line for line in kodi.HOME.getProperty(SCAN_ERRORS).split('\n')
+            if line and not line.startswith(T(33185))]
+    if left:
+        kodi.HOME.setProperty(SCAN_ERRORS, '\n'.join(left))
+    else:
+        kodi.HOME.clearProperty(SCAN_ERRORS)
+
+
 def quick_update(force=False, interactive=False):
     """Reprend la dernière liste Raketa Flow de GitHub, sans rien retester.
     True : chaînes mises à jour ; False : déjà à jour (ou mêmes chaînes) ; None : impossible
@@ -1236,15 +1246,17 @@ def quick_update(force=False, interactive=False):
     if note_mg_list(github):
         raketa, force = raketa_source(), True
         used['raketa'] = raketa[1]
-    kodi.HOME.clearProperty(SCAN_ERRORS)       # GitHub répond de nouveau : « listes illisibles » n'est plus vrai
     if version == report.get('raketa_version') and not force:
         _note_checked(report)        # « vérifiée à 06:10 » : la box a bien regardé, rien de neuf
+        _raketa_list_answers()
         return False
     try:
         found = iptv.parse_m3u(iptv.load_playlist(raketa[1], timeout=25), raketa[0])
     except Exception as error:
         kodi.log('Liste Raketa Flow illisible : %s' % error, xbmc.LOGWARNING)
         return None
+    if found:
+        _raketa_list_answers()
     ready, gone_here = [], 0
     dead = load_dead()
     favourites, lang, starred = _order_prefs()

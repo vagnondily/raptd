@@ -262,7 +262,16 @@ def next_in_saga(info):
     if not saga:
         return None
     found = next_part(saga_entries(saga['id']), info['tmdb'])
-    return found if found and released(found) else None
+    return found if found and released(found) and not _later_this_year(found) else None
+
+
+def _later_this_year(entry):
+    """Film de cette année : sa date (absente des listes) dit s'il est déjà sorti."""
+    import time
+    if entry.get('aired') or str(entry.get('year') or '') != str(time.localtime().tm_year):
+        return False
+    from . import episodes, suggest
+    return bool(episodes.coming_day(suggest.details_for('movie', entry.get('tmdb')).get('released')))
 
 
 def released(entry):

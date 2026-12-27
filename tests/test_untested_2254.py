@@ -4,6 +4,7 @@ import os
 import re
 import sys
 import threading
+import time
 import types
 import xml.etree.ElementTree as ElementTree
 
@@ -583,10 +584,11 @@ def test_the_title_found_too_late_is_not_given_to_the_next_video(home, monkeypat
         svc.media_since = stopped[0]
         return {'kind': 'movie', 'title': 'Dune', 'key': 'k'}
     monkeypatch.setattr(service.player, 'info_from_tag', slow)
-    stopped = [0.0]
-    svc._adopt_elementum(svc.playing_file)
-    assert svc.session is None and not home.getProperty(service.player.PLAYING_PROPERTY)
-    stopped = [1.0]
+    for later in (0.0, 5.0):                                  # arrêtée, ou une autre vidéo s'ouvre déjà
+        stopped, svc.media_since = [later], 1.0
+        svc._adopt_elementum(svc.playing_file)
+        assert svc.session is None and not home.getProperty(service.player.PLAYING_PROPERTY)
+    stopped, svc.media_since = [1.0], 1.0
     svc._adopt_elementum(svc.playing_file)
     assert svc.session.info['title'] == 'Dune' and home.getProperty(service.player.PLAYING_PROPERTY) == svc.session.raw
 
@@ -742,7 +744,9 @@ def test_the_guide_reaches_a_channel_without_identifier(tmp_path):
 
 
 @pytest.mark.parametrize('name, twin, own', [('Sport1', 'Sport1+', 'Sport1'), ('5 канал', '5', '5 канал'),
-                                            ('TF1 HD', 'TF1 Series', 'TF1')])
+                                            ('TF1 HD', 'TF1 Series', 'TF1'), ('TF1 ᴴᴰ', 'TF1 +1', 'TF1'),
+                                            ('Téva HD', 'TVA', 'Téva'), ('France-2 FHD', 'France 3', 'France 2'),
+                                            ('Canal+ HD', 'Canal', 'Canal +')])
 def test_the_guide_never_mixes_two_real_channels(tmp_path, name, twin, own):
     import io
     text = '#EXTM3U\n#EXTINF:-1,%s\nhttp://a/1\n' % name
@@ -770,6 +774,16 @@ class _Dialogs(object):
             answer = self.answers.get(name)
             return answer.pop(0) if isinstance(answer, list) and name != 'multiselect' else answer
         return call
+
+
+def test_the_report_forgets_only_the_list_that_answers_again(home, monkeypatch):            # noqa: F811
+    monkeypatch.setattr(iptvkodi, 'T', lambda number: 'Liste Raketa Flow' if number == 33185 else str(number))
+    home[iptvkodi.SCAN_ERRORS] = 'Liste Raketa Flow · Toutes : timed out\nMa liste : timed out'
+    iptvkodi._raketa_list_answers()
+    assert home[iptvkodi.SCAN_ERRORS] == 'Ma liste : timed out'
+    home[iptvkodi.SCAN_ERRORS] = 'Liste Raketa Flow · Toutes : timed out'
+    iptvkodi._raketa_list_answers()
+    assert not home.get(iptvkodi.SCAN_ERRORS)
 
 
 @pytest.fixture
@@ -864,16 +878,6 @@ def test_a_channel_dead_here_does_not_come_back_in_the_search(tv, monkeypatch):
 
 # --- Suite de la relecture : installation ------------------------------------------------------------------
 
-@pytest.mark.parametrize('shown, own, busy', [('progressdialog', 'bar', True), ('extendedprogressdialog', 'bar', False),
-                                              ('progressdialog', True, False), ('extendedprogressdialog', False, True),
-                                              ('yesnodialog', 'bar', True), ('', 'bar', False)])
-def test_kodi_still_unpacking_an_addon_is_busy(monkeypatch, shown, own, busy):
-    monkeypatch.setattr(partners, '_downloading', lambda: False)
-    monkeypatch.setattr(partners.xbmc, 'getCondVisibility',
-                        lambda cond: bool(shown) and 'IsVisible(%s)' % shown in cond, raising=False)
-    assert partners._kodi_busy(own) is busy
-
-
 def test_a_full_disk_never_stops_the_settings(monkeypatch):
     monkeypatch.setattr(kodi, 'has_addon', lambda key: True)
     monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
@@ -884,3 +888,72 @@ def test_a_full_disk_never_stops_the_settings(monkeypatch):
     assert partners.tmdbhelper_players() is False
     monkeypatch.setattr(partners, '_write_players', lambda: True)
     assert partners.tmdbhelper_players() is True
+
+
+def test_the_player_files_of_tmdb_helper_are_never_left_empty(monkeypatch, tmp_path):
+    folder = str(tmp_path / 'players')
+    monkeypatch.setattr(kodi, 'has_addon', lambda key: True)
+    monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
+    monkeypatch.setattr(partners.xbmcvfs, 'translatePath', lambda path: folder, raising=False)
+    monkeypatch.setattr(partners.xbmcaddon, 'Addon', lambda key: types.SimpleNamespace(setSetting=lambda k, v: None),
+                        raising=False)
+    assert partners.tmdbhelper_players() is True and sorted(os.listdir(folder)) == ['raketa_elementum.json',
+                                                                                   'raketa_vstream.json']
+    kept = open(os.path.join(folder, 'raketa_vstream.json'), encoding='utf-8').read()
+
+    class Full(object):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def write(self, text):
+            raise OSError(28, 'No space left on device')
+
+    def full(path, *args, **kwargs):
+        open(path, 'w').close()
+        return Full()
+    monkeypatch.setattr(partners, 'io', types.SimpleNamespace(open=full))
+    assert partners.tmdbhelper_players() is False
+    assert open(os.path.join(folder, 'raketa_vstream.json'), encoding='utf-8').read() == kept
+    assert sorted(os.listdir(folder)) == ['raketa_elementum.json', 'raketa_vstream.json']
+
+
+# --- Suite de la relecture : titres lancés depuis les menus d'Elementum ------------------------------------
+
+FROM_MENUS = {'key': 'movie:tmdb7:2024', 'kind': 'movie', 'title': 'Dune', 'tmdb': '7', 'source': 'elementum'}
+
+
+def test_a_title_from_the_menus_of_elementum_is_recognised():
+    assert player.adopted(FROM_MENUS) and not player.adopted({}) and not player.adopted({'source': 'plugin://v/?x=1'})
+    assert not player.adopted(dict(FROM_MENUS, torrent={'play': 'plugin://plugin.video.elementum/play?uri=x'}))
+
+
+def test_no_quality_change_and_no_trakt_mark_for_it(monkeypatch):
+    from raketa import service, traktmark
+    monkeypatch.setattr(player, '_still_playing', lambda info: True)
+    assert player.switch_quality(dict(FROM_MENUS), 'down') is False
+    assert traktmark.request_for(FROM_MENUS, 5900, 6000, True) is None
+    assert traktmark.request_for(dict(FROM_MENUS, source='plugin://plugin.video.vstream/?x=1'), 5900, 6000, True)
+    monkeypatch.setattr(player, 'launching', lambda: False)
+    monkeypatch.setattr(service.kodi, 'setting_bool', lambda key, default=False: True)
+    svc = service.Service.__new__(service.Service)
+    svc._adaptive(types.SimpleNamespace(switching=False, info=FROM_MENUS))      # (sans watch : rien n'est mesuré)
+
+
+def test_a_library_number_is_not_a_tmdb_number():
+    assert player.elementum_ids('plugin://plugin.video.elementum/context/media/movie/42/play') is None
+    assert player.elementum_ids('plugin://plugin.video.elementum/movie/42/play') == ('movie', '42')
+
+
+@pytest.mark.parametrize('day, proposed', [('2999-12-31', False), ('2001-01-01', True), ('', True), (None, True)])
+def test_a_film_of_this_year_needs_its_date(monkeypatch, day, proposed):
+    from raketa import discover, suggest
+    this_year = time.localtime().tm_year
+    entry = {'kind': 'movie', 'tmdb': '2', 'title': 'Suite', 'year': str(this_year)}
+    monkeypatch.setattr(discover, 'saga_of', lambda tmdb: {'id': 9})
+    monkeypatch.setattr(discover, 'saga_entries', lambda saga: [])
+    monkeypatch.setattr(discover, 'next_part', lambda entries, tmdb: entry)
+    monkeypatch.setattr(suggest, 'details_for', lambda kind, tmdb: {'released': day} if day is not None else {})
+    assert bool(discover.next_in_saga({'kind': 'movie', 'tmdb': '1'})) is proposed

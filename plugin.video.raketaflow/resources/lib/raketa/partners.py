@@ -249,14 +249,11 @@ def _kodi_busy(own_progress=False):
     """Kodi télécharge ou installe quelque chose.
 
     own_progress : notre propre barre d'arrière-plan est affichée ; la barre en haut à droite
-    ne dit alors plus rien de Kodi. 'bar' : la fenêtre de progression, elle, est toujours celle de Kodi, qui
-    décompresse sans rien télécharger (l'extension passait pour refusée au bout de 33 s sur une box lente).
-    True : cette fenêtre peut être la nôtre aussi, seul le dossier des téléchargements compte.
+    ne dit alors plus rien de Kodi, seul le dossier des téléchargements compte. (Pendant que Kodi
+    décompresse, cette question elle-même attend la fin.)
     """
     if _downloading() or xbmc.getCondVisibility('Window.IsVisible(yesnodialog)'):
         return True
-    if own_progress == 'bar':
-        return xbmc.getCondVisibility('Window.IsVisible(progressdialog)')
     if own_progress:
         return False
     return xbmc.getCondVisibility('Window.IsVisible(extendedprogressdialog) | Window.IsVisible(progressdialog)')
@@ -299,7 +296,7 @@ def install_from_tile(addon_id):
         shown[0] = min(95, shown[0] + 1)
         bar.update(shown[0], kodi.NAME, message)
     try:
-        ok = install_with_repo(addon_id, on_wait, own_progress='bar', found=found)
+        ok = install_with_repo(addon_id, on_wait, own_progress=True, found=found)
         if ok:
             from . import setup
             setup.after_install(addon_id)
@@ -438,8 +435,16 @@ def _write_players():
         except OSError:
             pass
     for name, data in players.items():
-        with io.open(os.path.join(folder, name), 'w', encoding='utf-8') as handle:
-            handle.write(json.dumps(data, indent=2, ensure_ascii=False))
+        # (à côté d'abord : un disque plein laissait un fichier vide, que TMDb Helper ne sait pas lire)
+        temp = os.path.join(folder, name + '.tmp')
+        try:
+            with io.open(temp, 'w', encoding='utf-8') as handle:
+                handle.write(json.dumps(data, indent=2, ensure_ascii=False))
+            os.replace(temp, os.path.join(folder, name))
+        except (IOError, OSError):
+            if os.path.exists(temp):
+                os.remove(temp)
+            raise
     helper = xbmcaddon.Addon(TMDBH)
     first = 'raketa_elementum.json' if elementum else 'raketa_vstream.json'
     helper.setSetting('default_player_movies', '%s play_movie' % first)
