@@ -332,6 +332,7 @@ def new_launch(clicked=False):
     if cancelled:
         clear_loading()                          # sans clic : ce Retour-là était pour le lancement d'avant
     _LAUNCH['id'] = '%.3f' % time.time()
+    _LAUNCH['dead'] = set()                      # torrents qui n'ont pas démarré pendant ce lancement
     kodi.HOME.setProperty(LOADING_LAUNCH, _LAUNCH['id'])
     return not (pending and cancelled)
 
@@ -383,6 +384,12 @@ def launched_since(launch):
     """Un titre a été cliqué, ou lancé, depuis ce lancement-là (valeur de LOADING_LAUNCH notée avant) :
     l'écran de chargement et la prochaine lecture sont à lui."""
     return kodi.HOME.getProperty(CLICK) == '1' or kodi.HOME.getProperty(LOADING_LAUNCH) != launch
+
+
+def launching():
+    """Un titre se lance ou se cherche en ce moment (la vidéo d'avant peut encore jouer dessous)."""
+    return kodi.HOME.getProperty(CLICK) == '1' or bool(kodi.HOME.getProperty('raketa.loading.title')) \
+        or bool(background_search())
 
 
 def _forget_playing():
@@ -2276,8 +2283,9 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_s
                 perf.elementum_settle(should_stop=dialog.iscanceled)   # relit ses réglages
         except Exception as error:
             kodi.log('Règles Elementum : %s' % error, xbmc.LOGWARNING)
-        shared = _known_torrent(work_info) if use_shared else None
-        prepared = None if shared else _prepared_torrents(work_info)
+        # (retenu ici et partagé par une autre box : le même torrent mort était relancé une fois pour chacun)
+        shared = (_untried([_known_torrent(work_info)] if use_shared else []) or [None])[0]
+        prepared = None if shared else _untried(_prepared_torrents(work_info))
         found = 'shared' if shared else ('prepared' if prepared else _torrent_search(work_info, dialog))
     finally:
         dialog.close()
@@ -2331,13 +2339,19 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_s
     slim = [torrent_entry(cand, work_info) for cand in ranked[:20]]
     # Épisode d'une série déjà lue en torrent : la même équipe (et la même langue) d'abord.
     slim = linkpref.same_kind_first(slim, pref, torrent=True)
+    tried = [entry for entry in slim if entry not in _untried(slim)]
+    slim = _untried(slim)
+    if not slim:
+        kodi.log('%s : ces torrents viennent d\'être essayés, rien d\'autre' % title)
+        clear_loading()
+        return False
     if work_info.get('key'):
         # Pour « Changer de source » pendant la lecture (et « Mauvaise source » : le suivant).
-        source_cache().put(torrent_cache_key(work_info['key']), {'ranked': slim})
+        source_cache().put(torrent_cache_key(work_info['key']), {'ranked': slim + tried})
     if _play_torrents(handle, slim[:TORRENT_TRIES], work_info, resume_at, state):
         return True
     if not (state is not None and state.get('told')):
-        _drop_tried_torrents(work_info, slim[:TORRENT_TRIES])
+        _drop_tried_torrents(work_info, slim[:TORRENT_TRIES] + tried)
     return False
 
 
@@ -2490,6 +2504,7 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
                 _seek_to(resume_at, patience=120)
             clear_loading()
             return True
+        _LAUNCH.setdefault('dead', set()).add(source_id(entry))
         kodi.log('%s : le torrent %d (%s) n\'a pas démarré' % (title, index + 1, label or 'Elementum'))
     clear_loading()
     _forget_playing()
@@ -2548,6 +2563,13 @@ def _drop_tried_torrents(work_info, tried):
     gone = set(source_id(entry) for entry in tried)
     cached = (source_cache().get(torrent_cache_key(key), SOURCES_MAX_AGE) or {}).get('ranked') or []
     source_cache().put(torrent_cache_key(key), {'ranked': [e for e in cached if source_id(e) not in gone]})
+
+
+def _untried(entries):
+    """Sans les torrents qui viennent de ne pas démarrer : un torrent retenu mort était relancé dans la liste
+    préparée, puis encore après une nouvelle recherche (40 s à 5 min d'attente à chaque fois)."""
+    dead = _LAUNCH.get('dead') or ()
+    return [entry for entry in entries or [] if source_id(entry) not in dead]
 
 
 def _forget_torrent(work_info, entry):
@@ -3761,6 +3783,10 @@ def run_job(do, token):
         kodi.log('Relance abandonnée : un autre titre a été lancé')
         kodi.HOME.setProperty(JOB_RESULT % token, '2')
         return
+    if do in ('down', 'up') and launching():
+        kodi.log('Autre qualité abandonnée : un titre se lance ou se cherche')
+        kodi.HOME.setProperty(JOB_RESULT % token, '2')
+        return
     if do == 'reconnect' and back_pressed() and kodi.HOME.getProperty('raketa.loading.title'):
         kodi.log('Relance abandonnée : Retour')       # (new_launch l'effaçait : la vidéo repartait)
         clear_loading()
@@ -4113,6 +4139,10 @@ def change_source(other_voice=False):
         done = _play_torrents(None, [chosen] + rest[:TORRENT_TRIES - 1], work_info, position, told)
         outcome['cancelled'] = not done and bool(told.get('told'))
         if not other_voice:
+            if not done and not outcome['cancelled'] and tries:
+                _play_others([('link', tries)], work_info, position)       # les liens de la même liste
+            elif not done:
+                _tell_not_started(work_info, outcome)
             return
     else:
         # (rien n'est cherché : l'écran n'affiche pas les étapes d'une recherche)
@@ -4232,20 +4262,39 @@ def _set_aside(work_info, current):
     kodi.notify(T(33327), ms=5000)
 
 
+def _play_others(kinds, work_info, position):
+    """D'autres sources que celle qui jouait, sorte par sorte ([('link' ou 'torrent', liste)]) : si aucun torrent ne
+    part, les liens montrés dans la même liste sont essayés aussi, et l'inverse. Rien ne part : c'est dit (avant,
+    l'accueil revenait sans un mot)."""
+    outcome = {}
+    for kind, others in kinds:
+        if not others:
+            continue
+        outcome = {}
+        if kind == 'link':
+            if play_candidates(None, others, work_info, position, stop_first=True, report=outcome):
+                return True
+        else:
+            told = {}
+            _stop_current()
+            if _play_torrents(None, others[:TORRENT_TRIES], work_info, position, told):
+                return True
+            outcome['cancelled'] = bool(told.get('told'))        # Retour, ou autre titre lancé
+        if outcome.get('cancelled') or outcome.get('stuck') or outcome.get('offline'):
+            break
+    _tell_not_started(work_info, outcome)
+    return False
+
+
 def report_bad(work_info, info, current, ranked, torrent_list, position):
     """« Mauvaise source » : écartée de ce titre (et oubliée si c'était le lien retenu), puis la
     suivante au même endroit : un autre torrent si c'en était un, sinon un autre lien."""
     _set_aside(work_info, current)
     other_torrents = [e for e in torrent_list if source_id(e) != current]
     other_links = [c for c in ranked if c.get('path') != current]
-    if info.get('torrent') and other_torrents:
-        _stop_current()
-        return _play_torrents(None, other_torrents[:TORRENT_TRIES], work_info, position)
-    if other_links:
-        return play_candidates(None, other_links, work_info, position, stop_first=True)
-    if other_torrents:
-        _stop_current()
-        return _play_torrents(None, other_torrents[:TORRENT_TRIES], work_info, position)
+    if other_links or other_torrents:
+        kinds = [('link', other_links), ('torrent', other_torrents)]
+        return _play_others(kinds[::-1] if info.get('torrent') else kinds, work_info, position)
     if not xbmc.Player().isPlayingVideo() and _still_mine():
         # Le faux clip est déjà fini et rien d'autre n'était connu : recherche normale, avec son écran.
         play_work(-1, dict(parse_qsl(urlsplit(info['play_url']).query)), resume_at=position)

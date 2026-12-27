@@ -967,9 +967,11 @@ def only_one(url, timeout=PROBE):
             if answer.status in (301, 302, 303, 307, 308) and answer.getheader('Location'):
                 base = urljoin(base, answer.getheader('Location'))
                 continue
+            if answer.status in BUSY:            # (avant le type : ce refus vient avec une page d'erreur en HTML)
+                return None if answer.getheader('cf-mitigated') else True      # (contrôle anti-robot : on ne sait pas)
             if any(word in (answer.getheader('Content-Type') or '').lower() for word in NOT_FILES):
                 return None
-            return False if answer.status in (200, 206) else True if answer.status in BUSY else None
+            return False if answer.status in (200, 206) else None
         except ssl.SSLError:
             return None
         except (socket.timeout, ConnectionError):

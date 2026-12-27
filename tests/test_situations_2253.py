@@ -84,8 +84,9 @@ def test_back_pressed_before_the_relaunch_starts_is_obeyed(home, settings, monke
     for name in ('reconnect', 'switch_quality'):
         monkeypatch.setattr(player, name, lambda *a: ran.append(1) or True)
     monkeypatch.setattr(player, 'release_click', lambda: None)
-    home.update({player.JOB_INFO % 't': json.dumps({'info': {'key': 'k'}, 'position': 5}), player.LOADING_CANCEL: '1',
-                 'raketa.loading.title': 'Dune'})
+    home.update({player.JOB_INFO % 't': json.dumps({'info': {'key': 'k'}, 'position': 5}), player.LOADING_CANCEL: '1'})
+    if do == 'reconnect':
+        home['raketa.loading.title'] = 'Dune'       # (une autre qualité se prépare sans écran)
     player.run_job(do, 't')
     assert bool(ran) is runs
     if not runs:

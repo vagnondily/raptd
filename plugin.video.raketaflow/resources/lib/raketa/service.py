@@ -1133,6 +1133,8 @@ class Service(object):
         de revenir à la qualité d'origine."""
         if session.switching or not kodi.setting_bool('adaptive_quality', True):
             return
+        if player.launching():
+            return      # un autre titre se cherche par-dessus cette vidéo : sa recherche était perdue
         if session.info.get('torrent') or str(session.info.get('source') or '').startswith(
                 'plugin://plugin.video.elementum'):
             return      # torrent : Elementum met en mémoire à son rythme, pas d'autre qualité à prendre
