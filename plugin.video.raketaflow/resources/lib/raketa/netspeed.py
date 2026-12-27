@@ -22,7 +22,7 @@ début du téléchargement, toujours plus lent : le chiffre est celui d'un flux 
 import os
 import threading
 import time
-from .later import Request, urlopen
+from .later import Request, tls, urlopen
 
 import xbmc
 
@@ -83,9 +83,13 @@ def measure(url, opener=urlopen, clock=time.monotonic, max_bytes=MAX_BYTES, max_
     """Réception : télécharge le début de url. (Mbit/s, ouverture en ms) ou (None, None).
     progress(Mbit/s) : appelé toutes les LIVE_STEP s avec le débit du moment (chiffres en direct).
     stop() : vrai quand l'écran de recherche s'est fermé ; on s'arrête au paquet suivant."""
-    started = clock()
     request = Request(url, headers={'Range': 'bytes=0-%d' % (max_bytes - 1),
                                     'User-Agent': kodi.NAME, 'Cache-Control': 'no-cache'})
+    # Modules et certificats chargés avant l'heure : comptés dans l'ouverture (1 s sur une petite box), l'envoi
+    # paraissait instantané et Raketa Flow envoyait 2 Mo au lieu de 128 Ko, ligne pleine pendant la recherche.
+    if url.startswith('https:'):
+        tls()
+    started = clock()
     first = last = warm_at = None
     got = warm_bytes = 0
     told = None

@@ -329,6 +329,19 @@ def _which_run(work, season, episode=None):
     return 'mine' if mine and not theirs else 'other' if theirs and not mine else ''
 
 
+def _closer(work, found, season, episode=None):
+    """Ce que montre le site doit aussi être plus proche de la série désignée que de l'autre : ces nombres changent
+    (une série en cours a des épisodes que TMDB ne comptait pas encore), et chaque site numérote à sa façon."""
+    if not found:
+        return ''
+    sizes = work.facts()['sizes']
+
+    def gap(shown):
+        return abs(max(map(int, shown)) - season if episode is None else shown.get(str(season), 0) - episode)
+    mine, theirs = gap(sizes[0]), min(map(gap, sizes[1:]))
+    return found if (mine < theirs if found == 'mine' else theirs < mine) else ''
+
+
 def _run_of(work, folders):
     """La même chose d'après ce qu'un site montre d'une série : ses saisons, ou les épisodes de la saison voulue.
     (Animés : chaque site a ses propres saisons et numéros, ils ne prouvent rien.)"""
@@ -339,9 +352,9 @@ def _run_of(work, folders):
     seasons = [season for season, episode in numbers if season and episode is None]
     if seasons:
         # Deux fois la même saison : les deux séries y sont peut-être, mélangées.
-        return _which_run(work, max(seasons)) if len(set(seasons)) == len(seasons) else ''
+        return _closer(work, _which_run(work, max(seasons)), max(seasons)) if len(set(seasons)) == len(seasons) else ''
     episodes = [episode for season, episode in numbers if episode and season in (None, work.season)]
-    return _which_run(work, work.season, max(episodes)) if episodes else ''
+    return _closer(work, _which_run(work, work.season, max(episodes)), work.season, max(episodes)) if episodes else ''
 
 
 # Noms de torrents : l'adresse du site ou l'équipe devant le titre, et les mots d'un lot de saisons.
@@ -398,8 +411,8 @@ def _twin(work, label, year=None, near=False, from_animes=False):
         others = 'drawn' if from_animes else 'runs'
         if year or near or not (work.facts() or {}).get(others):
             return ''
-        # (« Charmed », saison 6 : celle de 2018 s'est arrêtée à la quatrième)
-        return '' if 'mine' in (_which_run(work, work.season), _which_run(work, work.season, work.episode)) else 'same'
+        # (« Charmed », saison 6 : celle de 2018 s'est arrêtée à la quatrième. Animés : voir _run_of)
+        return '' if not work.anime and 'mine' in (_which_run(work, work.season), _which_run(work, work.season, work.episode)) else 'same'
     facts = work.facts()
     theirs = _fit(work, label, facts['twins']) if facts and facts.get('twins') else 0
     mine = _fit(work, label, [work.title] + facts['titles']) if theirs else 0
@@ -490,7 +503,7 @@ def tmdb_facts(work, conf):
         return None
     name = 'facts4:%s:%s' % (work.kind, work.tmdb)
     kept = conf.cache.get(name, FACTS_AGE) if conf.cache else None
-    if kept:
+    if kept and not 0 < kept.get('again', 0) < time.time():
         return kept
 
     def ask(path, more=''):
@@ -518,7 +531,7 @@ def tmdb_facts(work, conf):
     begin = time.time()
     data = ask('%s/%s' % ('tv' if work.is_episode else 'movie', work.tmdb), '&append_to_response=alternative_titles')
     if not data:
-        return None
+        return kept
     more = data.get('alternative_titles') or {}
     more = more.get('titles') or more.get('results') or []
     facts = {'titles': names(data) + [title for item in more for title in names(item)],
@@ -548,14 +561,16 @@ def tmdb_facts(work, conf):
                 if _ANIMATION in (show.get('genre_ids') or [_ANIMATION]):
                     facts['drawn'].append(released(show))
         if waiting:
-            # Combien d'épisodes par saison : la série voulue, puis chacune des autres ({} : TMDB ne l'a pas dit).
+            # Combien d'épisodes par saison : la série voulue, puis chacune des autres ({} : TMDB ne l'a pas dit ;
+            # pas de réponse à temps : redemandé demain, le reste est gardé).
             # (jamais plus que ce que la recherche des liens attend : elle repartirait sans rien savoir)
-            answers = [data] + [wait(max(0, min(TWIN_WAIT, begin + FACTS_WAIT - 0.4 - time.time()))) or {}
+            answers = [data] + [wait(max(0, min(TWIN_WAIT, begin + FACTS_WAIT - 0.4 - time.time())))
                                 for wait in waiting]
             facts['sizes'] = [dict((str(part.get('season_number')), part.get('episode_count') or 0)
-                                   for part in answer.get('seasons') or [] if part.get('season_number'))
+                                   for part in (answer or {}).get('seasons') or [] if part.get('season_number'))
                               for answer in answers]
-            whole = whole and all(facts['sizes'])
+            if None in answers:
+                facts['again'] = time.time() + 86400
     if not work.is_episode:
         short = short_title(work.title)
         films = ask('search/movie', '&query=' + quote_plus(short.encode('utf-8')))
@@ -609,7 +624,9 @@ def pick_results(work, items, prefs=None, near=None, aside=None):
         params = item.get('params') or {}
         theirs = str(params.get('sTmdbId') or '')
         same = theirs.isdigit() and int(theirs) and theirs == str(work.tmdb or '')
-        sim = textmatch.title_similarity(work.title, label, numbers=not work.is_episode)
+        # (« Dune [WEBRIP MD] (TrueFrench) » : une qualité entre crochets n'est pas un mot du titre)
+        sim = max(textmatch.title_similarity(work.title, one, numbers=not work.is_episode) for one in {
+            label, _BRACKETS.sub(lambda found: ' ' if _AFTER.search(found.group()) else found.group(), label)})
         if sim < MIN_SIMILARITY:
             continue
         if sim < 0.9 and vstream.is_navigation(label):
@@ -1035,7 +1052,8 @@ def _explore_all(results, explorer, prefs, near, over, should_stop, progress, pa
 
     def good_enough():
         ranked, _ = sources.rank(explorer.found, prefs)
-        good = [c for c in ranked if usable(c) and c['path'] not in before]
+        # (un film capté en salle ne fait pas arrêter : la vraie copie est peut-être chez le site d'après)
+        good = [c for c in ranked if usable(c) and not c.get('cam') and c['path'] not in before]
         if prefs.french_first and len(good) < 3 * ENOUGH_GOOD:
             good = [c for c in good if not c['foreign']]      # 4 versions sous-titrées ne suffisent pas
         if prefs.voice and len(good) < 3 * ENOUGH_GOOD:

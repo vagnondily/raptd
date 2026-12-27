@@ -23,11 +23,12 @@ from test_nextprep import _Home  # noqa: E402
 from test_french_and_rows_222 import home, settings  # noqa: E402
 from test_search_225 import FILM, launch  # noqa: E402
 from test_stall import _Session, _service  # noqa: E402
+from test_ytlive import VIVA_URL  # noqa: E402
 from test_titles_2253 import EPISODE, _Conf, _item, _kept, _tv  # noqa: E402
 
 import iptv_clean  # noqa: E402
-from raketa import (crawler, epgslim, iptv, iptvkodi, keepset, kodi, later, player, problems, service,  # noqa: E402
-                    sources, store, textmatch, updater)
+from raketa import (crawler, epgslim, iptv, iptvkodi, keepset, kodi, later, netspeed, player, problems,  # noqa: E402
+                    service, sources, store, textmatch, updater)
 
 iptv_clean.PAUSE = 0              # (pas d'attente entre deux essais dans les tests)
 
@@ -36,6 +37,28 @@ FIXTURES = (home, settings, launch, box)
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 GOOD = b'<settings version="2">\n    <setting id="langs">0</setting>\n</settings>\n'
 BETTER = GOOD.replace(b'>0<', b'>1<')
+
+
+# --- Vitesse ------------------------------------------------------------------------------------
+
+def test_loading_modules_is_not_counted_as_the_connection_opening(monkeypatch):
+    """Comptée dans l'ouverture, cette seconde faisait croire à un envoi instantané : 2 Mo envoyés au lieu de 128 Ko."""
+    now = [0.0]
+
+    def spend(seconds, value=None):
+        now[0] += seconds
+        return value
+
+    class _Reply(io.BytesIO):
+        def read(self, size=-1):
+            return spend(0.01, super().read(size))
+
+    real = netspeed.Request
+    monkeypatch.setattr(netspeed, 'Request', lambda *a, **k: spend(0.7, real(*a, **k)))
+    monkeypatch.setattr(netspeed, 'tls', lambda: spend(0.4))
+    speed, opening = netspeed.measure('https://speed.example/x', clock=lambda: now[0],
+                                      opener=lambda request, timeout: spend(0.2, _Reply(b'x' * 600000)))
+    assert speed and 200 <= opening <= 215
 
 
 # --- Réglages abîmés -------------------------------------------------------------------------------
@@ -401,6 +424,73 @@ def test_the_pages_of_the_site_decide_too():
     assert [c.get('unsure') for c in _find(_charmed(1998, 3), _site(4, 22))] == [None]
 
 
+def test_a_series_on_air_with_more_episodes_than_tmdb_counted_is_not_the_other_one():
+    """« Matlock » de 2024 : 8 épisodes comptés par TMDB il y a un mois, 11 chez le site. Celle de 1986 en avait 24."""
+    def matlock(year, season, episode):
+        mine, twin = ((24, 24, 20), (19, 8)) if year == 1986 else ((19, 8), (24, 24, 20))
+        work = crawler.Work(EPISODE, 'Charmed', None, season, episode, '7')
+        conf = _Conf(tv_7=dict(_tv('Charmed', year, 2000, ident=7), seasons=_seasons(mine)),
+                     tv_99=dict(_tv('Charmed', 0, 2000), seasons=_seasons(twin)),
+                     search_tv={'results': [_tv('Charmed', year, 2000, ident=7),
+                                            _tv('Charmed', 2024 if year == 1986 else 1986, 2000)]})
+        work.about = lambda: crawler.tmdb_facts(work, conf)
+        return work
+    for episode in (3, 8, 11):
+        assert [c.get('unsure') for c in _find(matlock(2024, 2, episode), _site(2, 11))] == ['Charmed'], episode
+    assert [c.get('unsure') for c in _find(matlock(1986, 2, 5), _site(2, 11))] == ['Charmed']   # jamais « sûr »
+    assert _find(matlock(2024, 2, 3), _site(2, 23)) == []
+
+
+def test_the_numbers_of_an_anime_prove_nothing():
+    assert [doubt for _, doubt in _kept(_charmed(1998, 6), _item('Charmed', 's'))] == [False]
+    work = _charmed(1998, 6, anime=True)
+    assert [doubt for _, doubt in _kept(work, _item('Charmed', 's'))] == [True]
+
+
+def test_what_tmdb_did_not_say_in_time_is_asked_again_the_next_day_only(monkeypatch):
+    kept, asked = {}, []
+
+    class Cache(object):
+        def get(self, name, age):
+            return kept.get(name)
+
+        def put(self, name, value):
+            kept[name] = json.loads(json.dumps(value))
+
+    def conf(twin):
+        made = _Conf(tv_7=dict(_tv('Charmed', 2018, 2000, ident=7), seasons=_seasons(NEW)), tv_99=twin,
+                     search_tv={'results': [_tv('Charmed', 1998, 2000)]})
+        real = made.get
+        made.get = lambda url, *more: asked.append(url) or real(url, *more)
+        made.cache = Cache()
+        return made
+    work, now = crawler.Work(EPISODE, 'Charmed', None, 1, 5, '7'), [time.time()]
+    monkeypatch.setattr(crawler.time, 'time', lambda: now[0])
+    first = crawler.tmdb_facts(work, conf(None))
+    count = len(asked)
+    assert first['runs'] == [1998] and not all(first['sizes']) and first['again']
+    assert crawler.tmdb_facts(work, conf(None))['runs'] == [1998] and len(asked) == count
+    now[0] += 90000
+    down = conf(None)
+    down.get = lambda url, *more: None
+    assert crawler.tmdb_facts(work, down)['runs'] == [1998]          # TMDB en panne : ce qu'on savait sert encore
+    full = dict(_tv('Charmed', 0, 2000), seasons=_seasons(OLD))
+    assert all(crawler.tmdb_facts(work, conf(full))['sizes']) and 'again' not in list(kept.values())[0]
+    kept.clear()                                                     # TMDB répond, mais sans aucune saison
+    assert crawler.tmdb_facts(work, conf(_tv('Charmed', 0, 2000)))['runs'] == [1998]
+    assert 'again' not in list(kept.values())[0]
+
+
+@pytest.mark.parametrize('label', ['Dune [WEBRIP MD] (TrueFrench)', 'Dune [4K LIGHT] (VF)', 'Dune [HDTV] (VF)', 'Dune [ULTRA HD]'])
+def test_a_quality_in_brackets_does_not_hide_the_french_copy(label):
+    film = crawler.Work(crawler.FILM if hasattr(crawler, 'FILM') else 'movie', 'Dune', 2021, None, None, None)
+    film.about = lambda: None
+    picked = crawler.pick_results(film, [_item(label, 'wiflix'), _item('Dune', 'movix')])
+    assert sorted(textmatch.strip_tags(item['label']) for item in picked) == sorted([label, 'Dune'])
+    other = crawler.pick_results(film, [_item('Dune [REC]', 'wiflix'), _item('Dune', 'movix')])
+    assert [item['label'] for item in other] == ['Dune']
+
+
 def test_a_slow_tmdb_does_not_make_the_search_wait_for_the_seasons(monkeypatch):
     monkeypatch.setattr(crawler, 'FACTS_WAIT', 0.7)
     work = _charmed(2018)
@@ -477,6 +567,7 @@ class _Tag(object):
     (BY_LIST, MAGNET), ('plugin://plugin.video.elementum/movie/438631/play', ''),
     ('plugin://plugin.video.elementum/movie/438631/play/Dune%20%282021%29', ''),
     ('plugin://plugin.video.elementum/show/70523/season/1/episode/1/play/Dark%20S01E01', ''),
+    ('plugin://plugin.video.elementum/movie/438631/links/Dune%20%282021%29', None),       # choisi à la main
     # Un fichier de la box, une reprise ou rien du tout : une autre version partirait.
     ('plugin://plugin.video.elementum/play?tmdb=438631&type=movie&uri=%2Fstorage%2Fdune.torrent', None),
     ('plugin://plugin.video.elementum/play?resume=abcdef&tmdb=438631', None),
@@ -571,6 +662,54 @@ def test_a_channel_refused_to_github_is_tried_by_the_box(box, tmp_path, error):
     assert box.names() == ['Arte']
 
 
+def _old(texts, days=8):
+    """La même liste, publiée il y a `days` jours (tâche de GitHub arrêtée)."""
+    day = time.strftime('%Y-%m-%d', time.localtime(time.time() - days * 86400))
+    return dict((name, re.sub(r'raketa-checked="[^"]*"', 'raketa-checked="%s"' % day, text)) for name, text in texts.items())
+
+
+def test_an_old_list_and_one_malagasy_channel_never_replace_the_whole_tv(box, tmp_path):
+    report, texts = _github(tmp_path, '403')
+    _online(box, report, texts, 1000)
+    assert box.scan() is True
+    before = box.names()
+    _online(box, report, _old(texts), 2000)
+    assert iptvkodi.quick_update() is None and box.names() == before and sorted(before) == ['Arte', 'TVM']
+
+
+@pytest.mark.parametrize('back', [True, False])
+def test_a_malagasy_channel_silent_for_a_minute_is_tried_again_a_few_times(box, tmp_path, monkeypatch, back):
+    report, texts = _github(tmp_path, '403')
+    _online(box, report, texts, 1000)
+    box.scan()
+    real = box.probe
+    monkeypatch.setattr(iptv, 'probe', lambda channel, timeout=8: dict(
+        real(channel), **({'error': 'timed out'} if channel['url'] in box.dead else {})))
+    box.dead.add(TVM)
+    _online(box, report, texts, 2000)
+    del box.probed[:]
+    assert iptvkodi.quick_update() is True and box.names() == ['Arte']
+    if back:
+        box.dead.clear()
+    results = [iptvkodi.quick_update() for _hour in range(8)]
+    assert ('TVM' in box.names()) is back and results == [back] + [False] * 7
+    assert len(box.probed) == (2 if back else 1 + iptvkodi.UNSURE_AGAIN)
+
+
+def test_madagascar_only_with_a_channel_dead_everywhere(box, tmp_path):
+    """Rien que des directs officiels et TVM, morte partout : la mise à jour se faisait « impossible » toutes les heures."""
+    report, texts = _github(tmp_path, '403')
+    live = ('#EXTM3U\n#EXTINF:-1 tvg-country="MG" raketa-live="viva",Viva Madagascar\n'
+            '%s\n' % VIVA_URL)
+    assert iptv.official(iptv.parse_m3u(live, 'x')[0])
+    texts['raketa-clean.m3u'] = live + '#EXTINF:-1 tvg-country="MG",TVM\n%s\n' % TVM
+    _online(box, report, texts, 1000)
+    box.scan()
+    box.dead.add(TVM)
+    _online(box, report, texts, 2000)
+    assert iptvkodi.quick_update() is not None and box.names() == ['Viva Madagascar']
+
+
 def test_the_quick_update_gives_way_to_a_video(box, tmp_path):
     report, texts = _github(tmp_path, '403')
     _online(box, report, texts, 1000)
@@ -644,6 +783,25 @@ def test_a_subscription_that_keeps_its_only_place_for_eight_seconds(monkeypatch)
     assert [c['name'] for c in channels if not c['probe']['ok']] == []
 
 
+@pytest.mark.parametrize('allowed, good', [(4, True), (99, True), (99, False)])
+def test_a_server_that_counts_its_places_and_forbids_some_channels(monkeypatch, allowed, good):
+    """Quatre connexions permises, une chaîne sur trois interdite : 34 bonnes chaînes sur 80 disparaissaient."""
+    scale, asked = 60.0, []
+    monkeypatch.setattr(iptv, 'ALONE_PAUSE', iptv.ALONE_PAUSE / scale)
+    channels, real = _panel(120, allowed, 0, scale)
+
+    def test(channel, timeout):
+        asked.append(channel['name'])
+        if int(channel['name']) % 3 == 0 or not good and int(channel['name']) > 3:
+            time.sleep(0.1 / scale)
+            return {'ok': False, 'error': '403'}
+        return real(channel, timeout)
+    iptv.probe_all(channels, workers=6, test=test, sleep=lambda s: time.sleep(s / scale / 4))
+    lost = [c['name'] for c in channels if not c['probe']['ok'] and int(c['name']) % 3]
+    assert lost == [] if good else len(lost) == 78
+    assert len(asked) <= 2.2 * len(channels) and not any(key.startswith('_') for c in channels for key in c)
+
+
 NOISE = bytes((n * 73 + n * n * 11 + 128) % 256 for n in range(3000))
 
 
@@ -696,7 +854,11 @@ def guide(tmp_path, monkeypatch):
     (_guide('Tom & Jerry').encode('utf-8'), 'Tom & Jerry'), (_guide('A&nbsp;B &eacute;t&eacute;').encode('utf-8'), 'A\xa0B été'),
     (_guide('A\x0bB').encode('utf-8'), 'AB'), (_guide('A&#31;B').encode('utf-8'), 'AB'),
     (_guide('été & hiver', 'ISO-8859-1').encode('iso-8859-1'), 'été & hiver'), (_guide('A&machin;B').encode('utf-8'), 'A&machin;B'),
-    (_guide('XX').encode('utf-8').replace(b'XX', b'\xe9t\xe9'), '�t�')])
+    (_guide('XX').encode('utf-8').replace(b'XX', b'\xe9t\xe9'), '�t�'),
+    (b' \r\n' + _guide('été').encode('utf-8'), 'été'),                         # ligne vide avant « <?xml »
+    (_guide('été', 'utf-16').encode('utf-8'), 'été'),                          # annoncé, mais écrit en UTF-8
+    (_guide('A &LT; B &GT; C').encode('utf-8'), 'A < B > C'),
+    (_guide('Paris', 'gb2312').encode('utf-8'), 'Paris')])                     # codage que son lecteur refuse
 def test_a_badly_written_guide_is_mended(guide, data, title):
     assert guide(data) == title and len(guide.opened) == 2
 
@@ -726,6 +888,14 @@ def test_a_reference_cut_between_two_pieces_is_whole():
 def test_the_account_of_a_subscription_is_never_shown_in_the_journal(line):
     shown = problems.raw_lines([line])[0]
     assert 'famille42' not in shown and 'MOTDEPASSE' not in shown and 'panel.example' in shown
+
+
+@pytest.mark.parametrize('address, shown', [
+    ('http://famille42:MOTDEPASSE@panel.example:8080/xmltv.php?username=famille42', 'panel.example:8080'),
+    ('panel.example/xmltv.php?username=famille42&password=MOTDEPASSE', 'xmltv.php'),
+    ('/storage/emulated/0/guide.xml', 'guide.xml'), ('', '')])
+def test_the_report_names_the_guide_without_the_account(address, shown):
+    assert iptvkodi._site(address) == shown
 
 
 def test_ordinary_addresses_stay_readable_in_the_journal():

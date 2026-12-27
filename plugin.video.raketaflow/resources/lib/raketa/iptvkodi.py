@@ -848,7 +848,7 @@ class GuideFailed(Exception):
 
 def _site(address):
     """« Guide de tel site » : jamais l'adresse entière, elle porte souvent le compte de l'abonnement."""
-    address = (address or '').partition('|')[0]
+    address = (address or '').partition('|')[0].partition('?')[0]
     server = address.partition('://')[2].partition('/')[0].rpartition('@')[2]
     return server if address.lower().startswith('http') else os.path.basename(address)
 
@@ -877,10 +877,10 @@ def prepare_guide(epg, m3u_text, should_stop=None):
                                                  _guide_path(), days=3, rename=epgslim.channel_map(m3u_text),
                                                  should_stop=should_stop, spoken=epgslim.exact_names(m3u_text))
                 break
-            except epgslim.ET.ParseError as error:
+            except (epgslim.ET.ParseError, LookupError, ValueError) as error:      # (ou un codage que Python ne lit pas)
                 # Un seul « & » mal écrit fait refuser tout le guide (la TV, elle, le lit) : relu en le réparant.
                 # (Vide ou coupé en route : il n'y a rien à réparer.)
-                if mend or error.code in epgslim.CUT_SHORT:
+                if mend or getattr(error, 'code', 0) in epgslim.CUT_SHORT:
                     raise
                 kodi.log('Guide TV mal écrit (%s) : relu en le réparant' % error, xbmc.LOGWARNING)
             finally:
@@ -1249,6 +1249,7 @@ def _raketa_list_answers():
 
 UNSURE_MAX = 12                   # chaînes de Madagascar que GitHub n'a pas pu lire, essayées par la box
 UNSURE_WAIT = 4
+UNSURE_AGAIN = 3                  # nouveaux essais, un par heure, si l'une n'a pas répondu à temps ici non plus
 
 
 def quick_update(force=False, interactive=False, should_stop=lambda: False):
@@ -1273,7 +1274,8 @@ def quick_update(force=False, interactive=False, should_stop=lambda: False):
     if note_mg_list(github):
         raketa, force = raketa_source(), True
         used['raketa'] = raketa[1]
-    if version == report.get('raketa_version') and not force:
+    left = int(report.get('unsure_left') or 0) if version == report.get('raketa_version') else UNSURE_AGAIN + 1
+    if version == report.get('raketa_version') and not force and not left:
         _note_checked(report)        # « vérifiée à 06:10 » : la box a bien regardé, rien de neuf
         _raketa_list_answers()
         return False
@@ -1296,6 +1298,16 @@ def quick_update(force=False, interactive=False, should_stop=lambda: False):
             continue
         channel['probe'] = checked
         ready.append(channel)
+    own = [c for c in still_mine(own, report) if iptv.url_key(c['url']) not in dead
+           or protected_channel(c, favourites, starred)]     # morte ici : l'adresse de GitHub la remplace
+    if gone_here:
+        kodi.log('Liste Raketa Flow : %d chaînes mortes sur cette box écartées' % gone_here)
+    # (jugé sur ce que GitHub a vérifié, avant les essais d'ici : une liste de plus de 7 jours et une seule chaîne de
+    # Madagascar qui marche remplaçaient toute la TV par trois chaînes)
+    judged = [c for c in found if (c.get('attrs') or {}).get('raketa-checked')]
+    if not ready or iptv.only_official(ready, judged):
+        kodi.log('Liste Raketa Flow : aucune chaîne vérifiée récemment, analyse complète nécessaire')
+        return None if found or not own else _note_checked(report) or False
     # Chaînes de Madagascar que GitHub n'a pas pu lire (réservées au pays, ou une mauvaise minute) : essayées ici,
     # vite (quelqu'un attend peut-être la réponse).
     local = local_filter(favourites, starred)
@@ -1306,13 +1318,8 @@ def quick_update(force=False, interactive=False, should_stop=lambda: False):
         if should_stop():
             return None               # une vidéo démarre : reprise plus tard, en entier
         ready += [c for c in unsure if (c.get('probe') or {}).get('ok')]
-    own = [c for c in still_mine(own, report) if iptv.url_key(c['url']) not in dead
-           or protected_channel(c, favourites, starred)]     # morte ici : l'adresse de GitHub la remplace
-    if gone_here:
-        kodi.log('Liste Raketa Flow : %d chaînes mortes sur cette box écartées' % gone_here)
-    if not ready or iptv.only_official(ready, found):
-        kodi.log('Liste Raketa Flow : aucune chaîne vérifiée récemment, analyse complète nécessaire')
-        return None if found or not own else _note_checked(report) or False
+    if all((c.get('probe') or {}).get('ok') or sure_dead(c.get('probe')) for c in unsure):
+        left = 0                      # (toutes lues, ou vraiment mortes : plus rien à réessayer aujourd'hui)
     ready, _ = iptvorg.test_order(ready, favourites, lang, ready_cap(), favourite_names=starred)
     seen, combined = set(), []
     for channel in ready + own:
@@ -1330,7 +1337,7 @@ def quick_update(force=False, interactive=False, should_stop=lambda: False):
     iptv.write_m3u(kept, tvtools.all_path(), report.get('epg', ''), missing_modules())
     tvtools.publish()
     changed = _read_text(m3u_path) != before
-    report.update({'raketa_version': version, 'raketa_date': github.get('date', ''),
+    report.update({'raketa_version': version, 'raketa_date': github.get('date', ''), 'unsure_left': max(0, left - 1),
                    'quick_time': int(time.time()), 'github_checked': int(time.time()),
                    'groups': _group_counts(kept), 'settings': used})
     report.setdefault('stats', {})['kept'] = len(kept)

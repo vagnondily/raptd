@@ -84,7 +84,7 @@ def _entity(match):
             return match.group()
         import html
         text = html.unescape(match.group())
-        return '&amp;%s;' % name if text.startswith('&') else text
+        return '&amp;%s;' % name if text.startswith('&') else html.escape(text)      # (« &LT; » donne « < »)
     if decimal or hexa:
         code = int(decimal) if decimal else int(hexa, 16)
         good = code in (9, 10, 13) or 32 <= code < 0xd800 or 0xe000 <= code < 0xfffe or 0x10000 <= code < 0x110000
@@ -101,10 +101,14 @@ class Mended(object):
         import codecs
         self.stream, self.left = stream, ''
         self.first = stream.read(65536)
-        found = _DECLARED.match(self.first.lstrip(b'\xef\xbb\xbf'))
+        if self.first[:2] not in (b'\xff\xfe', b'\xfe\xff'):
+            self.first = self.first.lstrip(b'\xef\xbb\xbf \t\r\n')     # (ligne vide avant « <?xml » : refusée par la norme)
+        found = _DECLARED.match(self.first)
         name = found.group(1).decode('ascii') if found else 'utf-8'
         if self.first[:2] in (b'\xff\xfe', b'\xfe\xff'):
             name = 'utf-16'
+        elif name.lower().startswith('utf-16'):
+            name = 'utf-8'                       # (annoncé, mais « <?xml » se lit lettre à lettre)
         try:
             decoder = codecs.getincrementaldecoder(name)
         except LookupError:

@@ -775,6 +775,8 @@ ALONE_PAUSE = 3                # s : le serveur compte encore la connexion d'ava
 SURE_REFUSALS = 3              # chaînes refusées même seules : ce serveur refuse pour une autre raison
 OFTEN = 0.2                    # part des tests à plusieurs refusés : le serveur compte vraiment ses connexions
 APART, JUST_AFTER, CROWD = 0, 1, 2     # chaîne testée seule, juste après une autre du même serveur, ou avec
+LATER = 2                              # à refaire seule, tout à la fin (voir OneAtATime.again)
+FOR_NOTHING = 20                       # chaînes ainsi refaites sans qu'une seule réponde : plus la peine d'attendre
 
 
 class OneAtATime(object):
@@ -793,6 +795,7 @@ class OneAtATime(object):
         self.sure = {}                 # serveur -> refus confirmés seuls
         self.cleared = set()           # serveurs qui refusent pour une autre raison (pays, abonnement fini…)
         self.answered = set()          # serveurs qui ont donné au moins une chaîne
+        self.vain = {}                 # serveur -> chaînes refaites tout à la fin, et encore refusées
         self.after = {}                # serveur -> pas de test avant
         self.last = {}                 # serveur -> fin du dernier test
 
@@ -809,7 +812,7 @@ class OneAtATime(object):
         busy = set(host for host in self.alone if self.running.get(host) or now < self.after.get(host, 0))
         for index, channel in enumerate(queue):
             host = self.host(channel)
-            if host in busy:
+            if host in busy or channel.get('_last') and self.running.get(host) and self.vain.get(host, 0) < FOR_NOTHING:
                 continue
             del queue[index]
             others = self.running.setdefault(host, {})
@@ -841,11 +844,21 @@ class OneAtATime(object):
         if not no:
             if result.get('ok'):
                 self.answered.add(host)
+                if channel.get('_last'):
+                    self.vain[host] = 0
             if tries is not None and result.get('ok'):
                 self.rescued[host] = self.rescued.get(host, 0) + 1
                 if self.rescued[host] < 2 or crowd[1] < crowd[0] * OFTEN:
                     self.alone.discard(host)
             return False
+        if channel.get('_last'):
+            self.vain[host] = self.vain.get(host, 0) + 1
+            return False
+        if together != APART and host in self.cleared & self.answered:
+            # Il en interdit beaucoup, mais compte peut-être aussi ses connexions (4 permises, une chaîne sur trois
+            # interdite) : ce refus-là n'a pas été vu seul. Un seul essai de plus, quand tout le reste est fini.
+            channel['_last'] = True
+            return LATER
         if not host or host in self.cleared or together == APART and host not in self.alone:
             return False                                   # déjà seule sur ce serveur : vrai refus
         if together == CROWD or host not in self.alone:
@@ -957,10 +970,12 @@ def probe_all(channels, timeout=8, workers=6, progress=lambda done, total: None,
                 if offline[0] and network_failure(result):
                     queue.insert(0, channel)  # fini pendant la coupure : à refaire au retour du réseau
                     continue
-                if turns.again(channel, result, together, end):
-                    queue.insert(0, channel)
+                again = turns.again(channel, result, together, end)
+                if again:
+                    queue.insert(len(queue) if again == LATER else 0, channel)
                     continue
                 channel.pop('_retried', None)
+                channel.pop('_last', None)
                 channel.pop('_alone', None)
                 channel['probe'] = result
                 done[0] += 1
