@@ -25,7 +25,8 @@ def _number(value):
 def request_for(info, position, total, finished=False):
     """(chemin, contenu) à envoyer à Trakt, ou None."""
     tmdb = _number(info.get('tmdb'))
-    if not tmdb or not total or info.get('torrent') or 'elementum' in str(info.get('source') or ''):
+    source = str(info.get('source') or '')       # (« elementum » seul : lancé depuis ses menus)
+    if not tmdb or not total or info.get('torrent') or 'plugin.video.elementum' in source or source == 'elementum':
         return None
     episode = info.get('kind') == 'episode'
     season, number = _number(info.get('season')), _number(info.get('episode'))

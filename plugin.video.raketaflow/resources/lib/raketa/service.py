@@ -341,7 +341,8 @@ class Service(object):
             if adopt:
                 # Seulement maintenant : lancée plus tôt, la recherche du titre finissait la première, et la
                 # remise à zéro ci-dessus effaçait la lecture qu'elle venait de reconnaître.
-                threading.Thread(target=self._adopt_elementum, args=(self.playing_file,)).start()
+                threading.Thread(target=self._adopt_elementum,
+                                 args=(self.playing_file, self.media_since)).start()
             return
         self._begin_session()
 
@@ -382,10 +383,9 @@ class Service(object):
         if self.session.is_episode:
             self._load_segments(self.session)
 
-    def _adopt_elementum(self, playing_file):
+    def _adopt_elementum(self, playing_file, since):
         """Lecture lancée depuis les menus d'Elementum : suivie comme les autres si on sait ce que
         c'est (film TMDB, ou épisode dont la série est retrouvée par son nom)."""
-        since = self.media_since
         try:
             tag = self.player.getVideoInfoTag()
             from . import suggest
@@ -400,7 +400,7 @@ class Service(object):
             return
         raw = json.dumps(info)
         with self.lock:
-            if self.session or self.playing_file != playing_file or not self.media_since or self.media_since != since:
+            if self.session or self.playing_file != playing_file or not since or self.media_since != since:
                 return                                   # autre lecture entre-temps, ou déjà arrêtée
             self.session = Session(raw)
             # (ensemble : une vidéo arrêtée entre les deux laissait ce titre à la suivante)

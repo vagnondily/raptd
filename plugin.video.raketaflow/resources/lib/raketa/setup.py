@@ -736,7 +736,8 @@ def elementum_apply(quiet=False):
         kodi.HOME.setProperty('raketa.elementum.used', str(int(time.time())))
     apply_elementum_rules()
     count = partners.burst_enable_all(kodi.setting_int('burst_sources', 0))
-    kodi.set_setting('burst_applied', str(kodi.setting_int('burst_sources', 0)))
+    if kodi.addon_enabled(partners.BURST):       # (éteinte à la main : à refaire quand elle sera rallumée)
+        kodi.set_setting('burst_applied', str(kodi.setting_int('burst_sources', 0)))
     partners.tmdbhelper_players()
     if not quiet:
         kodi.notify(T(32529) % count)

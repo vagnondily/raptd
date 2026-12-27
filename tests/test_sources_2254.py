@@ -95,37 +95,94 @@ def test_a_torrent_chosen_by_hand_does_not_start(stage, monkeypatch, good, tried
     assert stage.tried == tried and len(stage.said) == said
 
 
+DUNE = {'key': 'dune', 'title': 'Dune', 'play_url': 'plugin://x/?a=play'}
+
+
+def _dead(*torrents):
+    return set(('dune', player.source_id(entry)) for entry in torrents)
+
+
 def test_a_torrent_that_just_failed_is_not_tried_again(monkeypatch):
     monkeypatch.setattr(player, '_LAUNCH', {'id': 'x', 'held': 0.0})
-    assert player._untried(TORRENTS) == TORRENTS and player._untried(None) == []
-    player._LAUNCH.setdefault('dead', set()).add(player.source_id(TORRENTS[0]))
-    assert player._untried(TORRENTS) == TORRENTS[1:]
+    assert player._untried(TORRENTS, DUNE) == TORRENTS and player._untried(None, DUNE) == []
+    player._LAUNCH['dead'] = _dead(TORRENTS[0])
+    assert player._untried(TORRENTS, DUNE) == TORRENTS[1:]
+    assert player._untried(TORRENTS, {'key': 'autre'}) == TORRENTS     # (un pack de saison sert à l'épisode suivant)
     monkeypatch.setattr(kodi, 'HOME', types.SimpleNamespace(getProperty=lambda k: '', setProperty=lambda k, v: None,
                                                             clearProperty=lambda k: None), raising=False)
     player.new_launch()                           # même demande (épisode suivant, recherche finie en arrière-plan)
-    assert player._untried(TORRENTS) == TORRENTS[1:]
+    assert player._untried(TORRENTS, DUNE) == TORRENTS[1:]
 
 
-@pytest.mark.parametrize('back, mine, told', [(False, True, False), (True, True, True), (False, False, True)])
-def test_only_dead_torrents_found_says_nothing_over_another_title(monkeypatch, back, mine, told):
-    monkeypatch.setattr(player, '_LAUNCH', {'id': 'x', 'held': 0.0, 'dead': set(map(player.source_id, TORRENTS))})
-    monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
-    monkeypatch.setattr(player, 'back_pressed', lambda: back)
-    monkeypatch.setattr(player, '_still_mine', lambda: mine)
+class _Search(object):
+    """Fenêtre de recherche de Kodi : elle oublie en se fermant qu'on y a fait Retour."""
+    left = None
+
+    def __init__(self, *args, **kwargs):
+        self.closed = False
+
+    def create(self, *args):
+        pass
+
+    update = create
+
+    def iscanceled(self):
+        return _Search.back and not self.closed
+
+    def close(self):
+        self.closed = True
+
+
+@pytest.fixture
+def search(monkeypatch):
+    """try_elementum en entier : Burst rend stage.found, et stage.moved se produit pendant la recherche."""
+    from raketa import perf, setup
+    seen = types.SimpleNamespace(found=[], moved='', played=[], said=[])
+    _Search.back = False
+    monkeypatch.setattr(player, '_LAUNCH', {'id': 'x', 'held': 0.0})
+    monkeypatch.setattr(player, '_Progress', _Search)
+    monkeypatch.setattr(player, 'T', lambda n: 'T%d %%s' % n)
+    monkeypatch.setattr(player, 'set_loading', lambda *a, **k: None)
+    monkeypatch.setattr(player, 'set_progress', lambda *a, **k: 0)
     monkeypatch.setattr(player, 'clear_loading', lambda: None)
-    monkeypatch.setattr(player.torrents, 'rank', lambda *a: (TORRENTS, 0, 0))
-    monkeypatch.setattr(player, 'torrent_entry', lambda cand, info: cand)
+    monkeypatch.setattr(player, 'elementum_url', lambda info: 'plugin://e/')
+    monkeypatch.setattr(player, '_released_date', lambda info: '')
+    monkeypatch.setattr(player, '_known_torrent', lambda info: None)
+    monkeypatch.setattr(player, '_prepared_torrents', lambda info: [])
+    monkeypatch.setattr(player, '_still_mine', lambda: seen.moved != 'autre titre')
+    monkeypatch.setattr(player, '_torrent_judge', lambda info: None)
     monkeypatch.setattr(player, 'prefs_from_settings', lambda *a: None)
     monkeypatch.setattr(player, 'show_pref', lambda info: {})
-    monkeypatch.setattr(player, '_torrent_judge', lambda info: None)
     monkeypatch.setattr(player, 'without_bad', lambda found, key: found)
+    monkeypatch.setattr(player, 'torrent_entry', lambda cand, info: cand)
+    monkeypatch.setattr(player, 'source_cache', lambda: types.SimpleNamespace(put=lambda *a: None, get=lambda *a: None))
+    monkeypatch.setattr(player, '_drop_tried_torrents', lambda *a: None)
+    monkeypatch.setattr(player.torrents, 'rank', lambda found, *a: (found, 0, 0))
     monkeypatch.setattr(player.linkpref, 'same_kind_first', lambda found, pref, torrent: found)
-    source = open(player.__file__, encoding='utf-8').read()
-    start = source.index("    pref = show_pref(work_info)\n    ranked, rejected, fakes = torrents.rank(found")
-    body = source[start:source.index("    if work_info.get('key'):", start)]
-    state, space = {}, dict(vars(player))
-    exec('def rest(found, work_info, title, state):\n' + body, space)
-    assert space['rest'](TORRENTS, {}, 'Dune', state) is False and bool(state.get('told')) is told
+    monkeypatch.setattr(perf, 'elementum_wake', lambda should_stop: True)
+    monkeypatch.setattr(setup, 'apply_elementum_rules', lambda: False)
+    monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
+    monkeypatch.setattr(kodi, 'notify', lambda text, **k: seen.said.append(text))
+    monkeypatch.setattr(kodi, 'setting_int', lambda key, default=0: 0)
+
+    def look(info, dialog):
+        _Search.back = seen.moved == 'retour'
+        return seen.found
+    monkeypatch.setattr(player, '_torrent_search', look)
+    monkeypatch.setattr(player, '_play_torrents', lambda h, entries, *a: seen.played.extend(entries))
+    return seen
+
+
+@pytest.mark.parametrize('moved', ['', 'retour', 'autre titre'])
+@pytest.mark.parametrize('dead, found, played, said', [
+    ([], TORRENTS, TORRENTS, 0), (TORRENTS[:1], TORRENTS, TORRENTS[1:], 0), (TORRENTS, TORRENTS, [], 0),
+    ([], [], [], 1)])
+def test_the_end_of_a_search_never_disturbs_another_title(search, moved, dead, found, played, said):
+    search.found, search.moved, state = found, moved, {}
+    player._LAUNCH['dead'] = _dead(*dead)
+    assert not player.try_elementum(-1, dict(DUNE), 0, state=state)
+    assert search.played == ([] if moved else played) and len(search.said) == (0 if moved else said)
+    assert bool(state.get('told')) is bool(moved)
 
 
 def test_a_search_does_not_count_as_waiting(monkeypatch):
@@ -188,10 +245,10 @@ def test_a_refused_second_connection_is_recognised_with_its_html_page(status, he
 
 
 def test_a_search_asked_again_tries_everything(monkeypatch):
-    monkeypatch.setattr(player, '_LAUNCH', {'id': 'x', 'held': 0.0, 'dead': set(map(player.source_id, TORRENTS))})
+    monkeypatch.setattr(player, '_LAUNCH', {'id': 'x', 'held': 0.0, 'dead': _dead(*TORRENTS)})
     monkeypatch.setattr(player, 'T', lambda n: 'T%d %%s' % n)
     monkeypatch.setattr(player.xbmcgui, 'Dialog', lambda: types.SimpleNamespace(select=lambda *a, **k: 0), raising=False)
     seen = []
-    monkeypatch.setattr(player, 'play_url', lambda url: seen.append((url, player._untried(TORRENTS) == TORRENTS)))
-    player.offer_manual(types.SimpleNamespace(title='Dune'), [], {'play_url': 'plugin://x/?a=play', 'title': 'Dune'})
+    monkeypatch.setattr(player, 'play_url', lambda url: seen.append((url, player._untried(TORRENTS, DUNE) == TORRENTS)))
+    player.offer_manual(types.SimpleNamespace(title='Dune'), [], DUNE)
     assert seen == [('plugin://x/?a=play', True)]

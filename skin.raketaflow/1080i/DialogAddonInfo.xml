@@ -41,41 +41,50 @@
       <control type="grouplist" id="9000">
         <!-- Kodi garde cette fenêtre en mémoire : sans ce choix fixe, la flèche revenait au dernier bouton pressé
              (« Annuler », « Par défaut »), et le clic suivant perdait les choix. -->
-        <!-- (Ouvrir, pas « Mettre à jour » : Kodi cache ce bouton-là juste après l'avoir choisi. Un bouton sans
-             effet reste là, grisé : caché, il gardait la sélection, et plus rien n'était en surbrillance.) -->
+        <!-- (Ouvrir, pas « Mettre à jour » : Kodi cache ce bouton-là juste après l'avoir choisi. Configurer et
+             Installer, encore cachés par la page d'avant, reçoivent quand même la sélection : plus rien n'était en
+             surbrillance. Jamais sur 8 et 14, que Kodi cache lui-même.) -->
         <defaultcontrol always="true">12</defaultcontrol>
         <left>1250</left><top>300</top><width>380</width><height>600</height>
         <orientation>vertical</orientation><itemgap>10</itemgap>
         <control type="button" id="12">
           <width>380</width><height>70</height><label>$LOCALIZE[518]</label>
           <align>center</align><textoffsetx>10</textoffsetx>
+          <visible>Control.IsEnabled(12)</visible>
         </control>
         <control type="button" id="9">
           <width>380</width><height>70</height><label>$LOCALIZE[24020]</label>
           <align>center</align><textoffsetx>10</textoffsetx>
+          <visible allowhiddenfocus="true">Control.IsEnabled(9)</visible>
         </control>
         <control type="button" id="8">
           <width>380</width><height>70</height><label>$LOCALIZE[24138]</label>
           <align>center</align><textoffsetx>10</textoffsetx>
+          <visible>Control.IsEnabled(8)</visible>
         </control>
         <control type="button" id="14">
           <width>380</width><height>70</height><label>$LOCALIZE[24069]</label>
           <align>center</align><textoffsetx>10</textoffsetx>
+          <visible>Control.IsEnabled(14)</visible>
         </control>
         <control type="button" id="6">
           <width>380</width><height>70</height>
           <align>center</align><textoffsetx>10</textoffsetx>
+          <visible allowhiddenfocus="true">Control.IsEnabled(6)</visible>
         </control>
         <control type="button" id="7">
           <width>380</width><height>70</height>
           <align>center</align><textoffsetx>10</textoffsetx>
+          <visible>Control.IsEnabled(7)</visible>
         </control>
         <control type="button" id="10">
           <width>380</width><height>70</height><label>$LOCALIZE[39024]</label>
           <align>center</align><textoffsetx>10</textoffsetx>
+          <visible>Control.IsEnabled(10)</visible>
         </control>
         <control type="radiobutton" id="13">
           <width>380</width><height>70</height>
+          <visible>Control.IsEnabled(13)</visible>
         </control>
       </control>
     </control>

@@ -106,7 +106,7 @@ def _write_slim(stream, channel_ids, channel_names, temp, days, now, rename, sho
     # Reconnues à leur seul nom : écrites à part, et ajoutées à la fin si l'identifiant exact n'est jamais venu.
     # « Eurosport 1 » d'Allemagne ne doit pas donner ses programmes à celle de France, qui arrive plus loin.
     by_name, claimed, taken = {}, set(), set()
-    spelled, lent = set(), {}            # noms exacts vus dans le guide ; {nom voulu: (identifiant, nom)}
+    same, close = {}, {}                 # {nom sans tvg-id: (identifiant écrit, logo)} : nom exact, ou proche
     seen = 0
     channels = programmes = 0
 
@@ -130,14 +130,15 @@ def _write_slim(stream, channel_ids, channel_names, temp, days, now, rename, sho
                     new_id = rename.get(cid.lower()) if exact else next((rename[n] for n in names if n in rename), '')
                     elem.set('id', new_id or cid)
                     # Chaîne de la liste sans tvg-id : IPTV Simple la relie au guide par son nom exact. « TF1 HD » ne
-                    # l'était pas à « TF1 » : reconnue ici, elle restait sans programme sur la TV. Ajouté à la fin,
-                    # si ce nom exact n'est nulle part : « BBC One » vide passait avant la vraie « BBC One HD ».
+                    # l'était pas à « TF1 » : reconnue ici, elle restait sans programme sur la TV. Écrit à la fin :
+                    # « BBC One », vide, passait avant la vraie « BBC One HD » qui arrive plus loin dans le guide.
                     shown = [d.text or '' for d in elem.findall('display-name')]
-                    spelled.update(name.lower() for name in shown)
-                    near = set(near_name(name) for name in shown)
-                    for name in sorted(set(s for n in names for s in spoken.get(n, ()))):
-                        if near_name(name) in near:
-                            lent.setdefault(name.lower(), (new_id or cid, name))
+                    lower, near = set(name.lower() for name in shown), set(near_name(name) for name in shown)
+                    icon = elem.find('icon')
+                    for name in set(s for n in names for s in spoken.get(n, ())):
+                        found = same if name.lower() in lower else close if near_name(name) in near else None
+                        if found is not None:
+                            found.setdefault(name, (new_id or cid, '' if icon is None else icon.get('src') or ''))
                     if not exact and new_id:
                         if new_id.lower() not in claimed | taken:
                             claimed.add(new_id.lower())
@@ -174,11 +175,13 @@ def _write_slim(stream, channel_ids, channel_names, temp, days, now, rename, sho
                 out.write(data)
                 channels += int(is_channel)
                 programmes += 1 - int(is_channel)
-        for key, (new_id, name) in sorted(lent.items()):
-            if key not in spelled:       # (IPTV Simple réunit les noms de deux « channel » du même identifiant)
-                again = ET.Element('channel', {'id': new_id})
-                ET.SubElement(again, 'display-name').text = name
-                out.write(_dump(again))
+        for name, (new_id, icon) in sorted(dict(close, **same).items()):
+            # (IPTV Simple réunit deux « channel » du même identifiant, et laisse celui sans nom utile à la liste)
+            again = ET.Element('channel', {'id': new_id})
+            ET.SubElement(again, 'display-name').text = name
+            if icon:
+                ET.SubElement(again, 'icon', {'src': icon})
+            out.write(_dump(again))
         out.write(b'</tv>\n')
     return channels, programmes
 

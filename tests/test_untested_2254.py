@@ -586,10 +586,10 @@ def test_the_title_found_too_late_is_not_given_to_the_next_video(home, monkeypat
     monkeypatch.setattr(service.player, 'info_from_tag', slow)
     for later in (0.0, 5.0):                                  # arrêtée, ou une autre vidéo s'ouvre déjà
         stopped, svc.media_since = [later], 1.0
-        svc._adopt_elementum(svc.playing_file)
+        svc._adopt_elementum(svc.playing_file, 1.0)
         assert svc.session is None and not home.getProperty(service.player.PLAYING_PROPERTY)
     stopped, svc.media_since = [1.0], 1.0
-    svc._adopt_elementum(svc.playing_file)
+    svc._adopt_elementum(svc.playing_file, 1.0)
     assert svc.session.info['title'] == 'Dune' and home.getProperty(service.player.PLAYING_PROPERTY) == svc.session.raw
 
 
@@ -745,11 +745,22 @@ def _slimmed(path, text, guide):
     ('Eurosport 1 HD', [('DE', 'Eurosport 1'), ('FR', 'Eurosport 1 HD')]),      # l'allemande d'abord
     ('BBC One HD', [('EMPTY', 'BBC One'), ('FR', 'bbc one hd')]),
     ('TF1 HD', [('FR', 'TF1'), ('LATER', 'TF1 FHD')]),                          # jamais ce nom exact : la première
+    ('5 канал', [('RU', '5'), ('FR', '5 Канал')]),
 ])
 def test_the_exact_name_of_the_guide_comes_first(tmp_path, wanted, guide):
     shown = _slimmed(str(tmp_path / 'guide.xml'), '#EXTM3U\n#EXTINF:-1,%s\nhttp://a/1\n' % wanted, '<tv>%s</tv>' % ''.join(
         '<channel id="%s"><display-name>%s</display-name></channel>' % pair for pair in guide))
     assert [cid for cid, names in shown.items() if wanted.lower() in [n.lower() for n in names]] == ['FR']
+
+
+def test_a_name_whose_own_channel_is_dropped_takes_the_near_one(tmp_path):
+    text = '#EXTM3U\n#EXTINF:-1 tvg-id="TF1.fr",TF1\nhttp://a/1\n#EXTINF:-1,TF1 HD\nhttp://a/2\n'
+    guide = ('<tv><channel id="TF1.fr"><display-name>TF1</display-name><icon src="http://l/1.png"/></channel>'
+             '<channel id="x"><display-name>TF1 HD</display-name></channel></tv>')
+    path = str(tmp_path / 'guide.xml')
+    shown = _slimmed(path, text, guide)
+    assert 'TF1 HD' in sum(shown.values(), []) and set(shown) <= {'TF1.fr', 'x'}
+    assert [i.get('src') for i in ElementTree.parse(path).iter('icon')][:1] == ['http://l/1.png']
 
 
 def test_the_guide_reaches_a_channel_without_identifier(tmp_path):
@@ -987,6 +998,7 @@ def test_an_add_on_switched_off_by_hand_never_stops_the_settings(monkeypatch):
     assert partners.tmdbhelper_players() is False and partners.burst_enable_all(0) == 0
 
 
-def test_the_add_on_page_never_hides_a_button_with_the_focus():
-    root = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i', 'DialogAddonInfo.xml')
-    assert 'Control.IsEnabled' not in open(root, encoding='utf-8').read()
+def test_the_add_on_page_can_select_a_button_still_hidden():
+    path = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i', 'DialogAddonInfo.xml')
+    text = open(path, encoding='utf-8').read()
+    assert re.findall(r'<visible allowhiddenfocus="true">Control.IsEnabled\((\d+)\)', text) == ['9', '6']

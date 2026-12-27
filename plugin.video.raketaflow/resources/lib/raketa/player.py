@@ -2286,9 +2286,13 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_s
         except Exception as error:
             kodi.log('Règles Elementum : %s' % error, xbmc.LOGWARNING)
         # (retenu ici et partagé par une autre box : le même torrent mort était relancé une fois pour chacun)
-        shared = (_untried([_known_torrent(work_info)] if use_shared else []) or [None])[0]
-        prepared = None if shared else _untried(_prepared_torrents(work_info))
+        shared = (_untried([_known_torrent(work_info)] if use_shared else [], work_info) or [None])[0]
+        prepared = None if shared else _untried(_prepared_torrents(work_info), work_info)
         found = 'shared' if shared else ('prepared' if prepared else _torrent_search(work_info, dialog))
+        if dialog.iscanceled() or not _still_mine():
+            # Retour pile à la fin de la recherche, ou un autre titre lancé : ni torrent, ni « Aucune source
+            # pour… » par-dessus. (Avant close(), qui oublie ce Retour.)
+            found = 'stop'
     finally:
         dialog.close()
     if found == 'stop':
@@ -2341,14 +2345,11 @@ def try_elementum(handle, work_info, resume_at=0, asked=False, state=None, use_s
     slim = [torrent_entry(cand, work_info) for cand in ranked[:20]]
     # Épisode d'une série déjà lue en torrent : la même équipe (et la même langue) d'abord.
     slim = linkpref.same_kind_first(slim, pref, torrent=True)
-    tried = [entry for entry in slim if entry not in _untried(slim)]
-    slim = _untried(slim)
+    tried = [entry for entry in slim if entry not in _untried(slim, work_info)]
+    slim = _untried(slim, work_info)
     if not slim:
         kodi.log('%s : ces torrents viennent d\'être essayés, rien d\'autre' % title)
-        moved = back_pressed() or not _still_mine()
         clear_loading()
-        if moved:
-            _told(state)                         # Retour, ou un autre titre lancé : pas de fenêtre par-dessus
         return False
     if work_info.get('key'):
         # Pour « Changer de source » pendant la lecture (et « Mauvaise source » : le suivant).
@@ -2509,7 +2510,7 @@ def _play_torrents(handle, entries, work_info, resume_at=0, state=None):
                 _seek_to(resume_at, patience=120)
             clear_loading()
             return True
-        _LAUNCH.setdefault('dead', set()).add(source_id(entry))
+        _LAUNCH.setdefault('dead', set()).add((work_info.get('key'), source_id(entry)))
         kodi.log('%s : le torrent %d (%s) n\'a pas démarré' % (title, index + 1, label or 'Elementum'))
     clear_loading()
     _forget_playing()
@@ -2570,11 +2571,12 @@ def _drop_tried_torrents(work_info, tried):
     source_cache().put(torrent_cache_key(key), {'ranked': [e for e in cached if source_id(e) not in gone]})
 
 
-def _untried(entries):
+def _untried(entries, work_info):
     """Sans les torrents qui viennent de ne pas démarrer : un torrent retenu mort était relancé dans la liste
-    préparée, puis encore après une nouvelle recherche (40 s à 5 min d'attente à chaque fois)."""
-    dead = _LAUNCH.get('dead') or ()
-    return [entry for entry in entries or [] if source_id(entry) not in dead]
+    préparée, puis encore après une nouvelle recherche (40 s à 5 min d'attente à chaque fois). Par titre : un pack
+    de saison qui n'a pas démarré pour un épisode peut servir au suivant."""
+    dead, key = _LAUNCH.get('dead') or (), work_info.get('key')
+    return [entry for entry in entries or [] if (key, source_id(entry)) not in dead]
 
 
 def _forget_torrent(work_info, entry):
