@@ -1625,8 +1625,8 @@ def _asked_since(since, sleep=None):
     """Un autre titre a été demandé depuis (heure du passage en arrière-plan). Un clic à la même demi-seconde que
     la fin de la recherche : on attend d'en savoir plus, sinon elle lui prenait l'écran et il était perdu."""
     sleep = sleep or kodi.monitor().waitForAbort
-    for _ in range(DECIDE_MAX * 10):
-        if not _deciding() or sleep(0.1):
+    for _ in range(USER_WAIT * 10):                  # (_deciding finit de lui-même ; la question, à la réponse)
+        if not (_deciding() or kodi.HOME.getProperty(ASKING)) or sleep(0.1):
             break
     try:
         return float(kodi.HOME.getProperty(LAST_REQUEST) or 0) > since

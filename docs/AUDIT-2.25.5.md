@@ -26,7 +26,8 @@ Kodi bridé à la vitesse d'une Mi Box 2. Chaque défaut a été vérifié par q
 - **Clé USB abîmée ou protégée** : le même film était retéléchargé sans fin, ou toute la liste tombait en échec avec un
   message technique. C'est dit une fois (et redit si tu appuies sur « Réessayer »), la raison est écrite à côté du titre, et
   les liens trouvés sont gardés. **Clé arrachée en plein téléchargement** : le titre attend qu'on la rebranche.
-- Un titre qui n'arrive pas à se télécharger ne bloque plus ceux d'après.
+- **Clé au mauvais contact ou usée** : le morceau déjà reçu est gardé, et après trois essais sans avancer, c'est dit.
+- Un titre qui n'arrive pas à se télécharger ne bloque pas ceux d'après, même si la date de la box reste fausse.
 - **Film de plus de 4 Go sur une clé FAT32** : 4 Go étaient reçus pour rien, puis encore à chaque essai. C'est vu avant.
 - Film supprimé de la liste pendant que sa clé était débranchée : son fichier restait dessus pour toujours. Il est effacé
   quand la clé revient (pas si un autre fichier a pris son nom).
@@ -61,7 +62,7 @@ Kodi bridé à la vitesse d'une Mi Box 2. Chaque défaut a été vérifié par q
 
 ## Essais
 
-- Tests automatiques : NNNN, dont NN nouveaux.
+- Tests automatiques : 2 576, dont 74 nouveaux.
 - Kodi 21 sur PC, avec des sites, des torrents et des chaînes simulés : démarrage avec une date vieille d'un an puis remise à
   l'heure, tous les écrans en anglais et en français, et plusieurs minutes de touches au hasard avec le processeur bridé
   comme sur une Mi Box 2.

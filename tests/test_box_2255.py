@@ -756,6 +756,26 @@ def test_a_click_is_not_lost_when_a_background_search_ends(monkeypatch):
     assert not player._asked_since(time.time(), sleep=lambda s: 1 / 0)
 
 
+def test_the_question_left_open_is_waited_for(monkeypatch):
+    """« Lire après / maintenant » encore ouverte quand la recherche se termine : la réponse compte."""
+    from test_nextprep import _Home
+    monkeypatch.setattr(player.kodi, 'HOME', _Home())
+    began, waits = time.time(), []
+    player.kodi.HOME.setProperty(player.ASKING, '1')
+
+    def sleep(seconds):
+        waits.append(seconds)
+        if len(waits) == player.DECIDE_MAX * 10 + 50:                     # réponse au bout de 15 s : « maintenant »
+            player.kodi.HOME.setProperty(player.LAST_REQUEST, '%.3f' % (time.time() + 1))
+            player.kodi.HOME.setProperty(player.ASKING, '')
+        return False
+    assert player._asked_since(began, sleep=sleep)
+    player.kodi.HOME.setProperty(player.ASKING, '1')
+    del waits[:]
+    assert not player._asked_since(time.time() + 5, sleep=lambda s: waits.append(s))    # jamais sans fin
+    assert len(waits) == player.USER_WAIT * 10
+
+
 def test_an_old_launch_does_not_clear_the_mark_of_a_newer_click(monkeypatch):
     from test_nextprep import _Home
     monkeypatch.setattr(player.kodi, 'HOME', _Home())
