@@ -383,7 +383,10 @@ def burst_enable_all(mode):
     """0 : toutes les sources publiques ; 1 : + les privées renseignées ; 2 : ne rien changer."""
     if mode == 2 or not kodi.has_addon(BURST):
         return 0
-    burst = xbmcaddon.Addon(BURST)
+    try:
+        burst = xbmcaddon.Addon(BURST)
+    except RuntimeError:                         # installée mais éteinte à la main
+        return 0
     names = burst_providers(include_private=mode == 1)
     for name in names:
         burst.setSetting('use_' + name, 'true')
@@ -401,7 +404,8 @@ def tmdbhelper_players():
         return False
     try:
         return _write_players()
-    except (IOError, OSError) as error:          # disque plein… : les réglages d'après sont posés quand même
+    except (IOError, OSError, RuntimeError) as error:
+        # Disque plein, ou extension éteinte à la main : les réglages d'après sont posés quand même.
         kodi.log('TMDb Helper : %s' % error, xbmc.LOGWARNING)
         return False
 

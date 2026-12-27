@@ -725,6 +725,33 @@ def test_a_channel_opened_outside_the_tv_keeps_its_headers():
     assert tvtools.direct_address(['#EXTINF:-1,A', 'plugin://x/?a=yt_live&id=1']) == 'plugin://x/?a=yt_live&id=1'
 
 
+def _names(path):
+    """Noms de chaque chaîne du guide écrit : IPTV Simple réunit les « channel » du même identifiant."""
+    found = {}
+    for channel in ElementTree.parse(path).findall('channel'):
+        found.setdefault(channel.get('id'), []).extend(d.text for d in channel.findall('display-name'))
+    return found
+
+
+def _slimmed(path, text, guide):
+    import io
+    ids, names = epgslim.channel_keys(text)
+    epgslim.slim(io.BytesIO(guide.encode()), ids, names, path, now=1798365600, rename=epgslim.channel_map(text),
+                 spoken=epgslim.exact_names(text))
+    return _names(path)
+
+
+@pytest.mark.parametrize('wanted, guide', [
+    ('Eurosport 1 HD', [('DE', 'Eurosport 1'), ('FR', 'Eurosport 1 HD')]),      # l'allemande d'abord
+    ('BBC One HD', [('EMPTY', 'BBC One'), ('FR', 'bbc one hd')]),
+    ('TF1 HD', [('FR', 'TF1'), ('LATER', 'TF1 FHD')]),                          # jamais ce nom exact : la première
+])
+def test_the_exact_name_of_the_guide_comes_first(tmp_path, wanted, guide):
+    shown = _slimmed(str(tmp_path / 'guide.xml'), '#EXTM3U\n#EXTINF:-1,%s\nhttp://a/1\n' % wanted, '<tv>%s</tv>' % ''.join(
+        '<channel id="%s"><display-name>%s</display-name></channel>' % pair for pair in guide))
+    assert [cid for cid, names in shown.items() if wanted.lower() in [n.lower() for n in names]] == ['FR']
+
+
 def test_the_guide_reaches_a_channel_without_identifier(tmp_path):
     """« TF1 HD » sans tvg-id : reconnue dans le guide, mais IPTV Simple la cherche sous son nom exact."""
     import io
@@ -738,9 +765,7 @@ def test_the_guide_reaches_a_channel_without_identifier(tmp_path):
     now = 1798365600                                                                       # 27/12/2026 10:00
     assert epgslim.slim(io.BytesIO(guide.encode()), ids, names, out, now=now, rename=epgslim.channel_map(text),
                         spoken=epgslim.exact_names(text)) == (2, 1)
-    tree = ElementTree.parse(out)
-    shown = dict((c.get('id'), [d.text for d in c.findall('display-name')]) for c in tree.findall('channel'))
-    assert shown == {'C1': ['TF1', 'TF1 HD'], 'M6.fr': ['M6']}
+    assert _names(out) == {'C1': ['TF1', 'TF1 HD'], 'M6.fr': ['M6']}
 
 
 @pytest.mark.parametrize('name, twin, own', [('Sport1', 'Sport1+', 'Sport1'), ('5 канал', '5', '5 канал'),
@@ -748,16 +773,9 @@ def test_the_guide_reaches_a_channel_without_identifier(tmp_path):
                                             ('Téva HD', 'TVA', 'Téva'), ('France-2 FHD', 'France 3', 'France 2'),
                                             ('Canal+ HD', 'Canal', 'Canal +')])
 def test_the_guide_never_mixes_two_real_channels(tmp_path, name, twin, own):
-    import io
-    text = '#EXTM3U\n#EXTINF:-1,%s\nhttp://a/1\n' % name
     guide = '<tv>%s</tv>' % ''.join('<channel id="C%d"><display-name>%s</display-name></channel>' % (n, shown)
                                     for n, shown in enumerate((twin, own)))
-    ids, names = epgslim.channel_keys(text)
-    out = str(tmp_path / 'guide.xml')
-    epgslim.slim(io.BytesIO(guide.encode()), ids, names, out, now=1798365600, rename=epgslim.channel_map(text),
-                 spoken=epgslim.exact_names(text))
-    shown = dict((c.get('id'), [d.text for d in c.findall('display-name')])
-                 for c in ElementTree.parse(out).findall('channel'))
+    shown = _slimmed(str(tmp_path / 'guide.xml'), '#EXTM3U\n#EXTINF:-1,%s\nhttp://a/1\n' % name, guide)
     assert name in shown['C1'] and name not in shown.get('C0', [])
 
 
@@ -957,3 +975,18 @@ def test_a_film_of_this_year_needs_its_date(monkeypatch, day, proposed):
     monkeypatch.setattr(discover, 'next_part', lambda entries, tmdb: entry)
     monkeypatch.setattr(suggest, 'details_for', lambda kind, tmdb: {'released': day} if day is not None else {})
     assert bool(discover.next_in_saga({'kind': 'movie', 'tmdb': '1'})) is proposed
+
+
+def test_an_add_on_switched_off_by_hand_never_stops_the_settings(monkeypatch):
+    def off(key):
+        raise RuntimeError('Unknown addon id')
+    monkeypatch.setattr(kodi, 'has_addon', lambda key: True)                 # (vrai aussi pour une extension éteinte)
+    monkeypatch.setattr(kodi, 'log', lambda *a, **k: None)
+    monkeypatch.setattr(partners.xbmcaddon, 'Addon', off, raising=False)
+    monkeypatch.setattr(partners, '_write_players', lambda: off('x'))
+    assert partners.tmdbhelper_players() is False and partners.burst_enable_all(0) == 0
+
+
+def test_the_add_on_page_never_hides_a_button_with_the_focus():
+    root = os.path.join(os.path.dirname(__file__), '..', 'skin.raketaflow', '1080i', 'DialogAddonInfo.xml')
+    assert 'Control.IsEnabled' not in open(root, encoding='utf-8').read()
