@@ -231,6 +231,7 @@ def _worker(monkeypatch, tmp_path, turns):
     worker = downloads.Worker.__new__(downloads.Worker)
     worker.monitor = types.SimpleNamespace(waitForAbort=lambda s: not turns.pop(0), abortRequested=lambda: False)
     worker.full_told, worker.box_told, worker.folder_told = '', '', False
+    worker.bad_folder, worker.size_limits = '', {}
     monkeypatch.setattr(worker, '_paused', lambda: False)
     monkeypatch.setattr(worker, '_folder_ready', lambda job: True)
     monkeypatch.setattr(downloads, 'folder', lambda: str(tmp_path))

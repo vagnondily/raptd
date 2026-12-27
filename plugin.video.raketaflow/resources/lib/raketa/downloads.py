@@ -103,6 +103,33 @@ def _no_space(error):
     return isinstance(error, OSError) and getattr(error, 'errno', None) in (errno.ENOSPC, errno.EDQUOT)
 
 
+_BROKEN = (errno.EROFS, errno.EIO, errno.EACCES, errno.EPERM, errno.ENODEV, errno.ENXIO)
+
+
+def _broken_disk(error, target):
+    """L'erreur vient de la clé (protégée d'elle-même après une erreur, usée), pas d'Internet, qui ne donne jamais ces
+    numéros en pleine lecture. Clé débranchée : non, le titre attend simplement son retour."""
+    return isinstance(error, OSError) and getattr(error, 'errno', None) in _BROKEN and os.path.isdir(target)
+
+
+FAT_MAX = 4 * 1024 ** 3 - 1        # plus gros fichier d'une clé FAT32
+
+
+def _on_fat(path, mounts='/proc/self/mounts'):
+    """Dossier sur une clé FAT32. Android la montre sous /storage/1A2B-3C4D (« fuse ») ; la vraie clé porte le même
+    nom sous /mnt/media_rw. Faux si on ne sait pas : la limite s'apprend alors à la première erreur."""
+    try:
+        with open(mounts, encoding='utf-8', errors='replace') as handle:
+            table = [line.split()[1:3] for line in handle if len(line.split()) > 2]
+    except (IOError, OSError):
+        return False
+    path = os.path.realpath(path) + '/'
+    place = max((mount for mount, _ in table if path.startswith(mount.rstrip('/') + '/')), key=len, default='')
+    name = re.match(r'/storage/([0-9A-Fa-f]{4}-[0-9A-Fa-f]{4})/', path)
+    return any(kind in ('vfat', 'msdos') and (mount == place or name and mount.endswith('/' + name.group(1)))
+               for mount, kind in table)
+
+
 def _disk_error(error, written):
     """L'erreur d'écriture, dite clairement : disque plein, ou fichier trop gros pour ce disque."""
     if _no_space(error):
@@ -504,8 +531,11 @@ class Fetcher(object):
                         raise InterruptedError('pause')
                     # La taille d'un flux n'est écrite nulle part : elle se devine au bout de 5 %, d'après ce qui
                     # est déjà là (un quart de marge : un film qui tient n'est pas refusé pour un début chargé).
-                    self._room_for(folder, None if index * 20 < len(segments) else
-                                   state['bytes'] // max(1, index) * (len(segments) - index) * 3 // 4)
+                    rest = None if index * 20 < len(segments) else \
+                        state['bytes'] // max(1, index) * (len(segments) - index) * 3 // 4
+                    self._room_for(folder, rest)
+                    if self.max_size and rest is not None and state['bytes'] + rest > self.max_size:
+                        raise TooBig(self.max_size)        # (4 Go téléchargés pour rien, sinon)
                     data = self._segment(segments[index], headers)
                     handle.write(data)
                     handle.flush()
@@ -692,12 +722,10 @@ def remove(key, ask=True):
     if ask and not xbmcgui.Dialog().yesno(kodi.NAME, T(33063) % entry.get('title', '')):
         return
     # Les fichiers d'abord : box pleine, la liste ne s'enregistre pas tant que la place n'est pas rendue.
-    for path in (entry.get('file'), (entry.get('file') or '') + '.part'):
-        if path and os.path.exists(path):
-            try:
-                os.remove(path)
-            except OSError:
-                pass
+    if entry.get('file'):
+        if not _erase(entry['file']):
+            _erase_list().set(entry['file'], int(time.time()))     # clé débranchée : effacé à son retour
+        _erase(entry['file'] + '.part')
     places = [os.path.dirname(entry.get('file') or '')] + (entry.get('left') or [])
     for find in (_inside, folder):
         try:
@@ -710,6 +738,32 @@ def remove(key, ask=True):
     store().remove(key)           # un téléchargement en cours s'arrête de lui-même (voir Worker)
     publish()
     _refresh()
+
+
+def _erase(path):
+    """Efface un fichier. Faux s'il est peut-être encore là (clé débranchée, écriture refusée)."""
+    try:
+        os.remove(path)
+    except OSError:
+        return os.path.isdir(os.path.dirname(path)) and not os.path.exists(path)
+    return True
+
+
+def _erase_list():
+    from .store import JsonDict
+    return JsonDict(os.path.join(os.path.dirname(store().path), 'dl_erase.json'))
+
+
+def erase_later():
+    """Films supprimés de la liste pendant que leur clé était débranchée : ils y seraient restés pour toujours, sans
+    plus aucun moyen de les effacer d'ici. Pas s'ils ont été téléchargés de nouveau au même endroit."""
+    waiting = _erase_list().all()
+    if not waiting:
+        return
+    kept = {entry.get('file') for entry in store().all()}
+    for path in waiting:
+        if path in kept or _erase(path):
+            _erase_list().pop(path)
 
 
 def toggle_pause(key):
@@ -980,6 +1034,8 @@ class Worker(object):
         self.folder_told = False
         self.full_told = ''              # titre arrêté faute de place, sans pouvoir l'écrire dans la liste
         self.box_told = ''               # titre pour lequel « plus de place sur la box » a été dit
+        self.bad_folder = ''             # dossier qui a refusé l'écriture
+        self.size_limits = {}            # {clé : plus gros fichier accepté}, appris à la première erreur
 
     def _folder_ready(self, job):
         """Clé USB débranchée ou pas encore montée : les titres attendent son retour au lieu de passer
@@ -987,8 +1043,12 @@ class Worker(object):
         from . import kodi
         from .kodi import T
         try:
-            folder()
+            from .store import writable
+            place = folder()
             self.folder_told = False
+            if self.bad_folder == place and not writable(place):
+                return False                 # (dit une fois : les titres attendent une clé en bon état)
+            self.bad_folder = ''
             return True
         except OSError as error:
             if not self.folder_told:
@@ -999,6 +1059,25 @@ class Worker(object):
                 self._note(job['key'], state=QUEUED)
                 publish()
             return False
+
+    def _refused(self, key, target):
+        """La clé refuse l'écriture. Avant, chaque lien était essayé, tous passaient pour morts, et le titre
+        repartait sans fin. Il s'arrête en le disant, ses liens sont gardés, et les suivants attendent."""
+        from . import kodi
+        from .kodi import T
+        self._note(key, state=FAILED, error=T(33564))
+        if self.bad_folder != target:
+            self.bad_folder = target
+            kodi.notify(T(33565), ms=8000)
+
+    @staticmethod
+    def _drive(target):
+        """De quelle clé il s'agit : une autre au même endroit n'a pas la même taille."""
+        try:
+            facts = os.statvfs(target)
+            return '%s|%d' % (target, facts.f_blocks * facts.f_frsize)
+        except (AttributeError, OSError):
+            return target
 
     def _net_gone(self, key):
         """Un essai vient de rater : si c'est la box qui n'a plus Internet (coupure de courant, box internet qui
@@ -1097,6 +1176,10 @@ class Worker(object):
                 continue
             if changed and self._refresh_open_list():
                 changed = False
+            try:
+                erase_later()
+            except Exception:                # (liste illisible à cet instant : au prochain tour)
+                pass
             job = store().next_job()
             if not job or not self._folder_ready(job) or not self._net_ready():
                 continue
@@ -1201,6 +1284,9 @@ class Worker(object):
         if started:
             allowed.sort(key=lambda c: 0 if source_id(c) == started else 1)
         fetcher = Fetcher(store(), key, should_stop, max_height, progress)
+        drive = self._drive(target)
+        known = dict([job['big']]) if job.get('big') else {}         # (appris avant le dernier redémarrage)
+        fetcher.max_size = self.size_limits.get(drive) or known.get(drive) or (FAT_MAX if _on_fat(target) else 0)
         last_error, dead = '', False
 
         def keep_part(cand):
@@ -1250,6 +1336,8 @@ class Worker(object):
                 return
             except TooBig as error:
                 fetcher.max_size = int(error.args[0])       # (les sources aussi grosses sont passées)
+                self.size_limits[drive] = fetcher.max_size
+                store().carry_on(key, big=[drive, fetcher.max_size])
                 last_error = T(33532) or 'fichier trop gros'
                 kodi.log('Téléchargement %s : fichier trop gros pour ce disque' % job.get('title'), xbmc.LOGWARNING)
                 drop_parts(target, name)
@@ -1267,6 +1355,9 @@ class Worker(object):
                 kodi.log('Téléchargement %s : %s' % (job.get('title'), error), xbmc.LOGWARNING)
                 if _no_space(error):                    # (en écrivant la liste, pas le film)
                     self._no_room(key, target, name)
+                    return
+                if _broken_disk(error, target):
+                    self._refused(key, target)
                     return
                 if not os.path.isdir(target):               # clé débranchée : le titre attend son retour
                     store().carry_on(key, state=QUEUED)

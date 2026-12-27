@@ -464,6 +464,18 @@ class Cache(object):
         return count
 
 
+def writable(folder):
+    """On peut écrire dans ce dossier, essai fait (une clé peut être là et refuser)."""
+    test = os.path.join(folder, '.raketa')
+    try:
+        with open(test, 'w') as handle:
+            handle.write('1')
+        os.remove(test)
+        return True
+    except (IOError, OSError):
+        return False
+
+
 class JsonDict(object):
     """Petit dictionnaire persistant (un fichier JSON)."""
 

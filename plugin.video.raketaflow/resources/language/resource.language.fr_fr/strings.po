@@ -3991,3 +3991,11 @@ msgstr "GitHub a répondu %d"
 msgctxt "#33563"
 msgid "GitHub's answer could not be read"
 msgstr "réponse de GitHub illisible"
+
+msgctxt "#33564"
+msgid "the USB drive or folder refuses to be written"
+msgstr "la clé USB ou le dossier refuse l'écriture"
+
+msgctxt "#33565"
+msgid "Downloads stopped: the USB drive or folder refuses to be written. Change the drive, or pick another folder in Settings."
+msgstr "Téléchargements arrêtés : la clé USB ou le dossier refuse l'écriture. Change de clé, ou choisis un autre dossier dans Réglages."

@@ -996,3 +996,5 @@
 33561	list too slow to read	liste trop lente à lire
 33562	GitHub answered %d	GitHub a répondu %d
 33563	GitHub's answer could not be read	réponse de GitHub illisible
+33564	the USB drive or folder refuses to be written	la clé USB ou le dossier refuse l'écriture
+33565	Downloads stopped: the USB drive or folder refuses to be written. Change the drive, or pick another folder in Settings.	Téléchargements arrêtés : la clé USB ou le dossier refuse l'écriture. Change de clé, ou choisis un autre dossier dans Réglages.

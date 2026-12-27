@@ -3991,3 +3991,11 @@ msgstr ""
 msgctxt "#33563"
 msgid "GitHub's answer could not be read"
 msgstr ""
+
+msgctxt "#33564"
+msgid "the USB drive or folder refuses to be written"
+msgstr ""
+
+msgctxt "#33565"
+msgid "Downloads stopped: the USB drive or folder refuses to be written. Change the drive, or pick another folder in Settings."
+msgstr ""

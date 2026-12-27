@@ -3,6 +3,7 @@
 import glob
 import os
 import re
+import xml.etree.ElementTree as ET
 
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 SKIN = os.path.join(ROOT, 'skin.raketaflow', '1080i')
@@ -58,3 +59,12 @@ def test_home_is_laid_out_again_when_the_language_changes():
     marks = [line for line in lines if 'raketa.lang,' in line or 'raketa.layout,' in line]
     assert lines[-2:] == marks and 'SetProperty(raketa.lang,$INFO[System.Language],home)' in marks[0]
     assert all('!String.IsEqual(Window(Home).Property(raketa.lang),System.Language)' in line for line in lines[:-2])
+
+
+def test_the_keyboard_keeps_the_margin_of_the_screen():
+    """Touches de droite à 10 px du bord : coupées sur une TV qui rogne l'image."""
+    keyboard = ET.parse(os.path.join(SKIN, 'DialogKeyboard.xml'))
+    keys = [c for c in keyboard.iter('control') if c.get('type') == 'button' and c.find('left') is not None]
+    ends = [int(c.findtext('left')) + int(c.findtext('width')) for c in keys]
+    assert len(ends) == 8 and max(ends) == 1870
+    assert min(int(c.findtext('left')) for c in keys) > 50 + 13 * 110 - 8      # rangée de 13 touches à gauche

@@ -2,6 +2,7 @@
 """La box dans la vraie vie : date fausse après une coupure de courant, Internet qui tombe pendant la nuit, clé USB
 retirée, box qui s'endort, anciennes installations, extensions voisines (analyse de la 2.25.4)."""
 import datetime
+import errno
 import json
 import os
 import sys
@@ -174,11 +175,12 @@ def test_rules_are_written_before_elementum_starts(home, monkeypatch):
             order.append('allumé')
     monkeypatch.setattr(kodi, 'jsonrpc', rpc)
     monkeypatch.setattr(setup, 'apply_elementum_rules', lambda: order.append('règles'))
-    monkeypatch.setattr(perf, 'elementum_ready', lambda *a, **k: order.append('prêt ?') or True, raising=False)
+    monkeypatch.setattr(perf, '_daemon_answers', lambda *a: order.append('prêt ?') or True)
+    monkeypatch.setattr(perf, '_lg_torrents_ok', lambda: True)
     monkeypatch.setattr(kodi, 'monitor', lambda: types.SimpleNamespace(waitForAbort=lambda s=0: True,
                                                                        abortRequested=lambda: False))
     perf.elementum_wake()
-    assert order[:2] == ['allumé', 'règles']
+    assert order == ['allumé', 'règles', 'prêt ?']
 
 
 # --- Listes Trakt : titre que TMDB n'a plus ------------------------------------------------------------------
@@ -315,3 +317,121 @@ def test_a_sleep_is_not_a_black_screen(monkeypatch, tmp_path):
     svc._watch_skin(now + 1800)                                    # réveil pour une alarme, écran toujours éteint
     svc._watch_skin(now + 1805)
     assert not noted and not seen['builtin']
+
+
+# --- Clés USB : protégée, FAT32, débranchée -----------------------------------------------------------------------
+
+def _titles(monkeypatch, *names):
+    cands = [{'path': 'http://h/%s.mp4' % n, 'host': 'uqload', 'height': 720} for n in 'ab']
+    asked, cache = [], []
+    monkeypatch.setattr(player, 'find_ranked', lambda w, key, **k: (asked.append(key), (list(cands), [], 0, False))[1])
+    monkeypatch.setattr(player, 'source_cache',
+                        lambda: types.SimpleNamespace(put=lambda k, v: cache.append(k), get=lambda k: None))
+    monkeypatch.setattr(downloads, 'resolve', lambda cand: cand['path'])
+    monkeypatch.setattr(downloads, 'publish', lambda: False)
+    monkeypatch.setattr(stall, 'online', lambda *a, **k: True)
+    monkeypatch.setattr(network, 'wrong_date', lambda today=None: False)
+    for name in names:
+        downloads.store().add({'key': name, 'title': name, 'kind': 'movie', 'params': {'k': 'movie', 'id': '1', 't': name}})
+    return asked, cache
+
+
+def test_a_stick_that_refuses_writing_stops_the_queue_once(box, monkeypatch, tmp_path):
+    key = tmp_path / 'usb'
+    key.mkdir()
+    box.settings['dl_folder'] = str(key)
+    asked, cache = _titles(monkeypatch, 'm1', 'm2', 'm3')
+    good = [False]
+    monkeypatch.setattr(store, 'writable', lambda place: good[0])
+
+    def fetch(self, url, folder, name, source=None):
+        self.received = 5 * 1024 * 1024
+        raise OSError(errno.EROFS, 'Read-only file system')
+    monkeypatch.setattr(downloads.Fetcher, 'fetch', fetch)
+    downloads.Worker(base._Monitor(rounds=12)).run()
+    states = dict((e['key'], e['state']) for e in downloads.store().all())
+    assert states == {'m1': downloads.FAILED, 'm2': downloads.QUEUED, 'm3': downloads.QUEUED}
+    assert asked == ['m1'] and not cache and len(box.notes) == 1       # liens gardés, rien dit deux fois
+    good[0] = True                                                       # clé changée ou réparée : la suite repart
+    monkeypatch.setattr(downloads.Fetcher, 'fetch', lambda self, url, folder, name, source=None: 1 // 0)
+    downloads.Worker(base._Monitor(rounds=4)).run()
+    assert 'm2' in asked
+
+
+def test_a_network_error_is_not_a_broken_stick(tmp_path):
+    for error in (OSError(errno.ECONNRESET, 'reset'), TimeoutError('timed out'), OSError('sans numéro')):
+        assert not downloads._broken_disk(error, str(tmp_path))
+    assert downloads._broken_disk(OSError(errno.EIO, 'E/S'), str(tmp_path))
+    assert not downloads._broken_disk(OSError(errno.EIO, 'E/S'), str(tmp_path / 'débranchée'))
+
+
+@pytest.mark.parametrize('path, fat', [
+    ('/mnt/fat/films', True), ('/mnt/ext/films', False), ('/storage/1A2B-3C4D/films', True),
+    ('/storage/5E6F-7A8B/films', False), ('/storage/emulated/0', False), ('/mnt/fatigue', False)])
+def test_fat32_sticks_are_known_before_downloading(tmp_path, path, fat):
+    mounts = tmp_path / 'mounts'
+    mounts.write_text('/dev/root / ext4 rw 0 0\n/dev/sda1 /mnt/fat vfat rw 0 0\n/dev/sdb1 /mnt/ext ext4 rw 0 0\n'
+                      '/dev/fuse /storage fuse rw 0 0\n/dev/block/vold/1 /mnt/media_rw/1A2B-3C4D vfat rw 0 0\n'
+                      '/dev/block/vold/2 /mnt/media_rw/5E6F-7A8B exfat rw 0 0\n')
+    assert downloads._on_fat(path, str(mounts)) is fat
+    assert not downloads._on_fat(path, str(tmp_path / 'absent'))
+
+
+def test_a_segmented_film_too_big_for_the_stick_stops_early(tmp_path, monkeypatch):
+    box_ = downloads.Store(str(tmp_path / 'downloads.json'))
+    box_.add({'key': 'f', 'title': 'F', 'state': 'queued'})
+    fetcher = downloads.Fetcher(box_, 'f', lambda: False, 720, lambda entry: None)
+    fetcher.max_size = 40 * 1000
+    read = []
+    monkeypatch.setattr(fetcher, '_segment', lambda url, headers: read.append(url) or b'x' * 1000)
+    monkeypatch.setattr(downloads.Fetcher, '_room_for', staticmethod(lambda folder, rest=None: None))
+    text = '#EXTM3U\n' + ''.join('#EXTINF:4,\n%d.ts\n' % n for n in range(100))
+    with pytest.raises(downloads.TooBig):
+        fetcher._hls(text, 'http://h/a.m3u8', {}, str(tmp_path), 'F')
+    assert len(read) == 5                                            # 5 morceaux sur 100, pas 40
+    fetcher.max_size = 200 * 1000
+    assert fetcher._hls(text, 'http://h/a.m3u8', {}, str(tmp_path), 'F').endswith('F.ts')
+
+
+def test_a_film_deleted_while_its_stick_is_away_is_erased_later(box, monkeypatch, tmp_path):
+    key, away = tmp_path / 'usb', tmp_path / 'ailleurs'
+    key.mkdir()
+    film = key / 'Dune.mkv'
+    film.write_bytes(b'x')
+    box.settings['dl_folder'] = str(key)
+    monkeypatch.setattr(downloads, 'publish', lambda: False)
+    monkeypatch.setattr(downloads, '_refresh', lambda: None)
+    downloads.store().add({'key': 'dune', 'title': 'Dune', 'state': 'done', 'file': str(film)})
+    key.rename(away)
+    downloads.remove('dune', ask=False)
+    assert not downloads.store().all()
+    downloads.erase_later()
+    away.rename(key)
+    assert film.exists()
+    downloads.erase_later()
+    assert not film.exists() and not downloads._erase_list().all()
+    downloads._erase_list().set(str(film), 1)                          # retéléchargé au même endroit : gardé
+    film.write_bytes(b'x')
+    downloads.store().add({'key': 'dune', 'title': 'Dune', 'state': 'done', 'file': str(film)})
+    downloads.erase_later()
+    assert film.exists() and not downloads._erase_list().all()
+
+
+# --- Sites lents : titre court ---------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize('seconds, found', [(4, 1), (12, 1), (18, 1), (22, 1), (40, 0)])
+def test_the_short_title_is_asked_even_when_the_sites_are_slow(monkeypatch, seconds, found):
+    from raketa import crawler, sources, vstream
+    clock, asked = [0.0], []
+
+    def lister(path):
+        params = vstream.params_of(path)
+        if 'searchtext' in params or params.get('site') == 'globalSearch':
+            clock[0] += seconds
+            asked.append(params.get('searchtext'))
+        return []
+    work = crawler.Work('episode', 'Demon Slayer: Kimetsu no Yaiba', season=1, episode=1, tmdb='85937', anime=True)
+    monkeypatch.setattr(work, 'ask', lambda: None)
+    crawler.find_sources(work, lister, sources.Preferences() if hasattr(sources, 'Preferences') else None,
+                         clock=lambda: clock[0], sleep=lambda s: None)
+    assert ('Demon Slayer' in asked) is bool(found) and clock[0] <= 100

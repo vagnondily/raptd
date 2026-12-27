@@ -16,6 +16,7 @@ import xbmcvfs
 
 from . import kodi, partners, showcase
 from .kodi import T
+from .store import writable
 
 VSTREAM = 'plugin.video.vstream'
 ELEMENTUM = 'plugin.video.elementum'
@@ -581,24 +582,14 @@ def torrent_folder():
     if not folder:
         return ''
     path = xbmcvfs.translatePath(folder)
-    why = 'dossier réseau' if '://' in path or path.startswith('\\\\') else '' if _writable(path) else 'introuvable ou protégé'
+    why = 'dossier réseau' if '://' in path or path.startswith('\\\\') else \
+        '' if writable(path) else 'introuvable ou protégé'
     if kodi.HOME.getProperty(TORRENT_FOLDER_SAID) != why:
         kodi.HOME.setProperty(TORRENT_FOLDER_SAID, why)
         kodi.log('Cache des torrents : %s' % ('dossier %s, la mémoire sert à la place' % why if why else 'dossier de retour'))
         if why == 'dossier réseau':
             kodi.notify(T(33557), ms=8000)
     return '' if why else folder
-
-
-def _writable(folder):
-    test = os.path.join(folder, '.raketa')
-    try:
-        with open(test, 'w') as handle:
-            handle.write('1')
-        os.remove(test)
-        return True
-    except (IOError, OSError):
-        return False
 
 
 def search_with_burst(current):

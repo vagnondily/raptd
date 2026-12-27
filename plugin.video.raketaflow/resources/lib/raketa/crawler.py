@@ -844,8 +844,11 @@ def find_sources(work, lister, prefs, should_stop=lambda: False, progress=lambda
     searches = work.searches()
     work.ask()
     for title, cat in searches:
-        late, again = clock() - begun > hard_budget, title != searches[0][0]
-        if should_stop() or (ranked and (late or again)) or (late and again):
+        spent, again = clock() - begun, title != searches[0][0]
+        late = spent > hard_budget
+        # Sites lents : deux recherches du titre complet prennent déjà tout le temps, et le titre court, celui que
+        # les sites écrivent (« Demon Slayer »), n'était jamais demandé. Aucune page trouvée : il l'est quand même.
+        if should_stop() or (ranked and (late or again)) or (late and again and (results or spent > 2 * hard_budget)):
             break
         progress(texts[0] % title, 5)
         more = bool(ranked)               # déjà de quoi lancer : la version française, si elle vient vite
