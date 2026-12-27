@@ -1993,6 +1993,7 @@ class Service(object):
 
     def _finish(self):
         """Kodi s'arrête, ou relance le service (mise à jour)."""
+        self._guarded(_give_kodi_back)     # (d'abord : Kodi ne laisse que quelques secondes)
         kodi.HOME.clearProperty(STEP_READY)
         if self.session:
             self.session.stop.set()        # recherches de l'épisode suivant, suggestions : on arrête
@@ -2416,30 +2417,85 @@ def _publish_rows():
         kodi.log('Pour toi : %s' % error, xbmc.LOGWARNING)
 
 
+def _profile_folder():
+    import xbmcvfs
+    return xbmcvfs.translatePath('special://profile/')
+
+
 def _repair_settings():
-    """Avant que rien ne lise un réglage : fichier abîmé par une coupure de courant ou une box pleine."""
-    try:
-        from . import keepset
-        done = keepset.repair(kodi.PROFILE)
-        if not done:
-            return
-        kodi.reload_settings()
-        kodi.log('Réglages illisibles (coupés en pleine écriture) : %s'
-                 % ('copie remise' if done == 'restored' else 'pas de copie, repartis de zéro'), xbmc.LOGWARNING)
-        from . import problems
-        problems.note_fix(T(33567) if done == 'restored' else T(33568))
-    except Exception as error:
-        kodi.log('Réglages, réparation : %s' % error, xbmc.LOGWARNING)
+    """Avant que rien ne lise un réglage : fichiers abîmés par une coupure de courant ou une box pleine."""
+    from . import keepset
+    for path, copy in keepset.pairs(kodi.PROFILE):
+        try:
+            done = keepset.repair(path, copy)
+            if not done:
+                continue
+            addon = os.path.basename(os.path.dirname(path))
+            kodi.log('Réglages illisibles (coupés en pleine écriture), %s : %s' % (
+                addon, 'copie remise' if done == 'restored' else 'pas de copie, repartis de zéro'), xbmc.LOGWARNING)
+            if addon == kodi.ADDON_ID:
+                kodi.reload_settings()
+            from . import problems
+            text = T(33567) if done == 'restored' else T(33568)
+            problems.note_fix(text if addon == kodi.ADDON_ID else '%s : %s' % (addon, text))
+        except Exception as error:
+            kodi.log('Réglages, réparation : %s' % error, xbmc.LOGWARNING)
 
 
 def _keep_settings():
     from . import keepset
-    keepset.keep(kodi.PROFILE)
+    for path, copy in keepset.pairs(kodi.PROFILE):
+        keepset.keep(path, copy)
+    keepset.keep_kodi(kodi.PROFILE, _profile_folder())
+
+
+def _give_kodi_back():
+    """Kodi s'arrête, ses réglages sont enregistrés : s'il était reparti de zéro, les siens d'avant passent après."""
+    from . import keepset
+    if keepset.finish(kodi.PROFILE, _profile_folder()):
+        kodi.log('Réglages de Kodi remis comme avant, pour son prochain démarrage')
+
+
+def _kodi_was_reset():
+    """Kodi n'a pas pu lire ses propres réglages (courant coupé pendant qu'il les écrivait) : il démarre en anglais,
+    sans l'apparence Raketa Flow. Tout est gardé, mais il ne relit ses réglages qu'au démarrage. True : il se ferme."""
+    from . import keepset, problems
+    skin, head = xbmc.getSkinDir(), ''
+    if skin != 'skin.raketaflow':
+        with open(problems.kodi_log_path(), encoding='utf-8', errors='replace') as handle:
+            head = handle.read(200000)
+    if not keepset.kodi_reset(kodi.PROFILE, _profile_folder(), head, skin):
+        return False
+    import xbmcgui
+    kodi.log('Réglages de Kodi perdus (coupés en pleine écriture) : copie gardée, fermeture proposée', xbmc.LOGWARNING)
+    problems.note_fix(T(33569))
+    monitor = kodi.monitor()
+    for _ in range(40):                              # (Kodi ouvre son accueil : sans lui, la question serait perdue)
+        if xbmc.getCondVisibility('Window.IsVisible(home) + !System.HasActiveModalDialog'):
+            break
+        if monitor.waitForAbort(0.5):
+            break
+    if monitor.abortRequested() or not xbmcgui.Dialog().yesno(
+            kodi.NAME, T(33570), nolabel=T(32985), yeslabel=T(33571),
+            defaultbutton=getattr(xbmcgui, 'DLG_YESNO_YES_BTN', 11)):
+        return monitor.abortRequested()
+    xbmc.executebuiltin('Quit')
+    return monitor.waitForAbort(30)
 
 
 def run():
     _repair_settings()
-    Service().run()
+    try:
+        closing = _kodi_was_reset()
+    except Exception as error:
+        kodi.log('Réglages de Kodi : %s' % error, xbmc.LOGWARNING)
+        closing = False
+    if not closing:
+        Service().run()
+    try:
+        _give_kodi_back()
+    except Exception as error:
+        kodi.log('Réglages de Kodi : %s' % error, xbmc.LOGWARNING)
 
 
 def _boot(text, started, pct=None):

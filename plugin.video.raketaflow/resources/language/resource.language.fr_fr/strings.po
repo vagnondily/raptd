@@ -4011,3 +4011,15 @@ msgstr "Réglages abîmés par un arrêt brusque : remis comme avant"
 msgctxt "#33568"
 msgid "Settings damaged by a sudden stop, with no copy: they start from zero"
 msgstr "Réglages abîmés par un arrêt brusque, sans copie : ils repartent de zéro"
+
+msgctxt "#33569"
+msgid "Kodi's own settings damaged by a sudden stop: put back when it closes"
+msgstr "Réglages de Kodi abîmés par un arrêt brusque : remis quand il se ferme"
+
+msgctxt "#33570"
+msgid "A sudden stop (power cut, full box) damaged Kodi's settings: it started in English, without Raketa Flow's look. Nothing is lost: close Kodi, open it again, and everything is back as before."
+msgstr "Un arrêt brusque (coupure de courant, box pleine) a abîmé les réglages de Kodi : il a démarré en anglais, sans l’apparence Raketa Flow. Rien n’est perdu : ferme Kodi, rouvre-le, et tout revient comme avant."
+
+msgctxt "#33571"
+msgid "Close Kodi"
+msgstr "Fermer Kodi"

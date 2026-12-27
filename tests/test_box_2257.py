@@ -45,52 +45,148 @@ def _files(tmp_path, data=None, copy=None):
         if content is not None:
             (tmp_path / name).write_bytes(content)
     keepset._SEEN.clear()
-    return str(tmp_path)
+    return str(tmp_path / keepset.FILE), str(tmp_path / keepset.COPY)
 
 
 @pytest.mark.parametrize('data', [b'', b'  \n', b'<settings version="2">\n    <setting id="la', GOOD[:-3], b'\0' * 400])
 def test_settings_cut_while_being_written_come_back(tmp_path, data):
-    folder = _files(tmp_path, data, GOOD)
-    assert keepset.repair(folder, wait=lambda s: None) == 'restored'
+    both = _files(tmp_path, data, GOOD)
+    assert keepset.repair(*both, wait=lambda s: None) == 'restored'
     assert (tmp_path / keepset.FILE).read_bytes() == GOOD and (tmp_path / keepset.COPY).read_bytes() == GOOD
     # Sans copie saine : le fichier est retiré (Kodi en refait un ; abîmé, il n'enregistrait plus jamais rien).
     (tmp_path / keepset.FILE).write_bytes(data)
     (tmp_path / keepset.COPY).write_bytes(data)
-    assert keepset.repair(folder, wait=lambda s: None) == 'cleared' and not (tmp_path / keepset.FILE).exists()
+    assert keepset.repair(*both, wait=lambda s: None) == 'cleared' and not (tmp_path / keepset.FILE).exists()
 
 
 @pytest.mark.parametrize('data', [GOOD, b'<settings version="2" />', b'<?xml version="1.0"?>\n<settings/>\n', None])
 def test_good_settings_are_never_touched(tmp_path, data):
-    folder = _files(tmp_path, data, BETTER)
-    assert keepset.repair(folder, wait=lambda s: pytest.fail('fichier sain')) == ''
+    both = _files(tmp_path, data, BETTER)
+    assert keepset.repair(*both, wait=lambda s: pytest.fail('fichier sain')) == ''
     assert data is None or (tmp_path / keepset.FILE).read_bytes() == data
 
 
 def test_settings_being_written_right_now_are_left_alone(tmp_path):
-    folder = _files(tmp_path, b'', GOOD)
-    assert keepset.repair(folder, wait=lambda s: (tmp_path / keepset.FILE).write_bytes(BETTER)) == ''
+    both = _files(tmp_path, b'', GOOD)
+    assert keepset.repair(*both, wait=lambda s: (tmp_path / keepset.FILE).write_bytes(BETTER)) == ''
     assert (tmp_path / keepset.FILE).read_bytes() == BETTER
 
 
 def test_the_copy_follows_the_settings_but_never_a_damaged_file(tmp_path):
-    folder = _files(tmp_path, GOOD)
+    both = _files(tmp_path, GOOD)
     path = tmp_path / keepset.FILE
     now = os.stat(str(path)).st_mtime
-    assert not keepset.keep(folder, now=now + 1)                    # Kodi en écrit peut-être d'autres
-    assert keepset.keep(folder, now=now + 9) and not keepset.keep(folder, now=now + 20)
+    assert not keepset.keep(*both, now=now + 1)                    # Kodi en écrit peut-être d'autres
+    assert keepset.keep(*both, now=now + 9) and not keepset.keep(*both, now=now + 20)
     path.write_bytes(GOOD[:20])
     os.utime(str(path), (now + 30, now + 30))
-    assert not keepset.keep(folder, now=now + 60) and (tmp_path / keepset.COPY).read_bytes() == GOOD
+    assert not keepset.keep(*both, now=now + 60) and (tmp_path / keepset.COPY).read_bytes() == GOOD
     path.write_bytes(BETTER)
     os.utime(str(path), (now + 90, now + 90))
-    assert keepset.keep(folder, now=now + 120) and (tmp_path / keepset.COPY).read_bytes() == BETTER
-    assert sorted(os.listdir(folder)) == sorted([keepset.FILE, keepset.COPY])
+    assert keepset.keep(*both, now=now + 120) and (tmp_path / keepset.COPY).read_bytes() == BETTER
+    assert sorted(os.listdir(str(tmp_path))) == sorted([keepset.FILE, keepset.COPY])
+
+
+KODI_GOOD = b'<settings version="2">\n <setting id="lookandfeel.skin">skin.raketaflow</setting>\n</settings>\n'
+KODI_NEW = b'<settings version="2">\n <setting id="lookandfeel.skin" default="true">skin.estuary</setting>\n</settings>\n'
+LOST = ('2026-12-27 17:00:00.000 T:1    error <general>: CSettings: unable to load settings from '
+        'special://profile/guisettings.xml, creating new default settings\n')
+
+
+def _data(tmp_path, monkeypatch, copy=KODI_GOOD):
+    """Dossier de données de Kodi : userdata/addon_data/plugin.video.raketaflow."""
+    folder = tmp_path / 'addon_data' / kodi.ADDON_ID
+    folder.mkdir(parents=True)
+    monkeypatch.setattr(kodi, 'PROFILE', str(folder) + os.sep)
+    monkeypatch.setattr(service, '_profile_folder', lambda: str(tmp_path) + os.sep)
+    (tmp_path / keepset.KODI_FILE).write_bytes(KODI_NEW)
+    if copy:
+        (folder / keepset.KODI_COPY).write_bytes(copy)
+    keepset._SEEN.clear()
+    return folder
+
+
+def test_other_addons_settings_are_kept_and_repaired(tmp_path, monkeypatch):
+    folder = _data(tmp_path, monkeypatch)
+    vstream = tmp_path / 'addon_data' / 'plugin.video.vstream'
+    vstream.mkdir()
+    (vstream / keepset.FILE).write_bytes(GOOD)
+    os.utime(str(vstream / keepset.FILE), (time.time() - 60,) * 2)
+    service._keep_settings()
+    assert (folder / keepset.OTHERS / 'plugin.video.vstream.xml').read_bytes() == GOOD
+    (vstream / keepset.FILE).write_bytes(b'')
+    notes = []
+    monkeypatch.setattr(problems, 'note_fix', notes.append)
+    monkeypatch.setattr(service, 'T', lambda number: 'T%d' % number)
+    monkeypatch.setattr(kodi, 'reload_settings', lambda: pytest.fail('réglages de Raketa Flow intacts'))
+    monkeypatch.setattr(keepset.repair, '__defaults__', (lambda seconds: None,))
+    service._repair_settings()
+    assert (vstream / keepset.FILE).read_bytes() == GOOD and notes == ['plugin.video.vstream : T33567']
+    assert not (tmp_path / 'addon_data' / 'script.trakt').exists()          # extension absente : rien n'est créé
+
+
+def test_only_kodis_settings_with_our_look_are_copied(tmp_path, monkeypatch):
+    folder = _data(tmp_path, monkeypatch, copy=None)
+    path, later_on = tmp_path / keepset.KODI_FILE, time.time() + 60
+    assert not keepset.keep_kodi(str(folder), str(tmp_path), later_on)      # Kodi reparti de zéro : surtout pas
+    path.write_bytes(KODI_GOOD)
+    assert keepset.keep_kodi(str(folder), str(tmp_path), later_on)
+    assert (folder / keepset.KODI_COPY).read_bytes() == KODI_GOOD
+    path.write_bytes(KODI_GOOD[:-9])
+    assert not keepset.keep_kodi(str(folder), str(tmp_path), later_on + 60)
+    assert (folder / keepset.KODI_COPY).read_bytes() == KODI_GOOD
+
+
+def test_kodi_that_lost_its_settings_gets_them_back_after_it_closes(tmp_path, monkeypatch):
+    folder, path = _data(tmp_path, monkeypatch), tmp_path / keepset.KODI_FILE
+    asks = lambda log, skin: keepset.kodi_reset(str(folder), str(tmp_path), log, skin)   # noqa: E731
+    assert not asks('', 'skin.estuary') and path.read_bytes() == KODI_NEW   # une autre apparence choisie exprès
+    assert asks(LOST, 'skin.estuary') and path.read_bytes() == KODI_GOOD    # tout de suite, s'il est coupé net
+    path.write_bytes(KODI_NEW)                                              # … mais Kodi réécrit les siens en quittant
+    assert not keepset.keep_kodi(str(folder), str(tmp_path), time.time() + 60)
+    service._give_kodi_back()
+    assert path.read_bytes() == KODI_GOOD
+    path.write_bytes(KODI_NEW)
+    assert asks('', 'skin.estuary')                                         # coupé net après un enregistrement : encore
+    assert not asks('', 'skin.raketaflow') and not (folder / keepset.KODI_WAITS).exists()     # revenu : fini
+    path.write_bytes(KODI_NEW)
+    service._give_kodi_back()
+    assert path.read_bytes() == KODI_NEW                                    # plus rien n'est remis ensuite
+
+
+def test_kodi_lost_its_settings_and_there_is_no_copy(tmp_path, monkeypatch):
+    folder = _data(tmp_path, monkeypatch, copy=None)
+    assert not keepset.kodi_reset(str(folder), str(tmp_path), LOST, 'skin.estuary')
+    (folder / keepset.KODI_COPY).write_bytes(KODI_NEW)                      # copie sans notre apparence : inutile
+    assert not keepset.kodi_reset(str(folder), str(tmp_path), LOST, 'skin.estuary')
+    assert (tmp_path / keepset.KODI_FILE).read_bytes() == KODI_NEW
+
+
+@pytest.mark.parametrize('yes, done', [(True, ['Quit']), (False, ['service'])])
+def test_the_service_offers_to_close_kodi(tmp_path, monkeypatch, yes, done):
+    import xbmc
+    import xbmcgui
+    _data(tmp_path, monkeypatch)
+    log = tmp_path / 'kodi.log'
+    log.write_text(LOST, encoding='utf-8')
+    order = []
+    monkeypatch.setattr(problems, 'kodi_log_path', lambda old=False: str(log))
+    monkeypatch.setattr(problems, 'note_fix', lambda text: None)
+    monkeypatch.setattr(xbmc, 'getSkinDir', lambda: 'skin.estuary', raising=False)
+    monkeypatch.setattr(xbmc, 'getCondVisibility', lambda condition: True, raising=False)
+    monkeypatch.setattr(xbmc, 'executebuiltin', lambda command, *a: order.append(command), raising=False)
+    monkeypatch.setattr(xbmcgui, 'Dialog', lambda: types.SimpleNamespace(yesno=lambda *a, **k: yes), raising=False)
+    monkeypatch.setattr(kodi, 'monitor', lambda: types.SimpleNamespace(
+        waitForAbort=lambda seconds: True, abortRequested=lambda: False))
+    monkeypatch.setattr(service, 'Service', lambda: types.SimpleNamespace(run=lambda: order.append('service')))
+    service.run()
+    assert order == done and (tmp_path / keepset.KODI_FILE).read_bytes() == KODI_GOOD
 
 
 def test_the_service_repairs_before_reading_anything(tmp_path, monkeypatch):
+    tmp_path = _data(tmp_path, monkeypatch, copy=None)
     _files(tmp_path, b'', GOOD)
     order = []
-    monkeypatch.setattr(kodi, 'PROFILE', str(tmp_path))
     monkeypatch.setattr(kodi, 'reload_settings', lambda: order.append('relus'))
     monkeypatch.setattr(problems, 'note_fix', order.append)
     monkeypatch.setattr(service, 'T', lambda number: 'T%d' % number)

@@ -1001,3 +1001,6 @@
 33566	the box's date is wrong	la date de la box est fausse
 33567	Settings damaged by a sudden stop: put back as they were	Réglages abîmés par un arrêt brusque : remis comme avant
 33568	Settings damaged by a sudden stop, with no copy: they start from zero	Réglages abîmés par un arrêt brusque, sans copie : ils repartent de zéro
+33569	Kodi's own settings damaged by a sudden stop: put back when it closes	Réglages de Kodi abîmés par un arrêt brusque : remis quand il se ferme
+33570	A sudden stop (power cut, full box) damaged Kodi's settings: it started in English, without Raketa Flow's look. Nothing is lost: close Kodi, open it again, and everything is back as before.	Un arrêt brusque (coupure de courant, box pleine) a abîmé les réglages de Kodi : il a démarré en anglais, sans l’apparence Raketa Flow. Rien n’est perdu : ferme Kodi, rouvre-le, et tout revient comme avant.
+33571	Close Kodi	Fermer Kodi
