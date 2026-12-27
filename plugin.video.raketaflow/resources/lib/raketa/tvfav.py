@@ -6,12 +6,11 @@ Raketa Flow est réécrite tout de suite (favoris en tête, groupe à part) ; la
 une fois qu'on a quitté les pages TV et qu'aucune chaîne n'est regardée (2.11.2) : relire la TV vide
 puis remplit la liste des chaînes, et la sélection repartait sur la chaîne 1 en pleine descente.
 """
-import json
 import os
 import re
 import time
 
-from . import textmatch
+from . import store as files, textmatch
 
 RELOAD_PROPERTY = 'raketa.tvfav.reload'   # heure à partir de laquelle la TV relit la liste
 REASON_PROPERTY = 'raketa.tvfav.reason'   # pourquoi (journal)
@@ -35,16 +34,11 @@ class Favourites(object):
         self.path = path
 
     def _load(self):
-        try:
-            with open(self.path, encoding='utf-8') as handle:
-                data = json.load(handle)
-            return [e for e in data if isinstance(e, dict) and e.get('name')]
-        except (OSError, ValueError):
-            return []
+        data = files._read(self.path, [], getattr(self, 'strict', False))
+        return [e for e in data if isinstance(e, dict) and e.get('name')] if isinstance(data, list) else []
 
     def _save(self, items):
-        from .store import _write
-        _write(self.path, items)
+        files._write(self.path, items)
 
     def items(self):
         return self._load()
@@ -56,6 +50,7 @@ class Favourites(object):
         wanted = key(name)
         return any(key(e['name']) == wanted for e in self._load())
 
+    @files.changing
     def toggle(self, name, logo=''):
         """Ajoute la chaîne (à la fin) ou la retire. Renvoie True si elle est maintenant favorite."""
         items = self._load()

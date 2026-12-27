@@ -721,9 +721,16 @@ def write_text(path, text):
     laisse jamais une liste à moitié écrite."""
     import os
     temp = '%s.%d.%d.tmp' % (path, os.getpid(), threading.get_ident())
-    with open(temp, 'w', encoding='utf-8') as handle:
-        handle.write(text)
-    os.replace(temp, path)
+    try:
+        with open(temp, 'w', encoding='utf-8') as handle:
+            handle.write(text)
+        os.replace(temp, path)
+    except (IOError, OSError):          # box pleine : le début de la liste gardait les derniers octets libres
+        try:
+            os.remove(temp)
+        except OSError:
+            pass
+        raise
 
 
 CONTENT_ERRORS = ('liste vide', 'segment illisible', 'pas une vidéo')

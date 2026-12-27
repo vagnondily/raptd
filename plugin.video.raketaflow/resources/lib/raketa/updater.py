@@ -478,8 +478,6 @@ def place_zip(data, addon_id, addons_dir, temp_dir):
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(work, exist_ok=True)
     archive = os.path.join(work, 'package.zip')
-    with open(archive, 'wb') as handle:
-        handle.write(data)
     target = os.path.join(addons_dir, addon_id)
     # Décompressé à côté du dossier final (même stockage) : sur Android, le dossier temporaire de
     # Kodi et celui des extensions ne sont pas sur le même stockage, et le déplacement copiait
@@ -488,6 +486,8 @@ def place_zip(data, addon_id, addons_dir, temp_dir):
     shutil.rmtree(staging, ignore_errors=True)
     os.makedirs(staging, exist_ok=True)
     try:
+        with open(archive, 'wb') as handle:
+            handle.write(data)
         with zipfile.ZipFile(archive) as package:
             names = package.namelist()
             if not names or any(not n.startswith(addon_id + '/') or '..' in n for n in names):

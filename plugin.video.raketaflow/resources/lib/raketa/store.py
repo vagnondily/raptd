@@ -2,6 +2,7 @@
 """Fichiers JSON de l'add-on : points de reprise et cache. Sans dépendance à Kodi."""
 import contextlib
 import errno
+import functools
 import hashlib
 import json
 import os
@@ -53,6 +54,21 @@ def _read(path, default, strict=False):
             elif strict and not _set_aside(path, error):
                 raise
     return default
+
+
+def changing(method):
+    """Pour une méthode qui lit self.path, le modifie et le réécrit : une seule à la fois, et la lecture est stricte
+    (self.strict, voir _read). Un fichier refusé un instant par la box passait pour vide : la liste, les favoris ou
+    les profils étaient réécrits avec le seul nouvel élément."""
+    @functools.wraps(method)
+    def run(self, *args, **kwargs):
+        with locked(self.path):
+            before, self.strict = getattr(self, 'strict', False), True
+            try:
+                return method(self, *args, **kwargs)
+            finally:
+                self.strict = before
+    return run
 
 
 def temp_name(path):

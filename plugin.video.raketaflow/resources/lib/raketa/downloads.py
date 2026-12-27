@@ -254,13 +254,11 @@ class Store(object):
         self.path = path
         self.lock = threading.Lock()
 
-    def _load(self):
-        try:
-            with open(self.path, 'r') as handle:
-                data = json.load(handle)
-            return data if isinstance(data, list) else []
-        except (IOError, OSError, ValueError):
-            return []
+    def _load(self, strict=False):
+        """strict : lue pour être réécrite. Un seul refus d'ouvrir le fichier vidait sinon toute la liste."""
+        from .store import _read
+        data = _read(self.path, [], strict)
+        return data if isinstance(data, list) else []
 
     def _save(self, items):
         from .store import temp_name
@@ -288,7 +286,7 @@ class Store(object):
 
     def add(self, entry):
         with self.lock, self._guard():
-            items = self._load()
+            items = self._load(strict=True)
             if any(e.get('key') == entry['key'] and e.get('state') != FAILED for e in items):
                 return False
             items = [e for e in items if e.get('key') != entry['key']]
@@ -300,7 +298,7 @@ class Store(object):
 
     def update(self, key, **fields):
         with self.lock, self._guard():
-            items = self._load()
+            items = self._load(strict=True)
             for entry in items:
                 if entry.get('key') == key:
                     entry.update(fields)
@@ -310,7 +308,7 @@ class Store(object):
         """Comme update(), sauf si l'utilisateur a mis en pause entre-temps : son choix reste.
         Faux s'il a mis en pause ou supprimé."""
         with self.lock, self._guard():
-            items = self._load()
+            items = self._load(strict=True)
             entry = next((e for e in items if e.get('key') == key), None)
             if entry is None or entry.get('state') == PAUSED:
                 return False
@@ -320,7 +318,7 @@ class Store(object):
 
     def remove(self, key):
         with self.lock, self._guard():
-            items = self._load()
+            items = self._load(strict=True)
             gone = [e for e in items if e.get('key') == key]
             self._save([e for e in items if e.get('key') != key])
             return gone[0] if gone else None
@@ -1074,7 +1072,10 @@ class Worker(object):
                 self.download(job)
             except Exception as error:     # un titre raté ne doit pas arrêter le service
                 kodi.log('Téléchargement %s : %s' % (job.get('title'), error), xbmc.LOGWARNING)
-                self._note(job['key'], state=FAILED, error=str(error)[:120])
+                if _no_space(error):       # la box est pleine (le film, lui, va sur une clé) : le dire, une fois
+                    self._no_room(job['key'], folder(), safe_name(job))
+                else:
+                    self._note(job['key'], state=FAILED, error=str(error)[:120])
             kodi.HOME.clearProperty('raketa.dl.now')
             changed = publish() or changed
             if changed and self._refresh_open_list():

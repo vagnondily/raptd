@@ -726,11 +726,15 @@ def _light():
 
 
 def _read_text(path):
-    try:
-        with open(path, encoding='utf-8', errors='replace') as handle:
-            return handle.read()
-    except (IOError, OSError):
-        return None
+    for wait in (0.05, 0.05, 0):
+        try:
+            with open(path, encoding='utf-8', errors='replace') as handle:
+                return handle.read()
+        except (FileNotFoundError, NotADirectoryError):
+            return None
+        except (IOError, OSError):          # refusé un instant (trop de fichiers ouverts, stockage qui cale)
+            time.sleep(wait)
+    return None
 
 
 def _pvr_uses(m3u_path, guide=''):

@@ -8,12 +8,13 @@ Familial / Enfants, films classés tous publics), sans TV, replay, sites vStream
 Un code à 4 chiffres peut protéger un profil : on ne peut pas y entrer depuis le profil Enfants
 sans le connaître.
 """
-import json
 import os
 import re
 import shutil
 import time
 import unicodedata
+
+from . import store as files
 
 MAIN = 'main'
 MAX_PROFILES = 5
@@ -70,26 +71,19 @@ class Profiles(object):
         self.default_name = default_name
 
     def all(self):
-        try:
-            with open(self.path, 'r', encoding='utf-8') as handle:
-                items = json.load(handle)
-        except (IOError, OSError, ValueError):
-            items = []
-        items = [p for p in items if isinstance(p, dict) and p.get('id')]
+        items = files._read(self.path, [], getattr(self, 'strict', False))
+        items = [p for p in (items if isinstance(items, list) else []) if isinstance(p, dict) and p.get('id')]
         if not any(p['id'] == MAIN for p in items):
             items.insert(0, {'id': MAIN, 'name': self.default_name, 'color': 0, 'kids': False, 'pin': ''})
         return items
 
     def _save(self, items):
-        from .store import temp_name
-        tmp = temp_name(self.path)
-        with open(tmp, 'w', encoding='utf-8') as handle:
-            json.dump(items, handle)
-        os.replace(tmp, self.path) if hasattr(os, 'replace') else os.rename(tmp, self.path)
+        files._write(self.path, items)
 
     def get(self, pid):
         return next((p for p in self.all() if p['id'] == pid), None)
 
+    @files.changing
     def add(self, name, kids=False):
         items = self.all()
         if len(items) >= MAX_PROFILES:
@@ -105,6 +99,7 @@ class Profiles(object):
         self._save(items)
         return profile
 
+    @files.changing
     def update(self, pid, **fields):
         items = self.all()
         for profile in items:
@@ -112,6 +107,7 @@ class Profiles(object):
                 profile.update(fields)
         self._save(items)
 
+    @files.changing
     def remove(self, pid):
         if pid == MAIN:
             return False

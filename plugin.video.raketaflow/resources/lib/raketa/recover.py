@@ -105,8 +105,10 @@ def clear_bad_json(folder, now=None, recent=RECENT):
                 try:
                     with open(path, encoding='utf-8') as handle:
                         json.load(handle)
-                except (IOError, OSError, ValueError):
+                except ValueError:
                     bad = True
+                except (IOError, OSError):       # la box refuse de l'ouvrir à cet instant : il n'est pas abîmé
+                    continue
             if bad:
                 size = _size(path)
                 try:
@@ -116,6 +118,22 @@ def clear_bad_json(folder, now=None, recent=RECENT):
                 removed += 1
                 freed += size
     return removed, freed
+
+
+def clear_leftovers(folder, now=None, recent=RECENT):
+    """Fichiers temporaires (.tmp) d'écritures jamais finies : une box pleine en gardait. Octets rendus."""
+    now, freed = now or time.time(), 0
+    for root, _dirs, files in os.walk(folder or ''):
+        for name in files:
+            path = os.path.join(root, name)
+            try:
+                if name.endswith('.tmp') and now - os.path.getmtime(path) >= recent:
+                    size = os.path.getsize(path)
+                    os.remove(path)
+                    freed += size
+            except OSError:
+                continue
+    return freed
 
 
 def clear_folder_json(folder):

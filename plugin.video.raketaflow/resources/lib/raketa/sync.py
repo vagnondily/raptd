@@ -844,6 +844,8 @@ def poll_login(start):
         return False
     if error == 'slow_down':
         return 'slow'
+    if not error and (status == 429 or status >= 500 or status < 400):
+        return False                  # GitHub hoquette (502, page d'erreur) : le code reste bon, on redemande
     raise SyncError(error or 'réponse %d' % status, status)
 
 

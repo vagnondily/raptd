@@ -538,6 +538,7 @@ def clean_storage():
                                only=b'"ranked"')
     freed += recover.clear_temp(xbmcvfs.translatePath('special://temp/'), recent=600)
     freed += recover.clear_bad_json(cache)[1]          # listes abîmées (illisibles)
+    freed += recover.clear_leftovers(os.path.dirname(kodi.profile_path('x')), recent=600)
     kodi.set_setting('last_clean', str(int(time.time())))
     kodi.log('Nettoyage : %.1f Mo libérés' % (freed / 1048576.0))
     return freed / 1048576.0

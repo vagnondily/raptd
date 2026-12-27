@@ -7,10 +7,10 @@ même liste sans les chaînes masquées ni les pays décochés. Changer un choix
 tout de suite, sans nouvelle analyse, et la TV la relit dès qu'aucune chaîne n'est regardée.
 Les chaînes principales (favoris ★) restent toujours visibles.
 """
-import json
+import os
 import re
 
-from . import iptv, iptvorg, textmatch, tvfav
+from . import iptv, iptvorg, store as files, textmatch, tvfav
 
 UNKNOWN = '-'        # « pays inconnu » dans le filtre
 
@@ -125,12 +125,9 @@ class Choices(object):
     def __init__(self, path):
         self.path = path
 
-    def load(self):
-        try:
-            with open(self.path, encoding='utf-8') as handle:
-                data = json.load(handle)
-        except (OSError, ValueError):
-            data = {}
+    def load(self, strict=False):
+        """strict : lus pour être modifiés (fichier refusé un instant : une erreur, jamais des choix vides)."""
+        data = files._read(self.path, {}, strict)
         if not isinstance(data, dict):
             data = {}
         return {'hidden': [n for n in data.get('hidden') or [] if isinstance(n, str)],
@@ -138,8 +135,7 @@ class Choices(object):
                                         if isinstance(c, str)))}
 
     def save(self, data):
-        from .store import _write
-        _write(self.path, {'hidden': sorted(set(data.get('hidden') or []), key=lambda n: n.lower()),
+        files._write(self.path, {'hidden': sorted(set(data.get('hidden') or []), key=lambda n: n.lower()),
                            'countries': list(data.get('countries') or [])})
 
 
@@ -179,6 +175,8 @@ def _all_text():
         return text
     # Box mise à jour depuis une version d'avant : la liste de la TV devient la liste complète
     # (sans le groupe des favoris), pour qu'une chaîne masquée puisse revenir plus tard.
+    if text is None and os.path.exists(all_path()):
+        return ''                   # la box ne l'ouvre pas à cet instant : surtout ne pas la remplacer
     text = iptvkodi._read_text(iptvkodi._paths()[0]) or ''
     if text.strip():
         text = tvfav.mark_m3u(text, [], tvfav.group_label())
@@ -319,7 +317,7 @@ def pick_hidden():
     store = choices()
     changed = False
     while True:
-        data = store.load()
+        data = store.load(strict=True)
         hidden = set(tvfav.key(n) for n in data['hidden'])
         group = _pick_group(channels, T(33192), lambda g, n: '%s  [COLOR mute]%d[/COLOR]' % (g, n))
         if group is None:
@@ -345,7 +343,7 @@ def pick_countries():
     if not channels:
         return
     store = choices()
-    data = store.load()
+    data = store.load(strict=True)
     countries = country_counts(channels, _lang())
     chosen = set(data['countries'])
     labels = ['%s  [COLOR mute]%d[/COLOR]' % (label, n) for _, label, n in countries]

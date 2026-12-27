@@ -59,7 +59,8 @@ class Lists(object):
         self.path = path
 
     def _load(self):
-        data = store._read(self.path, {})
+        data = store._read(self.path, {}, getattr(self, 'strict', False))
+        data = data if isinstance(data, dict) else {}
         data.setdefault('order', [])
         data.setdefault('lists', {})
         return data
@@ -74,6 +75,7 @@ class Lists(object):
     def items(self, name):
         return list(self._load()['lists'].get(name, []))
 
+    @store.changing
     def create(self, name):
         name = (name or '').strip()
         data = self._load()
@@ -87,6 +89,7 @@ class Lists(object):
             self._save(data)
         return True
 
+    @store.changing
     def rename(self, old, new):
         new = (new or '').strip()
         data = self._load()
@@ -97,6 +100,7 @@ class Lists(object):
         self._save(data)
         return True
 
+    @store.changing
     def delete(self, name):
         data = self._load()
         if data['lists'].pop(name, None) is None:
@@ -105,6 +109,7 @@ class Lists(object):
         self._save(data)
         return True
 
+    @store.changing
     def add(self, name, entry, front=False):
         """Ajoute un titre (une seule fois par liste). False s'il y était déjà."""
         data = self._load()
@@ -129,6 +134,7 @@ class Lists(object):
     def has(self, name, entry):
         return any(_same(e, entry) for e in self.items(name))
 
+    @store.changing
     def remove(self, name, key):
         data = self._load()
         items = data['lists'].get(name, [])
@@ -139,6 +145,7 @@ class Lists(object):
         self._save(data)
         return True
 
+    @store.changing
     def move_top(self, name, key):
         data = self._load()
         items = data['lists'].get(name, [])
@@ -149,6 +156,7 @@ class Lists(object):
         self._save(data)
         return True
 
+    @store.changing
     def replace(self, name, entries):
         data = self._load()
         if name not in data['lists']:
