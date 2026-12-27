@@ -1253,6 +1253,7 @@ def _raketa_list_answers():
 UNSURE_MAX = 12                   # chaînes de Madagascar que GitHub n'a pas pu lire, essayées par la box
 UNSURE_WAIT = 4
 UNSURE_AGAIN = 3                  # nouveaux essais, un par heure, si l'une n'a pas répondu à temps ici non plus
+UNSURE_BUSY = ('429', '500', '502', '503', '504')     # serveur surchargé : une réponse d'un instant, comme un silence
 
 
 def quick_update(force=False, interactive=False, should_stop=lambda: False):
@@ -1277,8 +1278,9 @@ def quick_update(force=False, interactive=False, should_stop=lambda: False):
     if note_mg_list(github):
         raketa, force = raketa_source(), True
         used['raketa'] = raketa[1]
-    left = int(report.get('unsure_left') or 0) if version == report.get('raketa_version') else UNSURE_AGAIN + 1
-    if version == report.get('raketa_version') and not force and not left:
+    same = version == report.get('raketa_version')
+    left = int(report.get('unsure_left') or 0) if same and not force else UNSURE_AGAIN + 1
+    if same and not force and not left:
         _note_checked(report)        # « vérifiée à 06:10 » : la box a bien regardé, rien de neuf
         _raketa_list_answers()
         return False
@@ -1317,7 +1319,7 @@ def quick_update(force=False, interactive=False, should_stop=lambda: False):
     unsure = [c for c in found if not (c.get('attrs') or {}).get('raketa-checked') and not iptv.official(c)
               and local(c)][:UNSURE_MAX]
     # (Déjà lues avec cette même liste : pas réessayées avec celles qui se taisent. Une minute lente les retirait.)
-    known = (report.get('unsure_ok') if version == report.get('raketa_version') else None) or {}
+    known = (report.get('unsure_ok') if same else None) or {}
     for channel in unsure:
         if iptv.url_key(channel['url']) in known and iptv.url_key(channel['url']) not in dead:
             channel['probe'] = known[iptv.url_key(channel['url'])]
@@ -1326,7 +1328,7 @@ def quick_update(force=False, interactive=False, should_stop=lambda: False):
         if should_stop():
             return None               # une vidéo démarre : reprise plus tard, en entier
         ready += [c for c in unsure if (c.get('probe') or {}).get('ok')]
-    if not any(iptv.network_failure(c.get('probe') or {}) for c in unsure):
+    if not any(iptv.network_failure(c.get('probe') or {}) or (c.get('probe') or {}).get('error') in UNSURE_BUSY for c in unsure):
         left = 0                      # (toutes lues, ou refusées pour de bon : plus rien à réessayer aujourd'hui)
     ready, _ = iptvorg.test_order(ready, favourites, lang, ready_cap(), favourite_names=starred)
     seen, combined = set(), []

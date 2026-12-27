@@ -706,7 +706,8 @@ def test_a_malagasy_channel_silent_for_a_minute_is_tried_again_a_few_times(box, 
 MBS = 'http://mbs.example/mbs.m3u8'
 
 
-@pytest.mark.parametrize('silent, tests', [('403', 1), ('timed out', 1 + iptvkodi.UNSURE_AGAIN)])
+@pytest.mark.parametrize('silent, tests', [
+    ('403', 1), ('timed out', 1 + iptvkodi.UNSURE_AGAIN), ('503', 1 + iptvkodi.UNSURE_AGAIN)])
 def test_a_malagasy_channel_that_answered_stays_while_the_others_are_tried_again(box, tmp_path, monkeypatch, silent, tests):
     """MBS lue ce matin, TVM muette : TVM était réessayée toutes les heures, MBS avec elle, et une minute lente la retirait."""
     report, texts = _github(tmp_path, '403')
@@ -791,7 +792,7 @@ def test_an_unreadable_published_report_publishes_nothing(monkeypatch, capsys):
 
 # --- TV : abonnement à une connexion, radios, guide, comptes ----------------------------------------------------------
 
-def _panel(count, allowed, hold, scale):
+def _panel(count, allowed, hold, scale, lasts=0.5):
     busy, lock = [], threading.Lock()
 
     def test(channel, timeout):
@@ -801,7 +802,7 @@ def _panel(count, allowed, hold, scale):
             no = len(busy) >= allowed
             if not no:
                 busy.append(float('inf'))
-        time.sleep((0.1 if no else 0.5) / scale)
+        time.sleep((0.1 if no else lasts) / scale)
         if no:
             return {'ok': False, 'error': '403'}
         with lock:
@@ -838,20 +839,20 @@ def test_a_server_that_counts_its_places_and_forbids_some_channels(monkeypatch, 
     assert len(asked) <= 2.5 * len(channels) and not any(key.startswith('_') for c in channels for key in c)
 
 
-def test_a_whole_package_forbidden_in_a_row(monkeypatch):
-    """Bouquet interdit de 40 chaînes qui se suivent : 20 refus d'affilée faisaient abandonner toutes les autres."""
-    scale = 60.0
+def test_whole_packages_forbidden_in_a_row(monkeypatch):
+    """Bouquets interdits de 30 chaînes qui se suivent, dès le début de la liste : 20 refus d'affilée faisaient abandonner toutes les autres."""
+    scale = 200.0
     monkeypatch.setattr(iptv, 'ALONE_PAUSE', iptv.ALONE_PAUSE / scale)
-    channels, real = _panel(150, 4, 0, scale)
+    channels, real = _panel(300, 4, 0, scale, lasts=3)
 
     def test(channel, timeout):
-        if 30 <= int(channel['name']) < 70:
-            time.sleep(0.1 / scale)
+        if not int(channel['name']) // 30 % 2:
+            time.sleep(0.15 / scale)
             return {'ok': False, 'error': '403'}
         return real(channel, timeout)
     iptv.probe_all(channels, workers=6, test=test, sleep=lambda s: time.sleep(s / scale / 4))
-    lost = [c['name'] for c in channels if not c['probe']['ok'] and not 30 <= int(c['name']) < 70]
-    assert len(lost) <= 2
+    lost = [c['name'] for c in channels if not c['probe']['ok'] and int(c['name']) // 30 % 2]
+    assert len(lost) <= 40                                         # (sur 150 ; avant : 90 à 130)
 
 
 def test_a_server_that_falls_silent_is_not_waited_for_one_by_one(monkeypatch):

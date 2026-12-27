@@ -45,7 +45,7 @@ réglages combinés, plusieurs box ensemble, et les limites laissées ouvertes d
 - **Chaînes de Madagascar** : si GitHub n'arrive pas à les lire (minute lente, chaîne réservée au pays), elles ne sont plus
   retirées. La box les vérifie elle-même.
 - **Abonnement à une seule connexion** dont le serveur garde la place 8 s : la moitié des bonnes chaînes manquait après l'analyse.
-  Dans la simulation, il n'en manque plus aucune.
+  Dans la simulation, il n'en manque plus qu'une, ou aucune.
 - **Radios** MP3 et Ogg : elles étaient retirées comme « pas une vidéo ».
 - **Guide** : un seul caractère mal écrit dans un programme bloquait toute la mise à jour du guide.
 - Le nom et le mot de passe d'un abonnement pouvaient apparaître dans le Journal, la page faite pour être photographiée. Ils
@@ -58,3 +58,41 @@ réglages combinés, plusieurs box ensemble, et les limites laissées ouvertes d
 - Mise à jour : une box éteinte tous les soirs, dont Kodi n'arrive plus à se mettre à jour seul, finit quand même par le dire.
 - Trois textes promettaient des choses qui n'arrivent jamais ; ils sont justes.
 
+
+## Relecture des corrections
+
+Deux relectures par des personnes qui n'avaient pas écrit le code, puis une vérification de chaque remarque. Elles ont trouvé
+des défauts dans les corrections elles-mêmes. Tous sont corrigés avant la publication :
+
+- Liste de GitHub vieille de plus d'une semaine, et une seule chaîne de Madagascar qui répond : toute la TV était remplacée par
+  trois chaînes.
+- Une chaîne malgache lue le matin pouvait disparaître une heure après, à cause des nouveaux essais faits pour une autre.
+- Abonnement à 4 connexions, avec des bouquets interdits en tête de liste : 124 bonnes chaînes sur 150 perdues, 20 maintenant
+  (simulation). Un serveur qui devient muet ne fait plus durer l'analyse 45 minutes.
+- Série du même nom : la bonne était refusée quand elle avait gagné une saison depuis la dernière réponse de TMDB. Et TMDB lent
+  le lendemain faisait oublier ce qu'on savait déjà.
+- Mesure du débit pendant une recherche : sur une petite box, elle envoyait jusqu'à 2 Mo au lieu de 130 Ko.
+- Réglages de Kodi : box pleine, ou Kodi relancé deux fois de suite, la copie ne revenait pas. La question s'ouvrait par-dessus
+  un film, et en anglais. Apparence de Kodi reprise exprès : une panne ramenait celle de Raketa Flow.
+
+## Essais
+
+- Tests automatiques : 2 764, dont 128 nouveaux. Les plus importants échouent bien sur le code d'avant.
+- Un petit Kodi simulé rejoue des vies entières de box : coupure de courant, box pleine, Kodi relancé deux fois, « Plus tard »,
+  film en cours, apparence de Kodi choisie exprès.
+- Kodi 21 sur PC, avec des sites, des torrents et des chaînes simulés :
+  - fichiers de réglages coupés en deux ou vidés avant le démarrage : tout revient. Pour ceux de Kodi, la question s'ouvre en
+    français, Kodi se ferme, et l'ouverture suivante est comme avant ;
+  - mise à jour de la 2.25.6 à la 2.25.7 pendant une recherche, une vidéo et la page d'un titre ;
+  - huit minutes de touches au hasard : aucun défaut, et la mémoire reste stable ;
+  - toutes les entrées du menu, la page d'un titre, la lecture, Retour, une chaîne TV.
+- Vitesse, processeur bridé à 25 % : une rangée passe de 1,0–3,0 s à 0,2–0,4 s, la page d'un film de 2,0–5,2 s à 1,2–1,5 s.
+- Analyse des chaînes : vrais tests de Raketa Flow contre des serveurs d'abonnement simulés.
+
+## Ce qui n'a pas pu être essayé
+
+- Rien sur une vraie Mi Box, un téléphone ou la TV LG, ni avec les vrais sites, le vrai Elementum, le vrai Trakt ou un vrai
+  abonnement IPTV. Le courant n'a pas vraiment été coupé : les fichiers ont été abîmés à la main.
+- Deux séries du même nom, chacune à moitié sur le même site : la plus récente peut rester sans lien.
+- Un serveur d'abonnement qui bloque l'adresse de la box après trop de refus : l'analyse peut durer 13 à 21 minutes au lieu
+  de 4 à 7 (simulation).

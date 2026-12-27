@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <addons>
-<addon id="skin.raketaflow" name="Raketa Flow" version="2.25.6" provider-name="Raketa Flow">
+<addon id="skin.raketaflow" name="Raketa Flow" version="2.25.7" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
     <!-- Version minimale basse, jamais celle de la version publiée : pendant une mise à jour, Kodi
@@ -13,7 +13,8 @@
     <res width="1920" height="1080" aspect="16:9" default="true" folder="1080i" />
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.25.6 : le son de la bande-annonce s'efface en douceur à la fin de la recherche.
+    <news>2.25.7 : tuile « Journal Raketa » dans Réglages, chemins des messages corrigés.
+2.25.6 : le son de la bande-annonce s'efface en douceur à la fin de la recherche.
 2.25.5 : accueil et guide TV bien plus légers pour la box ; clavier et rangées justes en français comme en anglais ; une date fausse est signalée.
 2.25.4 : dans neuf fenêtres de Kodi, la flèche va sur le premier bouton (elle allait souvent sur « Annuler ») ; page d'une extension et signets toujours utilisables.
 2.25.3 : rangées de l'accueil toujours à l'écran, longs messages en entier, boutons de la musique et de la radio, menu d'une chaîne.
@@ -43,7 +44,7 @@
     </assets>
   </extension>
 </addon>
-<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.25.6" provider-name="Raketa Flow">
+<addon id="plugin.video.raketaflow" name="Raketa Flow" version="2.25.7" provider-name="Raketa Flow">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
     <!-- a4kSubtitles lu sans sa fenêtre (son API) : il a besoin de requests sur le chemin de Raketa Flow -->
@@ -66,7 +67,14 @@
     </menu>
   </extension>
   <extension point="xbmc.addon.metadata">
-    <news>2.25.6 :
+    <news>2.25.7 :
+• Coupure de courant ou box pleine : réglages, comptes et lien entre les box ne se perdent plus (Raketa Flow, vStream, Elementum, Trakt et Kodi lui-même).
+• Rangées, clics et pages plus rapides, surtout sur une petite box.
+• Recherche : qualité entre crochets comprise, version propre avant une version filmée en salle, séries du même nom mieux séparées.
+• TV : chaînes de Madagascar gardées même quand GitHub ne peut pas les lire, radios, abonnement à une seule connexion, guide mal écrit.
+• Les messages indiquent le bon endroit des réglages ; tuile « Journal Raketa ».
+• Détail : docs/AUDIT-2.25.7.md.
+2.25.6 :
 • Bande-annonce pendant la recherche : le son s'efface en douceur au lieu d'être coupé net (plus de « ploc »).
 • Kodi ne se ferme plus tout seul quand la TV est relancée pendant qu'elle charge encore.
 • Titre dont les liens sont déjà connus : le film n'attend plus une bande-annonce lancée pour rien.
